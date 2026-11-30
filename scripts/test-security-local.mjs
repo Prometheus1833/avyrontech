@@ -243,9 +243,9 @@ try {
       signal: AbortSignal.timeout(15000),
     });
   }
-  async function login(email, credential = password) {
+  async function login(email, credential = password, portal) {
     const response = await request("/api/auth/login", {
-      body: { email, password: credential, remember: true },
+      body: { email, password: credential, remember: true, portal },
     });
     assert.equal(response.status, 200);
     const body = await response.json();
@@ -307,8 +307,17 @@ try {
       }),
     );
   }
-  const owner = await login("security-owner@example.test"),
-    a = await login("security-a@example.test"),
+  for (const [email, portal] of [
+    ["security-owner@example.test", "customer"],
+    ["security-a@example.test", "staff"],
+  ]) {
+    const response = await request("/api/auth/login", { body: { email, password, portal } });
+    const data = await response.json();
+    check("wrong sign-in portal denies " + email, response.status === 403 &&
+      data.error?.code === "login_portal_mismatch" && !response.headers.has("set-cookie") && !data.access_token);
+  }
+  const owner = await login("security-owner@example.test", password, "staff"),
+    a = await login("security-a@example.test", password, "customer"),
     b = await login("security-b@example.test");
   check("host-only session cookie", a.cookie.startsWith("__Host-sid="));
   const rotation = await login("security-rotate@example.test");

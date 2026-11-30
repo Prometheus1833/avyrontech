@@ -22,7 +22,7 @@ import {
 } from "./registry";
 import CostCalculator from "./CostCalculator";
 import { briefFields } from "./briefFields";
-import { benefits, divisions, normalizeSearch } from "./catalogCopy";
+import { benefits, studioDivisions, normalizeSearch } from "./catalogCopy";
 
 const icons = {
   brand: Brush,
@@ -62,6 +62,7 @@ export default function Studio() {
 }
 function StudioPage({ path }: { path: string }) {
   const { lang } = useLang();
+  const divisions = studioDivisions[lang];
   const ro = lang === "ro";
   const index = ro ? 0 : 1;
   const [query, setQuery] = useState("");
@@ -93,7 +94,7 @@ function StudioPage({ path }: { path: string }) {
         : STUDIO_PATH;
 
     const title = division
-      ? heading + (category ? " | " + division.name : " – " + division[lang])
+      ? category ? heading + " | " + division.name : heading + " – " + (division.id === "brand" ? "AVY Studio" : division[lang])
       : ro
         ? "AVY Studio – cele patru divizii digitale AVYRON"
         : "AVY Studio – the four AVYRON digital divisions";
@@ -141,7 +142,7 @@ function StudioPage({ path }: { path: string }) {
         },
       }),
     });
-  }, [category, division, heading, intro, lang, ro]);
+  }, [category, division, divisions, heading, intro, lang, ro]);
   const [subject, setSubject] = useState("");
   const [notes, setNotes] = useState("");
   const fields =
@@ -223,7 +224,7 @@ function StudioPage({ path }: { path: string }) {
                       {d.name}
                     </h2>
                   </div>
-                  <p className="mt-4 font-semibold">{d[lang]}</p>
+                  {d.name !== d[lang] && <p className="mt-4 font-semibold">{d[lang]}</p>}
                   <p className="mt-1 text-muted-foreground">
                     {summaries[d.id][index]}
                   </p>

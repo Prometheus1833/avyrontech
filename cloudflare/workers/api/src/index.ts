@@ -584,6 +584,10 @@ app.post("/api/auth/login", async (c) => {
   }
   const roles = await rolesFor(c.env.DB, row.id);
   const resolvedRoles = roles.length ? roles : ["user"] as Role[];
+  const staffLogin = resolvedRoles.includes("staff") || resolvedRoles.includes("admin");
+  if ((body.portal === "staff" && !staffLogin) || (body.portal === "customer" && staffLogin)) {
+    return c.json({ error: { code: "login_portal_mismatch" } }, 403);
+  }
   const privileged = await privilegedAccount(c.env.DB, row.id, resolvedRoles);
   if (!row.email_verified && !privileged) {
     await recordSecurityEvent(c, row.id, "auth.login", "denied", "info", { reason: "verification_required" });

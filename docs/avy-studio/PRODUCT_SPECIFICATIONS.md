@@ -164,7 +164,7 @@ Denumire orientativă:
 Pentru Logo 2D și Logo 3D:
 
 - Elimină prezentarea lor ca servicii independente din lista serviciilor profesionale.
-- Integrează-le în AVY Brand Studio, sub Logo Profesional.
+- Integrează-le în divizia Design și identitate vizuală, sub Logo Profesional.
 - Păstrează funcțiile actuale.
 - Păstrează regulile comerciale existente.
 - Păstrează accesul la proiectele și comenzile anterioare.
@@ -189,7 +189,7 @@ Pagina reprezintă punctul central de prezentare a tuturor noilor produse și se
 
 Cele patru divizii principale sunt:
 
-1. AVY Brand Studio.
+1. Design și identitate vizuală.
 2. AVY Passport.
 3. AVY Memories & Creative.
 4. AVY Business Tools.
@@ -198,7 +198,7 @@ Denumirile diviziilor pot păstra identitatea de brand, dar titlurile explicativ
 
 Exemple pentru limba română:
 
-- AVY Brand Studio — Design și identitate vizuală.
+- Design și identitate vizuală.
 - AVY Passport — Identități și dosare digitale.
 - AVY Memories & Creative — Familie, amintiri și experiențe.
 - AVY Business Tools — Instrumente inteligente pentru afaceri.
@@ -254,7 +254,7 @@ Subprodusele cu intenții de căutare distincte vor putea beneficia și de pagin
 
 ---
 
-# 06.1. AVY BRAND STUDIO — 8 CATEGORII
+# 06.1. DESIGN ȘI IDENTITATE VIZUALĂ — 8 CATEGORII
 
 ## 01. Logo Profesional
 
@@ -3192,7 +3192,7 @@ AVY Studio va avea o secțiune generală sau va extinde secțiunea deja existent
 Structură conceptuală:
 
 - Prezentare generală.
-- Brand Studio.
+- Design și identitate vizuală.
 - Passport.
 - Memories & Creative.
 - Business Tools.
@@ -3681,7 +3681,7 @@ Implementează incremental, fără a obliga proiectul să aștepte finalizarea t
 - Extinderea Client Portal.
 - Extinderea dashboardului intern.
 
-## Faza 4 — Brand Studio
+## Faza 4 — Design și identitate vizuală
 
 - Cele opt categorii.
 - Subproduse.

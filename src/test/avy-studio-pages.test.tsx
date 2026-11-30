@@ -14,7 +14,7 @@ import {
   divisionPaths,
   studioCategories,
 } from "@/features/avyStudio/registry";
-import { divisions } from "@/features/avyStudio/catalogCopy";
+import { studioDivisions } from "@/features/avyStudio/catalogCopy";
 
 vi.mock("@/components/site/Nav", () => ({ default: () => null }));
 vi.mock("@/components/site/Footer", () => ({ default: () => null }));
@@ -46,7 +46,9 @@ describe("AVY Studio public catalogue", () => {
           .getAllByRole("link")
           .map((link) => [link.textContent?.trim(), link.getAttribute("href")]),
       );
-      for (const division of divisions) {
+      expect(main.getByRole("heading", { level: 1, name: "AVY Studio" })).toBeVisible();
+      expect(main.getByRole("heading", { level: 2, name: lang === "ro" ? "Design și identitate vizuală" : "Design and visual identity" })).toBeVisible();
+      for (const division of studioDivisions[lang]) {
         expect(
           links.get(
             (lang === "ro" ? "Explorează " : "Explore ") + division.name,

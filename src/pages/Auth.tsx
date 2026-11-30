@@ -139,7 +139,7 @@ const Auth = ({ staffPage = false }: { staffPage?: boolean }) => {
       setPageMeta({
         title: `${staffPage ? copy.metaStaff : t.auth.login} — Avyron`,
         description: copy.metaDescription,
-        path: staffPage ? "/staff" : "/auth",
+        path: staffPage ? "/admin" : "/auth",
         locale: lang === "en" ? "en_US" : "ro_RO",
         robots: "noindex, nofollow",
       })
@@ -196,7 +196,7 @@ const Auth = ({ staffPage = false }: { staffPage?: boolean }) => {
   const onLogin = async (data: LoginInput) => {
     setSubmitting(true);
     try {
-      const result = await cfAuth.login(data.identifier, data.password, keepSignedIn);
+      const result = await cfAuth.login(data.identifier, data.password, keepSignedIn, staffPage ? "staff" : "customer");
       if ("mfa_required" in result) {
         setMfaChallenge(result.challenge_token);
         setMfaCode("");
@@ -220,7 +220,11 @@ const Auth = ({ staffPage = false }: { staffPage?: boolean }) => {
       if (!emailChangeToken) navigate(destination(staff), { replace: true });
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "";
-      toast.error(message === "invalid_credentials" ? copy.invalidCredentials : message || copy.loginError);
+      if (message === "login_portal_mismatch") {
+        setVerificationMessage(staffPage ? copy.clientStaffOnly : copy.useStaffLogin);
+      } else {
+        toast.error(message === "invalid_credentials" ? copy.invalidCredentials : message || copy.loginError);
+      }
     } finally {
       setSubmitting(false);
     }

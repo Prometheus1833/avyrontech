@@ -8,7 +8,7 @@
 | 1. Fundație | Contul AVYRON, Client Portal, codurile comerciale, Supabase complementar | EXTEND / CREATE. Identitate comună, separare pe client, teste între doi clienți, limite și ștergere. Document Center Clients are propriile tabele și fișiere. |
 | 2. Comerț | produseCheckoutV2, tabelele D1, Stripe și comenzile existente | EXTEND. Registru credite, rezervare/consum/eliberare, rambursare și reconciliere idempotentă. Teste în mediu de test înainte de activare. |
 | 3. Platformă și OS | Hero, UserMenu, Footer, serviciile logo, editorul și contul clientului | EXTEND. Acces public RO/EN, rute proprii, administrare pe produs, istoric și legături existente verificate. |
-| 4. Brand Studio | Motorul Logo Studio, unelte vizuale și exporturi | EXTEND. Opt categorii. Pentru prima categorie verifică generare, salvare, versiuni, export real și drepturi de acces. |
+| 4. Design și identitate vizuală | Motorul Logo Studio, unelte vizuale și exporturi | EXTEND. Opt categorii. Pentru prima categorie verifică generare, salvare, versiuni, export real și drepturi de acces. |
 | 5. Passport | Workspace, Document Center Clients, Smart Link | CREATE. Șapte categorii. Validează separarea informațiilor private de cele publicate prin QR. |
 | 6. Memories & Creative | Proiecte, colaboratori, media, cote | CREATE. Șase categorii. Verifică accesul pe invitație, revocarea și exporturile. |
 | 7. Business Tools | Rezervări, aprobări, notificări, formulare | CREATE / EXTEND. Opt categorii. Verifică fluxul complet și efectele operațiunilor concurente. |
@@ -66,7 +66,7 @@ Migrarea pentru rezervări expirate recuperează cel mult 100 de rezervări goal
 
 ## Prezentarea diviziilor
 
-Pagina publică Studio reunește Brand Studio, Passport, Memories & Creative și Business Tools în patru carduri și un catalog căutabil. Fiecare divizie și categorie are o pagină RO/EN. Logo Profesional deschide atelierele existente. Cele 27 de categorii în dezvoltare oferă o fișă locală descărcabilă, explică stadiul produsului și au directiva noindex. Editorii comerciali și livrarea în Workspace sunt etape separate.
+Pagina publică Studio reunește Design și identitate vizuală, Passport, Memories & Creative și Business Tools în patru carduri și un catalog căutabil. Fiecare divizie și categorie are o pagină RO/EN. Logo Profesional deschide atelierele existente. Cele 27 de categorii în dezvoltare oferă o fișă locală descărcabilă, explică stadiul produsului și au directiva noindex. Editorii comerciali și livrarea în Workspace sunt etape separate.
 
 Calculator Costuri & Rentabilitate funcționează local în RO/EN. Calculează pe lot în RON, rotunjește comisioanele cumulate la un ban, determină cel mai mic preț unitar care acoperă costul după rotunjire și permite compararea, salvarea pe dispozitiv și exportul scenariilor.
 
@@ -85,3 +85,5 @@ Rezervările noi acceptă un bucket privat cu limită de maximum 2 MiB pe obiect
 Rezervarea expiră după 10 minute. Metadatele rezervărilor eliberate devin eligibile pentru eliminare după 24 de ore, în loturi de maximum 100. Curățarea rulează la alocare și, dacă pg_cron este disponibil, o dată pe zi. Obiectele existente în Storage sunt excluse din această eliminare. Migrarea nu activează bucketul, sincronizarea externă sau un buget nou.
 
 Testul HTTP folosește acum aceeași funcție de primă salvare ca portalul. Pentru două conturi de test distincte, verifică repetarea aceleiași cereri, izolarea, editarea, respingerea unei revizii expirate și redeschiderea textului salvat. La final șterge documentele generate și păstrează Workspace-urile personale. Conturile pot începe fără Workspace. Pentru execuția în staging sunt necesare un emitent accesibil și acceptat de proiect, un Worker local de test, cheia publicabilă și cele două sesiuni de test.
+
+Utilizatorii, clienții și partenerii intră prin formularul public, iar echipa folosește adresa directă `/admin`. Worker-ul verifică rolurile înainte de MFA și de emiterea sesiunii pentru formularul ales. Dashboardul clientului păstrează secțiunile existente, cu acces la catalog în secțiunea de creație. Conturile și rolurile continuă să fie gestionate de autentificarea AVYRON.

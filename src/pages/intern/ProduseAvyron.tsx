@@ -76,7 +76,7 @@ export default function ProduseAvyron({ embedded = false }: { embedded?: boolean
     <details className="rounded-2xl border border-white/10 p-4">
       <summary className="cursor-pointer font-semibold">AVY Studio · {studioCategories.length} categorii</summary>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        {Object.entries({ brand: "AVY Brand Studio", passport: "AVY Passport", memories: "AVY Memories & Creative", business: "AVY Business Tools" }).map(([division, label]) =>
+        {Object.entries({ brand: "Design și identitate vizuală", passport: "AVY Passport", memories: "AVY Memories & Creative", business: "AVY Business Tools" }).map(([division, label]) =>
           <section key={division}><h2 className="font-semibold">{label}</h2>
             <ul className="mt-2 space-y-1 text-sm text-slate-300">{studioCategories.filter(category => category.division === division).map(category =>
               <li key={category.id}>{category.ro} · {category.stage === "existing-workshops" ? "ateliere existente" : category.stage === "local-tool" ? "instrument local disponibil" : "în dezvoltare"}</li>

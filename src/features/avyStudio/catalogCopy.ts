@@ -1,9 +1,9 @@
 import { studioCategories } from "./registry";
 
-export const divisions = [
+const divisionEntries = [
   {
     id: "brand",
-    name: "AVY Brand Studio",
+    name: null,
     ro: "Design și identitate vizuală",
     en: "Design and visual identity",
   },
@@ -26,6 +26,15 @@ export const divisions = [
     en: "Tools for your business",
   },
 ] as const;
+
+function localizeDivisions(lang: "ro" | "en") {
+  return divisionEntries.map(division => ({ ...division, name: division.name ?? division[lang] }));
+}
+
+export const studioDivisions = {
+  ro: localizeDivisions("ro"),
+  en: localizeDivisions("en"),
+};
 
 export const benefits = {
   "logo-profesional": [

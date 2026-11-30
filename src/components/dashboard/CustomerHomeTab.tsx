@@ -1,3 +1,4 @@
+import { STUDIO_PATH } from "@/features/avyStudio/registry";
 import { STUDIO_PATHS } from "@/data/logoStudioCopy";
 import { useLang } from "@/i18n/LanguageContext";
 import { publicSiteHref } from "@/lib/appHost";
@@ -235,6 +236,11 @@ export function CustomerHomeTab({
             <p className="mt-1 text-xs leading-5 text-slate-300">
               Deschide simulatorul de logo și personalizează variantele pentru brandul tău.
             </p>
+          </a>
+          <a href={publicSiteHref(STUDIO_PATH[lang])} className={`${panel} transition hover:border-violet-400/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400`}>
+            <Boxes className="size-5 text-violet-300" aria-hidden />
+            <h2 className="mt-2 text-sm font-semibold">AVY Studio</h2>
+            <p className="mt-1 text-xs leading-5 text-slate-300">{lang === "ro" ? "Explorează serviciile digitale și deschide instrumentele disponibile." : "Explore digital services and open the available tools."}</p>
           </a>
           <Link to={publicSiteHref("/blog")} className={`${panel} transition hover:border-violet-400/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400`}>
             <BookOpen className="size-5 text-violet-300" aria-hidden />

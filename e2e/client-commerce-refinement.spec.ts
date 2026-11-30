@@ -608,6 +608,7 @@ for (const width of [320, 390, 1440]) test(`Avy Cont organizează proiectele și
   const headings = await page.locator('main h2, [role="region"] h2').allTextContents();
   expect(headings.filter(title=>!['Principal','Secțiuni','Contul meu'].includes(title)).slice(0,6)).toEqual(['Mentenanță / Abonamente','Proiectele mele','Produsele mele','Serviciile mele','Documentele Mele','Plăți/Istoric']);
   const logoCard=page.getByRole('link',{name:/Creează Logo/}), blogCard=page.getByRole('link',{name:/Blog Avyron/});
+  await expect(page.getByRole('link',{name:/AVY Studio.*Explorează serviciile digitale/})).toHaveAttribute('href','https://avyron.ro/studio');
   const logoBox=await logoCard.boundingBox(), blogBox=await blogCard.boundingBox();
   expect(logoBox!.y+logoBox!.height).toBeLessThanOrEqual(blogBox!.y);
   expect(Math.abs(logoBox!.x-blogBox!.x)).toBeLessThan(1);
