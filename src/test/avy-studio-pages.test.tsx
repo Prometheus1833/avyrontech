@@ -48,6 +48,20 @@ describe("AVY Studio public catalogue", () => {
       );
       expect(main.getByRole("heading", { level: 1, name: "AVY Studio" })).toBeVisible();
       expect(main.getByRole("heading", { level: 2, name: lang === "ro" ? "Design și identitate vizuală" : "Design and visual identity" })).toBeVisible();
+      const hero = within(main.getByRole("heading", { level: 1 }).closest("header")!);
+      expect(hero.getByRole("link", { name: lang === "ro" ? "Calculează costurile" : "Calculate costs" })).toHaveAttribute(
+        "href", categoryPaths(studioCategories.find(c => c.id === "calculator-costuri")!)[lang],
+      );
+      expect(document.head.querySelector('meta[property="og:image"]')).toHaveAttribute(
+        "content", "https://avyron.ro/images/avy-studio/atelier-social.jpg",
+      );
+      for (const card of main.getAllByRole("article")) {
+        const links = within(card).getAllByRole("link");
+        const division = studioDivisions[lang].find(d => card.querySelector("h2")?.textContent === d.name)!;
+        const categories = studioCategories.filter(c => c.division === division.id);
+        const featured = links.filter(link => categories.some(c => categoryPaths(c)[lang] === link.getAttribute("href")));
+        expect(featured).toHaveLength(3);
+      }
       for (const division of studioDivisions[lang]) {
         expect(
           links.get(

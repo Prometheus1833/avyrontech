@@ -36,6 +36,12 @@ const accents = {
   memories: "from-rose-700 to-orange-500",
   business: "from-emerald-700 to-teal-600",
 };
+const featured = {
+  brand: ["logo-profesional", "carte-de-vizita", "ambalaje-personalizate"],
+  passport: ["pasaport-produs", "pasaport-locuinta", "pasaport-auto"],
+  memories: ["arhiva-familiei", "jurnal-calatorie", "cadouri-digitale"],
+  business: ["calculator-costuri", "manager-rezervari", "monitorizare-expirari"],
+} as const;
 const linkStyle =
   "inline-flex min-h-11 items-center gap-2 font-semibold text-primary underline-offset-4 hover:underline focus-visible:ring-2";
 const summaries = {
@@ -81,8 +87,8 @@ function StudioPage({ path }: { path: string }) {
     : division
       ? summaries[division.id][index]
       : ro
-        ? "Patru divizii pentru design de brand, dosare digitale, proiecte de familie și activitatea firmei. Alege ce vrei să creezi."
-        : "Four divisions for brand design, digital records, family projects and business operations. Choose what you want to create.";
+        ? "Creează un logo 2D sau 3D, calculează costul unui produs sau pregătește un proiect de identitate vizuală, pașaport digital ori arhivă de familie."
+        : "Create a 2D or 3D logo, calculate product costs or prepare a brief for a visual identity, digital passport or family archive.";
   const three = ro
     ? "/produse/logo/logo-studio-3d"
     : "/en/products/logo/logo-studio-3d";
@@ -96,11 +102,16 @@ function StudioPage({ path }: { path: string }) {
     const title = division
       ? category ? heading + " | " + division.name : heading + " – " + (division.id === "brand" ? "AVY Studio" : division[lang])
       : ro
-        ? "AVY Studio – cele patru divizii digitale AVYRON"
-        : "AVY Studio – the four AVYRON digital divisions";
+        ? "AVY Studio | Design de logo, pașapoarte digitale și costuri"
+        : "AVY Studio | Logo design, digital passports and costing tools";
     setPageMeta({
       title,
       description: intro,
+      ...(!division && {
+        image: "/images/avy-studio/atelier-social.jpg",
+        imageWidth: 1200, imageHeight: 630,
+        imageAlt: ro ? "Monogramă din sticlă, cărți de vizită și fotografie de familie pe masa atelierului AVY Studio" : "Glass monogram, business cards and a family photograph on the AVY Studio worktable",
+      }),
       path: pair[lang],
       alternates: category?.stage === "development" ? undefined : pair,
       robots: category?.stage === "development" ? "noindex, follow" : undefined,
@@ -184,25 +195,52 @@ function StudioPage({ path }: { path: string }) {
             )}
           </nav>
         )}
-        <header className="border-b pb-8 pt-5">
+        {!division ? (
+          <header className="relative isolate overflow-hidden rounded-3xl bg-[#030b18] text-white">
+            <picture className="block h-44 sm:h-60 md:absolute md:inset-0 md:h-full">
+              <source media="(max-width: 767px)" srcSet="/images/avy-studio/atelier-mobile.webp" />
+              <img src="/images/avy-studio/atelier.webp" width="1440" height="810" alt="" fetchPriority="high" className="size-full object-cover object-right" />
+            </picture>
+            <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-[#030b18] via-[#030b18]/85 to-transparent md:block" />
+            <div className="relative max-w-xl px-5 pb-8 pt-5 sm:px-8 md:py-16 lg:px-12 lg:py-20">
+              <h1 className="font-display text-5xl font-extrabold tracking-tight sm:text-7xl">AVY Studio</h1>
+              <p className="mt-4 text-2xl font-medium leading-tight text-cyan-100 sm:text-3xl">
+                {ro ? "Ce vrei să creezi astăzi?" : "What will you create today?"}
+              </p>
+              <p className="mt-4 max-w-md leading-relaxed text-slate-200">{intro}</p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Link to={logoEditor[lang]} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-semibold text-slate-950 hover:bg-cyan-100">
+                  {ro ? "Creează un logo" : "Create a logo"} <ArrowRight size={16} aria-hidden />
+                </Link>
+                <Link to={categoryPaths(studioCategories.find(c => c.id === "calculator-costuri")!)[lang]} className="inline-flex min-h-11 items-center rounded-full border border-white/60 bg-slate-950/60 px-5 font-semibold hover:bg-slate-800">
+                  {ro ? "Calculează costurile" : "Calculate costs"}
+                </Link>
+              </div>
+            </div>
+          </header>
+        ) : <header className="border-b pb-8 pt-5">
           <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-6xl">
             {heading}
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
             {intro}
           </p>
-        </header>
+        </header>}
         {!division && (
           <section
             aria-label={ro ? "Cele patru divizii" : "The four divisions"}
             className="my-8 grid gap-4 md:grid-cols-2"
           >
+            <div className="flex flex-wrap items-baseline justify-between gap-2 md:col-span-2">
+              <h2 className="font-display text-3xl font-bold">{ro ? "Ateliere și servicii" : "Workshops and services"}</h2>
+              <a className={linkStyle} href="#studio-categories">{ro ? "Toate categoriile" : "All categories"} <ArrowRight size={16} aria-hidden /></a>
+            </div>
             {divisions.map((d) => {
               const Icon = icons[d.id];
               return (
                 <article
                   key={d.id}
-                  className="relative isolate overflow-hidden rounded-2xl border bg-card/80 p-6 shadow-sm"
+                  className="relative isolate flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card p-5 shadow-sm sm:p-7"
                 >
                   <div
                     aria-hidden
@@ -228,8 +266,19 @@ function StudioPage({ path }: { path: string }) {
                   <p className="mt-1 text-muted-foreground">
                     {summaries[d.id][index]}
                   </p>
+                  <div className="my-4 divide-y border-y">
+                    {featured[d.id].map(id => {
+                      const service = studioCategories.find(c => c.id === id)!;
+                      return <Link key={id} to={categoryPaths(service)[lang]} className="flex min-h-12 items-center justify-between gap-3 py-2 text-sm hover:text-primary focus-visible:ring-2">
+                        <span className="font-medium">{service[lang]}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">{service.stage === "development"
+                          ? (ro ? "Fișă de proiect" : "Project brief")
+                          : (ro ? "Disponibil" : "Available")}</span>
+                      </Link>;
+                    })}
+                  </div>
                   <Link
-                    className={linkStyle + " mt-3"}
+                    className={linkStyle + " mt-auto self-start"}
                     to={divisionPaths(d.id)[lang]}
                   >
                     {ro ? "Explorează" : "Explore"} {d.name}
@@ -341,7 +390,7 @@ function StudioPage({ path }: { path: string }) {
           <section aria-labelledby="studio-categories" className="mt-8">
             <h2
               id="studio-categories"
-              className="font-display text-3xl font-bold"
+              className="scroll-mt-24 font-display text-3xl font-bold"
             >
               {ro ? "Categorii" : "Categories"}
             </h2>
