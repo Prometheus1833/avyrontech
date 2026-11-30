@@ -39,6 +39,18 @@ jobs:
       - name: Lint source
         run: npm run lint
 
+      - name: Verify AVY Studio ownership and file quotas in disposable PostgreSQL
+        run: |
+          cluster=$(pg_lsclusters --no-header | awk 'NR == 1 {print $1, $2}')
+          read -r pg_version pg_cluster <<< "$cluster"
+          sudo pg_ctlcluster "$pg_version" "$pg_cluster" start || sudo -u postgres pg_isready
+          sudo -u postgres createdb avy_studio_ci
+          psql_script=$(mktemp -d)
+          cp -R integrations/avy-studio/. "$psql_script"
+          sudo chown -R postgres "$psql_script"
+          cd /tmp
+          sudo -u postgres psql -X -d avy_studio_ci -v ON_ERROR_STOP=1 -f "$psql_script/tests/run_postgres.sql"
+
       - name: Audit all D1 migrations
         run: npm run audit:d1
 
