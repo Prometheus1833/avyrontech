@@ -275,7 +275,7 @@ const AgencyServices = () => {
             </div>
             <div id={moreServicesId} className="mt-1.5 rounded-2xl border border-border/60 bg-card/50">
               <div className="py-3">
-                {otherServices.slice(0, showAllServices ? undefined : 3).map(({ key, title, text, path, Icon }, index) => (
+                {otherServices.slice(0, showAllServices ? undefined : 2).map(({ key, title, text, path, Icon }, index) => (
                   <Link
                     key={key}
                     to={path}

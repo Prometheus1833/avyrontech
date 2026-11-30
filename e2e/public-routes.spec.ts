@@ -100,6 +100,7 @@ test.describe("public SEO routes", () => {
     await expect(serviceList.getByRole("link").first()).toBeVisible();
     await expect(serviceList).toHaveCSS("display", "block");
     await expect(serviceList.getByRole("link", { name: /Automatizări și AI/ })).toHaveCount(0);
+    await expect(serviceList.getByRole("link", { name: /Logo Profesional 3D/ })).toHaveCount(0);
     const allServices = serviceList.getByRole("button", { name: "Vezi toate serviciile" });
     await expect(allServices).toHaveAttribute("aria-expanded", "false");
     await allServices.click();
@@ -256,9 +257,9 @@ test.describe("public SEO routes", () => {
     expect(primaryRowBox?.width).toBeLessThanOrEqual(1024);
     await expect(footer.getByRole("link", { name: /Exemplu Gratuit.*Personalizat/ })).toHaveCount(0);
     const footerNavLinks = footer.locator("nav a");
-    await expect(footerNavLinks).toHaveCount(8);
+    await expect(footerNavLinks).toHaveCount(9);
     await expect(footer.locator('a[href^="/exemple/"]')).toHaveCount(0);
-    expect((await footerNavLinks.allTextContents()).slice(0, 6)).toEqual(["Blog", "Produse", "Servicii", "Despre Noi", "Abonamente", "Bibliotecă"]);
+    expect((await footerNavLinks.allTextContents()).slice(0, 7)).toEqual(["AVY Studio", "Blog", "Produse", "Servicii", "Despre Noi", "Abonamente", "Bibliotecă"]);
     const cookieButton = footer.getByRole("button", { name: "Setări cookie", exact: true });
     const termsLink = footer.getByRole("link", { name: "Termeni de utilizare", exact: true });
     await expect(termsLink).toHaveAttribute("href", "/termeni");
