@@ -27,7 +27,10 @@ $$;
 \ir ../supabase/migrations/20261130214500_client_document_history.sql
 \ir ../supabase/migrations/20261130223000_restore_document_revision.sql
 \ir ../supabase/migrations/20261130225500_release_expired_reservations.sql
+\ir ../supabase/migrations/20261130234000_create_workspace_document.sql
 savepoint owner_cases;
+\ir create_document.sql
+rollback to savepoint owner_cases;
 \ir owner_isolation.sql
 rollback to savepoint owner_cases;
 \ir document_history.sql

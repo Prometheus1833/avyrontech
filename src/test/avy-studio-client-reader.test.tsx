@@ -42,3 +42,62 @@ it("offers retry when the Studio identity exchange is unavailable", async () => 
   await screen.findByText("There are no documents on this page.");
   expect(api).toHaveBeenCalledTimes(1);
 });
+it("preserves a stale draft and saves it separately without overwriting the newer revision", async () => {
+  const initial = { id: "existing", title: "Report", revision: 1, body: "Original" };
+  const documents = new Map([[initial.id, initial]]);
+  vi.spyOn(cfAuth, "request").mockResolvedValue({ access_token: "studio-token" });
+  const api = vi.fn(async (url: string, init: RequestInit) => {
+    const params = new URL(url).searchParams;
+    if (init.method === "PATCH") {
+      expect(params.get("revision")).toBe("eq.1");
+      expect(params.get("owner_id")).toBe("eq.owner");
+      documents.set(initial.id, { ...initial, revision: 2, body: "Other window" });
+      return Response.json([]);
+    }
+    if (init.method === "POST") {
+      const {p_id: id, p_title: title, p_body: body} = JSON.parse(String(init.body));
+      const row = { id, title, body, revision: 1 };
+      documents.set(row.id, row);
+      return Response.json([row]);
+    }
+    const id = params.get("id")?.slice(3);
+    return Response.json(id ? [documents.get(id)].filter(Boolean) : [...documents.values()]);
+  });
+  vi.stubGlobal("fetch", api);
+  render(<ClientDocumentReader owner="owner" ro={false} />);
+  fireEvent.click(await screen.findByText("Report"));
+  fireEvent.click(await screen.findByText("Edit"));
+  fireEvent.change(screen.getByLabelText("Document text"), { target: { value: "My draft" } });
+  fireEvent.click(screen.getByText("Save"));
+  fireEvent.click(await screen.findByText("Save a copy"));
+  await screen.findByText("My draft");
+  expect(documents.size).toBe(2);
+  expect(documents.get(initial.id)?.body).toBe("Other window");
+});
+
+it("recovers a new document after the insert response is lost", async () => {
+  vi.spyOn(cfAuth, "request").mockResolvedValue({ access_token: "studio-token" });
+  let row: {id: string; title: string; body: string; revision: number} | null = null;
+  let inserts = 0;
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (init.method === "POST") {
+      expect(new URL(url).pathname).toBe("/rest/v1/rpc/avy_studio_create_document");
+      const {p_owner, p_id: id, p_title: title, p_body: body} = JSON.parse(String(init.body));
+      expect(p_owner).toBe("owner");
+      if (row && row.id === id) return Response.json([row]);
+      inserts++;
+      row = { id, title, body, revision: 1 };
+      throw new Error("Connection interrupted");
+    }
+    const id = new URL(url).searchParams.get("id");
+    return Response.json(row && id === "eq." + row.id ? [row] : []);
+  });
+  render(<ClientDocumentReader owner="owner" ro />);
+  fireEvent.click(await screen.findByText("Document nou"));
+  fireEvent.change(screen.getByLabelText("Titlu"), { target: { value: "Fișă" } });
+  fireEvent.click(screen.getByText("Salvează"));
+  await screen.findByRole("alert");
+  fireEvent.click(screen.getByText("Salvează"));
+  await screen.findByRole("heading", { name: "Fișă" });
+  expect(inserts).toBe(1);
+});
