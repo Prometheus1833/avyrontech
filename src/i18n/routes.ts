@@ -1,4 +1,4 @@
-import { STUDIO_PATH } from "../features/avyStudio/registry";
+import { STUDIO_PATH, studioDetailPaths } from "../features/avyStudio/registry";
 import type { Lang } from "./translations";
 import { FEATURES } from "../config/features";
 import { alternatePath as produseAlternate } from "../features/produse/lib/paths";
@@ -12,6 +12,7 @@ import { produseRoutePairs } from "../features/produse/data/routes";
 export const ROUTE_ALTERNATES: Array<{ ro: string; en: string }> = [
   { ro: "/", en: "/en" },
   STUDIO_PATH,
+  ...studioDetailPaths,
   { ro: "/servicii", en: "/en/services" },
   { ro: "/despre-noi", en: "/en/about" },
   { ro: "/portofoliu", en: "/en/portfolio" },

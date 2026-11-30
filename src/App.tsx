@@ -1,3 +1,4 @@
+import { studioDetailPaths } from "./features/avyStudio/registry";
 import { AccountCartProvider } from "@/hooks/AccountCartProvider";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import LangRouteSync from "@/components/site/LangRouteSync";
@@ -202,6 +203,7 @@ const App = () => {
                 <Route path="/en/terms" element={<Terms />} />
                 <Route path="/politica-cookies" element={<CookiePolicy />} />
                 <Route path="/en/cookie-policy" element={<CookiePolicy />} />
+                {studioDetailPaths.flatMap(pair => [pair.ro, pair.en]).map(path => <Route key={path} path={path} element={<AvyStudio />} />)}
                 <Route path="/studio" element={<AvyStudio />} />
                 <Route path="/en/studio" element={<AvyStudio />} />
                 {/* Produse Avyron este public implicit; VITE_PRODUSE_LIVE=0 îl

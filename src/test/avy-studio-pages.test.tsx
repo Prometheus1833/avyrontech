@@ -1,0 +1,95 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { LanguageProvider } from "@/i18n/LanguageContext";
+import Studio from "@/features/avyStudio/Studio";
+import {
+  categoryPaths,
+  divisionPaths,
+  studioCategories,
+} from "@/features/avyStudio/registry";
+import { divisions } from "@/features/avyStudio/catalogCopy";
+
+vi.mock("@/components/site/Nav", () => ({ default: () => null }));
+vi.mock("@/components/site/Footer", () => ({ default: () => null }));
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+function open(path: string) {
+  window.history.replaceState(null, "", path);
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <LanguageProvider>
+        <Studio />
+      </LanguageProvider>
+    </MemoryRouter>,
+  );
+}
+describe("AVY Studio public catalogue", () => {
+  it.each(["ro", "en"] as const)(
+    "shows all four divisions on one %s page",
+    (lang) => {
+      open(lang === "ro" ? "/studio" : "/en/studio");
+      const main = within(screen.getByRole("main"));
+      expect(main.getAllByRole("article")).toHaveLength(4);
+      const links = new Map(
+        main
+          .getAllByRole("link")
+          .map((link) => [link.textContent?.trim(), link.getAttribute("href")]),
+      );
+      for (const division of divisions) {
+        expect(
+          links.get(
+            (lang === "ro" ? "Explorează " : "Explore ") + division.name,
+          ),
+        ).toBe(divisionPaths(division.id)[lang]);
+      }
+      for (const category of studioCategories) {
+        expect(links.get(category[lang])).toBe(categoryPaths(category)[lang]);
+      }
+    },
+  );
+  it("finds Romanian categories without diacritics and resets an empty result", () => {
+    open("/studio");
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "locuintei" },
+    });
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Resetează filtrele" }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(29);
+  });
+  it("downloads a completed project brief", () => {
+    open("/pasaport-locuinta");
+    const create = vi.fn(() => "blob:brief");
+    vi.stubGlobal(
+      "URL",
+      Object.assign(class extends URL {}, {
+        createObjectURL: create,
+        revokeObjectURL: vi.fn(),
+      }),
+    );
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+    fireEvent.change(screen.getByLabelText("Spațiu sau instalație"), {
+      target: { value: "Centrală" },
+    });
+    fireEvent.change(screen.getByLabelText("Lucrări și garanții"), {
+      target: { value: "Revizie anuală" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Descarcă fișa/ }));
+    expect(create).toHaveBeenCalledWith(expect.any(Blob));
+    expect(click).toHaveBeenCalledOnce();
+  });
+});

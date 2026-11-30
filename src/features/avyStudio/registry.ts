@@ -40,3 +40,15 @@ export const studioCategories = [
   { id: "calculator-costuri", division: "business", ro: "Calculator Costuri & Rentabilitate", en: "Cost and profitability calculator", stage: "development" },
   { id: "teste-profesionale", division: "business", ro: "Teste & Evaluări Profesionale", en: "Professional assessments", stage: "development" },
 ] as const satisfies readonly StudioCategory[];
+
+export function divisionPaths(id: StudioDivision) {
+  return { ro: "/studio/" + id, en: "/en/studio/" + id };
+}
+
+export function categoryPaths(category: (typeof studioCategories)[number]) {
+  const slug = category.en.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-$/, "");
+  return { ro: "/" + category.id, en: "/en/studio/" + category.division + "/" + slug };
+}
+
+export const divisionIds = ["brand", "passport", "memories", "business"] as const;
+export const studioDetailPaths = [...divisionIds.map(divisionPaths), ...studioCategories.map(categoryPaths)];

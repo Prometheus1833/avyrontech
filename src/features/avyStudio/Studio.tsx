@@ -1,46 +1,411 @@
-import { useEffect } from "react";
-import { Link } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import {
+  ArrowRight,
+  Brush,
+  Fingerprint,
+  Images,
+  BriefcaseBusiness,
+  Search,
+} from "lucide-react";
 import Nav from "@/components/site/Nav";
 import Footer from "@/components/site/Footer";
 import { useLang } from "@/i18n/LanguageContext";
 import { STUDIO_PATHS as logoEditor } from "@/data/logoStudioCopy";
 import { setPageMeta, setJsonLd } from "@/lib/seo";
 import { breadcrumbLd } from "@/lib/structuredData";
-import { studioCategories, STUDIO_PATH } from "./registry";
+import {
+  studioCategories,
+  STUDIO_PATH,
+  categoryPaths,
+  divisionPaths,
+} from "./registry";
+import { briefFields } from "./briefFields";
+import { benefits, divisions, normalizeSearch } from "./catalogCopy";
 
+const icons = {
+  brand: Brush,
+  passport: Fingerprint,
+  memories: Images,
+  business: BriefcaseBusiness,
+};
+const accents = {
+  brand: "from-fuchsia-700 to-indigo-600",
+  passport: "from-blue-700 to-cyan-600",
+  memories: "from-rose-700 to-orange-500",
+  business: "from-emerald-700 to-teal-600",
+};
+const linkStyle =
+  "inline-flex min-h-11 items-center gap-2 font-semibold text-primary underline-offset-4 hover:underline focus-visible:ring-2";
+const summaries = {
+  brand: [
+    "Construiește identitatea unei mărci, de la primul logo până la eticheta unui produs sau grafica unei flote.",
+    "Build a brand identity, from its first logo to a product label or fleet graphics.",
+  ],
+  passport: [
+    "Organizează informațiile despre un produs, o locuință sau un vehicul într-un dosar pe care îl poți actualiza în timp.",
+    "Organise information about a product, home or vehicle into a record you can update over time.",
+  ],
+  memories: [
+    "Transformă fotografiile, poveștile și călătoriile familiei în arhive, jurnale și cadouri digitale.",
+    "Turn family photos, stories and travels into archives, journals and digital gifts.",
+  ],
+  business: [
+    "Alege instrumentul potrivit pentru programări, documente, aprobări sau calculul rentabilității unui proiect.",
+    "Find tools for scheduling, documents, approvals or calculating the profitability of a project.",
+  ],
+};
 export default function Studio() {
+  const { pathname } = useLocation();
+  return <StudioPage key={pathname} path={pathname.replace(/\/$/, "")} />;
+}
+function StudioPage({ path }: { path: string }) {
   const { lang } = useLang();
   const ro = lang === "ro";
-  const logo = studioCategories.find(category => category.id === "logo-profesional")!;
-  const intro = ro
-    ? "Creează o identitate vizuală pentru afacerea ta. Alege un atelier pentru a configura un logo, a compara variante și a vedea formatele de export disponibile."
-    : "Create a visual identity for your business. Choose a workshop to configure a logo, compare designs and check the available export formats.";
-  const workshops = [
-    { name: ro ? "Logo 2D" : "2D logo", text: ro ? "Pornește de la nume și inițiale, alege fontul și ajustează culorile în editor." : "Start with a name or initials, choose a typeface and adjust colours in the editor.", to: logoEditor[lang] },
-    { name: ro ? "Logo 3D" : "3D logo", text: ro ? "Modelează textul sau simbolul, alege materialul și rotește scena pentru previzualizare." : "Shape your text or symbol, choose a material and rotate the scene to preview it.", to: ro ? "/produse/logo/logo-studio-3d" : "/en/products/logo/logo-studio-3d" },
-  ];
+  const index = ro ? 0 : 1;
+  const [query, setQuery] = useState("");
+  const [available, setAvailable] = useState(false);
+  const category = studioCategories.find((c) =>
+    Object.values(categoryPaths(c)).includes(path),
+  );
+  const division = divisions.find((d) =>
+    category
+      ? d.id === category.division
+      : Object.values(divisionPaths(d.id)).includes(path),
+  );
+  const heading = category?.[lang] ?? division?.name ?? "AVY Studio";
+  const intro = category
+    ? benefits[category.id][index]
+    : division
+      ? summaries[division.id][index]
+      : ro
+        ? "Patru divizii pentru design de brand, dosare digitale, proiecte de familie și activitatea firmei. Alege ce vrei să creezi."
+        : "Four divisions for brand design, digital records, family projects and business operations. Choose what you want to create.";
+  const three = ro
+    ? "/produse/logo/logo-studio-3d"
+    : "/en/products/logo/logo-studio-3d";
   useEffect(() => {
-    setPageMeta({ title: ro ? "AVY Studio – ateliere pentru logo și identitate vizuală" : "AVY Studio – logo and visual identity workshops",
-      description: intro, path: STUDIO_PATH[lang], alternates: STUDIO_PATH, image: "/og/produse/logo-studio-3d.jpg" });
-    setJsonLd("studio-breadcrumb", breadcrumbLd([{ name: ro ? "Acasă" : "Home", path: ro ? "/" : "/en" }, { name: "AVY Studio", path: STUDIO_PATH[lang] }]));
-  }, [intro, lang, ro]);
+    const pair = category
+      ? categoryPaths(category)
+      : division
+        ? divisionPaths(division.id)
+        : STUDIO_PATH;
+
+    const title = division
+      ? heading + (category ? " | " + division.name : " – " + division[lang])
+      : ro
+        ? "AVY Studio – cele patru divizii digitale AVYRON"
+        : "AVY Studio – the four AVYRON digital divisions";
+    setPageMeta({
+      title,
+      description: intro,
+      path: pair[lang],
+      alternates: pair,
+      robots: category?.stage === "development" ? "noindex, follow" : undefined,
+    });
+    const crumbs = [
+      { name: ro ? "Acasă" : "Home", path: ro ? "/" : "/en" },
+      { name: "AVY Studio", path: STUDIO_PATH[lang] },
+    ];
+    if (division)
+      crumbs.push({
+        name: division.name,
+        path: divisionPaths(division.id)[lang],
+      });
+    if (category) crumbs.push({ name: heading, path: pair[lang] });
+    setJsonLd("studio-breadcrumb", breadcrumbLd(crumbs));
+    const children = division
+      ? studioCategories
+          .filter((c) => c.division === division.id)
+          .map((c) => ({ name: c[lang], path: categoryPaths(c)[lang] }))
+      : divisions.map((d) => ({
+          name: d.name,
+          path: divisionPaths(d.id)[lang],
+        }));
+    setJsonLd("studio-page", {
+      "@type": category ? "WebPage" : "CollectionPage",
+      name: heading,
+      description: intro,
+      inLanguage: lang,
+      url: "https://avyron.ro" + pair[lang],
+      ...(!category && {
+        mainEntity: {
+          "@type": "ItemList",
+          itemListElement: children.map((c, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            name: c.name,
+            url: "https://avyron.ro" + c.path,
+          })),
+        },
+      }),
+    });
+  }, [category, division, heading, intro, lang, ro]);
+  const [subject, setSubject] = useState("");
+  const [notes, setNotes] = useState("");
+  const fields =
+    category && category.id !== "logo-profesional"
+      ? briefFields[category.id]
+      : undefined;
+  const fieldOffset = ro ? 0 : 2;
+  const words = normalizeSearch(query).split(/\s+/);
+  const filtered = studioCategories.filter(
+    (c) =>
+      (!division || c.division === division.id) &&
+      (!available || c.stage === "existing-workshops") &&
+      words.every((w) =>
+        normalizeSearch(
+          [
+            c[lang],
+            benefits[c.id][index],
+            divisions.find((d) => d.id === c.division)?.name,
+          ].join(" "),
+        ).includes(w),
+      ),
+  );
   return (
     <>
       <Nav />
-      <main className="mx-auto max-w-5xl px-5 pb-20 pt-32">
-        <h1 className="font-display text-5xl font-bold tracking-tight">AVY Studio</h1>
-        <p className="mt-5 max-w-2xl text-lg text-muted-foreground">{intro}</p>
-        <section className="mt-12" aria-labelledby="studio-logo">
-          <p className="text-sm font-semibold text-brand">AVY Brand Studio</p>
-          <h2 id="studio-logo" className="mt-1 font-display text-3xl font-bold">{logo[lang]}</h2>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            {workshops.map(workshop => <Link key={workshop.to} to={workshop.to} className="group rounded-2xl border bg-card p-6 shadow-sm focus-visible:ring-2">
-              <h3 className="flex items-center justify-between text-xl font-bold">{workshop.name}<ArrowUpRight aria-hidden className="size-5 text-brand" /></h3>
-              <p className="mt-3 text-muted-foreground">{workshop.text}</p>
-            </Link>)}
-          </div>
-        </section>
+      <main className="mx-auto max-w-6xl px-4 pb-20 pt-24 sm:px-7">
+        {division && (
+          <nav
+            aria-label={ro ? "Navigare ierarhică" : "Breadcrumb"}
+            className="flex flex-wrap gap-3 text-sm"
+          >
+            <Link className={linkStyle} to={STUDIO_PATH[lang]}>
+              AVY Studio
+            </Link>
+            {category && (
+              <Link className={linkStyle} to={divisionPaths(division.id)[lang]}>
+                {division.name}
+              </Link>
+            )}
+          </nav>
+        )}
+        <header className="border-b pb-8 pt-5">
+          <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-6xl">
+            {heading}
+          </h1>
+          <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
+            {intro}
+          </p>
+        </header>
+        {!division && (
+          <section
+            aria-label={ro ? "Cele patru divizii" : "The four divisions"}
+            className="my-8 grid gap-4 md:grid-cols-2"
+          >
+            {divisions.map((d) => {
+              const Icon = icons[d.id];
+              return (
+                <article
+                  key={d.id}
+                  className="relative isolate overflow-hidden rounded-2xl border bg-card/80 p-6 shadow-sm"
+                >
+                  <div
+                    aria-hidden
+                    className={
+                      "absolute inset-x-0 top-0 h-1 bg-gradient-to-r " +
+                      accents[d.id]
+                    }
+                  />
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={
+                        "grid size-12 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white " +
+                        accents[d.id]
+                      }
+                    >
+                      <Icon aria-hidden />
+                    </span>
+                    <h2 className="font-display text-2xl font-bold">
+                      {d.name}
+                    </h2>
+                  </div>
+                  <p className="mt-4 font-semibold">{d[lang]}</p>
+                  <p className="mt-1 text-muted-foreground">
+                    {summaries[d.id][index]}
+                  </p>
+                  <Link
+                    className={linkStyle + " mt-3"}
+                    to={divisionPaths(d.id)[lang]}
+                  >
+                    {ro ? "Explorează" : "Explore"} {d.name}
+                    <ArrowRight size={16} />
+                  </Link>
+                </article>
+              );
+            })}
+          </section>
+        )}
+        {category ? (
+          <section className="mt-7 max-w-2xl rounded-2xl border bg-card p-6">
+            <h2 className="font-display text-2xl font-bold">
+              {category.stage === "existing-workshops"
+                ? ro
+                  ? "Alege atelierul de logo"
+                  : "Choose a logo workshop"
+                : ro
+                  ? "Disponibilitate"
+                  : "Availability"}
+            </h2>
+            {category.stage === "existing-workshops" ? (
+              <div className="mt-4 flex flex-wrap gap-5">
+                <Link className={linkStyle} to={logoEditor[lang]}>
+                  Logo 2D <ArrowRight size={16} />
+                </Link>
+                <Link className={linkStyle} to={three}>
+                  Logo 3D <ArrowRight size={16} />
+                </Link>
+              </div>
+            ) : (
+              <p className="mt-3">
+                {ro
+                  ? "Acest produs este în dezvoltare."
+                  : "This product is in development."}
+              </p>
+            )}
+            {fields && (
+              <form
+                className="mt-6 grid gap-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const body = [
+                    heading,
+                    fields[fieldOffset],
+                    subject.trim(),
+                    "",
+                    fields[fieldOffset + 1],
+                    notes.trim(),
+                  ].join("\n");
+                  const url = URL.createObjectURL(
+                    new Blob([body], { type: "text/plain;charset=utf-8" }),
+                  );
+                  const download = document.createElement("a");
+                  download.href = url;
+                  download.download = category.id + ".txt";
+                  download.click();
+                  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+                }}
+              >
+                <h3 className="text-xl font-bold">
+                  {ro
+                    ? "Pregătește fișa proiectului"
+                    : "Prepare your project brief"}
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  {ro
+                    ? "Completează fișa și descarc-o pe dispozitiv. Datele rămân în browser până închizi pagina."
+                    : "Fill in the brief and download it to your device. Your entries stay in this browser until you leave the page."}
+                </p>
+                <label className="grid gap-1">
+                  {fields[fieldOffset]}
+                  <input
+                    required
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    className="rounded-lg border bg-background p-3"
+                  />
+                </label>
+                <label className="grid gap-1">
+                  {fields[fieldOffset + 1]}
+                  <textarea
+                    required
+                    rows={3}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    className="rounded-lg border bg-background p-3"
+                  />
+                </label>
+                <button
+                  disabled={!subject.trim() || !notes.trim()}
+                  className="min-h-11 justify-self-start rounded-xl bg-primary px-4 font-semibold text-primary-foreground disabled:opacity-50"
+                >
+                  {ro ? "Descarcă fișa (.txt)" : "Download brief (.txt)"}
+                </button>
+              </form>
+            )}
+            <Link
+              className={linkStyle + " mt-4"}
+              to={divisionPaths(category.division)[lang]}
+            >
+              {ro ? "Vezi toate categoriile din " : "See all categories in "}
+              {division?.name}
+            </Link>
+          </section>
+        ) : (
+          <section aria-labelledby="studio-categories" className="mt-8">
+            <h2
+              id="studio-categories"
+              className="font-display text-3xl font-bold"
+            >
+              {ro ? "Categorii" : "Categories"}
+            </h2>
+            <div className="mt-4 flex flex-wrap items-center gap-4 rounded-xl bg-muted p-4">
+              <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border bg-background px-3">
+                <Search size={18} />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  aria-label={ro ? "Caută categorii" : "Search categories"}
+                  placeholder={
+                    ro
+                      ? "Caută logo, meniuri, rezervări…"
+                      : "Search logos, menus, bookings…"
+                  }
+                  className="min-w-0 w-full bg-transparent py-2"
+                />
+              </label>
+              <label className="flex min-h-11 items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={available}
+                  onChange={(e) => setAvailable(e.target.checked)}
+                />
+                {ro ? "Disponibile acum" : "Available now"}
+              </label>
+            </div>
+            <p role="status" className="my-3 text-sm text-muted-foreground">
+              {filtered.length} {ro ? "categorii" : "categories"}
+            </p>
+            {!filtered.length && (
+              <button
+                className={linkStyle}
+                onClick={() => {
+                  setQuery("");
+                  setAvailable(false);
+                }}
+              >
+                {ro ? "Resetează filtrele" : "Reset filters"}
+              </button>
+            )}
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {filtered.map((c) => (
+                <li key={c.id} className="rounded-xl border bg-card p-4">
+                  <h3>
+                    <Link className={linkStyle} to={categoryPaths(c)[lang]}>
+                      {c[lang]}
+                      <ArrowRight size={15} className="shrink-0" />
+                    </Link>
+                  </h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {benefits[c.id][index]}
+                  </p>
+                  <p className="mt-3 text-xs font-medium">
+                    {c.stage === "development"
+                      ? ro
+                        ? "În dezvoltare"
+                        : "In development"
+                      : ro
+                        ? "Ateliere disponibile"
+                        : "Workshops available"}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </main>
       <Footer />
     </>

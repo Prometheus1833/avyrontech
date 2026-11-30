@@ -63,3 +63,7 @@ Ruta POST `/api/auth/studio-token` folosește autentificarea AVYRON existentă �
 ## Mentenanța cotelor Storage
 
 Migrarea pentru rezervări expirate recuperează cel mult 100 de rezervări goale pe apel. Verifică din nou existența obiectului după blocarea rezervării și sare peste operațiile concurente. Cu pg_cron instalat, sarcina rulează la cinci minute. În absența extensiei, cererea de rezervare a clientului declanșează curățarea înainte de evaluarea capacității. Înregistrările eliberate păstrează cheia de idempotență. Fișierele prezente în bucket rămân alocate pentru reconcilierea cu dimensiunea reală.
+
+## Prezentarea diviziilor
+
+Pagina publică Studio reunește Brand Studio, Passport, Memories & Creative și Business Tools în patru carduri și un catalog căutabil. Fiecare divizie și categorie are o pagină RO/EN. Logo Profesional deschide atelierele existente. Celelalte 28 de pagini oferă o fișă locală descărcabilă, explică stadiul produsului și au directiva noindex. Editorii comerciali și livrarea în Workspace sunt etape separate.
