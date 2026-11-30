@@ -53,3 +53,5 @@ Testul PostgreSQL cu metadate Storage simulate acoperă separarea a doi clienți
 ## Document Center Clients · istoric privat de versiuni
 
 La 30 noiembrie, sesiunea Safari locală AvyronTech a confirmat organizația AVYRON Tech, proiectul `rwfnnjftbcykcapymvbu`, regiunea `eu-west-1` și planul Free. Migrarea propusă păstrează textul și titlul reviziei precedente în tranzacția de salvare. Testul PostgreSQL local acoperă recitirea reviziei, editarea expirată, accesul între clienți, emitentul și ștergerea istoricului împreună cu documentul. Istoricul începe la aplicarea migrării. Verificarea HTTP cu identități AVYRON și exportul din Client Portal sunt în continuare deschise.
+
+Restaurarea unei revizii arhivate folosește funcția PostgreSQL `avy_studio_restore_document_revision` cu ID-ul documentului, revizia sursă și revizia curentă așteptată. La succes întoarce documentul cu titlul și textul restaurate și un număr de revizie nou. Un rezultat gol indică o revizie indisponibilă sau o editare concurentă. Funcția rulează cu drepturile clientului. Conectarea acțiunii din Client Portal urmează după validarea identității Cloudflare.
