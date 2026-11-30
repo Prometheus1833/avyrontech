@@ -1,5 +1,6 @@
 import {nativeBillingDue} from "./billingRecurring";
 import { securityReportsRouter } from "./securityReports";
+import { studioDiscovery, issueStudioToken } from "./studioIdentity";
 import { signSessionJwt, verifySessionJwt } from "./sessionJwt";
 import { websiteSubscriptionsRouter } from "./websiteSubscriptions";
 import { notificationsRouter } from "./notifications";
@@ -75,6 +76,8 @@ const app = new Hono<AppBindings>();
 // Hostname routing runs before API/auth middleware. Demo hosts therefore cannot
 // fall through to the production API, D1, KV or private assets.
 app.use("*", async (c, next) => {
+  const metadata = await studioDiscovery(c.req.raw, c.env);
+  if (metadata) return metadata;
   const surveyResponse = await serveSurveyHost(c.req.raw, c.env.ASSETS);
   if (surveyResponse) return surveyResponse;
   const mapped = await handleMappedHostname(c.req.raw, c.env.ASSETS);
@@ -906,6 +909,13 @@ app.get("/api/auth/providers", async (c) => {
       { provider: "turnstile", status: turnstileAuthEnabled(c.env) ? "ACTIVE" : "DISABLED", enabled: turnstileAuthEnabled(c.env) },
     ],
   });
+});
+
+app.post("/api/auth/studio-token", requireAuth, async (c) => {
+  c.header("Cache-Control", "private, no-store");
+  const token = await issueStudioToken(c.get("userId"), c.env);
+  if (!token) return c.json({ error: { code: "studio_identity_unconfigured" } }, 503);
+  return c.json({ access_token: token, token_type: "Bearer", expires_in: 120 });
 });
 
 app.get("/api/auth/me", requireAuth, async (c) => {

@@ -13,7 +13,7 @@ import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:net";
-import { scryptSync, randomBytes, createHash, createHmac } from "node:crypto";
+import { generateKeyPairSync, scryptSync, randomBytes, createHash, createHmac } from "node:crypto";
 import assert from "node:assert/strict";
 import ts from "typescript";
 import { securityInventory } from "./security-readiness.mjs";
@@ -64,6 +64,7 @@ const config = {
     ...preview.vars,
     APP_ENV: "production",
     JWT_SECRET: jwtKey,
+    STUDIO_SIGNING_JWK: JSON.stringify(generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" })),
     MFA_ENCRYPTION_KEY: "synthetic-native-vault-key-for-local-security-only",
     SEED_TOKEN: seed,
     SECURITY_BOUNDARY_MODE: "off",
@@ -526,6 +527,15 @@ try {
     "another client session survives",
     (await request("/api/auth/me", { token: b.token })).status === 200,
   );
+  check("revoked session cannot obtain a Studio token",
+    (await request("/api/auth/studio-token", { method: "POST", token: a.token })).status === 401);
+  const studio = await request("/api/auth/studio-token", { method: "POST", token: b.token });
+  assert.equal(studio.status, 200);
+  const studioToken = (await studio.json()).access_token;
+  check("Studio exchange uses the authenticated subject and client role",
+    payload(studioToken).sub === payload(b.token).sub && payload(studioToken).role === "authenticated");
+  check("Studio token cannot authenticate as an internal session",
+    (await request("/api/auth/me", { token: studioToken })).status === 401);
   const csp = await request("/api/security/csp-report", {
     body: {
       "csp-report": {

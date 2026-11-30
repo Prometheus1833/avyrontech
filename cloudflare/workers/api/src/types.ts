@@ -6,6 +6,7 @@ export type Role = "user" | "staff" | "admin";
 // Wrangler source of truth in worker-configuration.d.ts. Only truly optional
 // integrations are extended here.
 type OptionalIntegrations = {
+  STUDIO_SIGNING_JWK?: string;
   /** Optional authentication-only key ring; never rotates newsletter/link keys implicitly. */
   SESSION_JWT_SECRET?: string;
   SESSION_JWT_PREVIOUS_SECRET?: string;
