@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useSearchParams } from "react-router-dom";
 import { ExternalLink, Plus, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -14,10 +15,11 @@ import { CLIENT_ENTITY_TYPES } from "@/shared/clientWorkspace";
 import { Field } from "./clients/ClientFields";
 import { errorText, statusName } from "./clients/clientPresentation";
 import "./clients/clientWorkspace.css";
+const Accounts = lazy(() => import("./clients/RegisteredAccounts"));
 const CreateClient = lazy(() => import("./clients/CreateClientDialog"));
 const ClientFile = lazy(() => import("./clients/ClientFileDialog"));
 export function StaffClientsTab() {
-  const { isSuperAdmin, capabilities } = useAuth(),
+  const { user, isSuperAdmin, capabilities } = useAuth(),
     canRead = isSuperAdmin || capabilities.includes("clients.read"),
     canWrite = isSuperAdmin || capabilities.includes("clients.write");
   const [data, setData] = useState<Awaited<ReturnType<typeof api.list>> | null>(
@@ -32,6 +34,8 @@ export function StaffClientsTab() {
     [error, setError] = useState(""),
     [creating, setCreating] = useState(false),
     [selected, setSelected] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const accountsOpen = params.get("clientView") === "registered";
   const seq = useRef(0),
     alive = useRef(true);
   useEffect(() => {
@@ -110,6 +114,15 @@ export function StaffClientsTab() {
           )}
         </div>
       </header>
+      <div className="rounded-xl border p-4">
+        <Button variant="outline" aria-expanded={accountsOpen} onClick={() => setParams(current => {
+          const next = new URLSearchParams(current);
+          if (accountsOpen) next.delete("clientView");
+          else next.set("clientView", "registered");
+          return next;
+        })}>Conturi înregistrate</Button>
+        {accountsOpen && <Suspense fallback={<p role="status">Se deschide registrul…</p>}><Accounts key={user?.id + ":" + isSuperAdmin} onOpenClient={setSelected} /></Suspense>}
+      </div>
       <div className="cw-metrics">
         {[
           ["Clienți", data?.metrics.clients],

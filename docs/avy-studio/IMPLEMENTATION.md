@@ -106,3 +106,9 @@ Clientul poate salva un nume de marcă și o culoare principală în schema Bran
 ## Calculatorul de costuri · raport privat
 
 Din calculator, un client autentificat poate salva în Document Center Clients un raport cu parametrii lotului și rezultatele afișate în limba aleasă. Formularul utilizează aceeași operație de primă salvare ca editorul și aceeași cheie la reîncercarea unei cereri pentru raportul deschis. Raportul poate fi recitit, exportat sau șters din cont. Istoricul comparativ al scenariilor editabile este în continuare pe dispozitiv.
+
+## Relații și monitorizare în dashboardul staff
+
+Grupul „Clienți și parteneri” reunește registrele CRM și colaboratori. În „Clienți”, directorul de conturi înregistrate se încarcă la cerere și folosește permisiunea existentă de citire a registrului. Afișează starea verificării, ultima autentificare și fișele cu acces acordat direct. Filtrul de partener folosește categoria declarată la înregistrare. Relația contractuală se gestionează în registrul Colaboratori/Parteneri. Administrarea accesului, configurarea integrărilor și sincronizările folosesc controalele existente.
+
+Simulările logo folosesc operațiunile 2D și 3D existente. Celelalte categorii Studio sunt disponibile echipei în „Altele”, grupate pe divizii, până la introducerea unui flux intern dedicat. Lista trimite la instrumentul sau fișa publică. Documentele și fișierele private ale utilizatorilor rămân în Workspace-ul personal.
