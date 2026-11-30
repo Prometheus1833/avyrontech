@@ -8,6 +8,7 @@ it("loads titles before content, reopens the current revision and exports it", a
   const item = { id: "doc-1", title: "Fișa proiectului", revision: 3 };
   vi.spyOn(cfAuth, "request").mockResolvedValue({ access_token: "studio-token" });
   const api = vi.fn(async (url: string, init: RequestInit) => {
+    if (url.endsWith("/rpc/avy_studio_file_usage")) return Response.json([]);
     const params = new URL(url).searchParams;
     expect(params.get("owner_id")).toBe("eq.owner-1");
     expect(new Headers(init.headers).get("authorization")).toBe("Bearer studio-token");
@@ -31,7 +32,7 @@ it("loads titles before content, reopens the current revision and exports it", a
   const reader = new FileReader();
   reader.readAsText(blob!);
   await waitFor(() => expect(reader.result).toBe("Fișa proiectului\n\nConținut privat"));
-  expect(api).toHaveBeenCalledTimes(2);
+  expect(api).toHaveBeenCalledTimes(3);
 });
 it("offers retry when the Studio identity exchange is unavailable", async () => {
   vi.spyOn(cfAuth, "request").mockRejectedValueOnce(new Error()).mockResolvedValue({ access_token: "studio-token" });
@@ -40,13 +41,14 @@ it("offers retry when the Studio identity exchange is unavailable", async () => 
   render(<ClientDocumentReader owner="owner-2" ro={false} />);
   fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
   await screen.findByText("There are no documents on this page.");
-  expect(api).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(api).toHaveBeenCalledTimes(2));
 });
 it("preserves a stale draft and saves it separately without overwriting the newer revision", async () => {
   const initial = { id: "existing", title: "Report", revision: 1, body: "Original" };
   const documents = new Map([[initial.id, initial]]);
   vi.spyOn(cfAuth, "request").mockResolvedValue({ access_token: "studio-token" });
   const api = vi.fn(async (url: string, init: RequestInit) => {
+    if (url.endsWith("/rpc/avy_studio_file_usage")) return Response.json([]);
     const params = new URL(url).searchParams;
     if (init.method === "PATCH") {
       expect(params.get("revision")).toBe("eq.1");
@@ -80,6 +82,7 @@ it("recovers a new document after the insert response is lost", async () => {
   let row: {id: string; title: string; body: string; revision: number} | null = null;
   let inserts = 0;
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (url.endsWith("/rpc/avy_studio_file_usage")) return Response.json([]);
     if (init.method === "POST") {
       expect(new URL(url).pathname).toBe("/rest/v1/rpc/avy_studio_create_document");
       const {p_owner, p_id: id, p_title: title, p_body: body} = JSON.parse(String(init.body));
@@ -100,4 +103,19 @@ it("recovers a new document after the insert response is lost", async () => {
   fireEvent.click(screen.getByText("Salvează"));
   await screen.findByRole("heading", { name: "Fișă" });
   expect(inserts).toBe(1);
+});
+
+
+it("warns at compact quota thresholds and measures Romanian text in UTF-8 bytes", async () => {
+  vi.spyOn(cfAuth, "request").mockResolvedValue({ access_token: "studio-token" });
+  vi.stubGlobal("fetch", async (url: string) => Response.json(url.endsWith("avy_studio_file_usage")
+    ? [{used_bytes: 300, limit_bytes: 10000, used_files: 8, file_bytes: 1000}] : []));
+  render(<ClientDocumentReader owner="owner" ro />);
+  await screen.findByText(/Ai utilizat cel puțin 80%/);
+  fireEvent.click(screen.getByText("Document nou"));
+  fireEvent.change(screen.getByLabelText("Titlu"), {target: {value: "Raport"}});
+  fireEvent.change(screen.getByLabelText("Textul documentului"), {target: {value: "ș".repeat(14000)}});
+  await screen.findByText(/Textul se apropie/);
+  fireEvent.change(screen.getByLabelText("Textul documentului"), {target: {value: "ș".repeat(16385)}});
+  expect(screen.getByRole("button", {name: "Salvează"})).toBeDisabled();
 });

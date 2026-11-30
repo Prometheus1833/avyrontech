@@ -6,10 +6,10 @@ const pageSize = 20;
 type Summary = { id: string; title: string; revision: number };
 type Document = Summary & { body: string };
 
-async function request<T>(params: URLSearchParams, signal: AbortSignal, method = "GET", data?: object, create = false): Promise<T[]> {
+async function request<T>(params: URLSearchParams, signal: AbortSignal, method = "GET", data?: object, rpc?: "avy_studio_create_document" | "avy_studio_file_usage"): Promise<T[]> {
   const { access_token } = await cfAuth.request<{ access_token: string }>("/api/auth/studio-token", { method: "POST", signal });
   if (!access_token) throw new Error("Missing Studio identity");
-  const url = create ? new URL("rpc/avy_studio_create_document", endpoint) : new URL(endpoint);
+  const url = rpc ? new URL("rpc/" + rpc, endpoint) : new URL(endpoint);
   url.search = params.toString();
   const response = await fetch(url.toString(), {
     method, body: data && JSON.stringify(data),
@@ -47,7 +47,8 @@ function Editor({ original, owner, ro, onSaved, onCancel }: {
   const [newId, setNewId] = useState(() => crypto.randomUUID());
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => pending.current?.abort(), []);
-  const tooLarge = new TextEncoder().encode(body).length > 65536;
+  const bytes = new TextEncoder().encode(body).length;
+  const tooLarge = bytes > 32768 && body !== original?.body;
   const valid = title.trim().length > 0 && !tooLarge;
 
   async function save(copy: boolean) {
@@ -73,7 +74,7 @@ function Editor({ original, owner, ro, onSaved, onCancel }: {
         // Keep one UUID across retries, including when a successful POST response was lost.
         [result] = await request<Document>(query, controller.signal, "POST", {
           p_owner: owner, p_id: id, p_title: values.title, p_body: body,
-        }, true);
+        }, "avy_studio_create_document");
       }
       if (!result && editing) [result] = await request<Document>(target, controller.signal);
       if (result?.id === id && result.title === values.title && result.body === body) {
@@ -94,12 +95,35 @@ function Editor({ original, owner, ro, onSaved, onCancel }: {
   return <form className="space-y-3" onSubmit={event => { event.preventDefault(); void save(conflict); }}>
     <label className="block">{ro ? "Titlu" : "Title"}<input required maxLength={200} disabled={saving} value={title} onChange={event => setTitle(event.target.value)} className="block w-full rounded border bg-background p-2" /></label>
     <label className="block">{ro ? "Textul documentului" : "Document text"}<textarea rows={9} disabled={saving} value={body} onChange={event => setBody(event.target.value)} className="block w-full rounded border bg-background p-2" /></label>
-    {tooLarge && <p role="alert">{ro ? "Textul depășește limita de 64 KiB." : "Text exceeds the 64 KiB limit."}</p>}
+    <p className="text-sm">{ro ? "Text nou: maximum 32 KiB. La salvare se păstrează ultimele 3 versiuni anterioare." : "New text: up to 32 KiB. Saving retains the last 3 previous versions."}</p>
+    {!tooLarge && bytes >= 26215 && <p role="status">{ro ? "Textul se apropie de limită." : "Text is approaching the size limit."} {Math.ceil(bytes / 1024)} KiB / 32 KiB</p>}
+    {tooLarge && <p role="alert">{ro ? "Textul depășește limita de 32 KiB." : "Text exceeds the 32 KiB limit."}</p>}
     {message && <p role="alert">{message}</p>}
     <div className="flex flex-wrap gap-2"><button className={button} disabled={!valid || saving}>
       {saving ? (ro ? "Se salvează…" : "Saving…") : conflict ? (ro ? "Salvează o copie" : "Save a copy") : (ro ? "Salvează" : "Save")}
     </button><button type="button" className={button} disabled={saving} onClick={onCancel}>{ro ? "Anulează" : "Cancel"}</button></div>
   </form>;
+}
+
+type Usage = { used_bytes: number; limit_bytes: number; used_files: number; file_bytes: number };
+function FileUsage({ ro }: { ro: boolean }) {
+  const [usage, setUsage] = useState<Usage | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    request<Usage>(new URLSearchParams(), controller.signal, "POST", {}, "avy_studio_file_usage")
+      .then(([value]) => { if (!controller.signal.aborted) setUsage(value ?? null); })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, []);
+  const format = (bytes: number) => new Intl.NumberFormat(ro ? "ro" : "en", {maximumFractionDigits: 2}).format(bytes / 1048576);
+  const near = usage && (usage.used_files >= 8 || usage.used_bytes >= usage.limit_bytes * 0.8);
+  return <aside aria-label={ro ? "Limite de stocare" : "Storage limits"} className="space-y-1 text-sm">
+    <p>{ro ? "Fișiere private: cel mult 2 MiB pe fișier, 10 fișiere și 10 MiB pe cont. Rezervarea pentru încărcare expiră după 10 minute." : "Private files: up to 2 MiB per file, 10 files and 10 MiB per account. Upload reservations expire after 10 minutes."}</p>
+    {usage && <p>{ro ? "Spațiu ocupat sau rezervat" : "Used or reserved"}: {format(usage.used_bytes)} / {format(usage.limit_bytes)} MiB · {usage.used_files} / 10 {ro ? "fișiere" : "files"} · {format(usage.file_bytes)} MiB/{ro ? "fișier" : "file"}</p>}
+    {near && <p role="status">{ro ? "Ai utilizat cel puțin 80% din spațiu sau din numărul de fișiere." : "You have used at least 80% of your storage or file count."}</p>}
+    {failed && <p>{ro ? "Consumul actual nu a putut fi verificat." : "Current usage could not be checked."}</p>}
+  </aside>;
 }
 
 export default function ClientDocumentReader({ owner, ro }: { owner: string; ro: boolean }) {
@@ -143,6 +167,7 @@ export default function ClientDocumentReader({ owner, ro }: { owner: string; ro:
     setSelected(saved.id);
   }} />;
   return <div className="mt-4 space-y-3">
+    {state === "ready" && !selected && <FileUsage ro={ro} />}
     {selected && <button className={button} onClick={() => setSelected("")}>{ro ? "Înapoi la documente" : "Back to documents"}</button>}
     {state === "loading" && <p role="status">{ro ? "Se încarcă…" : "Loading…"}</p>}
     {state === "error" && <div role="alert">{ro ? "Documentele nu au putut fi încărcate." : "Documents could not be loaded."} <button className={button} onClick={() => setRetry(n => n + 1)}>{ro ? "Reîncearcă" : "Retry"}</button></div>}

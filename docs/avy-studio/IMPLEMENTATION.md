@@ -77,3 +77,9 @@ Cardul Document Center Clients din pagina principală a contului se activează �
 Testul de interfață verifică citirea și exportul cu răspunsuri simulate. Verificarea completă pe proiectul de test necesită un emitent acceptat de Supabase și două sesiuni cu Workspace. Testul HTTP pentru cele două conturi se află în `integrations/avy-studio/tests/document_http.mjs`.
 
 Editorul RO/EN permite crearea și modificarea documentelor din cont. Prima salvare creează în aceeași tranzacție Workspace-ul personal dacă lipsește. Reîncercările reutilizează ID-ul documentului. Editarea folosește revizia deschisă, iar în caz de conflict clientul poate păstra textul propriu într-o copie. Înainte de activarea pe proiectul de test trebuie aplicată migrarea `20261130234000_create_workspace_document.sql`. Testele locale acoperă prima salvare, rollback, retry și conflictul între revizii.
+
+## Limite și retenție pentru AVY Studio
+
+Rezervările noi acceptă un bucket privat cu limită de maximum 2 MiB pe obiect. Plafonul pe Workspace este de 10 fișiere active și 10 MiB, iar plafonul cumulat al rezervărilor și obiectelor taxate este de 100 MiB pe proiect. Bugetele configurate mai mici au prioritate. Interfața afișează consumul la deschiderea listei, inclusiv spațiul rezervat, și avertizează la 80% din spațiul personal sau la 8 fișiere. Editorul avertizează la 80% din 32 KiB de text UTF-8. La o editare efectivă păstrează cele mai recente trei versiuni anterioare. Documentul curent și obiectele finalizate rămân disponibile până la ștergere.
+
+Rezervarea expiră după 10 minute. Metadatele rezervărilor eliberate devin eligibile pentru eliminare după 24 de ore, în loturi de maximum 100. Curățarea rulează la alocare și, dacă pg_cron este disponibil, o dată pe zi. Obiectele existente în Storage sunt excluse din această eliminare. Migrarea nu activează bucketul, sincronizarea externă sau un buget nou.
