@@ -1,7 +1,7 @@
 // Run with Node 22 against a local test Worker bound to a disposable auth database.
 // Set STUDIO_WORKER_PORT, STUDIO_PUBLISHABLE_KEY and STUDIO_SESSION_A/B in the
-// environment. Each test account must already have its own empty or populated workspace.
-// Only generated documents are written and removed. Session values stay on loopback.
+// environment. Use dedicated staging accounts. First save provisions their personal workspaces.
+// Generated documents are removed; personal workspaces are retained. Session values stay on loopback.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 
@@ -32,10 +32,11 @@ async function exchange(session) {
   return data.access_token;
 }
 
-function documents(token, method, id, body) {
+function documents(token, method, id, body, revision) {
   const url = new URL(endpoint);
   url.searchParams.set('select', 'id,owner_id,title,body,revision');
-  if (id) url.searchParams.set('id', 'eq.' + id);
+  url.searchParams.set('id', 'eq.' + id);
+  if (revision !== undefined) url.searchParams.set('revision', 'eq.' + revision);
   return request(url, {
     method,
     headers: { apikey: key, authorization: 'Bearer ' + token, 'content-type': 'application/json', prefer: 'return=representation' },
@@ -51,13 +52,26 @@ const attempted = [];
 try {
   for (const fixture of fixtures) {
     fixture.token = await exchange(fixture.session);
-    attempted.push(fixture);
-    const rows = await documents(fixture.token, 'POST', null, fixture.data);
-    assert.equal(rows.length, 1, 'Expected one new document');
-    fixture.owner = rows[0].owner_id;
-    assert(typeof fixture.owner === 'string' && fixture.owner.length > 0, 'Missing document owner');
+    // Supply the same account UUID as the portal. The Data API verifies the JWT.
+    const claims = JSON.parse(Buffer.from(fixture.token.split('.')[1], 'base64url').toString('utf8'));
+    assert.match(claims.sub, /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i, 'Missing Studio account UUID');
+    fixture.owner = claims.sub;
   }
-  assert(fixtures[0].owner !== fixtures[1].owner, 'Sessions must belong to distinct owners');
+  assert.notEqual(fixtures[0].owner, fixtures[1].owner, 'Sessions must belong to distinct owners');
+  for (const fixture of fixtures) {
+    const { id, title, body } = fixture.data;
+    const url = new URL('rpc/avy_studio_create_document', endpoint);
+    url.searchParams.set('select', 'id,owner_id,title,body,revision');
+    const options = {
+      method: 'POST',
+      headers: { apikey: key, authorization: 'Bearer ' + fixture.token, 'content-type': 'application/json' },
+      body: JSON.stringify({ p_id: id, p_owner: fixture.owner, p_title: title, p_body: body }),
+    };
+    attempted.push(fixture);
+    const expected = [{ ...fixture.data, owner_id: fixture.owner, revision: 1 }];
+    assert.deepEqual(await request(url, options), expected, 'First save failed');
+    assert.deepEqual(await request(url, options), expected, 'Retry changed the document');
+  }
   for (const [index, fixture] of fixtures.entries()) {
     const { id } = fixture.data;
     const other = fixtures[1 - index];
@@ -67,6 +81,11 @@ try {
     assert(Array.isArray(changed) && changed.length === 0, 'Document writable by another client');
     const rows = await documents(fixture.token, 'GET', id);
     assert.deepEqual(rows, [{ ...fixture.data, owner_id: fixture.owner, revision: 1 }], 'Owner could not reopen original document');
+    const edited = { body: 'Revizia a doua ' + id };
+    const expected = [{ ...rows[0], ...edited, revision: 2 }];
+    assert.deepEqual(await documents(fixture.token, 'PATCH', id, edited, 1), expected, 'Owner edit failed');
+    assert.deepEqual(await documents(fixture.token, 'PATCH', id, { body: 'Stale draft' }, 1), [], 'Stale edit accepted');
+    assert.deepEqual(await documents(fixture.token, 'GET', id), expected, 'Saved revision changed');
   }
 } finally {
   const results = await Promise.allSettled(attempted.map(async ({ session, data }) => {
@@ -77,4 +96,4 @@ try {
   const failed = results.flatMap((result, index) => result.status === 'rejected' ? [attempted[index].data.id] : []);
   if (failed.length) throw new Error('Check cleanup of test documents ' + failed.join(', '));
 }
-console.log('PASS: save, reopen, cross-account isolation and cleanup for two Studio clients.');
+console.log('PASS: first save, retry, edit, stale revision, reopen, cross-account isolation and cleanup for two Studio clients.');
