@@ -59,3 +59,7 @@ Restaurarea unei revizii arhivate folosește funcția PostgreSQL `avy_studio_res
 ## Identitatea Studio pe Worker
 
 Ruta POST `/api/auth/studio-token` folosește autentificarea AVYRON existentă și emite pentru client un token ES256 valabil două minute, cu rolul PostgreSQL `authenticated` și audiența proiectului Studio. Secretul opțional `STUDIO_SIGNING_JWK` este o cheie privată P-256 dedicată, separată de cheia sesiunilor. Worker-ul servește metadatele de descoperire și cheia publică exclusiv pe `auth.avyron.ro`. În absența cheii, funcția este indisponibilă. Testul local verifică semnătura cu cheia publicată. Înainte de activare sunt necesare rutarea domeniului, configurarea secretului în mediul autorizat, înregistrarea emitentului în Supabase și verificarea cu două sesiuni prin Data API și Storage. Rotația cheilor trebuie coordonată cu cache-ul JWKS și durata tokenurilor.
+
+## Mentenanța cotelor Storage
+
+Migrarea pentru rezervări expirate recuperează cel mult 100 de rezervări goale pe apel. Verifică din nou existența obiectului după blocarea rezervării și sare peste operațiile concurente. Cu pg_cron instalat, sarcina rulează la cinci minute. În absența extensiei, cererea de rezervare a clientului declanșează curățarea înainte de evaluarea capacității. Înregistrările eliberate păstrează cheia de idempotență. Fișierele prezente în bucket rămân alocate pentru reconcilierea cu dimensiunea reală.

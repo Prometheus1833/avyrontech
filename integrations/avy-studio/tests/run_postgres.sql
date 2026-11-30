@@ -26,10 +26,13 @@ $$;
 \ir ../supabase/migrations/20261130195000_private_files.sql
 \ir ../supabase/migrations/20261130214500_client_document_history.sql
 \ir ../supabase/migrations/20261130223000_restore_document_revision.sql
+\ir ../supabase/migrations/20261130225500_release_expired_reservations.sql
 savepoint owner_cases;
 \ir owner_isolation.sql
 rollback to savepoint owner_cases;
 \ir document_history.sql
 rollback to savepoint owner_cases;
 \ir storage_quota.sql
+rollback to savepoint owner_cases;
+\ir storage_expiry.sql
 rollback;
