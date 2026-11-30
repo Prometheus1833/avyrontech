@@ -1,7 +1,7 @@
 import { STUDIO_PATHS } from "@/data/logoStudioCopy";
 import { useLang } from "@/i18n/LanguageContext";
 import { publicSiteHref } from "@/lib/appHost";
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -18,6 +18,8 @@ import type { SectionId } from "@/lib/access";
 import { useAuth } from "@/hooks/useAuth";
 import { internApi } from "@/lib/internApi";
 import { projectKindLabel, projectStageLabel } from "@/shared/projectSummary";
+
+const ClientDocumentReader = lazy(() => import("@/features/avyStudio/ClientDocumentReader"));
 
 type ProjectList = Awaited<ReturnType<typeof internApi.listProjects>>;
 type OpenSection = (
@@ -43,6 +45,7 @@ export function CustomerHomeTab({
   const [refresh, setRefresh] = useState(0);
   const reload = useCallback(() => setRefresh((value) => value + 1), []);
   const userId = user?.id;
+  const [readerOwner, setReaderOwner] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
     setError(false);
@@ -82,6 +85,18 @@ export function CustomerHomeTab({
           gestionezi simplu și inteligent.
         </p>
       </header>
+      {userId && import.meta.env.VITE_STUDIO_PUBLISHABLE_KEY?.startsWith("sb_publishable_") && (
+        <section className={panel}>
+          <h2 className="font-semibold">Document Center Clients</h2>
+          <button className={action + " mt-2"} aria-expanded={readerOwner === userId}
+            onClick={() => setReaderOwner(readerOwner === userId ? null : userId)}>
+            {readerOwner === userId ? (lang === "ro" ? "Închide documentele Studio" : "Close Studio documents") : (lang === "ro" ? "Deschide documentele Studio" : "Open Studio documents")}
+          </button>
+          {readerOwner === userId && <Suspense fallback={<p role="status">{lang === "ro" ? "Se încarcă…" : "Loading…"}</p>}>
+            <ClientDocumentReader key={userId} owner={userId} ro={lang === "ro"} />
+          </Suspense>}
+        </section>
+      )}
       <div
         className="grid grid-cols-2 items-start gap-3"
         aria-label="Secțiunile mele"

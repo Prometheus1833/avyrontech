@@ -69,3 +69,9 @@ Migrarea pentru rezervări expirate recuperează cel mult 100 de rezervări goal
 Pagina publică Studio reunește Brand Studio, Passport, Memories & Creative și Business Tools în patru carduri și un catalog căutabil. Fiecare divizie și categorie are o pagină RO/EN. Logo Profesional deschide atelierele existente. Cele 27 de categorii în dezvoltare oferă o fișă locală descărcabilă, explică stadiul produsului și au directiva noindex. Editorii comerciali și livrarea în Workspace sunt etape separate.
 
 Calculator Costuri & Rentabilitate funcționează local în RO/EN. Calculează pe lot în RON, rotunjește comisioanele cumulate la un ban, determină cel mai mic preț unitar care acoperă costul după rotunjire și permite compararea, salvarea pe dispozitiv și exportul scenariilor.
+
+## Documentele Studio în contul clientului
+
+Cardul Document Center Clients din pagina principală a contului se activează în buildul de test prin `VITE_STUDIO_PUBLISHABLE_KEY`, cu cheia publicabilă a proiectului AVY Studio. La deschidere solicită Worker-ului o identitate Studio. Încarcă pagini de câte 20 de titluri și citește conținutul la selectarea unui document. Exportul TXT include titlul și textul reviziei deschise. Fișierele binare și editarea documentelor au fluxuri distincte.
+
+Testul de interfață verifică citirea și exportul cu răspunsuri simulate. Verificarea completă pe proiectul de test necesită un emitent acceptat de Supabase și două sesiuni cu Workspace. Testul HTTP pentru cele două conturi se află în `integrations/avy-studio/tests/document_http.mjs`.
