@@ -6,10 +6,10 @@ const pageSize = 20;
 type Summary = { id: string; title: string; revision: number };
 type Document = Summary & { body: string };
 
-async function request<T>(params: URLSearchParams, signal: AbortSignal, method = "GET", data?: object, rpc?: "avy_studio_create_document" | "avy_studio_file_usage"): Promise<T[]> {
+async function request<T>(params: URLSearchParams, signal: AbortSignal, method = "GET", data?: object, resource?: "rpc/avy_studio_create_document" | "rpc/avy_studio_file_usage" | "rpc/avy_studio_restore_document_revision" | "avy_studio_document_history"): Promise<T[]> {
   const { access_token } = await cfAuth.request<{ access_token: string }>("/api/auth/studio-token", { method: "POST", signal });
   if (!access_token) throw new Error("Missing Studio identity");
-  const url = rpc ? new URL("rpc/" + rpc, endpoint) : new URL(endpoint);
+  const url = new URL(resource ?? endpoint, endpoint);
   url.search = params.toString();
   const response = await fetch(url.toString(), {
     method, body: data && JSON.stringify(data),
@@ -74,7 +74,7 @@ function Editor({ original, owner, ro, onSaved, onCancel }: {
         // Keep one UUID across retries, including when a successful POST response was lost.
         [result] = await request<Document>(query, controller.signal, "POST", {
           p_owner: owner, p_id: id, p_title: values.title, p_body: body,
-        }, "avy_studio_create_document");
+        }, "rpc/avy_studio_create_document");
       }
       if (!result && editing) [result] = await request<Document>(target, controller.signal);
       if (result?.id === id && result.title === values.title && result.body === body) {
@@ -105,13 +105,81 @@ function Editor({ original, owner, ro, onSaved, onCancel }: {
   </form>;
 }
 
+type ArchivedRevision = Pick<Document, "title" | "body" | "revision">;
+
+function RevisionHistory({ doc, ro, onBack, onRestored }: {
+  doc: Document; ro: boolean; onBack: () => void; onRestored: (result: Document) => void;
+}) {
+  const [versions, setVersions] = useState<ArchivedRevision[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const params = new URLSearchParams({
+      document_id: "eq." + doc.id, select: "title,body,revision", order: "revision.desc", limit: "3",
+    });
+    request<ArchivedRevision>(params, controller.signal, "GET", undefined, "avy_studio_document_history")
+      .then(rows => { if (!controller.signal.aborted) setVersions(rows); })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => { controller.abort(); pending.current?.abort(); };
+  }, [doc.id]);
+
+  async function restore(version: ArchivedRevision) {
+    if (pending.current || failed) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    setSaving(true);
+    try {
+      const [saved] = await request<Document>(new URLSearchParams({ select: "id,title,body,revision" }),
+        controller.signal, "POST", {
+          p_document_id: doc.id, p_source_revision: version.revision, p_expected_revision: doc.revision,
+        }, "rpc/avy_studio_restore_document_revision");
+      if (controller.signal.aborted) return;
+      if (saved?.id === doc.id && saved.revision > doc.revision && saved.title === version.title && saved.body === version.body) {
+        onRestored(saved);
+      } else {
+        setFailed(true);
+      }
+    } catch {
+      if (!controller.signal.aborted) setFailed(true);
+    } finally {
+      pending.current = null;
+      if (!controller.signal.aborted) setSaving(false);
+    }
+  }
+
+  return <section className="space-y-3">
+    <h3 className="break-words font-semibold">{ro ? "Istoric versiuni" : "Version history"} · {doc.title}</h3>
+    <p>{ro ? "Versiunea deschisă" : "Open version"}: {doc.revision}</p>
+    {failed ? <p role="alert">{ro ? "Istoricul sau restaurarea nu au putut fi confirmate. Redeschide documentul pentru a vedea versiunea curentă." : "The history or restore could not be confirmed. Reopen the document to see the current version."}</p>
+      : versions === null ? <p role="status">{ro ? "Se încarcă…" : "Loading…"}</p>
+      : versions.length === 0 && <p>{ro ? "Nu există versiuni anterioare." : "There are no previous versions."}</p>}
+    {versions?.map(version => {
+      const oversized = version.body !== doc.body && new TextEncoder().encode(version.body).length > 32768;
+      return <details key={version.revision} className="rounded-lg border p-3">
+        <summary className="cursor-pointer break-words py-2">{ro ? "Versiunea" : "Version"} {version.revision} · {version.title}</summary>
+        <p className="my-2 whitespace-pre-wrap break-words">{version.body}</p>
+        <button className={button} onClick={() => download({ ...version, id: doc.id })}>{ro ? "Descarcă versiunea (.txt)" : "Download version (.txt)"}</button>
+        {oversized ? <p className="text-sm">{ro ? "Această versiune depășește limita de restaurare de 32 KiB." : "This version exceeds the 32 KiB restore limit."}</p> :
+          <button className={button} disabled={saving || failed} onClick={() => void restore(version)}>
+            {ro ? "Restaurează ca versiune nouă" : "Restore as a new version"}
+          </button>}
+      </details>;
+    })}
+    {saving && <p role="status">{ro ? "Se restaurează…" : "Restoring…"}</p>}
+    <button className={button} disabled={saving} onClick={onBack}>{ro ? "Redeschide documentul" : "Reopen document"}</button>
+  </section>;
+}
+
 type Usage = { used_bytes: number; limit_bytes: number; used_files: number; file_bytes: number };
 function FileUsage({ ro }: { ro: boolean }) {
   const [usage, setUsage] = useState<Usage | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
-    request<Usage>(new URLSearchParams(), controller.signal, "POST", {}, "avy_studio_file_usage")
+    request<Usage>(new URLSearchParams(), controller.signal, "POST", {}, "rpc/avy_studio_file_usage")
       .then(([value]) => { if (!controller.signal.aborted) setUsage(value ?? null); })
       .catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
@@ -127,6 +195,7 @@ function FileUsage({ ro }: { ro: boolean }) {
 }
 
 export default function ClientDocumentReader({ owner, ro }: { owner: string; ro: boolean }) {
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState("");
@@ -161,6 +230,13 @@ export default function ClientDocumentReader({ owner, ro }: { owner: string; ro:
     return () => controller.abort();
   }, [owner, selected, page, retry]);
 
+  if (historyOpen && doc) return <RevisionHistory doc={doc} ro={ro} onBack={() => {
+    setHistoryOpen(false);
+    setRetry(n => n + 1);
+  }} onRestored={saved => {
+    setDoc(saved);
+    setHistoryOpen(false);
+  }} />;
   if (editing) return <Editor original={selected ? doc : null} owner={owner} ro={ro} onCancel={() => setEditing(false)} onSaved={saved => {
     setEditing(false);
     setDoc(saved);
@@ -175,6 +251,7 @@ export default function ClientDocumentReader({ owner, ro }: { owner: string; ro:
       <h3 className="break-words font-semibold">{doc.title}</h3>
       <p className="whitespace-pre-wrap break-words">{doc.body}</p>
       <button className={button} onClick={() => setEditing(true)}>{ro ? "Editează" : "Edit"}</button>
+      {doc.revision > 1 && <button className={button} onClick={() => setHistoryOpen(true)}>{ro ? "Istoric versiuni" : "Version history"}</button>}
       <button className={button} onClick={() => download(doc)}>{ro ? "Descarcă documentul (.txt)" : "Download document (.txt)"}</button>
     </article> : <p>{ro ? "Documentul nu mai este disponibil." : "This document is no longer available."}</p> : <>
       <button className={button} onClick={() => setEditing(true)}>{ro ? "Document nou" : "New document"}</button>

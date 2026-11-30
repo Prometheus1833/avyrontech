@@ -44,6 +44,14 @@ function documents(token, method, id, body, revision) {
   });
 }
 
+function history(token, id) {
+  const url = new URL('avy_studio_document_history', endpoint);
+  url.search = new URLSearchParams({
+    document_id: 'eq.' + id, select: 'title,body,revision', order: 'revision.desc', limit: '3',
+  });
+  return request(url, { method: 'GET', headers: { apikey: key, authorization: 'Bearer ' + token } });
+}
+
 const fixtures = sessions.map(session => {
   const id = randomUUID();
   return { session, data: { id, title: 'Studio HTTP test ' + id, body: 'Document de test ' + id } };
@@ -86,6 +94,24 @@ try {
     assert.deepEqual(await documents(fixture.token, 'PATCH', id, edited, 1), expected, 'Owner edit failed');
     assert.deepEqual(await documents(fixture.token, 'PATCH', id, { body: 'Stale draft' }, 1), [], 'Stale edit accepted');
     assert.deepEqual(await documents(fixture.token, 'GET', id), expected, 'Saved revision changed');
+    const token = await exchange(fixture.session);
+    const { title, body } = fixture.data;
+    const original = { title, body, revision: 1 };
+    assert.deepEqual(await history(token, id), [original], 'Original revision missing');
+    assert.deepEqual(await history(await exchange(other.session), id), [], 'History visible to another client');
+
+    const restoreUrl = new URL('rpc/avy_studio_restore_document_revision', endpoint);
+    restoreUrl.searchParams.set('select', 'id,owner_id,title,body,revision');
+    const restoreOptions = {
+      method: 'POST',
+      headers: { apikey: key, authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+      body: JSON.stringify({ p_document_id: id, p_source_revision: 1, p_expected_revision: 2 }),
+    };
+    const restored = [{ ...rows[0], revision: 3 }];
+    assert.deepEqual(await request(restoreUrl, restoreOptions), restored, 'Restore failed');
+    assert.deepEqual(await request(restoreUrl, restoreOptions), [], 'Repeated restore changed the document');
+    assert.deepEqual(await documents(token, 'GET', id), restored, 'Could not reopen restored document');
+    assert.deepEqual(await history(token, id), [{ title, ...edited, revision: 2 }, original], 'Restore lost history');
   }
 } finally {
   const results = await Promise.allSettled(attempted.map(async ({ session, data }) => {
@@ -96,4 +122,4 @@ try {
   const failed = results.flatMap((result, index) => result.status === 'rejected' ? [attempted[index].data.id] : []);
   if (failed.length) throw new Error('Check cleanup of test documents ' + failed.join(', '));
 }
-console.log('PASS: first save, retry, edit, stale revision, reopen, cross-account isolation and cleanup for two Studio clients.');
+console.log('PASS: first save, retry, edit, stale revision, reopen, private history, restore, cross-account isolation and cleanup for two Studio clients.');

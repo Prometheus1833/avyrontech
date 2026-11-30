@@ -119,3 +119,64 @@ it("warns at compact quota thresholds and measures Romanian text in UTF-8 bytes"
   fireEvent.change(screen.getByLabelText("Textul documentului"), {target: {value: "ș".repeat(16385)}});
   expect(screen.getByRole("button", {name: "Salvează"})).toBeDisabled();
 });
+
+it.each(["restored", "conflict", "lost response"] as const)("checks the open revision before restoring: %s", async outcome => {
+  const doc = { id: "doc-1", title: "Current", body: "Version two", revision: 2 };
+  const old = { title: "Earlier", body: "Version one", revision: 1 };
+  let head = doc;
+  vi.spyOn(cfAuth, "request").mockResolvedValue({ access_token: "studio-token" });
+  const api = vi.fn(async (target: string, init: RequestInit) => {
+    const url = new URL(target);
+    if (url.pathname.endsWith("/avy_studio_file_usage")) return Response.json([]);
+    if (url.pathname.endsWith("/avy_studio_document_history")) {
+      expect(url.searchParams.get("document_id")).toBe("eq.doc-1");
+      expect(url.searchParams.get("limit")).toBe("3");
+      expect(url.searchParams.get("order")).toBe("revision.desc");
+      return Response.json([old]);
+    }
+    if (url.pathname.endsWith("/rpc/avy_studio_restore_document_revision")) {
+      expect(JSON.parse(String(init.body))).toEqual({
+        p_document_id: doc.id, p_source_revision: 1, p_expected_revision: 2,
+      });
+      head = outcome === "conflict" ? { ...doc, title: "Other window", revision: 3 } : { ...doc, ...old, revision: 3 };
+      if (outcome === "lost response") throw new Error("Response lost");
+      return Response.json(outcome === "conflict" ? [] : [head]);
+    }
+    return Response.json([head]);
+  });
+  vi.stubGlobal("fetch", api);
+  render(<ClientDocumentReader owner="owner-1" ro={false} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Current" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Version history" }));
+  fireEvent.click(await screen.findByText("Version 1 · Earlier"));
+  expect(screen.getByText("Version one")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Restore as a new version" }));
+  if (outcome !== "restored") {
+    await screen.findByRole("alert");
+    expect(screen.getByRole("button", { name: "Restore as a new version" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Reopen document" }));
+  }
+  await screen.findByRole("heading", { name: outcome === "conflict" ? "Other window" : "Earlier" });
+  expect(screen.getByText(head.body)).toBeVisible();
+  expect(api.mock.calls.filter(([url]) => url.includes("/rpc/avy_studio_restore_document_revision"))).toHaveLength(1);
+});
+
+it("keeps oversized legacy revisions readable and downloadable", async () => {
+  const doc = { id: "doc-1", title: "Raport", body: "Text curent", revision: 2 };
+  vi.spyOn(cfAuth, "request").mockResolvedValue({ access_token: "studio-token" });
+  vi.stubGlobal("fetch", async (target: string) => {
+    const path = new URL(target).pathname;
+    if (path.endsWith("avy_studio_file_usage")) return Response.json([]);
+    if (path.endsWith("avy_studio_document_history")) {
+      return Response.json([{ title: "Arhivă", body: "ș".repeat(16385), revision: 1 }]);
+    }
+    return Response.json([doc]);
+  });
+  render(<ClientDocumentReader owner="owner-1" ro />);
+  fireEvent.click(await screen.findByRole("button", { name: "Raport" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Istoric versiuni" }));
+  fireEvent.click(await screen.findByText("Versiunea 1 · Arhivă"));
+  expect(screen.getByText(/depășește limita de restaurare/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Descarcă versiunea (.txt)" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Restaurează ca versiune nouă" })).toBeNull();
+});
