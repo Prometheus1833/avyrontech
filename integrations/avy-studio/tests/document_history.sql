@@ -48,7 +48,12 @@ begin
   if has_function_privilege('anon','public.avy_studio_restore_document_revision(uuid,integer,integer)','EXECUTE') then
     raise exception 'Anonymous restore permitted';
   end if;
+  delete from public.avy_studio_client_documents
+    where id=doc_id and owner_id=auth.uid() and revision=2;
+  if found then raise exception 'Stale deletion removed a newer revision'; end if;
+  delete from public.avy_studio_client_documents
+    where id=doc_id and owner_id=auth.uid() and revision=3;
+  if not found then raise exception 'Owner could not delete the confirmed revision'; end if;
 end $$;
-delete from public.avy_studio_client_documents;
 reset role;
 do $$ begin if exists(select from public.avy_studio_document_history) then raise exception 'Orphan history'; end if; end $$;

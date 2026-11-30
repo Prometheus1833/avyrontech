@@ -112,6 +112,11 @@ try {
     assert.deepEqual(await request(restoreUrl, restoreOptions), [], 'Repeated restore changed the document');
     assert.deepEqual(await documents(token, 'GET', id), restored, 'Could not reopen restored document');
     assert.deepEqual(await history(token, id), [{ title, ...edited, revision: 2 }, original], 'Restore lost history');
+    assert.deepEqual(await documents(token, 'DELETE', id, undefined, 2), [], 'Stale revision was deleted');
+    assert.deepEqual(await documents(token, 'GET', id), restored, 'Stale deletion changed the document');
+    assert.deepEqual(await documents(token, 'DELETE', id, undefined, 3), restored, 'Current revision was not deleted');
+    assert.deepEqual(await documents(token, 'GET', id), [], 'Deleted document still visible');
+    assert.deepEqual(await history(token, id), [], 'Deleted document history still visible');
   }
 } finally {
   const results = await Promise.allSettled(attempted.map(async ({ session, data }) => {
@@ -122,4 +127,4 @@ try {
   const failed = results.flatMap((result, index) => result.status === 'rejected' ? [attempted[index].data.id] : []);
   if (failed.length) throw new Error('Check cleanup of test documents ' + failed.join(', '));
 }
-console.log('PASS: first save, retry, edit, stale revision, reopen, private history, restore, cross-account isolation and cleanup for two Studio clients.');
+console.log('PASS: first save, retry, edit, stale revision, reopen, private history, restore, revision-checked deletion, cross-account isolation and cleanup for two Studio clients.');

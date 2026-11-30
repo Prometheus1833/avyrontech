@@ -180,3 +180,44 @@ it("keeps oversized legacy revisions readable and downloadable", async () => {
   expect(screen.getByRole("button", { name: "Descarcă versiunea (.txt)" })).toBeVisible();
   expect(screen.queryByRole("button", { name: "Restaurează ca versiune nouă" })).toBeNull();
 });
+
+it.each(["success", "conflict", "lost response"] as const)("deletes only the confirmed document revision: %s", async outcome => {
+  const doc = { id: "doc-1", title: "Report", body: "Current text", revision: 3 };
+  let head: typeof doc | null = doc;
+  let deletes = 0;
+  vi.spyOn(cfAuth, "request").mockResolvedValue({ access_token: "studio-token" });
+  vi.stubGlobal("fetch", async (target: string, init: RequestInit) => {
+    const url = new URL(target);
+    if (url.pathname.endsWith("/avy_studio_file_usage")) return Response.json([]);
+    if (init.method === "DELETE") {
+      deletes++;
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        select: "id", id: "eq.doc-1", owner_id: "eq.owner", revision: "eq.3",
+      });
+      expect(new Headers(init.headers).get("prefer")).toBe("return=representation");
+      expect(init.body).toBeUndefined();
+      head = outcome === "conflict" ? { ...doc, title: "Newer report", revision: 4 } : null;
+      if (outcome === "lost response") throw new Error("Response lost");
+      return Response.json(head ? [] : [{ id: doc.id }]);
+    }
+    return Response.json(head ? [head] : []);
+  });
+  render(<ClientDocumentReader owner="owner" ro={false} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Report" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Delete document" }));
+  expect(screen.getByText(/permanently removes this document and its previous versions/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(deletes).toBe(0);
+  fireEvent.click(await screen.findByRole("button", { name: "Delete document" }));
+  fireEvent.click(screen.getByRole("button", { name: "Delete permanently" }));
+  if (outcome === "success") {
+    await screen.findByText("There are no documents on this page.");
+  } else {
+    await screen.findByRole("alert");
+    expect(screen.queryByRole("button", { name: "Delete permanently" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Reopen document" }));
+    if (outcome === "conflict") await screen.findByRole("heading", { name: "Newer report" });
+    else await screen.findByText("This document is no longer available.");
+  }
+  expect(deletes).toBe(1);
+});

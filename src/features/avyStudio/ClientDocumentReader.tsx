@@ -14,7 +14,8 @@ async function request<T>(params: URLSearchParams, signal: AbortSignal, method =
   const response = await fetch(url.toString(), {
     method, body: data && JSON.stringify(data),
     headers: {
-      ...(data && { "Content-Type": "application/json", Prefer: "return=representation" }),
+      ...(data && { "Content-Type": "application/json" }),
+      ...(method !== "GET" && { Prefer: "return=representation" }),
       apikey: import.meta.env.VITE_STUDIO_PUBLISHABLE_KEY,
       authorization: "Bearer " + access_token,
     },
@@ -103,6 +104,48 @@ function Editor({ original, owner, ro, onSaved, onCancel }: {
       {saving ? (ro ? "Se salvează…" : "Saving…") : conflict ? (ro ? "Salvează o copie" : "Save a copy") : (ro ? "Salvează" : "Save")}
     </button><button type="button" className={button} disabled={saving} onClick={onCancel}>{ro ? "Anulează" : "Cancel"}</button></div>
   </form>;
+}
+
+function DeleteDocument({ doc, owner, ro, onBack, onDeleted }: {
+  doc: Document; owner: string; ro: boolean; onBack: () => void; onDeleted: () => void;
+}) {
+  const [status, setStatus] = useState<"ready" | "pending" | "changed" | "unconfirmed">("ready");
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
+
+  async function remove() {
+    if (pending.current || status !== "ready") return;
+    const controller = new AbortController();
+    pending.current = controller;
+    setStatus("pending");
+    try {
+      const params = new URLSearchParams({
+        select: "id", id: "eq." + doc.id, owner_id: "eq." + owner, revision: "eq." + doc.revision,
+      });
+      const rows = await request<{ id: string }>(params, controller.signal, "DELETE");
+      if (controller.signal.aborted) return;
+      if (rows.length === 1 && rows[0].id === doc.id) onDeleted();
+      else setStatus("changed");
+    } catch {
+      if (!controller.signal.aborted) setStatus("unconfirmed");
+    } finally {
+      pending.current = null;
+    }
+  }
+
+  return <section className="space-y-3">
+    <h3 className="break-words font-semibold">{ro ? "Ștergi documentul" : "Delete document"} „{doc.title}”?</h3>
+    <p>{ro ? "Ștergerea elimină definitiv documentul și versiunile lui anterioare." : "Deleting permanently removes this document and its previous versions."}</p>
+    {status === "pending" && <p role="status">{ro ? "Se șterge…" : "Deleting…"}</p>}
+    {status === "changed" && <p role="alert">{ro ? "Versiunea deschisă s-a schimbat sau documentul nu mai este disponibil." : "The open version has changed or the document is no longer available."}</p>}
+    {status === "unconfirmed" && <p role="alert">{ro ? "Ștergerea nu a putut fi confirmată. Redeschide documentul pentru a verifica." : "Deletion could not be confirmed. Reopen the document to check."}</p>}
+    <div className="flex flex-wrap gap-2">
+      <button className={button} disabled={status === "pending"} onClick={onBack}>
+        {status === "ready" ? (ro ? "Anulează" : "Cancel") : (ro ? "Redeschide documentul" : "Reopen document")}
+      </button>
+      {status === "ready" && <button className={button} onClick={() => void remove()}>{ro ? "Șterge definitiv" : "Delete permanently"}</button>}
+    </div>
+  </section>;
 }
 
 type ArchivedRevision = Pick<Document, "title" | "body" | "revision">;
@@ -195,6 +238,7 @@ function FileUsage({ ro }: { ro: boolean }) {
 }
 
 export default function ClientDocumentReader({ owner, ro }: { owner: string; ro: boolean }) {
+  const [deleting, setDeleting] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [page, setPage] = useState(0);
@@ -230,6 +274,14 @@ export default function ClientDocumentReader({ owner, ro }: { owner: string; ro:
     return () => controller.abort();
   }, [owner, selected, page, retry]);
 
+  if (deleting && doc) return <DeleteDocument doc={doc} owner={owner} ro={ro} onBack={() => {
+    setDeleting(false);
+    setRetry(n => n + 1);
+  }} onDeleted={() => {
+    setDeleting(false);
+    setSelected("");
+    setPage(0);
+  }} />;
   if (historyOpen && doc) return <RevisionHistory doc={doc} ro={ro} onBack={() => {
     setHistoryOpen(false);
     setRetry(n => n + 1);
@@ -253,6 +305,7 @@ export default function ClientDocumentReader({ owner, ro }: { owner: string; ro:
       <button className={button} onClick={() => setEditing(true)}>{ro ? "Editează" : "Edit"}</button>
       {doc.revision > 1 && <button className={button} onClick={() => setHistoryOpen(true)}>{ro ? "Istoric versiuni" : "Version history"}</button>}
       <button className={button} onClick={() => download(doc)}>{ro ? "Descarcă documentul (.txt)" : "Download document (.txt)"}</button>
+      <button className={button} onClick={() => setDeleting(true)}>{ro ? "Șterge documentul" : "Delete document"}</button>
     </article> : <p>{ro ? "Documentul nu mai este disponibil." : "This document is no longer available."}</p> : <>
       <button className={button} onClick={() => setEditing(true)}>{ro ? "Document nou" : "New document"}</button>
       {!rows.length && <p>{ro ? "Nu există documente pe această pagină." : "There are no documents on this page."}</p>}
