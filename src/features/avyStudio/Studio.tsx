@@ -20,6 +20,7 @@ import {
   categoryPaths,
   divisionPaths,
 } from "./registry";
+import StudioRelated from "./StudioRelated";
 import CostCalculator from "./CostCalculator";
 import { briefFields } from "./briefFields";
 import { benefits, studioDivisions, normalizeSearch } from "./catalogCopy";
@@ -63,10 +64,11 @@ const summaries = {
   ],
 };
 export default function Studio() {
-  const { pathname } = useLocation();
-  return <StudioPage key={pathname} path={pathname.replace(/\/$/, "")} />;
+  const { pathname, search } = useLocation();
+  const cardFormat = new URLSearchParams(search).get("format");
+  return <StudioPage key={pathname + (cardFormat ?? "")} initialFormat={cardFormat} path={pathname.replace(/\/$/, "")} />;
 }
-function StudioPage({ path }: { path: string }) {
+function StudioPage({ path, initialFormat }: { path: string; initialFormat: string | null }) {
   const { lang } = useLang();
   const divisions = studioDivisions[lang];
   const ro = lang === "ro";
@@ -154,6 +156,7 @@ function StudioPage({ path }: { path: string }) {
       }),
     });
   }, [category, division, divisions, heading, intro, lang, ro]);
+  const [cardFormat, setCardFormat] = useState(initialFormat === "smart" ? "smart" : "print");
   const [subject, setSubject] = useState("");
   const [notes, setNotes] = useState("");
   const fields =
@@ -325,6 +328,7 @@ function StudioPage({ path }: { path: string }) {
                   e.preventDefault();
                   const body = [
                     heading,
+                    ...(category.id === "carte-de-vizita" ? [cardFormat === "smart" ? "Smart card" : ro ? "Carte tipărită" : "Printed card"] : []),
                     fields[fieldOffset],
                     subject.trim(),
                     "",
@@ -351,6 +355,13 @@ function StudioPage({ path }: { path: string }) {
                     ? "Completează fișa și descarc-o pe dispozitiv. Datele rămân în browser până închizi pagina."
                     : "Fill in the brief and download it to your device. Your entries stay in this browser until you leave the page."}
                 </p>
+                {category.id === "carte-de-vizita" && <label className="grid gap-1">
+                  {ro ? "Formatul cardului" : "Card format"}
+                  <select className="rounded-lg border bg-background p-3" value={cardFormat} onChange={event=>setCardFormat(event.target.value)}>
+                    <option value="print">{ro ? "Carte de vizită tipărită" : "Printed business card"}</option>
+                    <option value="smart">Smart card</option>
+                  </select>
+                </label>}
                 <label className="grid gap-1">
                   {fields[fieldOffset]}
                   <input
@@ -464,7 +475,7 @@ function StudioPage({ path }: { path: string }) {
           </section>
         )}
       </main>
-      <Footer />
+      <Footer registrationLabel={category?.id === "logo-profesional" ? (ro ? "Creează un cont pentru exportul 2D standard gratuit" : "Create an account for free standard 2D export") : undefined}><StudioRelated lang={lang} division={division?.id} current={category?.id} /></Footer>
     </>
   );
 }

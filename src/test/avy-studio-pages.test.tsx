@@ -85,6 +85,14 @@ describe("AVY Studio public catalogue", () => {
     fireEvent.click(screen.getByRole("button", { name: "Resetează filtrele" }));
     expect(screen.getAllByRole("listitem")).toHaveLength(29);
   });
+  it.each([["print", "print"], ["smart", "smart"], ["unknown", "print"]])(
+    "opens the shared business-card brief with the selected %s format",
+    (format, expected) => {
+      open("/carte-de-vizita?format=" + format);
+      expect(screen.getByLabelText("Formatul cardului")).toHaveValue(expected);
+      expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute("href", "https://avyron.ro/carte-de-vizita");
+    },
+  );
   it("downloads a completed project brief", () => {
     open("/pasaport-locuinta");
     const create = vi.fn(() => "blob:brief");

@@ -5,6 +5,7 @@ const depths: Record<string, number> = {
   domenii: 0,
   "de-ce": 1,
   "logo-studio": 2,
+  "avy-studio": 2,
   proces: 3,
   "verificare-domeniu": 4,
   avantaje: 5,
