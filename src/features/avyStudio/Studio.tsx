@@ -100,7 +100,7 @@ function StudioPage({ path }: { path: string }) {
       title,
       description: intro,
       path: pair[lang],
-      alternates: pair,
+      alternates: category?.stage === "development" ? undefined : pair,
       robots: category?.stage === "development" ? "noindex, follow" : undefined,
     });
     const crumbs = [
