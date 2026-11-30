@@ -92,3 +92,9 @@ Utilizatorii, clienții și partenerii intră prin formularul public, iar echipa
 Testul HTTP de staging verifică și istoricul după editare, vizibilitatea acestuia pentru cele două conturi, restaurarea cu revizia așteptată, repetarea aceleiași cereri și redeschiderea versiunii restaurate.
 
 În Document Center Clients, confirmarea ștergerii afișează titlul documentului și explică efectul asupra istoricului. Cererea DELETE folosește proprietarul, identificatorul și revizia deschisă. Dacă revizia s-a schimbat sau răspunsul s-a pierdut, clientul recitește starea documentului înainte să poată confirma o altă ștergere. Cheia externă existentă elimină istoricul odată cu documentul.
+
+## Fișiere private în Workspace
+
+În contul clientului, Document Center Clients oferă lista fișierelor, starea transferului, descărcarea și ștergerea confirmată. Încărcarea se deschide când proiectul raportează bugetul și limita configurate. Prima încărcare inițializează Workspace-ul personal. Clientul rezervă cota, trimite fișierul prin Storage cu o cheie opacă și confirmă dimensiunea pe server. O reîncercare pentru aceeași selecție păstrează rezervarea. O încărcare întreruptă poate fi reverificată din listă. După ștergerea obiectului, sincronizarea eliberează cota.
+
+Testul `integrations/avy-studio/tests/storage_http.mjs` folosește aceleași patru variabile ca testul pentru documente. Necesită un bucket privat cu buget și acceptarea fișierelor text/plain. Creează doar fișiere sintetice, verifică octeții descărcați și vizibilitatea metadatelor între două conturi, apoi șterge obiectele de test și verifică eliberarea cotei. În lipsa unui Worker de staging, validarea prin serviciile reale rămâne deschisă. Transferurile standard, limitele și acțiunile din browser sunt testate local.

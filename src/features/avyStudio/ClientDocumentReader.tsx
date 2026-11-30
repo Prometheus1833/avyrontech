@@ -1,23 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { cfAuth } from "@/lib/cfAuth";
+import { studioFetch } from "./studioFetch";
+import { WorkspaceFiles } from "./WorkspaceFiles";
 
-const endpoint = "https://rwfnnjftbcykcapymvbu.supabase.co/rest/v1/avy_studio_client_documents";
+const endpoint = "/rest/v1/avy_studio_client_documents";
 const pageSize = 20;
 type Summary = { id: string; title: string; revision: number };
 type Document = Summary & { body: string };
 
 async function request<T>(params: URLSearchParams, signal: AbortSignal, method = "GET", data?: object, resource?: "rpc/avy_studio_create_document" | "rpc/avy_studio_file_usage" | "rpc/avy_studio_restore_document_revision" | "avy_studio_document_history"): Promise<T[]> {
-  const { access_token } = await cfAuth.request<{ access_token: string }>("/api/auth/studio-token", { method: "POST", signal });
-  if (!access_token) throw new Error("Missing Studio identity");
-  const url = new URL(resource ?? endpoint, endpoint);
-  url.search = params.toString();
-  const response = await fetch(url.toString(), {
+  const path = resource ? "/rest/v1/" + resource : endpoint;
+  const response = await studioFetch(path + (params.size ? "?" + params : ""), {
     method, body: data && JSON.stringify(data),
     headers: {
       ...(data && { "Content-Type": "application/json" }),
       ...(method !== "GET" && { Prefer: "return=representation" }),
-      apikey: import.meta.env.VITE_STUDIO_PUBLISHABLE_KEY,
-      authorization: "Bearer " + access_token,
     },
     credentials: "omit", redirect: "error", cache: "no-store", signal,
   });
@@ -217,16 +213,19 @@ function RevisionHistory({ doc, ro, onBack, onRestored }: {
 }
 
 type Usage = { used_bytes: number; limit_bytes: number; used_files: number; file_bytes: number };
-function FileUsage({ ro }: { ro: boolean }) {
+function FileUsage({ ro, owner }: { ro: boolean; owner: string }) {
+  const [filesOpen, setFilesOpen] = useState(false);
+  const [refresh, setRefresh] = useState(0);
   const [usage, setUsage] = useState<Usage | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
+    setFailed(false);
     request<Usage>(new URLSearchParams(), controller.signal, "POST", {}, "rpc/avy_studio_file_usage")
       .then(([value]) => { if (!controller.signal.aborted) setUsage(value ?? null); })
       .catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
-  }, []);
+  }, [refresh]);
   const format = (bytes: number) => new Intl.NumberFormat(ro ? "ro" : "en", {maximumFractionDigits: 2}).format(bytes / 1048576);
   const near = usage && (usage.used_files >= 8 || usage.used_bytes >= usage.limit_bytes * 0.8);
   return <aside aria-label={ro ? "Limite de stocare" : "Storage limits"} className="space-y-1 text-sm">
@@ -234,6 +233,8 @@ function FileUsage({ ro }: { ro: boolean }) {
     {usage && <p>{ro ? "Spațiu ocupat sau rezervat" : "Used or reserved"}: {format(usage.used_bytes)} / {format(usage.limit_bytes)} MiB · {usage.used_files} / 10 {ro ? "fișiere" : "files"} · {format(usage.file_bytes)} MiB/{ro ? "fișier" : "file"}</p>}
     {near && <p role="status">{ro ? "Ai utilizat cel puțin 80% din spațiu sau din numărul de fișiere." : "You have used at least 80% of your storage or file count."}</p>}
     {failed && <p>{ro ? "Consumul actual nu a putut fi verificat." : "Current usage could not be checked."}</p>}
+    <button className={button} aria-expanded={filesOpen} onClick={() => setFilesOpen(!filesOpen)}>{ro ? "Fișiere Workspace" : "Workspace files"}</button>
+    {filesOpen && <WorkspaceFiles owner={owner} ro={ro} maxBytes={usage?.file_bytes} onChange={() => setRefresh(n => n + 1)} />}
   </aside>;
 }
 
@@ -295,7 +296,7 @@ export default function ClientDocumentReader({ owner, ro }: { owner: string; ro:
     setSelected(saved.id);
   }} />;
   return <div className="mt-4 space-y-3">
-    {state === "ready" && !selected && <FileUsage ro={ro} />}
+    {state === "ready" && !selected && <FileUsage ro={ro} owner={owner} />}
     {selected && <button className={button} onClick={() => setSelected("")}>{ro ? "Înapoi la documente" : "Back to documents"}</button>}
     {state === "loading" && <p role="status">{ro ? "Se încarcă…" : "Loading…"}</p>}
     {state === "error" && <div role="alert">{ro ? "Documentele nu au putut fi încărcate." : "Documents could not be loaded."} <button className={button} onClick={() => setRetry(n => n + 1)}>{ro ? "Reîncearcă" : "Retry"}</button></div>}
