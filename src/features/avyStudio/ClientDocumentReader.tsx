@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createStudioDocument } from "./createStudioDocument";
 import { studioFetch } from "./studioFetch";
 import { WorkspaceFiles } from "./WorkspaceFiles";
 
@@ -7,7 +8,7 @@ const pageSize = 20;
 type Summary = { id: string; title: string; revision: number };
 type Document = Summary & { body: string };
 
-async function request<T>(params: URLSearchParams, signal: AbortSignal, method = "GET", data?: object, resource?: "rpc/avy_studio_create_document" | "rpc/avy_studio_file_usage" | "rpc/avy_studio_restore_document_revision" | "avy_studio_document_history"): Promise<T[]> {
+async function request<T>(params: URLSearchParams, signal: AbortSignal, method = "GET", data?: object, resource?: "rpc/avy_studio_file_usage" | "rpc/avy_studio_restore_document_revision" | "avy_studio_document_history"): Promise<T[]> {
   const path = resource ? "/rest/v1/" + resource : endpoint;
   const response = await studioFetch(path + (params.size ? "?" + params : ""), {
     method, body: data && JSON.stringify(data),
@@ -69,9 +70,7 @@ function Editor({ original, owner, ro, onSaved, onCancel }: {
         [result] = await request<Document>(version, controller.signal, "PATCH", values);
       } else {
         // Keep one UUID across retries, including when a successful POST response was lost.
-        [result] = await request<Document>(query, controller.signal, "POST", {
-          p_owner: owner, p_id: id, p_title: values.title, p_body: body,
-        }, "rpc/avy_studio_create_document");
+        result = await createStudioDocument(owner, id, values.title, body, controller.signal);
       }
       if (!result && editing) [result] = await request<Document>(target, controller.signal);
       if (result?.id === id && result.title === values.title && result.body === body) {

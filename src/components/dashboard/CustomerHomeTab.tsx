@@ -20,6 +20,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { internApi } from "@/lib/internApi";
 import { projectKindLabel, projectStageLabel } from "@/shared/projectSummary";
 
+const BrandKit = lazy(() => import("@/features/avyStudio/BrandKit"));
 const ClientDocumentReader = lazy(() => import("@/features/avyStudio/ClientDocumentReader"));
 
 type ProjectList = Awaited<ReturnType<typeof internApi.listProjects>>;
@@ -96,6 +97,7 @@ export function CustomerHomeTab({
           {readerOwner === userId && <Suspense fallback={<p role="status">{lang === "ro" ? "Se încarcă…" : "Loading…"}</p>}>
             <ClientDocumentReader key={userId} owner={userId} ro={lang === "ro"} />
           </Suspense>}
+          <Suspense fallback={null}><BrandKit key={userId} owner={userId} ro={lang === "ro"} /></Suspense>
         </section>
       )}
       <div

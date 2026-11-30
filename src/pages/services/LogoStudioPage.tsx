@@ -1,3 +1,4 @@
+import BrandKit from "@/features/avyStudio/BrandKit";
 import UserMenu from "@/components/auth/UserMenu";
 import { serviceSocialForPath } from "@/seo/serviceSocial";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -247,6 +248,12 @@ function StudioBody() {
             <h2 id="brief-title" className="text-2xl font-semibold tracking-tight">
               {t.briefTitle}
             </h2>
+            {user && !isStaff && !busy && import.meta.env.VITE_STUDIO_PUBLISHABLE_KEY?.startsWith("sb_publishable_") && (
+              <BrandKit key={user.id} owner={user.id} ro={ro} onApply={(name, color) => {
+                setForm(current => ({ ...current, name, color }));
+                setUseColor(true);
+              }} />
+            )}
             <div className="mt-5 grid gap-4 md:grid-cols-2">
               <label className="ls-field">
                 <span>{t.name} *</span>

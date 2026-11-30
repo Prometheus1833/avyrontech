@@ -98,3 +98,11 @@ Testul HTTP de staging verifică și istoricul după editare, vizibilitatea aces
 În contul clientului, Document Center Clients oferă lista fișierelor, starea transferului, descărcarea și ștergerea confirmată. Încărcarea se deschide când proiectul raportează bugetul și limita configurate. Prima încărcare inițializează Workspace-ul personal. Clientul rezervă cota, trimite fișierul prin Storage cu o cheie opacă și confirmă dimensiunea pe server. O reîncercare pentru aceeași selecție păstrează rezervarea. O încărcare întreruptă poate fi reverificată din listă. După ștergerea obiectului, sincronizarea eliberează cota.
 
 Testul `integrations/avy-studio/tests/storage_http.mjs` folosește aceleași patru variabile ca testul pentru documente. Necesită un bucket privat cu buget și acceptarea fișierelor text/plain. Creează doar fișiere sintetice, verifică octeții descărcați și vizibilitatea metadatelor între două conturi, apoi șterge obiectele de test și verifică eliberarea cotei. În lipsa unui Worker de staging, validarea prin serviciile reale rămâne deschisă. Transferurile standard, limitele și acțiunile din browser sunt testate local.
+
+## Brand Kit în cont și în atelierul Logo
+
+Clientul poate salva un nume de marcă și o culoare principală în schema Brand Kit a Workspace-ului personal. Editorul verifică revizia la actualizare. Două prime salvări simultane sau o reîncercare după pierderea răspunsului păstrează înregistrarea câștigătoare. În atelierul Logo, clientul consultă valorile și alege explicit să le aplice formularului. Alte câmpuri ale brief-ului se păstrează. Atelierul Logo acceptă până la 28 de caractere pentru nume. Configuratorul Logo Studio 3D aplică până la 16 caractere și culoarea frontală, păstrând materialul, simbolul și culoarea din spate. Brand Kit extins, mai multe identități și evidența reviziei folosite de fiecare proiect sunt etape ulterioare.
+
+## Calculatorul de costuri · raport privat
+
+Din calculator, un client autentificat poate salva în Document Center Clients un raport cu parametrii lotului și rezultatele afișate în limba aleasă. Formularul utilizează aceeași operație de primă salvare ca editorul și aceeași cheie la reîncercarea unei cereri pentru raportul deschis. Raportul poate fi recitit, exportat sau șters din cont. Istoricul comparativ al scenariilor editabile este în continuare pe dispozitiv.

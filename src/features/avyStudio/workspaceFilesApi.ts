@@ -1,4 +1,4 @@
-import { studioFetch } from "./studioFetch";
+import { ensureStudioWorkspace, studioFetch } from "./studioFetch";
 
 export type WorkspaceFile = {
   request_id: string;
@@ -36,8 +36,7 @@ export function syncFile(id: string, signal: AbortSignal) {
 }
 
 export async function uploadFile(owner: string, id: string, file: File, signal: AbortSignal) {
-  await checked("/rest/v1/avy_studio_workspaces?on_conflict=owner_id", signal, "POST",
-    { owner_id: owner, display_name: "Workspace" }, "resolution=ignore-duplicates,return=minimal");
+  await ensureStudioWorkspace(owner, signal);
   const reserved = await fileRpc("avy_studio_reserve_file", {
     p_request: id, p_name: file.name, p_size: file.size,
   }, signal);

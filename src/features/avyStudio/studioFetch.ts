@@ -14,3 +14,12 @@ export async function studioFetch(path: string, init: RequestInit & { signal: Ab
   headers.set("authorization", "Bearer " + access_token);
   return fetch(url.href, { ...init, headers, credentials: "omit", redirect: "error", cache: "no-store" });
 }
+
+export async function ensureStudioWorkspace(owner: string, signal: AbortSignal) {
+  const response = await studioFetch("/rest/v1/avy_studio_workspaces?on_conflict=owner_id", {
+    signal, method: "POST",
+    headers: { "Content-Type": "application/json", Prefer: "resolution=ignore-duplicates,return=minimal" },
+    body: JSON.stringify({ owner_id: owner, display_name: "Workspace" }),
+  });
+  if (!response.ok) throw new Error("Workspace could not be initialized");
+}

@@ -1,3 +1,5 @@
+import BrandKit from "@/features/avyStudio/BrandKit";
+import { useAuth } from "@/hooks/useAuth";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Lock, RotateCcw } from "lucide-react";
@@ -233,6 +235,7 @@ function LogoScene({ config, active }: { config: LogoConfig; active: boolean }) 
 }
 
 export default function LogoStudio({ lang, active = true, onBuy,exportPriceLabel }: { lang: "ro" | "en"; active?: boolean; onBuy?: (config:LogoConfig) => void; exportPriceLabel?: string }) {
+  const { user, isStaff } = useAuth();
   const ro = lang === "ro";
   const [config, setConfig] = useState<LogoConfig>(DEFAULT_LOGO);
   const set = <K extends keyof LogoConfig>(key: K, value: LogoConfig[K]) => setConfig((c) => ({ ...c, [key]: value }));
@@ -241,6 +244,11 @@ export default function LogoStudio({ lang, active = true, onBuy,exportPriceLabel
     <div className="grid gap-3 lg:grid-cols-[260px_minmax(0,1fr)]">
       <div className="pa-glass rounded-2xl p-3.5">
         <p className="pa-mono text-[10px] uppercase tracking-[0.2em] text-white/55">Logo Studio</p>
+        {active && user && !isStaff && import.meta.env.VITE_STUDIO_PUBLISHABLE_KEY?.startsWith("sb_publishable_") && (
+          <BrandKit key={user.id} owner={user.id} ro={ro} nameLimit={16} onApply={(text, colorA) => {
+            setConfig(current => ({ ...current, text, colorA }));
+          }} />
+        )}
         <div className="mt-2.5 grid gap-2.5">
           <label className="block">
             <span className="pa-mono mb-1 block text-[10px] uppercase tracking-[0.16em] text-white/45">{ro ? "Numele brandului" : "Brand name"}</span>
