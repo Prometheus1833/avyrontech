@@ -77,6 +77,7 @@ export default function Footer() {
 
         <nav className="avy-footer-navigation" aria-label={t.footer.nav}>
           <div className="avy-footer-pills">
+            {path !== (en ? "/en/studio" : "/studio") && <Link to={en ? "/en/studio" : "/studio"}>AVY Studio</Link>}
             {navigation.map(({ h, l }) => <Link key={h} to={h}>{l}</Link>)}
           </div>
           <div data-testid="footer-legal-row" className="avy-footer-legal">

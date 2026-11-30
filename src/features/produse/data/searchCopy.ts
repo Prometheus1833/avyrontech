@@ -7,7 +7,7 @@ type ProductSearchCopy = {
   answer: string;
 };
 
-export const PRODUCT_SEARCH_COPY: Record<(typeof INDEXABLE_PRODUCT_SLUGS)[number], Record<"ro" | "en", ProductSearchCopy>> = {
+export const PRODUCT_SEARCH_COPY: Record<(typeof INDEXABLE_PRODUCT_SLUGS)[number] | "particle-lab" | "template-landing-saas", Record<"ro" | "en", ProductSearchCopy>> = {
   "generator-favicon": {
     ro: {
       title: "Generator favicon online gratuit – PNG și ICO",

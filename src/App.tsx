@@ -42,6 +42,7 @@ const LogoDinamic3D = lazyWithRetry(() => import("./pages/services/LogoDinamic3D
 const LogoStudio = lazyWithRetry(() => import("./pages/services/LogoStudioPage.tsx"));
 const GrowthService = lazyWithRetry(() => import("./pages/services/GrowthServicePage.tsx"));
 const AiOsConsole = lazyWithRetry(() => import("./pages/intern/AiOs.tsx"));
+const AvyStudio = lazyWithRetry(() => import("./features/avyStudio/Studio"));
 const ProduseApp = lazyWithRetry(() => import("./features/produse/ProduseApp.tsx"));
 const InternationalProductsHome = lazyWithRetry(() => import("./features/produse/pages/InternationalHome.tsx"));
 const AiProjects = lazyWithRetry(() => import("./pages/intern/AiProjects.tsx"));
@@ -201,6 +202,8 @@ const App = () => {
                 <Route path="/en/terms" element={<Terms />} />
                 <Route path="/politica-cookies" element={<CookiePolicy />} />
                 <Route path="/en/cookie-policy" element={<CookiePolicy />} />
+                <Route path="/studio" element={<AvyStudio />} />
+                <Route path="/en/studio" element={<AvyStudio />} />
                 {/* Produse Avyron este public implicit; VITE_PRODUSE_LIVE=0 îl
                     poate retrage temporar din prerender, sitemap și hreflang. */}
                 {FEATURES.produse && (
@@ -249,6 +252,7 @@ const App = () => {
                 <Route path="/costuri" element={<Navigate to="/servicii" replace />} />
                 <Route path="/costurisiproduse" element={<Navigate to="/servicii" replace />} />
                 <Route path="/en/pricing" element={<Navigate to="/en/services" replace />} />
+                <Route path="/servicii/website-prezentare" element={<Navigate to="/servicii/website-prezentare-profesional" replace />} />
                 <Route path="/produse/website-prezentare-premium" element={<Navigate to="/servicii/website-prezentare-profesional" replace />} />
                 <Route path="/en/products/premium-presentation-website" element={<Navigate to="/en/services/professional-presentation-website" replace />} />
                 <Route path="/produse/identitate-social-media" element={<Navigate to="/servicii/identitate-social-media" replace />} />

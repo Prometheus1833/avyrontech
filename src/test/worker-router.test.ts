@@ -127,6 +127,7 @@ describe("worker redirects", () => {
   it.each([
     ["/costurisiproduse", "/servicii"],
     ["/en/pricing", "/en/services"],
+    ["/servicii/website-prezentare", "/servicii/website-prezentare-profesional"],
     ["/produse/website-prezentare-premium", "/servicii/website-prezentare-profesional"],
     ["/en/products/premium-presentation-website", "/en/services/professional-presentation-website"],
     ["/servicii/logo", "/servicii/creare-logo-3d-dinamic-cinematic"],

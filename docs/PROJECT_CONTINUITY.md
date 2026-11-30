@@ -1,5 +1,8 @@
 # Continuitatea proiectului AVYRON
 
+AVY Studio — 30.11.2026. [Plan, matrice de reutilizare și stadiu](./avy-studio/IMPLEMENTATION.md) · [Specificația completă](./avy-studio/PRODUCT_SPECIFICATIONS.md).
+
+
 Oblio/Stripe — 10.11.2026: [verificare fiscală și izolare AVY/CM](./OBLIO_STRIPE_ACTIVATION_2026-11-10.md). PR #146 este integrat și publicat: cauza redirect error neimplementat în Workers este remediată, cheia nouă este validată și instalată securizat numai în AVYRON. Firma neplătitoare, nomenclatorul `Neplatitor TVA` 0% și seria AVY sunt confirmate; CM și integrarea Cutiuța rămân nemodificate. Stripe și Oblio au trecut verificarea API și sincronizarea din Workerul de producție. Emiterea automată este activată pentru comenzile eligibile cu plată confirmată nativ; emailul automat rămâne oprit. Zero debitări sau facturi fictive. Încasarea/factura reală și transmiterea e-Factura/SPV nu sunt validate printr-o operațiune reală. Conectarea API și starea unui comutator nu dovedesc aceste rezultate.
 
 Lansare cumulativă — 10.11.2026: PR #147 este integrat în `012e8246c6b9302ac33dc9b41ccb8548e24e4aa0`, după #142–146. Oferta Website la 0 lei apare numai în selectorul serviciului de pe landing; opțiunea recomandată include plata unică de la 1.450 lei, iar Blog Avyron rulează în buclă cu pauză accesibilă. [Raportul consolidat](./audits/FINAL_RELEASE_2026-11-10.md) separă probele curente de diagnosticul inițial. Configurările amânate (Bouncer/conformitate, Access, registrar .ro, Revolut Merchant), backupul automat general neoperațional și acceptanța financiară reală rămân explicite. Nu se reactivează ramuri vechi, prețuri înlocuite, Qwen sau scanere paralele.

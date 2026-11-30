@@ -1,3 +1,4 @@
+import { studioCategories } from "@/features/avyStudio/registry";
 import ProductSalesEditor from "@/components/dashboard/ProductSalesEditor";
 import { productSalesApi } from "@/lib/productSalesApi";
 import type { ProductSalesDetail,SalesRow } from "@/shared/productSales";
@@ -72,6 +73,18 @@ export default function ProduseAvyron({ embedded = false }: { embedded?: boolean
 
   return <div className="space-y-5 text-slate-100">
     <header className="rounded-2xl border border-violet-400/15 bg-gradient-to-br from-violet-500/10 via-white/[0.025] to-cyan-400/[0.05] p-5 sm:p-6"><p className="text-[10px] uppercase tracking-[0.2em] text-violet-300">Centru comercial · produse</p><div className="mt-2 flex flex-wrap items-end justify-between gap-3"><div><h1 className="font-display text-2xl font-bold text-white">Produse AVYRON</h1><p className="mt-1 text-sm text-slate-400">Catalogul, accesul, prețurile și codurile într-un singur flux. Eliminarea se face prin arhivare, fără pierderea istoricului.</p></div><Button onClick={() => openItem("new")}><Plus className="size-4"/> Produs nou</Button></div></header>
+    <details className="rounded-2xl border border-white/10 p-4">
+      <summary className="cursor-pointer font-semibold">AVY Studio · {studioCategories.length} categorii planificate</summary>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        {Object.entries({ brand: "AVY Brand Studio", passport: "AVY Passport", memories: "AVY Memories & Creative", business: "AVY Business Tools" }).map(([division, label]) =>
+          <section key={division}><h2 className="font-semibold">{label}</h2>
+            <ul className="mt-2 space-y-1 text-sm text-slate-300">{studioCategories.filter(category => category.division === division).map(category =>
+              <li key={category.id}>{category.ro} · {category.stage === "existing-workshops" ? "ateliere existente" : "în dezvoltare"}</li>
+            )}</ul>
+          </section>
+        )}
+      </div>
+    </details>
     {error && <p role="alert" className="rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-3 text-sm text-amber-100">{error}</p>}
     {loading && <p className="rounded-xl border border-white/10 p-4 text-sm text-slate-400">Se încarcă produsele și configurările comerciale…</p>}
     <div className="grid gap-3 sm:grid-cols-3">{[{ label: "Produse", value: data.items.length, icon: Box }, { label: "Publicate în catalog", value: data.items.filter(item => item.status === "live").length, icon: ShoppingBag }, { label: "Vânzare activată", value: sales.filter(row=>row.payment_status==="active"&&row.checks.every(c=>c.ok)).length, icon: Settings2 }].map(tile => <div key={tile.label} className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4"><tile.icon className="size-4 text-violet-300"/><p className="mt-2 text-xs text-slate-500">{tile.label}</p><p className="text-2xl font-semibold">{tile.value}</p></div>)}</div>

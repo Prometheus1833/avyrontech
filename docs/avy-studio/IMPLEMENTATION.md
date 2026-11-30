@@ -1,0 +1,45 @@
+# AVY Studio — plan și matrice de implementare
+
+30 noiembrie 2026. Bază verificată în GitHub: main la 56783d6f. Specificația celor 29 de categorii, 44 de concepte, șapte module, adrese propuse și criterii de acceptanță se află în [Product Specifications](./PRODUCT_SPECIFICATIONS.md). Ordinea de mai jos urmărește dependențele. O adresă propusă devine publică după verificarea produsului respectiv.
+
+| Fază | Componente de reutilizat | Stare și criteriu de ieșire |
+|---|---|---|
+| 0. Inventar și indexare | src/seo/publicRoutes.ts, scripts/prerender.mjs, audit-seo, routerul Pages/Worker, Search Console | IMPROVE. Corectează adresa serviciului, clasifică vechiul catalog și verifică HTML, linkuri și sitemap în ambele limbi. |
+| 1. Fundație | Contul AVYRON, Client Portal, codurile comerciale, Supabase complementar | EXTEND / CREATE. Identitate comună, separare pe client, teste între doi clienți, limite și ștergere. Document Center Clients are propriile tabele și fișiere. |
+| 2. Comerț | produseCheckoutV2, tabelele D1, Stripe și comenzile existente | EXTEND. Registru credite, rezervare/consum/eliberare, rambursare și reconciliere idempotentă. Teste în mediu de test înainte de activare. |
+| 3. Platformă și OS | Hero, UserMenu, Footer, serviciile logo, editorul și contul clientului | EXTEND. Acces public RO/EN, rute proprii, administrare pe produs, istoric și legături existente verificate. |
+| 4. Brand Studio | Motorul Logo Studio, unelte vizuale și exporturi | EXTEND. Opt categorii. Pentru prima categorie verifică generare, salvare, versiuni, export real și drepturi de acces. |
+| 5. Passport | Workspace, Document Center Clients, Smart Link | CREATE. Șapte categorii. Validează separarea informațiilor private de cele publicate prin QR. |
+| 6. Memories & Creative | Proiecte, colaboratori, media, cote | CREATE. Șase categorii. Verifică accesul pe invitație, revocarea și exporturile. |
+| 7. Business Tools | Rezervări, aprobări, notificări, formulare | CREATE / EXTEND. Opt categorii. Verifică fluxul complet și efectele operațiunilor concurente. |
+| 8. Extindere comercială | Parteneri, AI Core, cost guard, Brand Kit, Smart Packs și AVY Connect | EXTEND. Fiecare furnizor, cost, integrare și parteneriat necesită dovezi de funcționare. |
+| 9. Lansare etapizată | Build static, Pages, Worker, teste, review GitHub și GSC | VERIFY. După publicarea autorizată, verifică răspunsurile reale și rezultatele recrawl pe cohorta publică. |
+
+## Proprietatea datelor și verificarea integrărilor
+
+| Domeniu | Referință în repository | Decizie |
+|---|---|---|
+| Identitate și roluri | hooks/useAuth, workers/api, AVYRON_OS_PRODUCT_MODEL | EXISTING. Reutilizează sesiunile existente inclusiv în Workspace. |
+| Documente staff și clienți contractuali | API documente, D1, Document Center intern | EXISTING. Izolează dezvoltarea nouă de aceste date. |
+| Spațiu și fișiere noi ale utilizatorilor | OPTIONAL_CONNECTORS_SUPABASE_GOOGLE_DRIVE | CREATE / VERIFY. PostgreSQL și Storage privat cu cote și permisiuni pe obiect. Integrarea opțională existentă nu validează acest flux. |
+| Vechiul catalog | features/produse, migrations/0032–0034, ProduseAvyron | EXISTING. Păstrează SKU, licențe, acces direct și achiziții. Vizibilitatea în pagină și indexarea sunt decizii independente de drepturile comerciale. |
+| Plăți, sold, activări | PAYMENTS_BILLING_ARCHITECTURE, CLIENT_LOGO_PAID_PRODUCTS | EXTEND. Păstrează fluxurile actuale, verifică separat creditele și drepturile Studio. |
+| AI, ateliere și costuri | AVY_SKILLS, AI Core, AVYRON_OS_ARCHITECTURE | EXTEND / VERIFY. Modelele se validează pentru fiecare operație și cotă înainte de activare. |
+
+## Prima unitate și urmărire
+
+În proprietatea de domeniu au fost examinate motivele, URL-urile exemplu și sitemapurile. Raportul include subdomeniile. Separă paginile comerciale, articolele, paginile duplicate, resursele tehnice și catalogul pentru dezvoltatori. Pentru URL-urile descoperite, inspectează URL-ul canonic și ultimul crawl înainte de a modifica pagina. Exemplele Mara Design și Dulce Dor se deschid în browser. Revalidează statusul HTTP și data ultimului crawl înainte de a interveni. Prima fază funcțională nu certifică disponibilitatea comercială a celor 29 de categorii.
+
+Surse Google: [actualizarea din noiembrie](https://status.search.google.com/incidents/WLxcJyC6jMWMfryxsKMc), [anunțul din 24 noiembrie](https://status.search.google.com/incidents/AXrqxXXdtSjj3672ux7X), [cerințe pentru funcții generative](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide).
+
+Următoarea unitate tehnică: verificarea identității Cloudflare → Supabase în mediul de test, permisiuni pentru fișierele noi din Workspace și demonstrarea unui flux de salvare–redeschidere–export cu doi clienți izolați. Următoarea verificare SEO în producție depinde de publicarea autorizată și de recrawl.
+
+## Unitatea 1 · implementată pe branch
+
+- Registrul tipizat din `src/features/avyStudio/registry.ts` conține 8 + 7 + 6 + 8 categorii cu denumiri RO/EN și stadiu. Catalogul intern AVYRON OS permite consultarea acestora pe divizii. Doar atelierele Logo existente sunt legate de noul hub.
+- Rutele `/studio` și `/en/studio` refolosesc cele două ateliere Logo, cu acces din Hero, meniul de cont și subsol. Proiectele, drepturile și plățile istorice folosesc implementările existente.
+- În catalogul de 87 de fișe sunt 11 unelte autonome și două produse de identitate. Cele 74 de resurse de dezvoltare sunt scoase din lista și căutarea principală. Accesul direct, codurile, colecțiile utilizatorilor și comenzile pot fi folosite în continuare. Catalogul are o selecție SEO separată. Cele trei exemple de portofoliu primesc noindex atât în HTML, cât și la nivel HTTP. Adresa scurtă a site-ului de prezentare primește un redirect 301.
+- Primele două migrări din `integrations/avy-studio/supabase/migrations` definesc spațiul personal, Brand Kit și documentele text ale clientului. Izolarea se bazează pe rol, emitent verificat și proprietar. Versiunile împiedică suprascrierea atunci când aplicația trimite revizia așteptată. Nu există migrare din D1.
+- Destinația aprobată pentru Workspace și Document Center Clients este [AVY Studio](https://supabase.com/dashboard/project/rwfnnjftbcykcapymvbu), în organizația AVYRON Tech (`vkubtyzwjyvzsretmldp`), pe contul AvyronTech. Proiectul Free a fost creat cu RLS automat pe tabele noi și fără acordarea automată a accesului API. Verifică referința înainte de fiecare operație. În acest proiect, testul SQL cu două identități sintetice a verificat citirea, scrierea, revizia, emitentul și accesul anonim. PostgreSQL a returnat `PASS isolation and rollback` după verificarea eliminării celor trei tabele. Testul anterior pe proiectul AVYRON din altă organizație a fost de asemenea anulat.
+- Sesiunea curentă AVYRON este verificată pe server în Cloudflare. Pentru acces Data API cu RLS trebuie implementat și validat emitentul dedicat și stabilită încrederea în Supabase. Politicile au fost verificate la nivel de rol și claims în PostgreSQL. Testul nu simulează autentificarea HTTP a clientului. Nu trimite tokenul de sesiune intern sau cheia lui către Supabase. [Custom OIDC](https://supabase.com/docs/guides/auth/third-party/custom-oidc)
+- Stocarea binară, transferul TUS, invitațiile, auditarea, creditele și vânzarea produselor Studio noi rămân de implementat. Pentru Storage, rezervă cota înainte de upload, verifică obiectul și dimensiunea la finalizare, apoi gestionează întreruperile și expirarea rezervărilor. Păstrează bucketul privat și folosește identități cu drepturi minime.

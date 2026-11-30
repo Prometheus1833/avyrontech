@@ -41,8 +41,8 @@ it("validates every rendered footer destination and local anchor across the publ
     if (path === "/" || path === "/en") {
       expect(actions).toHaveLength(3);
       expect(Array.from(document.querySelectorAll(".avy-footer-pills a")).map(link => link.getAttribute("href")), path).toEqual(path === "/"
-        ? ["/blog", "/produse", "/servicii", "/despre-noi", "/mentenanta-si-colaborari", "/biblioteca"]
-        : ["/en/blog", "/en/products", "/en/services", "/en/about", "/en/maintenance-and-partnerships", "/en/library"]);
+        ? ["/studio", "/blog", "/produse", "/servicii", "/despre-noi", "/mentenanta-si-colaborari", "/biblioteca"]
+        : ["/en/studio", "/en/blog", "/en/products", "/en/services", "/en/about", "/en/maintenance-and-partnerships", "/en/library"]);
     }
   }
   expect(checked).toBeGreaterThan(40);

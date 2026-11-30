@@ -145,7 +145,7 @@ const AgencyServices = () => {
   const { lang } = useLang();
   const content = copy[lang];
   const growthServices = content.rest.filter(({ key }) => key === "seo-ai" || key === "marketing-ads");
-  const otherServices = content.rest.filter(({ key }) => key !== "seo-ai" && key !== "marketing-ads");
+  const otherServices = content.rest.filter(({ key }) => key !== "seo-ai" && key !== "marketing-ads" && key !== "logo");
   const websitePrice = new Intl.NumberFormat(lang === "ro" ? "ro-RO" : "en-GB").format(WEBSITE_BASE_PRICE_RON);
   const oneTimePrice = lang === "ro"
     ? `Plată unică de la ${websitePrice} lei`

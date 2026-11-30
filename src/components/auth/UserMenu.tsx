@@ -84,7 +84,7 @@ const UserMenu = ({showNotificationBell=true}:{showNotificationBell?:boolean}) =
     {label:t.auth.menu.settings,icon:Settings,to:"/profil?tab=settings"},
   ];
 
-  const items = [...(isStaff ? staffItems : userItems),...(hasCollaborations?[{label:lang==="en"?"My collaborations":"Colaborările mele",icon:UsersRound,to:"/profil?tab=my-collaborations"}]:[])];
+  const items = [{label:"AVY Studio",icon:PenTool,to:publicSiteHref(lang === "en" ? "/en/studio" : "/studio")},...(isStaff ? staffItems : userItems),...(hasCollaborations?[{label:lang==="en"?"My collaborations":"Colaborările mele",icon:UsersRound,to:"/profil?tab=my-collaborations"}]:[])];
 
   const handleSignOut = async () => {
     setMenuOpen(false);

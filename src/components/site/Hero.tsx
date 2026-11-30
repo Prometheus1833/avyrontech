@@ -53,6 +53,9 @@ const Hero = () => {
                 <Newspaper className="size-4" aria-hidden />
                 Blog
               </Link>
+              <Link to={lang === "en" ? "/en/studio" : "/studio"} className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-brand/30 px-4 text-sm font-semibold text-brand">
+                AVY Studio <ArrowRight className="size-4" aria-hidden />
+              </Link>
             </div>
           </div>
         </div>

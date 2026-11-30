@@ -278,6 +278,15 @@ for (const { route } of indexedProductRoutes) {
 }
 for (const route of expectedProductRoutes) failures.push(`strategic product URL missing from the indexable build: ${route}`);
 
+// The public storefront must omit developer components even when an old URL remains usable.
+const developerItemPath = /^\/(?:produse\/(?:componente|sectiuni|template-uri|efecte-3d)|en\/products\/(?:components|sections|templates|3d-effects))(?:\/|$)/;
+for (const page of pages.filter(page => ["/produse", "/en/products", ...INTERNATIONAL_PRODUCT_HUB_ROUTES].includes(page.route))) {
+  for (const href of new Set(page.links)) {
+    const link = new URL(href, origin);
+    if (link.origin === origin && developerItemPath.test(link.pathname)) failures.push(`${page.route}: storefront links to a developer component (${link.pathname})`);
+  }
+}
+
 const robotsTxt = readFileSync(join(dist, "robots.txt"), "utf8");
 if (/Disallow:\s*\/\*\?q=/i.test(robotsTxt)) failures.push("robots.txt still blocks the obsolete q parameter");
 if (/^\s*noindex\s*:/im.test(robotsTxt)) failures.push("robots.txt contains the unsupported noindex directive");

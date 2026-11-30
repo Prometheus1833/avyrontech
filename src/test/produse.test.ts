@@ -231,11 +231,14 @@ describe("rutele paginii", () => {
     const utility = produseUtilityRoutePairs();
     const all = produseRoutePairs();
 
-    expect(indexable).toHaveLength(13);
+    expect(indexable).toHaveLength(8);
     expect(new Set([...indexable, ...utility].map((pair) => pair.ro)).size).toBe(all.length);
     expect(isProduseIndexablePath("/produse")).toBe(true);
     expect(isProduseIndexablePath("/en/products/faq")).toBe(true);
-    expect(isProduseIndexablePath("/produse/template-uri")).toBe(true);
+    for (const path of [
+      "/produse/template-uri", "/en/products/components", "/produse/efecte-3d/particle-lab",
+      "/en/products/templates/template-landing-saas",
+    ]) expect(isProduseIndexablePath(path)).toBe(false);
     expect(isProduseIndexablePath("/en/products/tools/generator-favicon")).toBe(true);
     expect(isProduseIndexablePath("/produse/componente/buton-magnetic")).toBe(false);
     expect(isProduseIndexablePath("/en/products/collections/landing-page-kit")).toBe(false);
