@@ -27,8 +27,7 @@ $$;
 \ir ../supabase/migrations/20261130214500_client_document_history.sql
 savepoint owner_cases;
 \ir owner_isolation.sql
-rollback to \ir ../supabase/migrations/20261130214500_client_document_history.sql
-savepoint owner_cases;
+rollback to savepoint owner_cases;
 \ir document_history.sql
 rollback to savepoint owner_cases;
 \ir storage_quota.sql
