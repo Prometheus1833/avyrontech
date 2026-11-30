@@ -4,13 +4,14 @@ import { createRequire } from 'node:module';
 import { readdirSync, readFileSync } from 'node:fs';
 import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it,vi } from 'vitest';
+import { avyCreditsRouter } from '../../cloudflare/workers/api/src/avyCredits';
 import { financeRouter } from '../../cloudflare/workers/api/src/finance';
 import { catalogCodesRouter } from '../../cloudflare/workers/api/src/catalogCodes';
 import { productSalesRouter } from '../../cloudflare/workers/api/src/productSales';
 import { produseShopRouter } from '../../cloudflare/workers/api/src/produseShop';
 import { produseCheckoutRouter } from '../../cloudflare/workers/api/src/produseCheckoutV2';
 import { nextCommercialIdentity } from '@/shared/commercialIdentity';
-import { billingConfiguration, billingRouter } from '../../cloudflare/workers/api/src/billing';
+import { billingConfiguration, billingRouter, recordPaidOrder } from '../../cloudflare/workers/api/src/billing';
 import { promotionsRouter } from '../../cloudflare/workers/api/src/promotions';
 import type { Env } from '../../cloudflare/workers/api/src/types';
 import {bouncerFixture,fixtureScannerSettings,malwareBucket} from './helpers/bouncerFixture';
@@ -25,6 +26,7 @@ class Statement {
 }
 describe('Financial configuration and product sales — actual handlers and all migrations', () => {
     let db: SqliteDatabase, app: Hono, actor: string, mfa: boolean, stamp: number;
+    let creditSettlementEnv:Env;
     let mfaPolicy: string | undefined;
     let bucket:ReturnType<typeof malwareBucket>,scannerConfig:Record<string,string>;
     beforeEach(() => {
@@ -44,7 +46,7 @@ describe('Financial configuration and product sales — actual handlers and all 
         const binding = { prepare: (sql: string) => new Statement(db, sql), batch: async (statements: Statement[]) => { db.exec('BEGIN'); try {
                 const result = [];
                 for (const s of statements)
-                    result.push(await s.run());
+                    result.push(/^SELECT/i.test(s.sql.trim()) ? await s.all() : await s.run());
                 db.exec('COMMIT');
                 return result;
             }
@@ -52,9 +54,11 @@ describe('Financial configuration and product sales — actual handlers and all 
                 db.exec('ROLLBACK');
                 throw e;
             } } };
+        creditSettlementEnv={DB:binding} as unknown as Env;
         app = new Hono();
         app.use('*', async (c, next) => { Object.assign(c.env, { DB: binding, FILES: bucket, ...scannerConfig, STRIPE_SECRET_KEY: 'sk_live_fixture', STRIPE_WEBHOOK_SECRET: 'fixture', STRIPE_ACCOUNT_ID: 'acct_fixture', APP_ENV: 'production', MFA_AUTH_ENABLED: mfaPolicy }); c.set('userId', actor); c.set('roles', actor === 'client' ? ['user'] : actor === 'staff' ? ['staff'] : ['admin']); c.set('mfaVerified', mfa); await next(); });
         app.onError(e => { throw e; });
+        app.route('/', avyCreditsRouter);
         app.route('/', financeRouter);
         app.route('/', catalogCodesRouter);
         app.route('/', productSalesRouter);
@@ -70,6 +74,90 @@ describe('Financial configuration and product sales — actual handlers and all 
     const sync = () => request('/api/finance/commercial-codes/sync', {});
     async function seedSale() { await sync(); const slug = 'logo-studio-3d'; db.prepare("UPDATE commercial_catalog_codes SET active=1,base_price_minor=7500,currency='RON',tax_status='verified',price_model='fixed',billing_cycle='one_time',invoice_provider='manual',updated_at=? WHERE entity_type='product' AND entity_key=?").run(stamp, slug); db.prepare("INSERT INTO product_sales_profiles VALUES(?,'Licență','Condiții licență confirmate pentru produsul de test.',1,'assisted','Livrare în fluxul dedicat Logo Studio 3D.','owner',?)").run(slug, stamp); return slug; }
     const activate = (slug: string) => request(`/api/produse/admin/sales/${slug}/activate`, { confirmed: true, expectedProductAt: db.prepare('SELECT updated_at FROM product_items WHERE slug=?').get(slug)!.updated_at, expectedCodeAt: db.prepare("SELECT updated_at FROM commercial_catalog_codes WHERE entity_type='product' AND entity_key=?").get(slug)!.updated_at, expectedProfileAt: stamp });
+    it('keeps credit rewards off until configured, isolates wallets, and settles only once per confirmed payment',async()=>{
+      const wallet='/api/commerce/avy-credits',admin='/api/finance/avy-credits';
+      const get=async(path:string)=>(await app.request(path,{},{})).json();
+      const initial=await get(wallet);
+      expect(initial.rules).toEqual([]);expect(initial.packs.map((p:{units:number})=>p.units)).toEqual([100,525,1100,2875,6000,12500]);
+      expect(initial.packs.every((p:{ready:number})=>!p.ready)).toBe(true);
+      const rule={channel:'referral',enabled:true,sponsor:10,buyer:5,minimum:1000,limit:1,revision:1};
+      const order={pack:'avy-credit-100',units:100,price:1000,code:'',key:crypto.randomUUID()};
+      expect((await request(wallet+'/orders',order)).status).toBe(409);
+      expect((await request(admin,rule,'PUT')).status).toBe(200);
+      expect((await request(admin,rule,'PUT')).status).toBe(409);
+      const {code}=await (await request(wallet+'/code',{})).json();
+      actor='client';expect((await request(admin,rule,'PUT')).status).toBe(403);
+      db.exec("UPDATE commercial_catalog_codes SET payment_status='active',tax_status='verified' WHERE id='avy-credit-100'");
+      const purchase=await request(wallet+'/orders',{...order,code});
+      expect(purchase.status).toBe(201);const {orderId}=await purchase.json();
+      expect((await request('/api/billing/checkout',{orderId,provider:'revolut'})).status).toBe(503);
+      expect((await request(wallet+'/orders',{...order,code})).status).toBe(200);
+      expect((await get(wallet)).available).toBe(0);
+      const orderRow=db.prepare('SELECT * FROM commerce_orders WHERE id=?').get(orderId) as unknown as Parameters<typeof recordPaidOrder>[1]['order'];
+      const settlement={provider:'stripe' as const,providerReference:'fixture-charge',order:orderRow};
+      expect((await recordPaidOrder(creditSettlementEnv,settlement)).replay).toBe(false);
+      expect((await recordPaidOrder(creditSettlementEnv,settlement)).replay).toBe(true);
+      expect(db.prepare("SELECT count(*) n FROM financial_revenues WHERE stripe_reference='fixture-charge'").get()!.n).toBe(1);
+      expect(db.prepare("SELECT count(*) n FROM billing_invoices WHERE order_id=?").get(orderId)!.n).toBe(1);
+      expect((await get(wallet)).available).toBe(105);
+      expect((await request(wallet+'/orders',{...order,code,key:crypto.randomUUID()})).status).toBe(409);
+      const lookup='/api/finance/credit-activity?reference='+orderId;
+      expect((await app.request(lookup,{},{})).status).toBe(403);
+      actor='owner';expect(await get(lookup)).toMatchObject({account:'client',available:105});
+      actor='owner';expect((await get(wallet)).available).toBe(10);
+      expect((await request(wallet+'/orders',{...order,code,key:crypto.randomUUID()})).status).toBe(409);
+      expect((await get(admin)).totals).toHaveLength(2);
+    });
+    it('rewards an active linked partner only on the configured pack and within the sponsor limit',async()=>{
+      const wallet='/api/commerce/avy-credits';
+      db.prepare("INSERT INTO documents(id,number,scope,created_by,created_at,updated_at) VALUES('contract','TEST-1','internal','owner',?,?)").run(stamp,stamp);
+      db.prepare("INSERT INTO agency_collaborators(id,code,name,category,relationship,status,account_user_id,document_id,created_by,created_at,updated_at) VALUES('partner','PARTNER1','Fixture','other','partner','paused','staff','contract','owner',?,?)").run(stamp,stamp);
+      db.exec("UPDATE commercial_catalog_codes SET payment_status='active',tax_status='verified' WHERE id IN ('avy-credit-100','avy-credit-525')");
+      expect((await request('/api/finance/avy-credits',{channel:'partner',enabled:true,sponsor:15,buyer:0,minimum:0,limit:1,pack:'avy-credit-525',revision:1},'PUT')).status).toBe(200);
+      actor='client';
+      const pack={pack:'avy-credit-525',units:525,price:5000,key:crypto.randomUUID(),code:'PARTNER1'};
+      expect((await request(wallet+'/orders',pack)).status).toBe(409);
+      db.exec("UPDATE agency_collaborators SET status='active' WHERE id='partner'");
+      expect((await request(wallet+'/orders',{...pack,pack:'avy-credit-100',units:100,price:1000})).status).toBe(409);
+      const response=await request(wallet+'/orders',pack);expect(response.status).toBe(201);
+      const {orderId}=await response.json();
+      db.prepare("INSERT INTO billing_order_fulfillments VALUES(?,'stripe','partner-charge',?)").run(orderId,stamp);
+      db.prepare("UPDATE commerce_orders SET status='paid' WHERE id=?").run(orderId);
+      expect(db.prepare("SELECT delta FROM avy_credit_ledger WHERE user_id='staff' AND kind='partner'").get()!.delta).toBe(15);
+      actor='super';expect((await request(wallet+'/orders',{...pack,key:crypto.randomUUID()})).status).toBe(409);
+    });
+    it('deducts credits and grants product access together, including on retries',async()=>{
+      const wallet='/api/commerce/avy-credits',admin='/api/finance/avy-credits';
+      const slug=await seedSale();
+      db.prepare("UPDATE product_items SET status='live',price_ron_cents=7500 WHERE slug=?").run(slug);
+      db.prepare("UPDATE commercial_catalog_codes SET payment_status='active' WHERE entity_key=?").run(slug);
+      expect((await request(admin,{kind:'product',id:slug,previous:0,units:50},'PUT')).status).toBe(200);
+      actor='client';const body={slug,units:50,key:crypto.randomUUID()};
+      expect((await request(wallet+'/redeem',body)).status).toBe(409);
+      expect(db.prepare('SELECT count(*) n FROM avy_credit_redemptions').get()!.n).toBe(0);
+      db.prepare("INSERT INTO avy_credit_ledger(user_id,kind,delta,reference,created_at) VALUES('client','plan',80,'fixture-plan',?)").run(stamp);
+      expect((await request(wallet+'/redeem',body)).status).toBe(201);
+      expect((await request(wallet+'/redeem',body)).status).toBe(200);
+      expect((await request(wallet+'/redeem',{...body,key:crypto.randomUUID()})).status).toBe(409);
+      expect(db.prepare("SELECT sum(delta) available FROM avy_credit_ledger WHERE user_id='client'").get()!.available).toBe(30);
+      expect(db.prepare("SELECT count(*) n FROM product_entitlements WHERE user_id='client' AND slug=?").get(slug)!.n).toBe(1);
+    });
+    it('uses the same approved annual plan for checkout and its configured credit benefit',async()=>{
+      await sync(); const id=String(db.prepare("SELECT id FROM commercial_catalog_codes WHERE entity_key='studio-plan-pro'").get()!.id);
+      expect((await request('/api/produse/account/checkout',{kind:'plan',id:'pro'})).status).toBe(404);
+      db.prepare("UPDATE commercial_catalog_codes SET tax_status='verified',invoice_provider='manual',updated_at=? WHERE id=?").run(stamp,id);
+      const route='/api/finance/commercial-codes/'+id+'/activate';
+      expect((await request(route,{updatedAt:stamp})).status).toBe(409);
+      db.prepare("INSERT INTO financial_provider_connections(id,provider,status,capabilities_json,created_at,updated_at) VALUES('connection','stripe','connected','[]',?,?)").run(stamp,stamp);
+      expect((await request(route,{updatedAt:stamp})).status).toBe(200);
+      expect((await request('/api/finance/avy-credits',{kind:'plan',id,previous:0,units:25},'PUT')).status).toBe(200);
+      const plan=db.prepare("SELECT * FROM avy_product_plan_offers WHERE id='pro'").get()!;
+      db.prepare("INSERT INTO commerce_orders(id,user_id,items_json,subtotal_cents,total_cents,created_at,updated_at) VALUES('annual','client',?,?,?,?,?)").run(JSON.stringify([{kind:'plan',sku:plan.sku}]),plan.price_ron_cents,plan.price_ron_cents,stamp,stamp);
+      expect((await request('/api/finance/avy-credits',{kind:'plan',id,previous:25,units:40},'PUT')).status).toBe(200);
+      db.prepare("INSERT INTO billing_order_fulfillments VALUES('annual','stripe','annual-charge',?)").run(stamp);
+      db.exec("UPDATE commerce_orders SET status='paid' WHERE id='annual'");
+      expect(db.prepare("SELECT delta FROM avy_credit_ledger WHERE reference='annual' AND kind='plan'").get()!.delta).toBe(25);
+    });
     it('allows a platform Super Admin to configure and activate an internal account', async () => { seedAccount(); actor = 'super'; const res = await request('/api/finance/accounts/fixture', account(), 'PATCH'); expect(res.status).toBe(200); expect(db.prepare("SELECT status FROM financial_accounts WHERE id='fixture'").get()!.status).toBe('active'); expect(db.prepare("SELECT count(*) n FROM financial_audit_events WHERE action='finance.accounts.update'").get()!.n).toBe(1); });
     it.each(['staff', 'client'])('denies account and product mutations to %s', async (who) => { seedAccount(); actor = who; expect((await request('/api/finance/accounts/fixture', account(), 'PATCH')).status).toBe(403); expect((await request('/api/produse/admin/sales/logo-studio-3d', {}, 'PUT')).status).toBe(403); });
     it('keeps MFA required for financial and sales writes', async () => { seedAccount(); mfa = false; expect((await request('/api/finance/accounts/fixture', account(), 'PATCH')).status).toBe(403); expect((await request('/api/produse/admin/sales/logo-studio-3d', {}, 'PUT')).status).toBe(403); });

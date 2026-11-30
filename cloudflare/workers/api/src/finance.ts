@@ -56,6 +56,20 @@ financeRouter.use("/api/finance/*", async (c, next) => {
 financeRouter.route("/", receiptsRouter);
 registerFinanceAccounts(financeRouter, allowed);
 
+financeRouter.get("/api/finance/credit-activity",async c=>{
+  if(!await allowed(c,"finance.read"))return deny(c);
+  c.header("Cache-Control","private, no-store");
+  const reference=(c.req.query("reference")??"").trim();
+  if(!reference || reference.length>160)return c.json({error:{code:"invalid_reference"}},400);
+  const account=await c.env.DB.prepare("SELECT id FROM users WHERE id=? UNION SELECT user_id AS id FROM commerce_orders WHERE id=? LIMIT 1").bind(reference,reference).first<{id:string}>();
+  if(!account)return c.json({error:{code:"unknown_reference",message:"Referința nu corespunde unui cont sau unei comenzi."}},404);
+  const [balance,history]=await c.env.DB.batch<Record<string,unknown>>([
+    c.env.DB.prepare("SELECT coalesce(sum(delta),0) available FROM avy_credit_ledger WHERE user_id=?").bind(account.id),
+    c.env.DB.prepare("SELECT kind,delta,reference,created_at FROM avy_credit_ledger WHERE user_id=? ORDER BY id DESC LIMIT 50").bind(account.id)
+  ]);
+  return c.json({account:account.id,available:balance.results[0].available,history:history.results});
+});
+
 financeRouter.get("/api/finance/overview", async (c) => {
   if (!(await allowed(c, "finance.read"))) return deny(c);
   const timestamp = now();

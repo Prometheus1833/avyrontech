@@ -51,6 +51,8 @@ export default function CartDrawer({
     [plans],
   );
 
+  const unavailablePlan = cart.some(line=>line.kind==="plan" && !planById.get(line.plan)?.payable);
+
   useEffect(() => {
     const lines: AccountCartItem[] = cart.map((line) => {
       if (line.kind === "plan") {
@@ -323,11 +325,12 @@ export default function CartDrawer({
                   </span>
                 </div>
 
+                {unavailablePlan && <p role="status">{ro ? "Planul selectat este momentan indisponibil pentru achiziție." : "The selected plan is currently unavailable for purchase."}</p>}
                 {account.signedIn !== true ? (
                   <button
                     type="button"
                     onClick={() => void pay("revolut")}
-                    disabled={paying || unknownLogoPrice || cart.length === 0}
+                    disabled={paying || unavailablePlan || unknownLogoPrice || cart.length === 0}
                     className="mt-3 w-full rounded-full bg-gradient-to-br from-brand to-brand-2 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-55"
                     data-ripple
                   >
@@ -340,7 +343,7 @@ export default function CartDrawer({
                         type="button"
                         onClick={() => void pay("revolut")}
                         disabled={
-                          paying || unknownLogoPrice || cart.length === 0
+                          paying || unavailablePlan || unknownLogoPrice || cart.length === 0
                         }
                         className="mt-3 w-full rounded-full bg-gradient-to-br from-brand to-brand-2 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-55"
                         data-ripple
@@ -359,7 +362,7 @@ export default function CartDrawer({
                         type="button"
                         onClick={() => void pay("stripe")}
                         disabled={
-                          paying || unknownLogoPrice || cart.length === 0
+                          paying || unavailablePlan || unknownLogoPrice || cart.length === 0
                         }
                         className="mt-2 w-full rounded-full border border-foreground/15 px-4 py-2.5 text-sm font-semibold text-foreground disabled:opacity-55"
                       >

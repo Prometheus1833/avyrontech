@@ -112,3 +112,13 @@ Din calculator, un client autentificat poate salva în Document Center Clients u
 Grupul „Clienți și parteneri” reunește registrele CRM și colaboratori. În „Clienți”, directorul de conturi înregistrate se încarcă la cerere și folosește permisiunea existentă de citire a registrului. Afișează starea verificării, ultima autentificare și fișele cu acces acordat direct. Filtrul de partener folosește categoria declarată la înregistrare. Relația contractuală se gestionează în registrul Colaboratori/Parteneri. Administrarea accesului, configurarea integrărilor și sincronizările folosesc controalele existente.
 
 Simulările logo folosesc operațiunile 2D și 3D existente. Celelalte categorii Studio sunt disponibile echipei în „Altele”, grupate pe divizii, până la introducerea unui flux intern dedicat. Lista trimite la instrumentul sau fișa publică. Documentele și fișierele private ale utilizatorilor rămân în Workspace-ul personal.
+
+## Portofelul din Plăți/Istoric
+
+Migrarea D1 0123 păstrează registrul de credite lângă comenzile financiare AVYRON. Cele șase pachete au prețurile din specificație. Activarea fiecărui pachet și a accesului anual la produse cere configurarea articolului, verificarea fiscală și confirmarea recentă a procesatorului în registrul comercial. Codurile și prețurile din comenzi sunt păstrate pentru facturare. Plățile trec prin checkout-ul existent.
+
+În AVYRON OS, „Coduri servicii și produse” grupează beneficiile per abonament, tarifele produselor în credite, activitatea agregată și regulile pentru recomandări și parteneri. Ambele reguli pornesc oprite. Fiecare poate defini beneficiarii, unitățile, pachetul eligibil, valoarea minimă a primului pachet plătit și limita pe titular. Comanda fixează termenii, iar prima decontare eligibilă atribuie recompensa în limita disponibilă. Un cod de partener necesită o relație activă legată de cont. Drepturile la produse, soldul de credite și comisioanele partenerilor au evidențe distincte.
+
+În Financiar → Încasări și plăți, personalul cu drept de citire financiară poate consulta soldul și ultimele 50 de mișcări după ID-ul contului sau al comenzii.
+
+Schimbul de credite pentru un produs disponibil debitează soldul și acordă accesul în aceeași tranzacție. Integrarea generărilor asincrone cu rezervări, expirarea promoțională, reîncărcarea automată și tratarea rambursărilor de procesator rămân etape separate. Aplicarea migrării, activarea comercială și validarea reală la procesator/facturare sunt operațiuni de lansare.
