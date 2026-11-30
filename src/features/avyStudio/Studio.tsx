@@ -20,6 +20,7 @@ import {
   categoryPaths,
   divisionPaths,
 } from "./registry";
+import CostCalculator from "./CostCalculator";
 import { briefFields } from "./briefFields";
 import { benefits, divisions, normalizeSearch } from "./catalogCopy";
 
@@ -152,7 +153,7 @@ function StudioPage({ path }: { path: string }) {
   const filtered = studioCategories.filter(
     (c) =>
       (!division || c.division === division.id) &&
-      (!available || c.stage === "existing-workshops") &&
+      (!available || c.stage !== "development") &&
       words.every((w) =>
         normalizeSearch(
           [
@@ -238,7 +239,9 @@ function StudioPage({ path }: { path: string }) {
             })}
           </section>
         )}
-        {category ? (
+        {category?.id === "calculator-costuri" ? (
+          <CostCalculator ro={ro} />
+        ) : category ? (
           <section className="mt-7 max-w-2xl rounded-2xl border bg-card p-6">
             <h2 className="font-display text-2xl font-bold">
               {category.stage === "existing-workshops"
@@ -398,8 +401,12 @@ function StudioPage({ path }: { path: string }) {
                         ? "În dezvoltare"
                         : "In development"
                       : ro
-                        ? "Ateliere disponibile"
-                        : "Workshops available"}
+                        ? c.stage === "local-tool"
+                          ? "Calculator disponibil"
+                          : "Ateliere disponibile"
+                        : c.stage === "local-tool"
+                          ? "Calculator available"
+                          : "Workshops available"}
                   </p>
                 </li>
               ))}

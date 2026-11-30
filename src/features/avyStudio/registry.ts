@@ -6,7 +6,7 @@ type StudioCategory = {
   division: StudioDivision;
   ro: string;
   en: string;
-  stage: "development" | "existing-workshops";
+  stage: "development" | "existing-workshops" | "local-tool";
 };
 
 export const studioCategories = [
@@ -37,7 +37,7 @@ export const studioCategories = [
   { id: "obiecte-pierdute-gasite", division: "business", ro: "Obiecte Pierdute & Găsite", en: "Lost and found", stage: "development" },
   { id: "manager-fluxuri", division: "business", ro: "Manager Aprobări & Urmărire Lucrări", en: "Approvals and job tracking", stage: "development" },
   { id: "colectare-documente", division: "business", ro: "Colectare Inteligentă de Documente", en: "Document collection", stage: "development" },
-  { id: "calculator-costuri", division: "business", ro: "Calculator Costuri & Rentabilitate", en: "Cost and profitability calculator", stage: "development" },
+  { id: "calculator-costuri", division: "business", ro: "Calculator Costuri & Rentabilitate", en: "Cost and profitability calculator", stage: "local-tool" },
   { id: "teste-profesionale", division: "business", ro: "Teste & Evaluări Profesionale", en: "Professional assessments", stage: "development" },
 ] as const satisfies readonly StudioCategory[];
 

@@ -66,4 +66,6 @@ Migrarea pentru rezervări expirate recuperează cel mult 100 de rezervări goal
 
 ## Prezentarea diviziilor
 
-Pagina publică Studio reunește Brand Studio, Passport, Memories & Creative și Business Tools în patru carduri și un catalog căutabil. Fiecare divizie și categorie are o pagină RO/EN. Logo Profesional deschide atelierele existente. Celelalte 28 de pagini oferă o fișă locală descărcabilă, explică stadiul produsului și au directiva noindex. Editorii comerciali și livrarea în Workspace sunt etape separate.
+Pagina publică Studio reunește Brand Studio, Passport, Memories & Creative și Business Tools în patru carduri și un catalog căutabil. Fiecare divizie și categorie are o pagină RO/EN. Logo Profesional deschide atelierele existente. Cele 27 de categorii în dezvoltare oferă o fișă locală descărcabilă, explică stadiul produsului și au directiva noindex. Editorii comerciali și livrarea în Workspace sunt etape separate.
+
+Calculator Costuri & Rentabilitate funcționează local în RO/EN. Calculează pe lot în RON, rotunjește comisioanele cumulate la un ban, determină cel mai mic preț unitar care acoperă costul după rotunjire și permite compararea, salvarea pe dispozitiv și exportul scenariilor.

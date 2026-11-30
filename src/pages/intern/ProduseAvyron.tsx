@@ -74,12 +74,12 @@ export default function ProduseAvyron({ embedded = false }: { embedded?: boolean
   return <div className="space-y-5 text-slate-100">
     <header className="rounded-2xl border border-violet-400/15 bg-gradient-to-br from-violet-500/10 via-white/[0.025] to-cyan-400/[0.05] p-5 sm:p-6"><p className="text-[10px] uppercase tracking-[0.2em] text-violet-300">Centru comercial · produse</p><div className="mt-2 flex flex-wrap items-end justify-between gap-3"><div><h1 className="font-display text-2xl font-bold text-white">Produse AVYRON</h1><p className="mt-1 text-sm text-slate-400">Catalogul, accesul, prețurile și codurile într-un singur flux. Eliminarea se face prin arhivare, fără pierderea istoricului.</p></div><Button onClick={() => openItem("new")}><Plus className="size-4"/> Produs nou</Button></div></header>
     <details className="rounded-2xl border border-white/10 p-4">
-      <summary className="cursor-pointer font-semibold">AVY Studio · {studioCategories.length} categorii planificate</summary>
+      <summary className="cursor-pointer font-semibold">AVY Studio · {studioCategories.length} categorii</summary>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {Object.entries({ brand: "AVY Brand Studio", passport: "AVY Passport", memories: "AVY Memories & Creative", business: "AVY Business Tools" }).map(([division, label]) =>
           <section key={division}><h2 className="font-semibold">{label}</h2>
             <ul className="mt-2 space-y-1 text-sm text-slate-300">{studioCategories.filter(category => category.division === division).map(category =>
-              <li key={category.id}>{category.ro} · {category.stage === "existing-workshops" ? "ateliere existente" : "în dezvoltare"}</li>
+              <li key={category.id}>{category.ro} · {category.stage === "existing-workshops" ? "ateliere existente" : category.stage === "local-tool" ? "instrument local disponibil" : "în dezvoltare"}</li>
             )}</ul>
           </section>
         )}
