@@ -66,13 +66,32 @@ test.describe("public SEO routes", () => {
   });
 
   test("the services overview shows services without prices and points to subscriptions", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.route("**/api/public/service-pages/**", route => route.fulfill({ json: { values: {} } }));
     await page.goto("/servicii");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Servicii digitale construite pentru fiecare proiect");
     await expect(page.getByTestId("currency-switch")).toHaveCount(0);
     await expect(page.getByTestId("services-list")).toBeVisible();
-    await expect(page.getByTestId("subscriptions-teaser")).toBeVisible();
-    await expect(page.getByTestId("subscriptions-teaser").getByRole("link", { name: /abonamente/i }).first())
-      .toHaveAttribute("href", /mentenanta-si-colaborari/);
+
+    const teaser = page.getByTestId("subscriptions-teaser");
+    const slides = teaser.getByRole("article");
+    await expect(slides.getByRole("heading")).toHaveText(["Pro", "Pro", "Pro", "Pro", "Pro", "Growth", "Ads Growth"]);
+    await expect(slides).toHaveCount(7);
+    await expect(slides.first()).not.toContainText(/(?:RON|EUR|€|\blei\b)/i);
+    for (const [index, category] of ["site", "shop", "blog", "ai", "app", "seo", "ads"].entries()) {
+      await expect(slides.nth(index).getByRole("listitem").first()).toBeVisible();
+      await expect(slides.nth(index).getByRole("link")).toHaveAttribute("href", "/mentenanta-si-colaborari#abonamente-" + category);
+    }
+
+    const next = teaser.getByRole("button", { name: "Abonamentul următor" });
+    await next.click();
+    await expect(slides.nth(1)).toBeInViewport({ ratio: 0.6 });
+    await teaser.getByRole("button", { name: "Abonamentul anterior" }).click();
+    await expect(slides.first()).toBeInViewport({ ratio: 0.6 });
+    await slides.first().getByRole("link").click();
+    await expect(page).toHaveURL(/#abonamente-site$/);
+    await expect(page.getByTestId("plan-carousel-site").getByRole("button")).toHaveCount(3);
   });
 
   test("the legacy care-plans route redirects to maintenance and partnerships", async ({ page }) => {

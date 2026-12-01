@@ -32,12 +32,12 @@ export const SERVICE_INLINE_OVERVIEW = {
     "en": "Every service has its own plan"
   },
   "text_1f257c6c097c": {
-    "ro": "Nu plătești pentru ce nu ai. Abonamentele sunt separate pe tip de produs — site, magazin, blog, agent AI sau aplicație — și acoperă mentenanță, actualizări, backup, suport și conținut, fiecare cu preț și conținut propriu.",
-    "en": "You don't pay for what you don't have. Plans are separated by product type — website, online store, blog, AI agent or app — each covering maintenance, updates, backups, support and content, with its own price and inclusions."
+    "ro": "Explorează planul din mijloc pentru fiecare serviciu și compară apoi cele trei opțiuni.",
+    "en": "Explore the middle plan for each service, then compare all three options."
   },
   "text_270cfedb3107": {
-    "ro": "Vezi abonamentele",
-    "en": "See the plans"
+    "ro": "Vezi toate cele 3 abonamente",
+    "en": "See all 3 plans"
   },
   "text_a8439fc869c7": {
     "ro": "Vrei să gestionezi intern produsul digital? Îl livrăm pregătit pentru utilizare și administrare independentă. Primești o soluție complet funcțională, optimizată pentru obiectivele proiectului și construită pentru a putea evolua. Atunci când produsul necesită găzduire sau servicii externe, folosim furnizori de încredere și comunicăm transparent, înainte de lansare, toate costurile recurente. Securitatea, viteza, stabilitatea și experiența pe dispozitivele relevante sunt verificate prin teste automate și manuale. La predare primești documentația, fișierele și accesurile convenite, precum și panoul de administrare, dacă soluția include unul.",
