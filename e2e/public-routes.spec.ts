@@ -37,6 +37,10 @@ test.describe("public SEO routes", () => {
   });
 
   test("fixed commercial prices start in RON and persist the selected currency", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(() => localStorage.setItem("avyron-cookie-consent-v2", JSON.stringify({
+      necessary: true, analytics: false, marketing: false, savedAt: new Date().toISOString(), policyVersion: "2026-09-12",
+    })));
     await page.route("**/api/public/exchange-rate", (route) => route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -54,7 +58,9 @@ test.describe("public SEO routes", () => {
       }),
     }));
 
+    const rateReady = page.waitForResponse(response => response.url().endsWith("/api/public/exchange-rate") && response.ok());
     await page.goto("/servicii/website-prezentare-profesional");
+    await rateReady;
     const switcher = page.getByTestId("currency-switch").first();
     await expect(switcher.getByRole("button", { name: "Schimbă moneda (activă: RON)" })).toBeVisible();
     await expect(page.getByTestId("product-hero-facts")).toContainText(/1[.\s]?450 RON/);

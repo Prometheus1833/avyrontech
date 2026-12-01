@@ -111,7 +111,6 @@ const GrowthServicePage = ({ kind }: { kind: GrowthServiceKey }) => {
           <div className="growth-top-actions"><LangSwitch /><ThemeToggle /><Link to={ro ? "/" : "/en"} className="growth-wordmark" aria-label={ro ? "Avyron, acasă" : "Avyron, home"}>AVYRON<span>.</span></Link></div>
         </header>
 
-
         <section className="growth-hero" aria-labelledby="growth-title">
           <div className="growth-hero-copy">
             <p className="growth-eyebrow"><span className="growth-pulse" />{c.eyebrow}</p>

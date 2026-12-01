@@ -4,12 +4,12 @@ import logo from "@/assets/avyron-logo.webp";
 import ServiceCinematicIntro from "@/components/services/ServiceCinematicIntro";
 import ServiceReviews from "@/components/services/ServiceReviews";
 import TechnologyPartnersCarousel from "@/components/services/TechnologyPartnersCarousel";
-import WebsiteIntroScrollScene from "@/components/services/WebsiteIntroScrollScene";
-import WebsitePriceCalculator from "@/components/services/WebsitePriceCalculator";
+import portfolioWebsite from "@/assets/portfolio-showcase/flawlesstudio-640.webp";
+import ContactBar from "@/components/site/ContactBar";
+import "./presentation-website.css";
 import CurrencySwitch from "@/components/site/CurrencySwitch";
 import Footer from "@/components/site/Footer";
 import LangSwitch from "@/components/site/LangSwitch";
-import LibraryLink from "@/components/site/LibraryLink";
 import PageBackLink from "@/components/site/PageBackLink";
 import PaymentMethods from "@/components/site/PaymentMethods";
 import PortfolioCarousel from "@/components/site/PortfolioCarousel";
@@ -35,7 +35,6 @@ ArrowRight,
 ArrowUpRight,
 BarChart3,
 Bug,
-Calculator,
 Check,
 Clock,
 Cloud,
@@ -83,6 +82,13 @@ const ICONS: Record<IconKey, React.ComponentType<{ className?: string }>> = {
   clock: Clock,
 
 };
+
+const technologyDesigns = [
+  { key: "design", Icon: Palette },
+  { key: "hosting", Icon: Cloud },
+  { key: "discovery", Icon: Search },
+  { key: "quality", Icon: Shield },
+] as const;
 
 const WHATSAPP = "https://wa.me/40734605055?text=";
 
@@ -147,6 +153,7 @@ const ServicePage = () => {
 
   const c = product.copy[lang];
   const a = product.accent;
+  const presentation = product.key === "premium-website";
   const HeroIcon = ICONS[product.icon];
   // The audit is intentionally available only from the complete services overview,
   // where its protected request flow has the necessary context and anti-spam checks.
@@ -172,7 +179,6 @@ const ServicePage = () => {
     ...(c.audiences ? [{ id: "pentru-cine", label: ro ? "Pentru cine" : "Who it's for", icon: Users }] : []),
     { id: "pachet", label: ro ? "Ce include" : "What's included", icon: ShoppingBag },
     { id: "proces", label: ro ? "Proces" : "Process", icon: Clock },
-    ...(product.key === "premium-website" ? [{ id: "calculator", label: ro ? "Calculator" : "Estimator", icon: Calculator }] : []),
     ...(product.key === "premium-website" ? [{ id: "portofoliu", label: ro ? "Portofoliu" : "Portfolio", icon: Globe }] : []),
     ...(product.key !== "premium-website" ? [{ id: "faq", label: "FAQ", icon: MessageCircle }] : []),
     ...(planCategory ? [{ id: "abonamente", label: ro ? "Abonamente" : "Plans", icon: HeartHandshake }] : []),
@@ -208,11 +214,11 @@ const ServicePage = () => {
 
 
   return (
-    <main className="relative min-h-screen overflow-x-clip bg-background text-foreground">
+    <main className={`relative min-h-screen overflow-x-clip bg-background text-foreground ${presentation ? "presentation-website" : ""}`}>
       {isServiceIntroKey(product.key) && <ServiceCinematicIntro service={product.key} />}
       <QuickNav items={quickNavItems} />
       {/* Ambient background */}
-      <div aria-hidden className="pointer-events-none absolute inset-0">
+      {!presentation && <div aria-hidden className="pointer-events-none absolute inset-0">
         <div className={`absolute -top-40 left-1/2 -translate-x-1/2 size-[42rem] rounded-full blur-3xl opacity-40 ${a.glow}`} />
         <div
           className="absolute inset-0 opacity-[0.05]"
@@ -223,7 +229,7 @@ const ServicePage = () => {
             maskImage: "radial-gradient(ellipse at top, black 30%, transparent 75%)",
           }}
         />
-      </div>
+      </div>}
 
       <div className="relative mx-auto max-w-5xl px-4 pt-6 sm:pt-8 pb-24">
         {/* Top bar */}
@@ -252,11 +258,12 @@ const ServicePage = () => {
 
 
         {/* Hero */}
-        <section id="prezentare" className="mt-8 scroll-mt-28 text-center sm:mt-10">
-          <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[10px] uppercase tracking-[0.25em] ${a.chipBg} ${a.chipText}`}>
+        <section id="prezentare" className={`mt-8 scroll-mt-28 sm:mt-10 ${presentation ? "presentation-hero" : "text-center"}`}>
+          <div className={presentation ? "presentation-hero-copy" : undefined}>
+          {!presentation && <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[10px] uppercase tracking-[0.25em] ${a.chipBg} ${a.chipText}`}>
             <HeroIcon className="size-3.5" aria-hidden />
-            {product.key === "premium-website" ? ((ro ? serviceInlineCopy.text_82a7863bd746.ro : serviceInlineCopy.text_82a7863bd746.en)) : c.kicker}
-          </div>
+            {c.kicker}
+          </div>}
           <h1 className="mt-5 font-display text-3xl sm:text-4xl md:text-5xl font-extrabold leading-[1.08] tracking-tight">
             <span className={`bg-gradient-to-r ${a.from} ${a.to} bg-clip-text text-transparent`}>
               {c.heroTitle}
@@ -331,7 +338,7 @@ const ServicePage = () => {
 
           {product.priceRon > 0 && <CurrencySwitch compact fixedPricing showDetails={false} className="mt-4" />}
 
-          {c.heroStats && (
+          {!presentation && c.heroStats && (
             <dl className="mx-auto mt-8 grid max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4">
               {c.heroStats.map((s) => (
                 <div
@@ -351,22 +358,27 @@ const ServicePage = () => {
               ))}
             </dl>
           )}
+          </div>
+          {presentation && (
+            <figure className="presentation-hero-visual">
+              <img src={portfolioWebsite} width={640} height={400} fetchPriority="high"
+                alt={ro ? "Pagina de prezentare Flawless Studio, cu o fotografie de ambient și navigare către servicii și programări" : "Flawless Studio website, with an ambient photograph and navigation for services and appointments"} />
+              <figcaption className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span>Flawless Studio</span>
+                <a href="#portofoliu" className="inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-4">
+                  {ro ? "Vezi portofoliul" : "View portfolio"} <ArrowUpRight size={15} aria-hidden />
+                </a>
+              </figcaption>
+            </figure>
+          )}
         </section>
 
-
-        {/* Intro */}
-        {product.key === "premium-website" ? (
-          <WebsiteIntroScrollScene title={c.tagline} paragraphs={c.intro} />
-        ) : (
-          <Reveal as="section" className="mt-14 border-t border-foreground/10 pt-10">
-            <h2 className="font-display text-2xl md:text-3xl font-extrabold">{c.tagline}</h2>
-            <div className="mt-5 space-y-4 max-w-3xl">
-              {c.intro.map((p) => (
-                <p key={p.slice(0, 40)} className="text-sm md:text-base text-foreground/75 leading-relaxed">{p}</p>
-              ))}
-            </div>
-          </Reveal>
-        )}
+        <section className={presentation ? "presentation-intro mt-12" : "mt-14 border-t border-foreground/10 pt-10"} aria-labelledby="service-intro-title">
+          <h2 id="service-intro-title" className="font-display text-2xl font-extrabold md:text-3xl">{c.tagline}</h2>
+          <div className="max-w-3xl space-y-4 text-sm leading-relaxed text-foreground/80 md:text-base">
+            {c.intro.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+          </div>
+        </section>
 
         {/* Highlights */}
         <section id="beneficii" className="mt-14 scroll-mt-28">
@@ -430,27 +442,21 @@ const ServicePage = () => {
                 {c.tech.lead}
               </p>
             </Reveal>
-            <div tabIndex={0} role="region" aria-label={c.tech.title} className="mt-7 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {c.tech.groups.map((g, i) => (
-                <Reveal key={g.name} delay={i * 60} className="w-[82vw] max-w-[20rem] shrink-0 snap-center sm:w-[19rem]">
-                  <div className="flex h-full flex-col items-center rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-5 text-center md:backdrop-blur">
-                    <div className={`grid size-10 place-items-center rounded-xl bg-gradient-to-br ${a.from} ${a.to} text-white`}><Code2 className="size-5" aria-hidden /></div>
-                    <div className="mt-3 text-[10px] font-mono uppercase tracking-[0.25em] text-foreground/55">
-                      {g.name}
-                    </div>
-                    <ul className="mt-4 flex flex-wrap justify-center gap-2">
-                      {g.items.map((t) => (
-                        <li
-                          key={t}
-                          className="rounded-full border border-foreground/12 bg-foreground/[0.05] px-3 py-1.5 text-xs text-foreground/80"
-                        >
-                          {t}
-                        </li>
+            <div className="presentation-technology mt-6">
+              {c.tech.groups.map((group, index) => {
+                const { key, Icon } = technologyDesigns[index] ?? technologyDesigns[0];
+                return (
+                  <article key={group.name} data-technology={key} className="presentation-technology-card">
+                    <div className="presentation-technology-icon"><Icon size={22} aria-hidden /></div>
+                    <h3 className="font-display text-lg font-bold">{group.name}</h3>
+                    <ul>
+                      {group.items.map(item => (
+                        <li key={item}><Check size={15} aria-hidden /><span>{item}</span></li>
                       ))}
                     </ul>
-                  </div>
-                </Reveal>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           </section>
         )}
@@ -521,14 +527,6 @@ const ServicePage = () => {
               ))}
             </div>
           </section>
-        )}
-
-        {product.key === "premium-website" && (
-          <>
-            <WebsitePriceCalculator />
-            <LibraryLink />
-
-          </>
         )}
 
         <PortfolioCarousel lang={ro ? "ro" : "en"} carouselKey={product.key} heading={product.key === "premium-website" ? {
@@ -608,6 +606,7 @@ const ServicePage = () => {
       </div>
       <div className="mx-auto max-w-5xl px-4"><GuestDigitalPurchase key={product.key} item={"service-"+product.key} lang={lang}/></div>
       <Footer />
+      {presentation && <ContactBar surface="presentation" lang={lang} />}
     </main>
   );
 };

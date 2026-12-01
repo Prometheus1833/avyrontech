@@ -160,9 +160,6 @@ function PageBody() {
             </a>
           </div>
         </header>
-        <div className="l3d-wrap">
-
-        </div>
 
         <Hero onPreview={() => openPreview()} heroDelay={0} />
         <States />
