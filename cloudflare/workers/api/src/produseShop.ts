@@ -66,7 +66,7 @@ export function effectiveAccess(item: Pick<CatalogRow, "access" | "pro_at" | "fr
 
 type Limits = Record<ItemBucket, number>;
 
-async function planFor(db: D1Database, userId: string, timestamp: number): Promise<{ plan: PlanId; expiresAt: number | null }> {
+export async function planFor(db: D1Database, userId: string, timestamp: number): Promise<{ plan: PlanId; expiresAt: number | null }> {
   const { results } = await db
     .prepare(
       `SELECT plan, expires_at FROM product_entitlements

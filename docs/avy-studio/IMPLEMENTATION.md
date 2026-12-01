@@ -215,3 +215,11 @@ Verificarea locală a cuprins cele 58 de adrese de serviciu, cu titlu, canonical
 ## Produse fizice și producție externalizată
 
 [Registrul furnizorilor, operarea pilotului, fișierele de producție și criteriile de activare](./PHYSICAL_FULFILLMENT.md). Simulările sunt disponibile echipei în Produse AVYRON și, după alocare explicită, în Colaborările mele. Încasările și comenzile fizice reale necesită integrarea și validările din registru.
+
+## Exemple de proiect și buget AI
+
+Fiecare serviciu are un exemplu editorial public în română și engleză. Cele 20 de scene noi din `public/images/avy-studio/scenes` sunt ilustrații fotografice generate cu ImageGen. Brief vizual: fotografie editorială de produs, lumină laterală cinematică, materiale realiste, un obiect central specific serviciului. Paginile cu mostre de export păstrează și exemplul efectiv de fișier.
+
+Generatorul de exemple scrise trimite numai serviciul din registru și limba. Serverul verifică autentificarea, adresa confirmată și planul activ înainte de apel. Limitele propuse sunt 1 încercare/zi pentru Free, 3 pentru Pro și 8 pentru Studio, comune tuturor paginilor; bugetul global este de 48 încercări/zi, cu resetare la 00:00 UTC. Rezervarea are loc înainte de inferență, inclusiv pentru încercări fără răspuns acceptabil. AI Core aplică suplimentar limitele modelului, politica financiară și plafonul de 160 tokenuri de ieșire. Se folosește exclusiv o rută gratuită. Aceste praguri de lansare trebuie evaluate pe baza utilizării și a conversiilor efective.
+
+Pentru imagini, planurile Pro și Studio primesc separat 1 și 2 încercări zilnice. Plafonul platformei este de 12 imagini/zi. Instrucțiunile fixe trimit exclusiv categoria publică. Se rezervă bugetul pentru 512 × 512 px, se verifică tipul binar și dimensiunile, iar rezultatul rămâne în memoria paginii. Planul Free păstrează accesul la toate exemplele editoriale.

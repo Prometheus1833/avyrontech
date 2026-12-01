@@ -1,3 +1,4 @@
+import StudioExampleIdea from "./StudioExampleIdea";
 import ProductionEnquiry from "./ProductionEnquiry";
 import DigitalDesigner from "./DigitalDesigner";
 import CardDesigner, { type CardFields } from "./CardDesigner";
@@ -237,8 +238,10 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
   const artwork = isCard ? "/images/avy-studio/"+(cardFormat==="smart"?"smart-card":"business-card")+".webp"
     : isMenu ? "/images/avy-studio/bistro-menu.webp"
     : category?.id==="logo-profesional" ? "/images/avy-studio/logo.webp"
+    : category?.id==="arhiva-familiei" ? "/images/avy-studio/family-album.webp"
+    : category?.id==="evenimente-digitale" ? "/images/avy-studio/scenes/evenimente-digitale.webp"
     : heroArt ? "/images/avy-studio/"+heroArt+".webp"
-    : category && isStudioExport(category.id) ? "/images/avy-studio/examples/"+category.id+"-"+lang+".jpg" : undefined;
+    : category && isStudioExport(category.id) ? "/images/avy-studio/examples/"+category.id+"-"+lang+".jpg" : category ? "/images/avy-studio/scenes/"+category.id+".webp" : undefined;
   const example = category ? serviceExamples[category.id][lang] : undefined;
   const digitalItem = category && isStudioExport(category.id) && category.id !== "logo-profesional" && category.id !== "carte-de-vizita" ? category.id : undefined;
   const primaryId = isCard ? "card-designer" : digitalItem ? "digital-designer" : category?.id === "pasaport-produs" ? "passport-editor" : category?.stage === "existing-workshops" ? "logo-workshops" : "service-editor";
@@ -324,6 +327,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
           </div>
           {heroArt && <img src={"/images/avy-studio/" + heroArt + ".webp"} width={720} height={480} fetchPriority="high" className="aspect-[3/2] h-full max-h-80 w-full object-cover" alt=""/>}
         </header>}
+        {category && <StudioExampleIdea service={category.id} lang={lang} />}
         {searchCopy && <section className="my-6 max-w-3xl"><h2 className="font-display text-xl font-bold">{searchCopy[1]}</h2><p className="mt-2 text-muted-foreground">{searchCopy[2]}</p></section>}
         {!division && (
           <section
