@@ -200,19 +200,19 @@ test.describe("public SEO routes", () => {
     expect(horizontalOverflow).toBeLessThanOrEqual(1);
   });
 
-  test("homepage Logo Studio reveals four standard concepts and protects AI generation", async ({ page }) => {
+  test("homepage Studio carousel opens the logo workshops and protects AI examples", async ({ page }) => {
     await page.goto("/#logo-studio");
-    const studio = page.locator("#logo-studio");
-    await expect(studio.getByRole("heading", { name: /Un nume\. Patru direcții/ })).toBeVisible();
-    await studio.getByLabel("Numele brandului *").fill("Nord Atelier");
-    await studio.getByLabel("Inițiale / semn").fill("NA · arc");
-    await studio.getByRole("button", { name: "Vezi logo-ul tău", exact: true }).click();
-    await expect(studio.getByTestId("landing-logo-results")).toContainText("4 variante standard");
-    await expect(studio.getByTestId("landing-logo-option")).toHaveCount(4);
-    await studio.getByRole("button", { name: "Vezi logo-ul cu AI", exact: true }).click();
-    await expect(studio.getByText("AI-ul este disponibil în contul gratuit", { exact: true })).toBeVisible();
-    await expect(studio).not.toContainText("150 lei");
-    await expect(studio.getByRole("link", { name: /Dincolo de 2D/ })).toHaveAttribute("href", "/servicii/creare-logo-3d-dinamic-cinematic");
+    const studio = page.locator("#avy-studio");
+    await expect(studio.getByRole("heading", { name: "AVY Studio", exact: true })).toBeVisible();
+    await expect(studio.getByRole("link", { name: "Explorează AVY Studio" })).toHaveAttribute("href", "/studio");
+    const logo = studio.getByRole("link", {name: "Alege atelierul · Logo profesional"});
+    await expect(logo).toHaveAttribute("href", "/logo-profesional");
+    await logo.click();
+    await expect(page.locator("#logo-workshops").getByRole("link", {name:"Logo 2D"})).toBeVisible();
+    await expect(page.locator("#logo-workshops").getByRole("link", {name:"Logo 3D"})).toHaveAttribute("href", "/produse/logo/logo-studio-3d");
+    await page.getByText("Explorează o idee de proiect cu AI",{exact:true}).click();
+    await expect(page.getByRole("link",{name:"Autentifică-te pentru un exemplu AI"})).toHaveAttribute("href","/auth");
+    await expect(page.getByRole("button",{name:"Creează un exemplu cu AI"})).toHaveCount(0);
   });
 
   test("About stays indexable and the portfolio has its own canonical page", async ({ page }) => {
