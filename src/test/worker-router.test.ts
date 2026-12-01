@@ -200,10 +200,10 @@ describe("worker HTTP statuses", () => {
     expect(favicon.headers.get("X-Robots-Tag")).toBeNull();
   });
 
-  it("serves the terms page as an indexable public document", async () => {
+  it("keeps terms accessible and outside search", async () => {
     const res = await get("/termeni");
     expect(res.status).toBe(200);
-    expect(res.headers.get("X-Robots-Tag")).toBeNull();
+    expect(res.headers.get("X-Robots-Tag")).toBe("noindex, follow");
     expect(await res.text()).toContain("terms");
   });
 

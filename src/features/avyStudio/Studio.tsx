@@ -1,3 +1,4 @@
+import { studioSearchCopy } from "./searchCopy";
 import ServiceArtwork from "./ServiceArtwork";
 import {useFreeExport} from "./freeExportContext";
 import { SharedPage, SmartLink } from "./SmartLink";
@@ -112,6 +113,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
       ? d.id === category.division
       : Object.values(divisionPaths(d.id)).includes(path),
   );
+  const searchCopy = category && studioSearchCopy[category.id]?.[lang];
   const heading = category?.[lang] ?? division?.name ?? "AVY Studio";
   const intro = category
     ? isStudioExport(category.id) ? exportGuides[category.id][lang] : benefits[category.id][index]
@@ -136,8 +138,8 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
         ? "AVY Studio | Design de logo, pașapoarte digitale și costuri"
         : "AVY Studio | Logo design, digital passports and costing tools";
     setPageMeta({
-      title,
-      description: intro,
+      title: searchCopy ? searchCopy[0] + " | AVY Studio" : title,
+      description: searchCopy?.[2] ?? intro,
       ...(category && !isStudioExport(category.id) && category.id !== "jurnal-calatorie" && {
         image: "/images/avy-studio/covers/" + category.id + "-" + lang + ".jpg",
         imageWidth: 1200, imageHeight: 630, imageAlt: heading,
@@ -176,7 +178,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
     setJsonLd("studio-page", {
       "@type": category ? "WebPage" : "CollectionPage",
       name: heading,
-      description: intro,
+      description: searchCopy?.[2] ?? intro,
       inLanguage: lang,
       url: "https://avyron.ro" + pair[lang],
       ...(!category && {
@@ -191,7 +193,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
         },
       }),
     });
-  }, [category, division, divisions, heading, intro, lang, ro]);
+  }, [category, division, divisions, heading, intro, lang, ro, searchCopy]);
   const [cardFormat, setCardFormat] = useState(initialFormat === "smart" ? "smart" : "print");
   const [subject, setSubject] = useState("");
   const [notes, setNotes] = useState("");
@@ -314,6 +316,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
           </div>
           {heroArt && <img src={"/images/avy-studio/" + heroArt + ".webp"} width={720} height={480} fetchPriority="high" className="aspect-[3/2] h-full max-h-80 w-full object-cover" alt=""/>}
         </header>}
+        {searchCopy && <section className="my-6 max-w-3xl"><h2 className="font-display text-xl font-bold">{searchCopy[1]}</h2><p className="mt-2 text-muted-foreground">{searchCopy[2]}</p></section>}
         {!division && (
           <section
             aria-label={ro ? "Cele patru divizii" : "The four divisions"}

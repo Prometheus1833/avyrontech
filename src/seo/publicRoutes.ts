@@ -1,3 +1,4 @@
+import { searchExcludedPaths } from "./searchSelection";
 /**
  * Single source of truth for the SEO surface of the site.
  * Used by the prerender script, the Cloudflare Worker and the tests.
@@ -129,7 +130,7 @@ const PUBLIC_NOINDEX_PATHS = new Set([...PRODUSE_NOINDEX_ROUTES, ...EXAMPLE_SLUG
 
 /** Pagini utile în catalog, accesibile public, dar fără rezultat Google propriu. */
 export function isPublicNoindexPath(pathname: string): boolean {
-  return PUBLIC_NOINDEX_PATHS.has(pathname);
+  return PUBLIC_NOINDEX_PATHS.has(pathname) || searchExcludedPaths.has(pathname);
 }
 
 export function robotsDirectiveForPath(pathname: string): "noindex, follow" | "noindex, nofollow" | null {

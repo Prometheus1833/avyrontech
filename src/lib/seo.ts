@@ -1,3 +1,4 @@
+import { searchExcludedPaths } from "../seo/searchSelection";
 import { serviceSocialForPath } from "../seo/serviceSocial";
 
 // Route-scoped head management.
@@ -102,6 +103,10 @@ export function setPageMeta({
   /** Article topics. Multiple article:tag entries are emitted. */
   tags?: string[];
 }) {
+  if (searchExcludedPaths.has(path)) {
+    if (!robots.includes("noindex")) robots = "noindex, follow";
+    alternates = undefined;
+  }
   const url = `${BASE}${path}`;
   document.querySelector('link[data-studio-icon]')?.remove();
   if (favicon) {
