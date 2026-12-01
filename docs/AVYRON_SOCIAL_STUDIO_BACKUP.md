@@ -61,3 +61,37 @@ separat în `scripts/verify-local-restore.py`. Arhiva locală are permisiuni pri
 și necesită protecția discului gazdă. O copie pe același disc nu acoperă pierderea
 discului. Transferul extern necesită o destinație, o clasificare și o politică
 de criptare și retenție aprobate.
+
+## Pregătirea unei copii pentru Drive
+
+Pentru o predare autorizată, se poate selecta **o singură versiune** și cripta
+local înaintea transferului. Folosește un certificat public RSA de minimum
+2048 biți al destinatarului. Confirmă amprenta SHA-256 printr-un canal
+independent. Cheia privată rămâne la destinatar. Comanda cere OpenSSL 3 și tar;
+pentru un executabil aflat în altă locație se poate seta `OPENSSL_BIN`.
+
+```sh
+node scripts/export-social-studio-backup.mjs \
+  --archive .backups/avyron-social-studio/social-studio.sqlite \
+  --snapshot "$SNAPSHOT_ID" --certificate "$RECIPIENT_CERT" \
+  --fingerprint "$APPROVED_CERT_SHA256" --out "$PRIVATE_OUTPUT_DIRECTORY"
+```
+
+Directorul rezultat conține `snapshot.cms` și checksumul transportului. Certificatul,
+destinația exactă Drive, titularul și retenția cer aprobarea operatorului.
+Pentru acest volum și până la aprobarea unei politici recurente, predarea manuală
+a fișierului criptat evită un proces permanent cu drepturi de scriere. Păstrează
+o copie independentă a checksumului și evidența versiunii și a destinatarului.
+O copie externă devine verificată după descărcarea din destinația aprobată și
+recuperarea pe un disc privat în director nou. Verifică întâi checksumul salvat
+independent. Pentru un export de proveniență confirmată:
+
+```sh
+openssl cms -decrypt -binary -inform DER -in snapshot.cms \
+  -recip "$RECIPIENT_CERT" -inkey "$RECIPIENT_PRIVATE_KEY" -out snapshot.tar.gz
+```
+
+Verifică rezultatul comenzii înainte de extragere, apoi compară fiecare fișier
+restaurat cu dimensiunea și SHA-256 din manifest. Protejează și elimină copiile
+temporare decriptate conform politicii discului. În caz de cheie pierdută,
+recuperarea depinde de copia de cheie administrată de destinatar sau de alt backup.
