@@ -221,12 +221,12 @@ class CfAuth {
     return body.data.some((provider) => provider.provider === "turnstile" && provider.enabled);
   }
 
-  async login(identifier: string, password: string, remember = false) {
+  async login(identifier: string, password: string, remember = false, portal?: "staff" | "customer") {
     const res = await fetch(authUrl("/api/auth/login"), {
       method: "POST",
       headers: { "content-type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({ identifier, password, remember }),
+      body: JSON.stringify({ identifier, password, remember, portal }),
     });
     const j = await res.json() as (SessionResponse | MfaChallengeResponse) & ApiErrorBody;
     if (!res.ok) throw new Error(j?.error?.message || j?.error?.code || "login_failed");

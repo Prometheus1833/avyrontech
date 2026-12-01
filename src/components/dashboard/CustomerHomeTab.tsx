@@ -1,7 +1,8 @@
+import { STUDIO_PATH, categoryPaths, studioCategories, isShareService } from "@/features/avyStudio/registry";
 import { STUDIO_PATHS } from "@/data/logoStudioCopy";
 import { useLang } from "@/i18n/LanguageContext";
 import { publicSiteHref } from "@/lib/appHost";
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -18,6 +19,9 @@ import type { SectionId } from "@/lib/access";
 import { useAuth } from "@/hooks/useAuth";
 import { internApi } from "@/lib/internApi";
 import { projectKindLabel, projectStageLabel } from "@/shared/projectSummary";
+
+const BrandKit = lazy(() => import("@/features/avyStudio/BrandKit"));
+const ClientDocumentReader = lazy(() => import("@/features/avyStudio/ClientDocumentReader"));
 
 type ProjectList = Awaited<ReturnType<typeof internApi.listProjects>>;
 type OpenSection = (
@@ -43,6 +47,7 @@ export function CustomerHomeTab({
   const [refresh, setRefresh] = useState(0);
   const reload = useCallback(() => setRefresh((value) => value + 1), []);
   const userId = user?.id;
+  const [readerOwner, setReaderOwner] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
     setError(false);
@@ -82,6 +87,19 @@ export function CustomerHomeTab({
           gestionezi simplu și inteligent.
         </p>
       </header>
+      {userId && import.meta.env.VITE_STUDIO_PUBLISHABLE_KEY?.startsWith("sb_publishable_") && (
+        <section className={panel}>
+          <h2 className="font-semibold">Document Center Clients</h2>
+          <button className={action + " mt-2"} aria-expanded={readerOwner === userId}
+            onClick={() => setReaderOwner(readerOwner === userId ? null : userId)}>
+            {readerOwner === userId ? (lang === "ro" ? "Închide documentele Studio" : "Close Studio documents") : (lang === "ro" ? "Deschide documentele Studio" : "Open Studio documents")}
+          </button>
+          {readerOwner === userId && <Suspense fallback={<p role="status">{lang === "ro" ? "Se încarcă…" : "Loading…"}</p>}>
+            <ClientDocumentReader key={userId} owner={userId} ro={lang === "ro"} />
+          </Suspense>}
+          <Suspense fallback={null}><BrandKit key={userId} owner={userId} ro={lang === "ro"} /></Suspense>
+        </section>
+      )}
       <div
         className="grid grid-cols-2 items-start gap-3"
         aria-label="Secțiunile mele"
@@ -221,6 +239,17 @@ export function CustomerHomeTab({
               Deschide simulatorul de logo și personalizează variantele pentru brandul tău.
             </p>
           </a>
+          <a href={publicSiteHref(STUDIO_PATH[lang])} className={`${panel} transition hover:border-violet-400/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400`}>
+            <Boxes className="size-5 text-violet-300" aria-hidden />
+            <h2 className="mt-2 text-sm font-semibold">AVY Studio</h2>
+            <p className="mt-1 text-xs leading-5 text-slate-300">{lang === "ro" ? "Explorează serviciile digitale și deschide instrumentele disponibile." : "Explore digital services and open the available tools."}</p>
+          </a>
+          {userId && import.meta.env.VITE_STUDIO_PUBLIC_LINKS_ENABLED==="true" && import.meta.env.VITE_STUDIO_PUBLISHABLE_KEY?.startsWith("sb_publishable_") && (
+            <details className={panel}>
+              <summary className="cursor-pointer text-sm font-semibold">{lang==="ro" ? "Gestionează paginile cu QR" : "Manage your QR pages"}</summary>
+              <div className="mt-2 grid">{studioCategories.filter(c=>isShareService(c.id)).map(c=><a key={c.id} href={publicSiteHref(categoryPaths(c)[lang]+"#smart-links")} className="flex min-h-11 items-center text-sm underline">{c[lang]}</a>)}</div>
+            </details>
+          )}
           <Link to={publicSiteHref("/blog")} className={`${panel} transition hover:border-violet-400/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400`}>
             <BookOpen className="size-5 text-violet-300" aria-hidden />
             <h2 className="mt-2 text-sm font-semibold">Blog Avyron</h2>

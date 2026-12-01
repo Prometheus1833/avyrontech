@@ -6,10 +6,7 @@ import type { CatalogItem } from "../data/types";
 /**
  * Legătura dintre pagina publică și contul din AVYRON OS.
  *
- * Pagina funcționează și fără cont — codul produselor gratuite e public
- * oricum. Contul adaugă trei lucruri: colecția care te urmează pe alt
- * dispozitiv, limitele zilnice ale parteneriatului și dreptul de descărcare
- * pentru produsele plătite.
+ * Contul controlează instalările, limitele și colecția personală.
  *
  * Modulul de cont (`@/lib/produseApi`, care aduce clientul de autentificare) se
  * încarcă târziu și doar în browser, ca să nu intre în primul ecran.

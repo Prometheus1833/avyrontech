@@ -13,7 +13,7 @@ import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:net";
-import { scryptSync, randomBytes, createHash, createHmac } from "node:crypto";
+import { generateKeyPairSync, scryptSync, randomBytes, createHash, createHmac } from "node:crypto";
 import assert from "node:assert/strict";
 import ts from "typescript";
 import { securityInventory } from "./security-readiness.mjs";
@@ -64,6 +64,7 @@ const config = {
     ...preview.vars,
     APP_ENV: "production",
     JWT_SECRET: jwtKey,
+    STUDIO_SIGNING_JWK: JSON.stringify(generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" })),
     MFA_ENCRYPTION_KEY: "synthetic-native-vault-key-for-local-security-only",
     SEED_TOKEN: seed,
     SECURITY_BOUNDARY_MODE: "off",
@@ -242,9 +243,9 @@ try {
       signal: AbortSignal.timeout(15000),
     });
   }
-  async function login(email, credential = password) {
+  async function login(email, credential = password, portal) {
     const response = await request("/api/auth/login", {
-      body: { email, password: credential, remember: true },
+      body: { email, password: credential, remember: true, portal },
     });
     assert.equal(response.status, 200);
     const body = await response.json();
@@ -306,8 +307,17 @@ try {
       }),
     );
   }
-  const owner = await login("security-owner@example.test"),
-    a = await login("security-a@example.test"),
+  for (const [email, portal] of [
+    ["security-owner@example.test", "customer"],
+    ["security-a@example.test", "staff"],
+  ]) {
+    const response = await request("/api/auth/login", { body: { email, password, portal } });
+    const data = await response.json();
+    check("wrong sign-in portal denies " + email, response.status === 403 &&
+      data.error?.code === "login_portal_mismatch" && !response.headers.has("set-cookie") && !data.access_token);
+  }
+  const owner = await login("security-owner@example.test", password, "staff"),
+    a = await login("security-a@example.test", password, "customer"),
     b = await login("security-b@example.test");
   check("host-only session cookie", a.cookie.startsWith("__Host-sid="));
   const rotation = await login("security-rotate@example.test");
@@ -526,6 +536,15 @@ try {
     "another client session survives",
     (await request("/api/auth/me", { token: b.token })).status === 200,
   );
+  check("revoked session cannot obtain a Studio token",
+    (await request("/api/auth/studio-token", { method: "POST", token: a.token })).status === 401);
+  const studio = await request("/api/auth/studio-token", { method: "POST", token: b.token });
+  assert.equal(studio.status, 200);
+  const studioToken = (await studio.json()).access_token;
+  check("Studio exchange uses the authenticated subject and client role",
+    payload(studioToken).sub === payload(b.token).sub && payload(studioToken).role === "authenticated");
+  check("Studio token cannot authenticate as an internal session",
+    (await request("/api/auth/me", { token: studioToken })).status === 401);
   const csp = await request("/api/security/csp-report", {
     body: {
       "csp-report": {

@@ -3,22 +3,16 @@ import { Suspense, useEffect, useMemo, useState, type CSSProperties } from "reac
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
-  Blocks,
-  Boxes,
   Code2,
   Gauge,
-  Layers3,
   ShieldCheck,
-  Sparkles,
-  Wrench,
-  Workflow,
 } from "lucide-react";
 import logo from "@/assets/avyron-logo.webp";
 import { setJsonLd, setPageMeta } from "@/lib/seo";
 import ProductLocaleSwitcher from "../components/ProductLocaleSwitcher";
 import ProductPoster from "../components/ProductPoster";
 import { INTERNATIONAL_HUB_COPY, type InternationalProductLocale } from "../data/internationalCopy";
-import { ITEM_BY_SLUG, ITEMS } from "../data/items";
+import { ITEM_BY_SLUG, STOREFRONT_ITEMS } from "../data/items";
 import {
   PRODUCT_HUB_LOCALES,
   PRODUCT_HUB_PATHS,
@@ -26,7 +20,6 @@ import {
 } from "../data/productLocales";
 import type { CatalogItem } from "../data/types";
 import { itemPath } from "../lib/paths";
-import { STATS } from "../lib/seo";
 import { detectTier } from "../lib/capability";
 import "../produse.css";
 
@@ -34,18 +27,14 @@ const Backdrop = lazyWithRetry(() => import("../components/Backdrop"));
 
 const FEATURED_SLUGS = [
   "logo-studio-3d",
-  "hero-spatial-particule",
-  "template-landing-saas",
   "calculator-cost-proiect",
   "generator-json-ld",
-  "api-open-meteo",
 ] as const;
 
 const FEATURED_ITEMS = FEATURED_SLUGS
   .map((slug) => ITEM_BY_SLUG.get(slug))
   .filter((item): item is CatalogItem => Boolean(item));
 
-const CATEGORY_ICONS = [Blocks, Layers3, Boxes, Sparkles, Wrench, Workflow] as const;
 const PRINCIPLE_ICONS = [Gauge, ShieldCheck, Code2] as const;
 
 export default function InternationalHome({ lang }: { lang: InternationalProductLocale }) {
@@ -82,7 +71,7 @@ export default function InternationalHome({ lang }: { lang: InternationalProduct
       isPartOf: { "@id": "https://avyron.ro/#website" },
       mainEntity: {
         "@type": "ItemList",
-        numberOfItems: ITEMS.length,
+        numberOfItems: structuredItems.length,
         itemListElement: structuredItems,
       },
     });
@@ -144,12 +133,10 @@ export default function InternationalHome({ lang }: { lang: InternationalProduct
               </Link>
             </div>
 
-            <dl className="mt-10 grid max-w-2xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/10 sm:grid-cols-4">
+            <dl className="mt-10 grid max-w-2xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/10 sm:grid-cols-2">
               {[
-                [STATS.total, copy.stats[0]],
-                [STATS.free, copy.stats[1]],
-                [STATS.effects, copy.stats[2]],
-                [STATS.apis, copy.stats[3]],
+                [STOREFRONT_ITEMS.length, copy.stats[0]],
+                [STOREFRONT_ITEMS.filter(item => item.access === "free").length, copy.stats[1]],
               ].map(([value, label]) => (
                 <div key={label} className="bg-background/75 px-4 py-4 backdrop-blur-xl">
                   <dd className="font-display text-2xl font-black tabular-nums">{value}</dd>
@@ -181,28 +168,6 @@ export default function InternationalHome({ lang }: { lang: InternationalProduct
         </section>
 
         <div className="pa-seam" data-in="1" aria-hidden />
-
-        <section className="py-20 sm:py-28" aria-labelledby="product-directions-title">
-          <div className="max-w-3xl">
-            <p className="pa-mono text-[10px] font-bold uppercase tracking-[0.25em] text-brand">{copy.catalogueEyebrow}</p>
-            <h2 id="product-directions-title" className="mt-4 font-display text-3xl font-black leading-tight tracking-tight sm:text-5xl">{copy.catalogueTitle}</h2>
-            <p className="mt-5 text-base leading-7 text-muted-foreground">{copy.catalogueBody}</p>
-          </div>
-          <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {copy.categories.map((category, index) => {
-              const Icon = CATEGORY_ICONS[index];
-              return (
-                <article key={category.label} className="pa-glass pa-edge group rounded-3xl p-5 transition duration-500 hover:-translate-y-1 hover:border-brand/30">
-                  <div className="grid size-10 place-items-center rounded-2xl bg-brand/12 text-brand transition group-hover:scale-110 group-hover:bg-brand/18">
-                    <Icon className="size-5" aria-hidden />
-                  </div>
-                  <h3 className="mt-5 font-display text-xl font-bold">{category.label}</h3>
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{category.description}</p>
-                </article>
-              );
-            })}
-          </div>
-        </section>
 
         <section id="selection" className="scroll-mt-24 py-20 sm:py-28" aria-labelledby="curated-products-title">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">

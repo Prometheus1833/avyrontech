@@ -1,0 +1,18 @@
+.studio-artwork{position:absolute;inset:0;z-index:-1;overflow:hidden;background:var(--studio-panel,#243447)}
+.studio-artwork-image{width:100%;height:100%;object-fit:cover}
+.studio-artwork-loading{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:.65rem;background:var(--studio-panel,#243447);color:white;font-size:.875rem}
+.studio-service-hero{background:radial-gradient(ellipse at 70% 0,var(--studio-panel,#263853),transparent 80%),#0a1421}
+.studio-service-hero[data-theme=brand]{--studio-panel:#483650}
+.studio-service-hero[data-theme=business]{--studio-panel:#214b44}
+.studio-service-hero[data-theme=passport]{--studio-panel:#1d4655}
+.studio-service-hero[data-theme=memories]{--studio-panel:#55372f}
+.studio-service-hero[data-theme=menu]{--studio-panel:#52432a}
+.studio-service-hero[data-theme=smart]{--studio-panel:#154b55}
+.studio-service-hero[data-theme=print]{--studio-panel:#58433e}
+.studio-service-hero .studio-project-panel{background:linear-gradient(145deg,var(--studio-panel),#101a2b)}
+@media(prefers-reduced-motion:no-preference){
+ .studio-artwork[data-ready=true] .studio-artwork-image{animation:studio-art-reveal .55s ease-out both}
+ .studio-artwork-loading img{animation:studio-art-pulse 1.1s ease-in-out infinite alternate}
+ @keyframes studio-art-reveal{from{transform:scale(1.025);opacity:.76}to{transform:none;opacity:1}}
+ @keyframes studio-art-pulse{to{opacity:.55}}
+}

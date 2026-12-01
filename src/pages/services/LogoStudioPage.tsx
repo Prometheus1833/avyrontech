@@ -1,3 +1,4 @@
+import BrandKit from "@/features/avyStudio/BrandKit";
 import UserMenu from "@/components/auth/UserMenu";
 import { serviceSocialForPath } from "@/seo/serviceSocial";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -247,6 +248,12 @@ function StudioBody() {
             <h2 id="brief-title" className="text-2xl font-semibold tracking-tight">
               {t.briefTitle}
             </h2>
+            {user && !isStaff && !busy && import.meta.env.VITE_STUDIO_PUBLISHABLE_KEY?.startsWith("sb_publishable_") && (
+              <BrandKit key={user.id} owner={user.id} ro={ro} onApply={(name, color) => {
+                setForm(current => ({ ...current, name, color }));
+                setUseColor(true);
+              }} />
+            )}
             <div className="mt-5 grid gap-4 md:grid-cols-2">
               <label className="ls-field">
                 <span>{t.name} *</span>
@@ -605,6 +612,11 @@ const LogoStudioPage = () => {
       <StageProvider>
         <StudioBody />
         <div className="l3d-wrap relative z-[1] pb-16">
+          <nav aria-label={ro?"Aplică identitatea vizuală":"Apply your visual identity"} className="mb-6 flex flex-wrap items-center gap-4">
+            <strong>{ro?"Folosește logo-ul pe":"Use your logo on"}</strong>
+            <a className="underline" href={ro?"/carte-de-vizita":"/en/studio/brand/business-cards-and-smart-cards"}>{ro?"Carte de vizită sau Smart Card":"Business card or Smart Card"}</a>
+            <a className="underline" href={ro?"/meniu-digital":"/en/studio/brand/digital-menus"}>{ro?"Meniu digital":"Digital menu"}</a>
+          </nav>
           <LibraryLink sectionId="logo-identitate-vizuala" />
         </div>
         <FloatingWhatsApp />

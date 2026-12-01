@@ -1,3 +1,4 @@
+import GuestDigitalPurchase from "@/components/GuestDigitalPurchase";
 import ServiceContentProvider from "@/components/services/ServiceContentProvider";
 import logo from "@/assets/avyron-logo.webp";
 import ServiceCinematicIntro from "@/components/services/ServiceCinematicIntro";
@@ -617,6 +618,7 @@ const ServicePage = () => {
         {product.key !== "premium-website" && relatedSection}
 
       </div>
+      <div className="mx-auto max-w-5xl px-4"><GuestDigitalPurchase key={product.key} item={"service-"+product.key} lang={lang}/></div>
       <Footer />
     </main>
   );

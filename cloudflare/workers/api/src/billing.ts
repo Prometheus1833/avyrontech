@@ -1,3 +1,4 @@
+import {settleGuest,sendGuestMail,refundGuest} from "./guestDigital";
 import {readTextUpTo} from "./metadata";
 import {clientPortalConfiguration} from "./billingPortal";
 import { listClientRecurring, prepareNativeRecurring, recurringOrderContext, recurringOrderAuthorized, recurringProviderContext, confirmNativeCheckout, linkNativeRenewal, syncNativeProvider, advanceNativePaidPeriod, reconcileNativeBilling, validateNativeRenewal, stripePeriod, releaseUnstartedRecurring } from "./billingRecurring";
@@ -192,6 +193,11 @@ export async function createCheckoutForOrder(c:Context<AppBindings>,input:{order
   if(nativeAgreement&&await c.env.DB.prepare("SELECT 1 FROM billing_subscriptions WHERE order_id=? AND status NOT IN('cancelled','expired')").bind(order.id).first())return {status:409 as const,body:{error:{code:"recurring_already_authorized"}}};
   if(nativeAgreement&&input.provider!=="stripe")return {status:409 as const,body:{error:{code:"recurring_stripe_required"}}};
   if(order.status==="paid")return {status:409 as const,body:{error:{code:"order_already_paid"}}};
+  const firstItem=orderItems(order)[0];
+  if(firstItem?.type==="avy_credits"){
+    const offer=await c.env.DB.prepare(`SELECT 1 FROM avy_credit_orders o JOIN avy_credit_catalog p ON p.catalog_id=o.pack_id WHERE o.order_id=? AND p.ready=1 AND p.units=o.units AND p.base_price_minor=o.price_minor AND p.base_price_minor=? AND p.invoice_provider IS ? AND p.vat_basis_points IS ? AND p.accounting_code IS ? AND p.sku=?`).bind(order.id,order.total_cents,firstItem.invoiceProvider??null,firstItem.vatBasisPoints??null,firstItem.accountingCode??null,firstItem.sku??"").first();
+    if(!offer)return {status:409 as const,body:{error:{code:"credit_offer_changed",message:"Condițiile pachetului s-au schimbat. Verifică oferta din portofel."}}};
+  }
   if(!providerCapabilities(c.env)[input.provider].enabled)return {status:503 as const,body:{error:{code:"provider_unconfigured",provider:input.provider}}};
   if(input.provider==="stripe"){
     const identity=await checkStripeAccount(c.env);
@@ -358,6 +364,15 @@ billingRouter.post("/api/billing/webhooks/stripe",async(c)=>{
   const payload=await c.req.text();if(!(await stripeSignatureValid(secret,c.req.header("stripe-signature")||"",payload)))return c.json({error:{code:"invalid_signature"}},400);
   const event=JSON.parse(payload) as {id:string;type:string;livemode?:boolean;data:{object:Record<string,unknown>}};
   if(!stripeEventModeMatches(c.env.STRIPE_SECRET_KEY,event.livemode))return c.json({error:{code:"stripe_environment_mismatch"}},400);
+  const guest=event.data.object as {metadata?:{avy_guest?:string};payment_status?:string};
+  if(guest.metadata?.avy_guest){
+    if(["checkout.session.completed","checkout.session.async_payment_succeeded"].includes(event.type)&&guest.payment_status==="paid"){
+      await settleGuest(c.env,guest);
+      c.executionCtx.waitUntil(sendGuestMail(c.env,guest.metadata.avy_guest).catch(()=>console.error("guest_delivery_deferred")));
+    }
+    if(event.type==="charge.refunded"){await refundGuest(c.env,guest);c.executionCtx.waitUntil(sendGuestMail(c.env,guest.metadata.avy_guest));}
+    return c.json({ok:true});
+  }
   const previous=await c.env.DB.prepare("SELECT status FROM billing_webhook_events WHERE provider='stripe' AND provider_event_id=?").bind(event.id).first<{status:string}>();
   if(previous&&(previous.status==="processed"||previous.status==="ignored"))return c.json({ok:true,replay:true});
   const timestamp=Date.now();await c.env.DB.prepare("INSERT OR IGNORE INTO billing_webhook_events(id,provider,provider_event_id,event_type,status,received_at) VALUES (?,'stripe',?,?,'received',?)").bind(crypto.randomUUID(),event.id,event.type,timestamp).run();
@@ -394,6 +409,7 @@ billingRouter.post("/api/billing/webhooks/stripe",async(c)=>{
     const renewalOrderId=`stripe-invoice-${invoice.id}`,renewedAt=Date.now();
     await c.env.DB.prepare("INSERT OR IGNORE INTO commerce_orders(id,user_id,items_json,subtotal_cents,promotion_id,promotion_code,discount_percent,discount_base_cents,discount_cents,total_cents,currency,requires_manual_quote,status,created_at,updated_at) VALUES (?,?,?,?,NULL,NULL,0,0,0,?,?,0,'requested',?,?)")
       .bind(renewalOrderId,local.user_id,local.items_json,amount,amount,currency,renewedAt,renewedAt).run();
+    await c.env.DB.prepare("INSERT INTO avy_credit_plan_orders(order_id,units) SELECT ?,units FROM avy_credit_plan_orders WHERE order_id=? ON CONFLICT(order_id) DO NOTHING").bind(renewalOrderId,local.order_id).run();
     if(isWebsiteSubscription(local.items_json))await linkWebsiteRenewalOrder(c.env,renewalOrderId,subscriptionId);
     await linkNativeRenewal(c.env,renewalOrderId,subscriptionId,amount,currency);
     const order=await getOrder(c.env.DB,renewalOrderId);if(!order){await setWebhookStatus(c.env,"stripe",event.id,"failed","renewal_order_failed");return c.json({error:{code:"renewal_order_failed"}},500);}

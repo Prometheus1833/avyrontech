@@ -129,7 +129,7 @@ const Services = () => {
   const managedServices = useServicePageContent("overview", "services", ORDERED_SERVICES);
   const websiteSubscription = managedServices.find(service => service.key === "website-subscription");
   const catalogServices = managedServices.flatMap(service => {
-    if (service === websiteSubscription) return [];
+    if (service === websiteSubscription || service.key === "logo") return [];
     return service.key === "apps" && websiteSubscription ? [service, websiteSubscription] : [service];
   });
   const auditInlineCopy = useServicePageContent("audit","inline",AUDIT_INLINE_COPY);

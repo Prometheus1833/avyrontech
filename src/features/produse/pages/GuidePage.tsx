@@ -1,3 +1,5 @@
+import {registryConfig} from "../lib/source";
+import RegistrySetup from "../components/RegistrySetup";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, Terminal } from "lucide-react";
@@ -50,12 +52,8 @@ export default function GuidePage({ lang }: { lang: Lang }) {
     });
   }, [lang, ro, path]);
 
-  const cliExample = "npx shadcn@latest add https://avyron.ro/r/buton-unda-refractie.json";
-  const mcpExample = `{
-  "registries": {
-    "@avyron": "https://avyron.ro/r/{name}.json"
-  }
-}`;
+  const cliExample = "npx shadcn@latest add @avyron/buton-unda-refractie";
+  const mcpExample = registryConfig;
 
   return (
     <div className="pb-16">
@@ -189,6 +187,7 @@ export default function GuidePage({ lang }: { lang: Lang }) {
                   ? "Registrul e compatibil cu CLI-ul shadcn, deci merge din bun, npm, pnpm sau yarn, fără să instalezi nimic global."
                   : "The registry is shadcn-CLI compatible, so it works from bun, npm, pnpm or yarn without installing anything globally."}
               </p>
+              <RegistrySetup ro={ro}/>
               <pre tabIndex={0} className="pa-mono mt-2 overflow-x-auto rounded-xl border border-foreground/10 bg-black/40 p-3 text-[11.5px] text-foreground">{cliExample}</pre>
               <CopyButton value={cliExample} label={ro ? "Copiază" : "Copy"} copiedLabel={ro ? "Copiat" : "Copied"} className="mt-2 inline-flex rounded-full border border-foreground/15 px-3 py-1.5 text-[11.5px] font-semibold text-foreground" />
             </div>

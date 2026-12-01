@@ -14,7 +14,7 @@ const ExamplePage = () => {
     const title = `${entry.domain} — Exemplu Avyron Tech`;
     const description = entry.description.ro;
     import("@/lib/seo").then(({ setPageMeta }) =>
-      setPageMeta({ title, description, path: `/examples/${entry.slug}` }),
+      setPageMeta({ title, description, robots: "noindex, follow", path: `/examples/${entry.slug}` }),
     );
     window.scrollTo(0, 0);
   }, [entry]);

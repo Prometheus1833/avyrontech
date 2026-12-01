@@ -1,3 +1,4 @@
+import { searchExcludedPaths } from "./searchSelection";
 /**
  * Single source of truth for the SEO surface of the site.
  * Used by the prerender script, the Cloudflare Worker and the tests.
@@ -67,6 +68,7 @@ export const REDIRECTS: Record<string, string> = {
   "/en/services/website-audit": "/en?request=audit#cta",
   "/produse/website-prezentare-premium": "/servicii/website-prezentare-profesional",
   "/en/products/premium-presentation-website": "/en/services/professional-presentation-website",
+  "/servicii/website-prezentare": "/servicii/website-prezentare-profesional",
   "/servicii/logo": "/servicii/creare-logo-3d-dinamic-cinematic",
   "/en/services/logo": "/en/services/cinematic-dynamic-3d-logo-design",
   "/servicii/logo/creeaza": "/servicii/creare-logo-3d-dinamic-cinematic/creeaza",
@@ -124,11 +126,11 @@ export const NOINDEX_PREFIXES = [
   "/404",
 ];
 
-const PUBLIC_NOINDEX_PATHS = new Set(PRODUSE_NOINDEX_ROUTES);
+const PUBLIC_NOINDEX_PATHS = new Set([...PRODUSE_NOINDEX_ROUTES, ...EXAMPLE_SLUGS.map(slug => `/examples/${slug}`)]);
 
 /** Pagini utile în catalog, accesibile public, dar fără rezultat Google propriu. */
 export function isPublicNoindexPath(pathname: string): boolean {
-  return PUBLIC_NOINDEX_PATHS.has(pathname);
+  return PUBLIC_NOINDEX_PATHS.has(pathname) || searchExcludedPaths.has(pathname);
 }
 
 export function robotsDirectiveForPath(pathname: string): "noindex, follow" | "noindex, nofollow" | null {

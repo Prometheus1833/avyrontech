@@ -2477,6 +2477,9 @@ export const ITEMS: CatalogItem[] = [
   },
 ];
 
+/** Standalone tools and identity products offered on the public storefront. */
+export const STOREFRONT_ITEMS = ITEMS.filter(item => item.type === "tool" || item.type === "logo");
+
 export const ITEM_BY_SLUG = new Map(ITEMS.map((item) => [item.slug, item]));
 
 /** Produsul principal, afișat separat în hero-ul paginii. */

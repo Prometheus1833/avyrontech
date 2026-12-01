@@ -1,10 +1,11 @@
+import {verifiedSaleProvider} from "./verifiedSaleProvider";
 import { financialMfaSatisfied } from "./mfaPolicy";
 import { productSaleChecks, type SalesRow } from "../../../../src/shared/productSales";
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { AppBindings } from './types';
 import { platformRoleForUser } from './authorization';
-import { providerCapabilities } from './billing';
+
 import { scanUpload, antivirusFailure, putScannedObject, getScannedObject, bytesHash } from './malware';
 export const productSalesRouter = new Hono<AppBindings>();
 export async function salesRows(db: D1Database, slug?: string) {
@@ -65,22 +66,8 @@ productSalesRouter.post('/api/produse/admin/sales/:slug/activate', async (c) => 
     const missing = productSaleChecks(row).filter(c => !c.ok);
     if (missing.length)
         return c.json({ error: { code: 'product_not_ready', missing: missing.map(c => c.key) } }, 409);
-    const provider = row.preferred_payment_provider === 'revolut' ? 'revolut_merchant' : 'stripe';
-    if (row.preferred_payment_provider === 'netopia')
-        return c.json({ error: { code: 'unsupported_provider' } }, 409);
-    const connection = await c.env.DB.prepare("SELECT updated_at FROM financial_provider_connections WHERE provider=? AND status='connected' AND last_error_code IS NULL ORDER BY updated_at DESC LIMIT 1").bind(provider).first<{
-        updated_at: number;
-    }>();
-    const configured = providerCapabilities(c.env)[provider === 'stripe' ? 'stripe' : 'revolut'].enabled;
-    if (!configured || !connection || Date.now() - connection.updated_at > 86400000)
-        return c.json({ error: { code: 'verified_provider_required', message: 'Verifică accesul API în Financiar → Conturi și facturare (dovadă de maximum 24 h).' } }, 409);
-    if (row.invoice_provider === 'oblio') {
-        const billing = providerCapabilities(c.env).oblio;
-        if(!Number.isFinite(Number(c.env.OBLIO_VAT_PERCENTAGE))||Math.round(Number(c.env.OBLIO_VAT_PERCENTAGE)*100)!==row.vat_basis_points)return c.json({error:{code:'vat_configuration_mismatch',message:'Regimul TVA al articolului trebuie aliniat configurației Oblio confirmate.'}},409);
-        const oblio = await c.env.DB.prepare("SELECT 1 FROM financial_provider_connections WHERE provider='oblio' AND status='connected' AND last_error_code IS NULL AND updated_at>? LIMIT 1").bind(Date.now() - 86400000).first();
-        if (!billing.enabled || !oblio)
-            return c.json({ error: { code: 'verified_invoicing_required', message: 'Verifică și autorizează facturarea Oblio sau selectează facturarea manuală.' } }, 409);
-    }
+    const verified=await verifiedSaleProvider(c.env,row);
+    if(!verified.ok)return c.json({error:verified},409);
     if (row.delivery_mode === 'download') {
         const version = await c.env.DB.prepare('SELECT r2_key FROM product_versions WHERE slug=? AND version=?').bind(row.slug, row.version).first<{
             r2_key: string;
@@ -91,7 +78,7 @@ productSalesRouter.post('/api/produse/admin/sales/:slug/activate', async (c) => 
         await object.body.cancel();
     }
     const time = Math.max(Date.now(), b.expectedCodeAt + 1);
-    const result = await c.env.DB.batch([c.env.DB.prepare("UPDATE commercial_catalog_codes SET payment_status='active',updated_at=?,updated_by=? WHERE id=? AND updated_at=? AND EXISTS(SELECT 1 FROM product_items WHERE slug=? AND updated_at=?) AND EXISTS(SELECT 1 FROM product_sales_profiles WHERE slug=? AND updated_at=? AND license_approved=1)").bind(time, c.get('userId'), row.catalog_id, b.expectedCodeAt, row.slug, b.expectedProductAt, row.slug, b.expectedProfileAt), c.env.DB.prepare("INSERT INTO commercial_catalog_audit(id,catalog_id,actor_user_id,before_json,after_json,created_at) SELECT ?,?,?,?, ?,? WHERE EXISTS(SELECT 1 FROM commercial_catalog_codes WHERE id=? AND updated_at=?)").bind(crypto.randomUUID(), row.catalog_id, c.get('userId'), JSON.stringify({ paymentStatus: row.payment_status }), JSON.stringify({ paymentStatus: 'active', provider, providerVerifiedAt: connection.updated_at }), time, row.catalog_id, time)]);
+    const result = await c.env.DB.batch([c.env.DB.prepare("UPDATE commercial_catalog_codes SET payment_status='active',updated_at=?,updated_by=? WHERE id=? AND updated_at=? AND EXISTS(SELECT 1 FROM product_items WHERE slug=? AND updated_at=?) AND EXISTS(SELECT 1 FROM product_sales_profiles WHERE slug=? AND updated_at=? AND license_approved=1)").bind(time, c.get('userId'), row.catalog_id, b.expectedCodeAt, row.slug, b.expectedProductAt, row.slug, b.expectedProfileAt), c.env.DB.prepare("INSERT INTO commercial_catalog_audit(id,catalog_id,actor_user_id,before_json,after_json,created_at) SELECT ?,?,?,?, ?,? WHERE EXISTS(SELECT 1 FROM commercial_catalog_codes WHERE id=? AND updated_at=?)").bind(crypto.randomUUID(), row.catalog_id, c.get('userId'), JSON.stringify({ paymentStatus: row.payment_status }), JSON.stringify({ paymentStatus: 'active', provider:verified.provider, providerVerifiedAt: verified.verifiedAt }), time, row.catalog_id, time)]);
     if (!Number(result[0].meta.changes))
         return c.json({ error: { code: 'revision_conflict' } }, 409);
     return c.json({ ok: true });

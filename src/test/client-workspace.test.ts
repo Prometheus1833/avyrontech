@@ -171,6 +171,33 @@ describe("Client workspace: real SQLite, Hono and existing portal authorization"
     choice: unknown = { mode: "none" },
     key = crypto.randomUUID(),
   ) => req(root, { identity: identity(suffix), account: choice }, "POST", key);
+  it("limits the registered directory to external accounts and separates reader and manager fields", async () => {
+    const path = root + "/registered-accounts";
+    const ownerPage = await ok(await req(path));
+    expect(ownerPage.data.map((a: {id:string}) => a.id).sort()).toEqual(["client-a","client-b","unverified"]);
+    expect(ownerPage.data.find((a: {id:string})=>a.id==="client-a")).toMatchObject({email:"a@example.test",clients:[{id:"ca",name:"Client A"}]});
+    expect((await ok(await req(path+"?state=pending"))).data).toHaveLength(1);
+    db.exec("INSERT INTO profiles(id,entity_type,updated_at) VALUES('client-b','avyron_partner',1) ON CONFLICT(id) DO UPDATE SET entity_type='avyron_partner'");
+    expect((await ok(await req(path+"?partner=1"))).data.map((a:{id:string})=>a.id)).toEqual(["client-b"]);
+    db.exec("UPDATE users SET disabled_at=2 WHERE id='client-b'");
+    expect((await ok(await req(path+"?state=disabled"))).data.map((a:{id:string})=>a.id)).toEqual(["client-b"]);
+    const insert = db.prepare("INSERT INTO users(id,email,password_hash,email_verified,created_at,updated_at) VALUES(?,?,'fixture',1,5,5)");
+    for (let i=0;i<25;i++) insert.run("page-"+i,"page-"+i+"@example.test");
+    const page = await ok(await req(path));
+    const next = await ok(await req(path+"?offset=25"));
+    expect(page.data).toHaveLength(25);
+    expect(page.hasMore).toBe(true);
+    expect(next.hasMore).toBe(false);
+    expect(new Set([...page.data,...next.data].map(a=>a.id)).size).toBe(28);
+    expect((await req(path+"?offset=-1")).status).toBe(400);
+    actor="staff";
+    expect((await req(path)).status).toBe(403);
+    db.exec("INSERT INTO user_capabilities(id,user_id,capability,granted_by,reason,created_at) VALUES('read-reg','staff','clients.read','owner','test',1)");
+    expect((await ok(await req(path+"?q=client-a"))).data[0]).toMatchObject({email:null});
+    expect((await ok(await req(path+"?q=a%40example.test"))).data).toEqual([]);
+    actor="client-a";
+    expect((await req(path)).status).toBe(403);
+  });
   it("shows a named client website only from that client's non-archived projects", async () => {
     db.exec(`UPDATE projects SET status='live',url='https://site-a.example.test/?preview=private#ref' WHERE id='pa';
       UPDATE projects SET url='https://user:secret@site-b.example.test' WHERE id='pb';

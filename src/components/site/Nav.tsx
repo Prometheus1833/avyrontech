@@ -106,7 +106,7 @@ const Nav = ({ links: customLinks, cta: customCta }: { links?: NavLinkDef[]; cta
               </span>
             </a>
             {!loading && user && <Link to="/profil?tab=overview" aria-label="Deschide Avy Cont" className="inline-flex min-h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-violet-400/25 bg-violet-500/10 px-2 sm:px-3 text-xs font-semibold text-foreground transition hover:bg-violet-500/20">Avy Cont</Link>}
-            <NavDate className={user ? "hidden xl:inline-flex" : ""} />
+            <NavDate className={user ? "hidden xl:inline-flex" : "max-[359px]:hidden"} />
             {!loading&&user&&!isStaff&&<span className="hidden sm:inline-flex"><Suspense fallback={null}><ClientChatButton/></Suspense></span>}
             <div className="hidden xl:inline-flex items-center gap-1.5">
               {showCurrency && <CurrencySwitch compact showDetails={false} />}

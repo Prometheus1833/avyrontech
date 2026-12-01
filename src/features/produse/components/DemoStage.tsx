@@ -1,9 +1,12 @@
+import ExportToolGate from "./ExportToolGate";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { DEMOS } from "../demos/registry";
 import type { CatalogItem, PropValues } from "../data/types";
 import { isRealBrowser, reducedMotion } from "../lib/capability";
 
 import ProductPoster from "./ProductPoster";
+
+const exportTools = new Set(["convertor-csv-json","generator-meta-tag","generator-json-ld","generator-cod-qr","checklist-lansare-site","generator-favicon","optimizator-imagini-webp"]);
 
 /** Keep the static preview visible until a live demo is ready. */
 export default function DemoStage({
@@ -44,7 +47,7 @@ export default function DemoStage({
     return () => io.disconnect();
   }, [eager]);
 
-  const canRun = Boolean(Demo) && isRealBrowser() && !reducedMotion();
+  const canRun = Boolean(Demo) && isRealBrowser() && (exportTools.has(item.slug) || !reducedMotion());
 
   return (
     <div
@@ -59,7 +62,7 @@ export default function DemoStage({
       {mounted && canRun && Demo && (
         <div className="absolute inset-0">
           <Suspense fallback={<ProductPoster item={item} eager={eager} />}>
-            <Demo values={values} lang={lang} active={visible && !paused} />
+            {exportTools.has(item.slug) ? <ExportToolGate lang={lang}><Demo values={values} lang={lang} active={visible && !paused} /></ExportToolGate> : <Demo values={values} lang={lang} active={visible && !paused} />}
           </Suspense>
         </div>
       )}

@@ -127,6 +127,7 @@ describe("worker redirects", () => {
   it.each([
     ["/costurisiproduse", "/servicii"],
     ["/en/pricing", "/en/services"],
+    ["/servicii/website-prezentare", "/servicii/website-prezentare-profesional"],
     ["/produse/website-prezentare-premium", "/servicii/website-prezentare-profesional"],
     ["/en/products/premium-presentation-website", "/en/services/professional-presentation-website"],
     ["/servicii/logo", "/servicii/creare-logo-3d-dinamic-cinematic"],
@@ -199,10 +200,10 @@ describe("worker HTTP statuses", () => {
     expect(favicon.headers.get("X-Robots-Tag")).toBeNull();
   });
 
-  it("serves the terms page as an indexable public document", async () => {
+  it("keeps terms accessible and outside search", async () => {
     const res = await get("/termeni");
     expect(res.status).toBe(200);
-    expect(res.headers.get("X-Robots-Tag")).toBeNull();
+    expect(res.headers.get("X-Robots-Tag")).toBe("noindex, follow");
     expect(await res.text()).toContain("terms");
   });
 
@@ -281,7 +282,8 @@ describe("worker HTTP statuses", () => {
   });
 
   it("keeps AI and registry files crawlable but out of search results", async () => {
-    for (const path of ["/llms.txt", "/r/index.json"]) {
+    expect((await get("/r/index.json")).status).toBe(410);
+    for (const path of ["/llms.txt"]) {
       const response = await get(path);
       expect(response.status).toBe(200);
       expect(response.headers.get("X-Robots-Tag")).toBe("noindex");

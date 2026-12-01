@@ -112,7 +112,8 @@ const clientFields = `c.*,l.entity_type,l.legal_name,l.tax_id,l.registration_num
 const clientFrom = " FROM clients c LEFT JOIN client_legal_profiles l ON l.client_id=c.id";
 const clientSelect = `SELECT ${clientFields}${clientFrom}`;
 const accountSelect = `SELECT u.id,u.email,u.username,coalesce(p.display_name,u.display_name) display_name,p.company_name,u.email_verified,u.disabled_at,u.must_change_password,u.last_login_at FROM users u LEFT JOIN profiles p ON p.id=u.id`;
-const eligibleAccount = `u.disabled_at IS NULL AND u.email_verified=1 AND NOT EXISTS(SELECT 1 FROM user_roles r WHERE r.user_id=u.id AND r.role IN('staff','admin')) AND NOT EXISTS(SELECT 1 FROM platform_principals pp WHERE pp.email=u.email COLLATE NOCASE) AND lower(u.email)<>'${STAFF_OPERATIONAL_EMAIL}' AND NOT EXISTS(SELECT 1 FROM agent_operator_bindings ab WHERE ab.user_id=u.id AND ab.status='active')`;
+const externalAccount = `NOT EXISTS(SELECT 1 FROM user_roles r WHERE r.user_id=u.id AND r.role IN('staff','admin')) AND NOT EXISTS(SELECT 1 FROM platform_principals pp WHERE pp.email=u.email COLLATE NOCASE) AND lower(u.email)<>'${STAFF_OPERATIONAL_EMAIL}' AND NOT EXISTS(SELECT 1 FROM agent_operator_bindings ab WHERE ab.user_id=u.id AND ab.status='active')`;
+const eligibleAccount = `u.disabled_at IS NULL AND u.email_verified=1 AND ${externalAccount}`;
 // Never-assigned projects may keep internal stage/staff history. Existing beneficiary history is never transferred silently.
 const blankProject = `p.organization_id IS NULL AND p.owner_user_id IS NULL AND NOT EXISTS(SELECT 1 FROM leads history WHERE history.converted_project_id=p.id)
 AND NOT EXISTS(SELECT 1 FROM project_staff history WHERE history.project_id=p.id AND p.client_id IS NOT NULL)
@@ -360,6 +361,34 @@ clientWorkspaceRouter.get(root, async (c) => {
     limit: 50,
     offset,
   });
+});
+// The account directory shows registration state independently of a CRM contract.
+clientWorkspaceRouter.get(root + "/registered-accounts", async (c) => {
+  const offset = Number(c.req.query("offset") || 0);
+  const state = c.req.query("state") || "";
+  const query = (c.req.query("q") || "").trim().slice(0, 100);
+  if (!Number.isSafeInteger(offset) || offset < 0 || !["", "active", "pending", "disabled"].includes(state))
+    return fail(c, "invalid_filter");
+  const partner = c.req.query("partner") || "";
+  if (partner && partner !== "1") return fail(c, "invalid_filter");
+  const manager = await principal(c);
+  const conditions = [externalAccount, "NOT EXISTS(SELECT 1 FROM staff_rank_assignments a WHERE a.user_id=u.id)"];
+  const args: (string | number)[] = [];
+  if (partner) conditions.push("p.entity_type='avyron_partner'");
+  if (state === "disabled") conditions.push("u.disabled_at IS NOT NULL");
+  if (state === "active") conditions.push("u.disabled_at IS NULL AND u.email_verified=1");
+  if (state === "pending") conditions.push("u.disabled_at IS NULL AND u.email_verified=0");
+  if (query) {
+    conditions.push(`instr(lower(coalesce(p.display_name,u.display_name,'') || ' ' || coalesce(p.company_name,'') ${manager ? "|| ' ' || u.email" : ""}), lower(?)) > 0`);
+    args.push(query);
+  }
+  const limit = 25;
+  const rows = await c.env.DB.prepare(`SELECT u.id,coalesce(p.display_name,u.display_name) name,p.company_name,
+    ${manager ? "u.email" : "NULL"} email, u.email_verified,u.disabled_at,u.last_login_at,
+    (SELECT json_group_array(json_object('id',cl.id,'name',cl.company_name)) FROM client_account_access g JOIN clients cl ON cl.id=g.client_id WHERE g.user_id=u.id) clients_json
+    FROM users u LEFT JOIN profiles p ON p.id=u.id WHERE ${conditions.join(" AND ")}
+    ORDER BY u.created_at DESC,u.id LIMIT ? OFFSET ?`).bind(...args,limit+1,offset).all<{clients_json:string}>();
+  return c.json({data:rows.results.slice(0,limit).map(({clients_json,...row}) => ({...row,clients:JSON.parse(clients_json)})),hasMore:rows.results.length>limit,limit});
 });
 clientWorkspaceRouter.get(root + "/options", async (c) => {
   const manager = await principal(c);

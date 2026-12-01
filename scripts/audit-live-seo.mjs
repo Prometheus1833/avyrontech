@@ -145,6 +145,33 @@ try {
   if (!/\bno-store\b/.test(response.headers.get("cache-control") || "")) errors.push("Private document context must not be cached");
 } catch (error) { errors.push(`Private document access check: ${error instanceof Error ? error.message : String(error)}`); }
 
+// Historical Search Console errors sit outside the current sitemap.
+if (process.argv.includes("--require-gsc-fixes")) {
+  const origin = sites[0].origin;
+  for (const [path, destination] of [
+    ["/servicii/website-prezentare", "/servicii/website-prezentare-profesional"],
+    ["/?q=%7Bsearch_term_string%7D", "/"],
+  ]) {
+    try {
+      const response = await fetch(origin + path, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(15000) });
+      const location = response.headers.get("location");
+      if (response.status !== 301 || !location || new URL(location, origin).href !== origin + destination)
+        errors.push(path + ": expected 301 to " + destination + ", received " + response.status + " " + (location || ""));
+    } catch (error) { errors.push(path + ": " + String(error)); }
+  }
+  for (const slug of ["studiomaradesign.ro", "cofetariadulcedor.ro"]) {
+    const path = "/examples/" + slug;
+    try {
+      const { response, body } = await get(origin + path);
+      const dom = new JSDOM(body);
+      const directive = dom.window.document.querySelector('meta[name="robots"]')?.content || "";
+      dom.window.close();
+      if (response.status !== 200 || response.url !== origin + path || !/\bnoindex\b/i.test(directive))
+        errors.push(path + ": expected an accessible demonstration with HTML noindex");
+    } catch (error) { errors.push(path + ": " + String(error)); }
+  }
+}
+
 // Keep the live check polite and bounded; the same sitemap URL is never fetched twice.
 const queue = [...new Set(urls)];
 await Promise.all(Array.from({ length: Math.min(4, queue.length) }, async () => {
