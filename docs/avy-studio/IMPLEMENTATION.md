@@ -245,3 +245,7 @@ Card Digital reunește Smart Card și cardul de urgență sub adresa canonică `
 Navigarea din catalog și din carusel reține poziția și controlul de origine.
 La revenire se refac categoriile deschise și poziția orizontală a caruselului, după caz.
 Accesarea directă a unei pagini de serviciu oferă un link către catalog.
+
+### Pașaport de produs · identificare în editorul local
+
+Fișa de produs RO/EN aflată în dezvoltare acceptă SKU, EAN/GTIN, model, lot și importator. Exporturile HTML și JSON-LD cer numele produsului și verifică lungimea și cifra de control dacă se introduce GTIN. Codurile păstrează zerourile inițiale. Verificarea locală acoperă cele patru lungimi, cifre de control modificate și șiruri nevalide. Publicarea serviciului, garanțiile și transferul de proprietate rămân deschise.

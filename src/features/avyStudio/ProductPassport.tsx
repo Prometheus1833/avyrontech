@@ -2,10 +2,16 @@ import { useId, useRef, useState } from "react";
 import { SmartLink } from "./SmartLink";
 import { useFreeExport } from "./freeExportContext";
 
+import { isValidGtin } from "./productGtin";
+
 const fields = [
   ["name", "Denumirea produsului", "Product name", "Cană din gresie ceramică", "Stoneware mug"],
   ["maker", "Producător", "Maker", "Atelier Nord", "North Studio"],
-  ["reference", "Model sau lot", "Model or batch", "C-24", "C-24"],
+  ["reference", "Model", "Model", "C-24", "C-24"],
+  ["sku", "Cod articol (SKU)", "Stock keeping unit (SKU)", "CANA-24", "MUG-24"],
+  ["gtin", "EAN / GTIN", "EAN / GTIN", "04006381333931", "04006381333931"],
+  ["batch", "Lot", "Batch", "L-024", "L-024"],
+  ["importer", "Importator", "Importer", "Numele importatorului", "Importer name"],
   ["origin", "Proveniență", "Origin", "Brașov, România", "Brașov, Romania"],
   ["materials", "Materiale", "Materials", "Gresie ceramică glazurată", "Glazed stoneware"],
   ["care", "Instrucțiuni de îngrijire", "Care instructions", "Spălare manuală", "Hand wash"],
@@ -18,8 +24,12 @@ export default function ProductPassport({ ro }: { ro: boolean }) {
   const titleId = useId();
   const title = ro ? "Pașaport digital de produs" : "Digital product passport";
   const name = values.name?.trim();
+  const gtin = values.gtin?.trim();
+  const invalidGtin = Boolean(gtin && !isValidGtin(gtin));
+  const canExport = Boolean(name) && !invalidGtin;
+  const gtinErrorId = useId();
   function save() {
-    if (!name || !preview.current) return;
+    if (!name || !canExport || !preview.current) return;
     const doc = document.implementation.createHTMLDocument(name);
     doc.documentElement.lang = ro ? "ro" : "en";
     const charset = doc.createElement("meta");
@@ -48,14 +58,20 @@ export default function ProductPassport({ ro }: { ro: boolean }) {
             onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setValues({...values, [id]: event.target.value}),
             className:"rounded-lg border bg-background px-3 py-2 font-normal", required:id === "name"};
           return <label className="grid gap-1 font-medium" key={id}>{ro ? labelRo : labelEn}{id === "name" && (ro ? " (obligatoriu)" : " (required)")}
-            {id === "care" ? <textarea {...props} rows={3} maxLength={2000}/> : <input {...props} maxLength={240}/>}</label>;
+            {id === "care" ? <textarea {...props} rows={3} maxLength={2000}/> : <input {...props} maxLength={240} inputMode={id === "gtin" ? "numeric" : undefined}
+              aria-invalid={id === "gtin" && invalidGtin || undefined}
+              aria-describedby={id === "gtin" && invalidGtin ? gtinErrorId : undefined}/>}
+            {id === "gtin" && invalidGtin && <span id={gtinErrorId} className="text-sm">{ro
+              ? "Verifică lungimea (8, 12, 13 sau 14 cifre) și cifra de control."
+              : "Check the length (8, 12, 13 or 14 digits) and the check digit."}</span>}</label>;
         })}
-        <button disabled={!name} className="min-h-11 rounded-xl bg-primary px-4 font-semibold text-primary-foreground disabled:opacity-50">{ro ? "Descarcă pașaportul HTML" : "Download HTML passport"}</button>
-        <button type="button" disabled={!name} className="min-h-11 rounded-xl border px-4 font-semibold disabled:opacity-50" onClick={()=>{
+        <button disabled={!canExport} className="min-h-11 rounded-xl bg-primary px-4 font-semibold text-primary-foreground disabled:opacity-50">{ro ? "Descarcă pașaportul HTML" : "Download HTML passport"}</button>
+        <button type="button" disabled={!canExport} className="min-h-11 rounded-xl border px-4 font-semibold disabled:opacity-50" onClick={()=>{
           const product = {"@context":"https://schema.org","@type":"Product",name,
             manufacturer:values.maker?.trim()?{"@type":"Organization",name:values.maker.trim()}:undefined,
+            sku: values.sku?.trim() || undefined, gtin: gtin || undefined,
             model:values.reference?.trim() || undefined, material:values.materials?.trim() || undefined,
-            additionalProperty:fields.filter(([id])=>["origin","care"].includes(id) && values[id]?.trim()).map(([id,labelRo,labelEn])=>({"@type":"PropertyValue",name:ro?labelRo:labelEn,value:values[id].trim()}))};
+            additionalProperty:fields.filter(([id])=>["origin","care","batch","importer"].includes(id) && values[id]?.trim()).map(([id,labelRo,labelEn])=>({"@type":"PropertyValue",name:ro?labelRo:labelEn,value:values[id].trim()}))};
           exportFile("product-passport.jsonld",new Blob([JSON.stringify(product,null,2)],{type:"application/ld+json"}));
         }}>{ro?"Exportă datele produsului (JSON-LD)":"Export product data (JSON-LD)"}</button>
       </form>
@@ -66,6 +82,6 @@ export default function ProductPassport({ ro }: { ro: boolean }) {
           <div className="py-3" key={id}><dt className="text-sm font-semibold text-muted-foreground">{ro ? labelRo : labelEn}</dt><dd className="mt-1 whitespace-pre-wrap">{values[id].trim()}</dd></div>)}</dl>
       </article>
     </div>
-    <SmartLink service="pasaport-produs" ro={ro} source={{title:name ?? "",content:fields.slice(1).flatMap(([id,labelRo,labelEn])=>values[id]?.trim() ? [(ro?labelRo:labelEn)+" — "+values[id].trim()] : []).join("\n")}}/>
+    <SmartLink service="pasaport-produs" ro={ro} source={{title:name ?? "",content:fields.slice(1).filter(([id]) => id !== "gtin" || !invalidGtin).flatMap(([id,labelRo,labelEn])=>values[id]?.trim() ? [(ro?labelRo:labelEn)+" — "+values[id].trim()] : []).join("\n")}}/>
   </section>;
 }
