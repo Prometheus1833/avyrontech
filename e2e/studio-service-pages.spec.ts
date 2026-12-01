@@ -126,11 +126,30 @@ test("visitors can customise each digital product before an offer is available",
 
 test("packaging enquiry prepares the quantity and material in the visitor's email draft", async ({ page }) => {
   await page.goto("/ambalaje-personalizate");
-  await page.getByText("Probă pentru etichetă sau ambalaj", {exact:true}).click();
+  await page.locator("summary").filter({hasText: /^Solicită o ofertă$/}).click();
+  await page.getByLabel("Tiraj estimat").fill("29");
+  await expect(page.getByRole("link", {name:"Pregătește cererea prin e-mail"})).toHaveCount(0);
   await page.getByLabel("Tiraj estimat").fill("250");
   await page.getByLabel("Material, dimensiuni și termen").fill("Carton 300 g, 9 × 6 cm");
   const href = await page.getByRole("link", {name:"Pregătește cererea prin e-mail"}).getAttribute("href");
   const draft = new URL(href!);
   expect(draft.protocol + draft.pathname).toBe("mailto:contact@avyron.ro");
   expect(draft.searchParams.get("body")).toContain("250\nCarton 300 g, 9 × 6 cm");
+});
+
+test("print briefs expose the relevant format and run before opening an enquiry", async ({ page }) => {
+  for (const [slug, format, minimum] of [
+    ["carte-de-vizita", "90 × 50 mm", 100],
+    ["materiale-publicitare", "105 × 148 mm", 50],
+    ["meniu-digital", "210 × 297 mm", 25],
+    ["jurnal-calatorie", "148 × 210 mm", 50],
+  ] as const) {
+    await page.goto("/" + slug);
+    const brief = page.locator("section").filter({has: page.locator("summary").filter({hasText: /^Solicită o ofertă$/})}).last();
+    await expect(brief).toContainText(format);
+    await expect(brief).toContainText("de la " + minimum + " de exemplare pe model");
+    await expect(brief).toContainText("costul transportului");
+  }
+  await page.goto("/colantari-auto-design");
+  await expect(page.getByText(/Indică localitatea pentru montaj/)).toBeVisible();
 });

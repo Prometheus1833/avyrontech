@@ -40,6 +40,7 @@ test("prices the lot, applies fees to VAT-inclusive payment and guards discounte
   expect(pricePhysicalQuote({ ...costs, discount: 4700 }).marginPassed).toBe(
     false,
   );
+  expect(pricePhysicalQuote({ ...costs, minimumBps: 0, fixedFee: 4804 })).toMatchObject({ contribution: 0, marginPassed: false });
   expect(() => pricePhysicalQuote({ ...costs, production: 1.5 })).toThrow();
 });
 test("provider catalog routes use documented hosts, refuse redirects and screen destination and price tiers", async () => {
@@ -203,11 +204,14 @@ test("admin rehearsals are isolated, idempotent, expire and record each successf
       (await call("variants", { ...variant, sku: "unknown" })).status,
     ).toBe(409);
     expect((await call("variants", variant)).status).toBe(200);
+    expect(await (await call("catalog/gelato", {})).json()).toEqual({items:[{key:"test-sku",label:"carte-de-vizita"}]});
     expect((await call("variants", variant)).status).toBe(409);
     expect(
       (await call("variants", { ...variant, version: 1, stage: "suspended" }))
         .status,
     ).toBe(200);
+    expect(await (await call("catalog/gelato", {})).json()).toEqual({items:[]});
+    expect((await call("rehearsals", { ...draft, quantity:99 })).status).toBe(400);
     expect(await (await call("variants")).json()).toMatchObject({
       items: [{ stage: "suspended", revision: 2, accounting_code: "TEST-ART" }],
     });

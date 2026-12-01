@@ -98,7 +98,7 @@ export function pricePhysicalQuote(v: QuoteInputs) {
   const paymentFee = v.fixedFee + Math.ceil((gross * v.feeBps) / 10000);
   const grossMargin = net - landed;
   const contribution = grossMargin - paymentFee - v.operations - v.rework;
-  const marginPassed = contribution * 10000 >= net * v.minimumBps;
+  const marginPassed = contribution > 0 && contribution * 10000 >= net * v.minimumBps;
   return {
     landed,
     net,

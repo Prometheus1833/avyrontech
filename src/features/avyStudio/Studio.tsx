@@ -406,7 +406,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
         {digitalItem && <DigitalDesigner item={digitalItem} en={!ro} fields={digitalFields} onChange={setDigitalFields}/>}
         {category?.id === "meniu-digital" && <SmartLink service={category.id} ro={ro} source={{title: digitalFields.name || "", content: digitalFields.lines || ""}}/>}
         {category && isStudioExport(category.id) && <ExportExample item={category.id} lang={lang} cardOptions={isCard ? { template: cardFields.template, size: cardFields.size, orientation: cardFields.orientation, bleed: cardFields.bleed, ...(cardFields.accent && {accent: cardFields.accent}), ...(cardFields.font && {font: cardFields.font}) } : undefined}/>}
-        {category && <ProductionEnquiry item={category.id} en={!ro}/>}
+        {category && <ProductionEnquiry key={category.id} item={category.id} en={!ro}/>}
         {category?.id === "jurnal-calatorie" ? <TravelJournal ro={ro}/> : category?.id === "monitorizare-expirari" ? <ExpiryCalendar ro={ro}/> : category?.id === "calculator-costuri" ? (
           <CostCalculator ro={ro} />
         ) : category ? (

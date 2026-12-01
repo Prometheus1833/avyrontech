@@ -12,7 +12,8 @@ import {
   type QuoteInputs,
   type RehearsalStep,
 } from "../../../../../src/shared/studioPhysical";
-import { adapters, type CatalogEntry } from "./providers";
+import { minimumPrintRun } from "../../../../../src/shared/studioPrintBriefs";
+import { adapters } from "./providers";
 
 export const physicalRouter = new Hono<AppBindings>();
 const base = "/api/produse/admin/physical";
@@ -30,36 +31,25 @@ physicalRouter.use(base + "/*", async (c, next) => {
   await next();
 });
 
+const selectedVariants = `SELECT DISTINCT v.supplier_sku AS key, v.service AS label
+    FROM studio_physical_variant_revisions v
+    WHERE v.supplier=? AND v.stage!='suspended'
+    AND NOT EXISTS (SELECT 1 FROM studio_physical_variant_revisions n
+      WHERE n.catalog_id=v.catalog_id AND n.supplier=v.supplier AND n.variant_key=v.variant_key AND n.revision>v.revision)`;
+
 physicalRouter.post(base + "/catalog/:supplier", async (c) => {
   const id = supplier.safeParse(c.req.param("supplier"));
   if (!id.success) return c.json({ error: { code: "unknown_supplier" } }, 400);
-  const adapter = adapters[id.data];
-  if (!adapter.listCatalog)
-    return c.json({ error: { code: "manual_channel" } }, 409);
-  const cacheKey = "studio:physical:catalog:v1:" + id.data;
-  if (
-    !(id.data === "gelato"
-      ? c.env.STUDIO_GELATO_CATALOG_KEY
-      : c.env.STUDIO_PRINTCOM_STAGING_KEY)
-  )
-    return c.json({ error: { code: "credential_missing" } }, 503);
-  const cached = await c.env.KV.get<CatalogEntry[]>(cacheKey, "json");
-  if (cached) return c.json({ items: cached, cached: true });
-  try {
-    const items = await adapter.listCatalog(c.env, fetch);
-    await c.env.KV.put(cacheKey, JSON.stringify(items), {
-      expirationTtl: 3600,
-    });
-    return c.json({ items, cached: false });
-  } catch {
-    return c.json({ error: { code: "catalog_unverified" } }, 502);
-  }
+  const rows = await c.env.DB.prepare(selectedVariants + " ORDER BY label,key").bind(id.data).all();
+  return c.json({ items: rows.results });
 });
 
 physicalRouter.post(base + "/gelato/specifications/:sku", async (c) => {
   if (!c.env.STUDIO_GELATO_CATALOG_KEY)
     return c.json({ error: { code: "credential_missing" } }, 503);
   const sku = c.req.param("sku") ?? "";
+  const selected = await c.env.DB.prepare(selectedVariants + " AND v.supplier_sku=? LIMIT 1").bind("gelato", sku).first();
+  if (!selected) return c.json({ error: { code: "unmapped_sku" } }, 409);
   const pageCount = c.req.query("pages");
   try {
     const spec = await adapters.gelato.inspectProduct!(c.env, sku, fetch);
@@ -129,6 +119,7 @@ physicalRouter.post(base + "/rehearsals", async (c) => {
   if (
     !Object.hasOwn(physicalUses, service) ||
     !physicalUses[service as keyof typeof physicalUses] ||
+    quantity < (minimumPrintRun(service) ?? 1) ||
     Object.keys(costs).some((key) => !Object.hasOwn(quoteFields, key))
   )
     return c.json({ error: { code: "invalid_estimate" } }, 400);

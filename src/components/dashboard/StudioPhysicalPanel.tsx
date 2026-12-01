@@ -1,3 +1,4 @@
+import { minimumPrintRun } from "@/shared/studioPrintBriefs";
 import PhysicalMappings from "./PhysicalMappings";
 import { useState, type FormEvent } from "react";
 import { cfAuth } from "@/lib/cfAuth";
@@ -154,12 +155,13 @@ export default function StudioPhysicalPanel() {
             Tiraj
             <input
               className={field}
+              key={service}
               name="quantity"
               type="number"
-              min="1"
+              min={minimumPrintRun(service) ?? 1}
               max="100000"
               required
-              defaultValue="1"
+              defaultValue={minimumPrintRun(service) ?? 1}
             />
           </label>
           <label>
@@ -241,8 +243,7 @@ export default function StudioPhysicalPanel() {
           ))}
           <button className={button}>Calculează și salvează simularea</button>
         </form>
-        {(provider === "gelato" || provider === "printcom") && (
-          <button
+        <button
             className={button + " mt-3"}
             type="button"
             onClick={() =>
@@ -252,14 +253,13 @@ export default function StudioPhysicalPanel() {
                 }>(base + "/catalog/" + provider, { method: "POST" });
                 setCatalog(result.items);
                 setMessage(
-                  result.items.length + " poziții returnate în catalog.",
+                  result.items.length + " variante mapate și nesuspendate.",
                 );
               })
             }
           >
-            Consultă catalogul {suppliers[provider].name}
+            Variante selectate pentru {suppliers[provider].name}
           </button>
-        )}
         {provider === "printcom" && (
           <button
             className={button + " mt-3"}
@@ -350,7 +350,7 @@ export default function StudioPhysicalPanel() {
         {catalog.length > 0 && (
           <ul className="max-h-48 overflow-auto">
             {catalog.map((p) => (
-              <li key={p.key}>
+              <li key={p.label + ":" + p.key}>
                 {p.label} · {p.key}
               </li>
             ))}
