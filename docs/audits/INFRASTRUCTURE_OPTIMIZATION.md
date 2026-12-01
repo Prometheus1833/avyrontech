@@ -132,3 +132,9 @@ Nu se acordă permisiuni de activare a facturării, migrare sau publicare.
 - **Consolidare.** PR #203 la `7b1185fc` corectează și fixture-ul de abonament pentru prima dimineață din lună. A fost preluată aceeași versiune a fișierului. `git merge-tree` a construit arborele ipotetic fără conflicte. Repetă verificarea pentru reviziile finale, inclusiv pentru modificările încă locale în worktree-ul Studio.
 - **Stare externă.** Pagina principală și sitemap-ul aveau răspuns HTTP 200 la HEAD. Nu există aici o probă a indexării, a conectării contului Drive, a cotei rămase ori a facturii. Pentru raportul real GSC lipsește tokenul temporar autorizat. Accesul live la backup impune cont, folder, destinatar și probă de restaurare.
 - **Faze rămase.** Evaluează sursele comerciale suplimentare per client, rutele AI externe și procesarea specializată după confirmarea unei operațiuni care are nevoie de ele. Integrarea agenților cu incidentele, monitorizarea periodică, evidența costului real și politica de ștergere/avertizare per clasă au încă nevoie de implementare și validare. Cele șapte controale ASVS FAIL și 278 neverificate din matricea existentă rămân vizibile separat.
+
+Raportul operațional `health` citește coada existentă la momentul rulării.
+AVY Capacity și AVY Incident pot utiliza numărul de joburi scadente, prima
+scadență, execuțiile în curs și rezervările de execuție expirate. Când citirea
+eșuează, raportul marchează capacitatea indisponibilă. Fluxul existent păstrează
+raportul și notifică destinatarii autorizați ai rulării.

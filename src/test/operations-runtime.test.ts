@@ -77,6 +77,15 @@ describe('Operations: real handlers, migrated D1 and simulated bindings',()=>{
   expect(db.prepare('SELECT status,attempts FROM operation_jobs').get()).toMatchObject({status:'succeeded',attempts:1});expect(db.prepare('SELECT COUNT(*) n FROM operation_jobs').get()!.n).toBe(1);expect(db.prepare('SELECT COUNT(*) n FROM operation_notifications WHERE deduplication_key LIKE \'job:%\'').get()!.n).toBe(3);
   const own=await (await req('notifications')).json();actor='admin';const other=await (await req('notifications')).json();expect(own.data[0].id).not.toBe(other.data[0].id);await req(`notifications/${own.data[0].id}/read`,{});expect(db.prepare('SELECT read_at FROM operation_notifications WHERE id=?').get(own.data[0].id)!.read_at).toBeNull();
  });
+ it('measures due work separately from future jobs and expired leases', async () => {
+  const insert = db.prepare("INSERT INTO operation_jobs(id,action,deduplication_key,status,available_at,locked_until,created_at) VALUES (?,'health',?,?,?,?,1)");
+  insert.run('due','due','queued',1,null);
+  insert.run('later','later','queued',Date.now()+86400000,null);
+  insert.run('stale','stale','running',1,2);
+  const response = await req('preview',{action:'health'});
+  expect(response.status).toBe(200);
+  expect((await response.json()).capacity).toEqual({due:1,running:1,expired_leases:1,oldest_due_at:1});
+ });
  it('cancels queued jobs when the automation is paused and rejects stale changes',async()=>{
   const rule={name:'Health',action:'health',interval_minutes:15,enabled:true};const {id}=await (await req('automations',rule)).json();
   db.prepare("INSERT INTO operation_jobs(id,automation_id,action,deduplication_key,available_at,created_at) VALUES ('j',?,'health','cancelled-fixture',0,0)").run(id);
