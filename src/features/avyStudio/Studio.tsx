@@ -1,4 +1,5 @@
 import GuestDigitalPurchase from "@/components/GuestDigitalPurchase";
+import TravelJournal from "./TravelJournal";
 import ExpiryCalendar from "./ExpiryCalendar";
 import ExportExample from "./ExportExample";
 import {exportGuides, publicStudioFormats} from "./exportGuides";
@@ -116,6 +117,8 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
       description: intro,
       favicon: category && "/images/avy-studio/icons/"+category.id+".svg",
       ...(category && isStudioExport(category.id) && {image:"/images/avy-studio/examples/"+category.id+"-"+lang+".jpg", imageWidth:1200,imageHeight:630,imageAlt:studioExports[category.id][lang]}),
+      ...(category?.id === "jurnal-calatorie" && {image:"/images/avy-studio/travel-social.jpg", imageWidth:1200,imageHeight:630,
+        imageAlt:ro?"Album de călătorie deschis, cu fotografii de munte și notițe":"Open travel journal with mountain photographs and handwritten notes"}),
       ...(!division && {
         image: "/images/avy-studio/atelier-social.jpg",
         imageWidth: 1200, imageHeight: 630,
@@ -230,7 +233,8 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
               </div>
             </div>
           </header>
-        ) : <header className="border-b pb-8 pt-5">
+        ) : <header className={category?.id === "jurnal-calatorie" ? "grid items-center gap-6 border-b pb-8 pt-5 md:grid-cols-2" : "border-b pb-8 pt-5"}>
+          <div>
           {category && <img className="mb-4 rounded-xl" src={"/images/avy-studio/icons/"+category.id+".svg"} width={48} height={48} alt=""/>}
           <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-6xl">
             {heading}
@@ -238,6 +242,8 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
           <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
             {category && isStudioExport(category.id) ? benefits[category.id][index] : intro}
           </p>
+          </div>
+          {category?.id === "jurnal-calatorie" && <img src="/images/avy-studio/family-album.webp" width={720} height={480} className="aspect-[3/2] w-full rounded-2xl object-cover" alt={ro?"Fotografii și însemnări dintr-un jurnal de călătorie":"Photographs and notes in a travel journal"}/>}
         </header>}
         {!division && (
           <section
@@ -303,7 +309,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
           </section>
         )}
         {category && isStudioExport(category.id) && <ExportExample item={category.id} lang={lang}/>}
-        {category?.id === "monitorizare-expirari" ? <ExpiryCalendar ro={ro}/> : category?.id === "calculator-costuri" ? (
+        {category?.id === "jurnal-calatorie" ? <TravelJournal ro={ro}/> : category?.id === "monitorizare-expirari" ? <ExpiryCalendar ro={ro}/> : category?.id === "calculator-costuri" ? (
           <CostCalculator ro={ro} />
         ) : category ? (
           <section className="mt-7 max-w-2xl rounded-2xl border bg-card p-6">

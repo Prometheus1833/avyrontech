@@ -28,7 +28,7 @@ export const studioCategories = [
   { id: "arhiva-familiei", division: "memories", ro: "Arhiva Digitală a Familiei", en: "Family archive", stage: "development" },
   { id: "carti-personalizate-copii", division: "memories", ro: "Povești, Cărți & Activități pentru Familie", en: "Personalised books and family activities", stage: "development" },
   { id: "evenimente-digitale", division: "memories", ro: "Evenimente Digitale", en: "Digital events", stage: "sample" },
-  { id: "jurnal-calatorie", division: "memories", ro: "Jurnal Digital de Călătorie", en: "Travel journal", stage: "development" },
+  { id: "jurnal-calatorie", division: "memories", ro: "Jurnal Digital de Călătorie", en: "Travel journal", stage: "local-tool" },
   { id: "cadouri-digitale", division: "memories", ro: "Cadouri Digitale Interactive", en: "Interactive digital gifts", stage: "development" },
   { id: "pagini-comemorative", division: "memories", ro: "Pagini Comemorative Digitale", en: "Memorial pages", stage: "development" },
   { id: "monitorizare-expirari", division: "business", ro: "Monitorizare Documente & Expirări", en: "Document expiry tracker", stage: "local-tool" },

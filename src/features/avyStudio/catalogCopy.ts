@@ -110,8 +110,8 @@ export const benefits = {
     "Bring event details and guests’ memories together.",
   ],
   "jurnal-calatorie": [
-    "Așază locurile, fotografiile și notițele în ordinea călătoriei.",
-    "Arrange places, photographs and notes in travel order.",
+    "Organizează destinațiile, fotografiile și cheltuielile pe zile. Alege ce etape trimiți într-un album de călătorie HTML care se deschide și offline.",
+    "Organise destinations, photos and expenses by date. Choose which stops to share in a travel album that opens offline.",
   ],
   "cadouri-digitale": [
     "Combină mesaje și imagini într-un cadou personal.",

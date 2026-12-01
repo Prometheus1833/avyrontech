@@ -63,6 +63,7 @@ export const exportGuides: Record<StudioExportKey, Guide> = {
 
 export function publicStudioFormats(id:string):readonly string[] {
   if(isStudioExport(id))return studioExports[id].formats;
+  if(id==="jurnal-calatorie") return ["html","json"];
   if(id==="monitorizare-expirari") return ["ics","json"];
   if(id==="calculator-costuri") return ["txt"];
   return [];

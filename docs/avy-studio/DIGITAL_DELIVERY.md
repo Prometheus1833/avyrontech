@@ -134,7 +134,7 @@ Un serviciu personalizat poate fi plătit fără cont după configurarea unui pr
 | Arhiva Digitală a Familiei | arhiva-familiei | Brief sau dezvoltare conform registrului Studio |
 | Povești, Cărți & Activități pentru Familie | carti-personalizate-copii | Brief sau dezvoltare conform registrului Studio |
 | Evenimente Digitale | evenimente-digitale | Invitație pentru calendar · ICS |
-| Jurnal Digital de Călătorie | jurnal-calatorie | Brief sau dezvoltare conform registrului Studio |
+| Jurnal Digital de Călătorie | jurnal-calatorie | Jurnal local cu fotografii și video, album HTML selectiv și copie completă JSON |
 | Cadouri Digitale Interactive | cadouri-digitale | Brief sau dezvoltare conform registrului Studio |
 | Pagini Comemorative Digitale | pagini-comemorative | Brief sau dezvoltare conform registrului Studio |
 | Monitorizare Documente & Expirări | monitorizare-expirari | Calendar local ICS cu mementouri și copie de lucru JSON |
