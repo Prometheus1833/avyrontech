@@ -1,7 +1,13 @@
+import { categoryPaths, studioCategories } from "./registry";
 import { useEffect, useRef, useState } from "react";
 import {publicSiteHref} from "@/lib/appHost";
 import { isJournalVersion, deleteFile, downloadFile, listFiles, syncFile, uploadFile, type WorkspaceFile } from "./workspaceFilesApi";
 
+function documentEditorLink(row:WorkspaceFile,ro:boolean) {
+  if(row.state!=="ready" || !row.original_name.endsWith(".json")) return null;
+  const category=studioCategories.find(c=>c.stage==="document-editor" && row.original_name.startsWith("avy-document--"+c.id+"--"));
+  return category ? publicSiteHref(categoryPaths(category)[ro?"ro":"en"]+"#document-workspace") : null;
+}
 const button = "min-h-11 rounded-lg border px-3 text-sm focus-visible:ring-2";
 const labels = {
   ro: { reserved: "Încărcare neconfirmată", ready: "Disponibil", rejected: "Dimensiune neconfirmată", released: "Eliberat" },
@@ -88,6 +94,7 @@ export function WorkspaceFiles({ owner, ro, maxBytes, onChange }: {
       <p className="break-all font-medium">{row.original_name}</p>
       <p>{labels[ro ? "ro" : "en"][row.state]} · {Math.ceil(row.expected_bytes / 1024)} KiB</p>
       <div className="flex flex-wrap gap-2">
+        {documentEditorLink(row,ro) && <a className={button+" inline-flex items-center"} href={documentEditorLink(row,ro)!}>{ro?"Deschide editorul documentului":"Open document editor"}</a>}
         {isJournalVersion(row) && <a className={button+" inline-flex items-center"} href={publicSiteHref((ro?"/jurnal-calatorie":"/en/studio/memories/travel-journal")+"#travel-workspace")}>{ro?"Vezi versiunile în jurnal":"View versions in journal"}</a>}
         {row.state === "ready" && <button className={button} disabled={busy} onClick={() => void run(signal => downloadFile(owner, row, signal), false)}>{ro ? "Descarcă" : "Download"}</button>}
         {row.state === "reserved" && <button className={button} disabled={busy} onClick={() => void run(async signal => {

@@ -1,3 +1,4 @@
+import {studioCategories} from "@/features/avyStudio/registry";
 import { useEffect, useState } from "react";
 import { cfAuth } from "@/lib/cfAuth";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,7 @@ const statuses: Record<string, string> = {
 export default function GuestDeliveries() {
   const [open, setOpen] = useState(false),
     [scope, setScope] = useState("pending"),
+    [studio, setStudio] = useState(""),
     [offset, setOffset] = useState(0),
     [version, reload] = useState(0),
     [list, setList] = useState<{ rows: Delivery[]; next: number | null }>(),
@@ -47,7 +49,7 @@ export default function GuestDeliveries() {
     setError("");
     cfAuth
       .request<{ rows: Delivery[]; next: number | null }>(
-        "/api/finance/guest-deliveries?scope=" + scope + "&offset=" + offset,
+        "/api/finance/guest-deliveries?scope=" + scope + "&offset=" + offset + "&studio=" + encodeURIComponent(studio),
       )
       .then((v) => {
         if (active) setList(v);
@@ -58,7 +60,7 @@ export default function GuestDeliveries() {
     return () => {
       active = false;
     };
-  }, [scope, open, offset, version]);
+  }, [scope, open, offset, version, studio]);
   async function upload(id: string, form: HTMLFormElement) {
     if (busy) return;
     setBusy(true);
@@ -86,6 +88,11 @@ export default function GuestDeliveries() {
         Comenzi fără cont și livrări digitale
       </summary>
       <div className="my-3 flex flex-wrap gap-2">
+        <select aria-label="Serviciu pentru livrare" value={studio} onChange={event=>{setStudio(event.target.value);setOffset(0);}} className="min-h-11 max-w-full rounded-lg border bg-background px-2">
+          <option value="">Toate serviciile și produsele</option>
+          <option value="all">Toate documentele asistate AVY Studio</option>
+          <optgroup label="Documente asistate AVY Studio">{studioCategories.filter(c=>c.stage==="document-editor").map(c=><option key={c.id} value={c.id}>{c.ro}</option>)}</optgroup>
+        </select>
         <select
           aria-label="Comenzi afișate"
           value={scope}

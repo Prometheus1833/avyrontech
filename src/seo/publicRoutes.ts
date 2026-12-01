@@ -4,7 +4,6 @@
  * Keep it dependency-light: the Worker bundles this file.
  */
 
-import { categoryPaths, studioCategories } from "../features/avyStudio/registry";
 import { ROUTE_ALTERNATES } from "../i18n/routes";
 import { BLOG_SLUGS, BLOG_SLUGS_EN } from "../data/blogSlugs";
 import { INTERNATIONAL_PRODUCT_HUB_ROUTES } from "../features/produse/data/productLocales";
@@ -126,7 +125,7 @@ export const NOINDEX_PREFIXES = [
   "/404",
 ];
 
-const PUBLIC_NOINDEX_PATHS = new Set([...studioCategories.filter(c => c.stage === "development").flatMap(c => Object.values(categoryPaths(c))), ...PRODUSE_NOINDEX_ROUTES, ...EXAMPLE_SLUGS.map(slug => `/examples/${slug}`)]);
+const PUBLIC_NOINDEX_PATHS = new Set([...PRODUSE_NOINDEX_ROUTES, ...EXAMPLE_SLUGS.map(slug => `/examples/${slug}`)]);
 
 /** Pagini utile în catalog, accesibile public, dar fără rezultat Google propriu. */
 export function isPublicNoindexPath(pathname: string): boolean {

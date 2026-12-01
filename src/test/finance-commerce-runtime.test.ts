@@ -1,3 +1,4 @@
+import { serviceDocuments } from "../features/avyStudio/serviceDocuments";
 // @vitest-environment node
 import type { DatabaseSync as SqliteDatabase, SQLInputValue } from 'node:sqlite';
 import { createRequire } from 'node:module';
@@ -94,6 +95,17 @@ describe('Financial configuration and product sales — actual handlers and all 
       expect(events.some(row=>row.decision==="allowed")).toBe(true);
       expect(JSON.stringify(events)).not.toContain("private-journal-fixture");
     });
+    it("keeps all assisted Studio offers gated until an individual service passes commercial review", async () => {
+      scannerConfig={RESEND_API_KEY:"test",GUEST_DIGITAL_SALES_ENABLED:"true",GUEST_DELIVERY_SECRET:"synthetic-guest-secret-for-a-local-fixture"};
+      const rows=db.prepare("SELECT entity_key,base_price_minor,payment_status,tax_status FROM commercial_catalog_codes WHERE category='studio-assisted'").all();
+      expect(rows.map(r=>r.entity_key).sort()).toEqual(Object.keys(serviceDocuments).map(key=>"studio-assisted-"+key).sort());
+      expect(rows.every(r=>r.payment_status==="needs_configuration" && r.tax_status==="unverified" && !r.base_price_minor)).toBe(true);
+      const key="studio-assisted-pasaport-auto";
+      const route="/api/public/digital/offers/service-"+key;
+      expect((await (await app.request(route,{},{})).json()).offer).toBeNull();
+      db.prepare("UPDATE commercial_catalog_codes SET payment_status='active',tax_status='verified',invoice_provider='manual',base_price_minor=4500 WHERE entity_key=?").run(key);
+      expect((await (await app.request(route,{},{})).json()).offer).toMatchObject({assisted:true,amount:4500,formats:["zip"]});
+    });
     it('delivers guest files only after a signed matched payment, sends once within quota and revokes on refund',async()=>{
       scannerConfig={RESEND_API_KEY:'test',GUEST_DIGITAL_SALES_ENABLED:'true',GUEST_DELIVERY_SECRET:'synthetic-guest-secret-for-a-local-fixture'};
       const item='carte-de-vizita',id=crypto.randomUUID(),base='/api/public/digital',sent:Array<{from:string;text:string}>=[],pending:Promise<unknown>[]=[];
@@ -152,6 +164,12 @@ describe('Financial configuration and product sales — actual handlers and all 
       await sendGuestWhatsApp(env,async()=>'https://example.test/receipt');await sendGuestWhatsApp(env,async()=>'https://example.test/receipt');expect(meta).toHaveBeenCalledTimes(1);
       actor='client';expect((await app.request('/api/finance/guest-deliveries',{},{})).status).toBe(403);
       actor='owner';const response=await app.request('/api/finance/guest-deliveries',{},{});expect((await response.json()).rows).toHaveLength(2);
+      db.prepare("UPDATE guest_digital_orders SET item_key='service-studio-assisted-pasaport-auto' WHERE id=?").run(id);
+      for(const studio of ['all','pasaport-auto']){
+        const filtered=await app.request('/api/finance/guest-deliveries?studio='+studio,{},{});
+        expect((await filtered.json()).rows.map((r:{id:string})=>r.id)).toEqual([id]);
+      }
+      expect((await (await app.request('/api/finance/guest-deliveries?studio=colectare-documente',{},{})).json()).rows).toHaveLength(0);
       scannerConfig={...fixtureScannerSettings};bouncerFixture();
       const upload=async()=>{
         const form=new FormData();form.set('file',new File([new Uint8Array([0x50,0x4b,3,4,0,1])],'finish.zip',{type:'application/zip'}));

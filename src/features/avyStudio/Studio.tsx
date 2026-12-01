@@ -1,3 +1,8 @@
+import { SharedPage, SmartLink } from "./SmartLink";
+import ServiceDocumentEditor from "./ServiceDocumentEditor";
+import { isDocumentService, serviceDocuments } from "./serviceDocuments";
+import { useAuth } from "@/hooks/useAuth";
+import AccountReport from "./AccountReport";
 import GuestDigitalPurchase from "@/components/GuestDigitalPurchase";
 import { serviceExamples } from "./serviceExamples";
 import ProductPassport from "./ProductPassport";
@@ -23,7 +28,7 @@ import { STUDIO_PATHS as logoEditor } from "@/data/logoStudioCopy";
 import { setPageMeta, setJsonLd } from "@/lib/seo";
 import { breadcrumbLd } from "@/lib/structuredData";
 import {
-  studioCategories,
+  studioCategories, isShareService,
   STUDIO_PATH,
   categoryPaths,
   divisionPaths,
@@ -78,9 +83,15 @@ const summaries = {
   ],
 };
 export default function Studio() {
-  const { pathname, search } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  const { lang } = useLang();
+  const { user } = useAuth();
+  if (hash.startsWith("#avy-link=")) {
+    const shared = studioCategories.find(c=>isShareService(c.id) && Object.values(categoryPaths(c)).includes(pathname.replace(/\/$/,"")));
+    if(shared && isShareService(shared.id)) return <SharedPage key={pathname+hash} service={shared.id} id={hash.slice(10)} ro={lang==="ro"}/>;
+  }
   const cardFormat = new URLSearchParams(search).get("format");
-  return <StudioPage key={pathname + (cardFormat ?? "")} initialFormat={cardFormat} path={pathname.replace(/\/$/, "")} />;
+  return <StudioPage key={JSON.stringify([pathname,cardFormat,user?.id])} initialFormat={cardFormat} path={pathname.replace(/\/$/, "")} />;
 }
 function StudioPage({ path, initialFormat }: { path: string; initialFormat: string | null }) {
   const { lang } = useLang();
@@ -88,7 +99,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
   const ro = lang === "ro";
   const index = ro ? 0 : 1;
   const [query, setQuery] = useState("");
-  const [available, setAvailable] = useState(false);
+  const [formatFilter, setFormatFilter] = useState("all");
   const category = studioCategories.find((c) =>
     Object.values(categoryPaths(c)).includes(path),
   );
@@ -137,8 +148,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
         imageAlt: ro ? "Monogramă din sticlă, cărți de vizită și fotografie de familie pe masa atelierului AVY Studio" : "Glass monogram, business cards and a family photograph on the AVY Studio worktable",
       }),
       path: pair[lang],
-      alternates: category?.stage === "development" ? undefined : pair,
-      robots: category?.stage === "development" ? "noindex, follow" : undefined,
+      alternates: pair,
     });
     const crumbs = [
       { name: ro ? "Acasă" : "Home", path: ro ? "/" : "/en" },
@@ -186,11 +196,16 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
       ? briefFields[category.id]
       : undefined;
   const fieldOffset = ro ? 0 : 2;
+  const briefText = fields && category && subject.trim() && notes.trim() ? [
+    heading,
+    ...(category.id === "carte-de-vizita" ? [cardFormat === "smart" ? "Smart card" : ro ? "Carte tipărită" : "Printed card"] : []),
+    fields[fieldOffset], subject.trim(), "", fields[fieldOffset+1], notes.trim(),
+  ].join("\n") : "";
   const words = normalizeSearch(query).split(/\s+/);
   const filtered = studioCategories.filter(
     (c) =>
       (!division || c.division === division.id) &&
-      (!available || c.stage !== "development") &&
+      (formatFilter === "all" || c.stage === formatFilter) &&
       words.every((w) =>
         normalizeSearch(
           [
@@ -206,8 +221,8 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
   const heroArt = division && (!category || category.id === "pasaport-produs" || category.id === "jurnal-calatorie" || category.id === "calculator-costuri")
     ? divisionArt[division.id] : undefined;
   const example = category ? serviceExamples[category.id][lang] : undefined;
-  const action = category?.stage === "development"
-    ? (ro ? "Pregătește fișa proiectului" : "Prepare your project brief")
+  const action = category?.stage === "document-editor"
+    ? (ro ? "Creează documentul" : "Create the document")
     : category?.stage === "sample"
       ? (ro ? "Vezi exemplul descărcabil" : "View downloadable sample")
       : category?.stage === "existing-workshops"
@@ -261,9 +276,10 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
               <img src={"/images/avy-studio/icons/" + category.id + ".svg"} width={48} height={48} alt="" className="mb-4 rounded-xl"/>
               <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">{heading}</h1>
               <p className="mt-4 max-w-xl leading-relaxed text-slate-200">{intro}</p>
-              <a href={category.stage === "development" ? "#studio-brief" : category.stage === "existing-workshops" ? "#logo-workshops" : "#studio-action"} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-semibold text-slate-950 hover:bg-cyan-100">
+              <a href={category.stage === "existing-workshops" ? "#logo-workshops" : "#studio-action"} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-semibold text-slate-950 hover:bg-cyan-100">
                 {action} <ArrowRight size={16} aria-hidden/>
               </a>
+              {category.stage === "document-editor" && <a className="ml-3 inline-flex min-h-11 items-center text-sm text-cyan-100 underline" href="#studio-brief">{ro ? "Pregătește fișa proiectului" : "Prepare your project brief"}</a>}
             </div>
             <div className="relative isolate flex min-w-0 items-end overflow-hidden bg-slate-800 p-6 sm:p-8">
               {heroArt && <img src={"/images/avy-studio/" + heroArt + ".webp"} alt="" width={720} height={480} className="absolute inset-0 -z-10 size-full object-cover"/>}
@@ -328,8 +344,8 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
                       const service = studioCategories.find(c => c.id === id)!;
                       return <Link key={id} to={categoryPaths(service)[lang]} className="flex min-h-12 items-center justify-between gap-3 py-2 text-sm hover:text-primary focus-visible:ring-2">
                         <span className="font-medium">{service[lang]}</span>
-                        <span className="shrink-0 text-xs text-muted-foreground">{service.stage === "development"
-                          ? (ro ? "Fișă de proiect" : "Project brief")
+                        <span className="shrink-0 text-xs text-muted-foreground">{service.stage === "document-editor"
+                          ? (ro ? "Document HTML" : "HTML document")
                           : (ro ? "Disponibil" : "Available")}</span>
                       </Link>;
                     })}
@@ -347,7 +363,9 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
           </section>
         )}
         {category && <div id="studio-action" className="scroll-mt-24" />}
+        {category && isDocumentService(category.id) && <ServiceDocumentEditor service={category.id} ro={ro}/>}
         {category?.id === "pasaport-produs" && <ProductPassport ro={ro}/>}
+        {(category?.id === "meniu-digital" || category?.id === "carte-de-vizita") && <SmartLink service={category.id} ro={ro}/>}
         {category && isStudioExport(category.id) && <ExportExample item={category.id} lang={lang}/>}
         {category?.id === "jurnal-calatorie" ? <TravelJournal ro={ro}/> : category?.id === "monitorizare-expirari" ? <ExpiryCalendar ro={ro}/> : category?.id === "calculator-costuri" ? (
           <CostCalculator ro={ro} />
@@ -374,8 +392,8 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
             ) : (
               <p className="mt-3">
                 {category && isStudioExport(category.id) ? (ro?"Poți pregăti brief-ul mai jos. Exportul cu plată este disponibil când oferta comercială este activă.":"Prepare your brief below. Paid exports appear when a commercial offer is active.") : ro
-                  ? category.id === "pasaport-produs" ? "Poți crea fișa HTML mai sus sau pregăti un brief pentru proiect." : "Acest produs este în dezvoltare."
-                  : category.id === "pasaport-produs" ? "Create your HTML sheet above or prepare a project brief." : "This product is in development."}
+                  ? "Poți crea documentul mai sus sau pregăti o fișă pentru un proiect personalizat."
+                  : "Create the document above or prepare a brief for a custom project."}
               </p>
             )}
             {category && isStudioExport(category.id) && <GuestDigitalPurchase key={category.id} item={category.id} lang={lang}/>}
@@ -384,17 +402,8 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
                 className="mt-6 grid scroll-mt-24 gap-4"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  const body = [
-                    heading,
-                    ...(category.id === "carte-de-vizita" ? [cardFormat === "smart" ? "Smart card" : ro ? "Carte tipărită" : "Printed card"] : []),
-                    fields[fieldOffset],
-                    subject.trim(),
-                    "",
-                    fields[fieldOffset + 1],
-                    notes.trim(),
-                  ].join("\n");
                   const url = URL.createObjectURL(
-                    new Blob([body], { type: "text/plain;charset=utf-8" }),
+                    new Blob([briefText], { type: "text/plain;charset=utf-8" }),
                   );
                   const download = document.createElement("a");
                   download.href = url;
@@ -450,6 +459,9 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
                 </button>
               </form>
             )}
+            {briefText && new Blob([briefText]).size <= 65536 && <AccountReport title={heading} body={briefText} ro={ro} label={ro ? "Salvează fișa în cont" : "Save brief to account"}/>}
+            {isDocumentService(category.id) && <GuestDigitalPurchase item={"service-studio-assisted-" + category.id} lang={lang}
+              localizedName={(ro ? "Pregătire asistată · " : "Assisted preparation · ") + serviceDocuments[category.id].document[index]} preparedBrief={briefText}/>}
             <Link
               className={linkStyle + " mt-4"}
               to={divisionPaths(category.division)[lang]}
@@ -482,13 +494,15 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
                   className="min-w-0 w-full bg-transparent py-2"
                 />
               </label>
-              <label className="flex min-h-11 items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={available}
-                  onChange={(e) => setAvailable(e.target.checked)}
-                />
-                {ro ? "Disponibile acum" : "Available now"}
+              <label className="grid gap-1 text-sm">
+                {ro ? "Tip de instrument" : "Tool type"}
+                <select value={formatFilter} onChange={event=>setFormatFilter(event.target.value)} className="min-h-11 rounded-lg border bg-background px-3">
+                  <option value="all">{ro ? "Toate tipurile" : "All types"}</option>
+                  <option value="document-editor">{ro ? "Editoare de documente" : "Document editors"}</option>
+                  <option value="local-tool">{ro ? "Calculatoare, registre și pașapoarte" : "Calculators, trackers and passports"}</option>
+                  <option value="sample">{ro ? "Exemple descărcabile" : "Downloadable samples"}</option>
+                  <option value="existing-workshops">{ro ? "Ateliere de logo" : "Logo workshops"}</option>
+                </select>
               </label>
             </div>
             <p role="status" className="my-3 text-sm text-muted-foreground">
@@ -499,7 +513,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
                 className={linkStyle}
                 onClick={() => {
                   setQuery("");
-                  setAvailable(false);
+                  setFormatFilter("all");
                 }}
               >
                 {ro ? "Resetează filtrele" : "Reset filters"}
@@ -518,10 +532,10 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
                     {benefits[c.id][index]}
                   </p>
                   <p className="mt-3 text-xs font-medium">
-                    {c.stage === "sample" ? (ro ? "Exemplu descărcabil" : "Downloadable sample") : c.stage === "development"
+                    {c.stage === "sample" ? (ro ? "Exemplu descărcabil" : "Downloadable sample") : c.stage === "document-editor"
                       ? ro
-                        ? "În dezvoltare"
-                        : "In development"
+                        ? "Editor de documente · " + publicStudioFormats(c.id).join(" · ").toUpperCase()
+                        : "Document editor · " + publicStudioFormats(c.id).join(" · ").toUpperCase()
                       : ro
                         ? c.stage === "local-tool"
                           ? "Instrument disponibil"

@@ -79,7 +79,7 @@ export default function ProduseAvyron({ embedded = false }: { embedded?: boolean
         {Object.entries({ brand: "Design și identitate vizuală", passport: "AVY Passport", memories: "AVY Memories & Creative", business: "AVY Business Tools" }).map(([division, label]) =>
           <section key={division}><h2 className="font-semibold">{label}</h2>
             <ul className="mt-2 space-y-1 text-sm text-slate-300">{studioCategories.filter(category => category.division === division).map(category =>
-              <li key={category.id}>{category.ro} · {category.stage === "existing-workshops" ? "ateliere existente" : category.stage === "sample" ? "exemplu descărcabil" : category.stage === "local-tool" ? "instrument local disponibil" : "în dezvoltare"}</li>
+              <li key={category.id}>{category.ro} · {category.stage === "existing-workshops" ? "ateliere existente" : category.stage === "sample" ? "exemplu descărcabil" : category.stage === "local-tool" ? "instrument local disponibil" : "editor de documente HTML și JSON"}</li>
             )}</ul>
           </section>
         )}

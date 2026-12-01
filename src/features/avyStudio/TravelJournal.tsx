@@ -1,6 +1,7 @@
 import TravelChapterSuggestions from "./TravelChapterSuggestions";
 import { useAuth } from "@/hooks/useAuth";
-import TravelWorkspace from "./TravelWorkspace";
+import WorkspaceVersions from "./WorkspaceVersions";
+import {journalVersionPrefix} from "./workspaceFilesApi";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { downloadStudioFile } from "./downloadStudioFile";
 import {
@@ -547,10 +548,10 @@ function JournalEditor({ ro, owner }: { ro: boolean; owner?: string }) {
         import.meta.env.VITE_STUDIO_PUBLISHABLE_KEY?.startsWith(
           "sb_publishable_",
         ) && (
-          <TravelWorkspace
+          <WorkspaceVersions
             owner={owner}
             ro={ro}
-            journal={journal}
+            value={journal} parse={parseJournal} prefix={journalVersionPrefix} sectionId="travel-workspace" canSave={journal.stops.length>0} canOpen={!journal.stops.length}
             busy={busy}
             lock={setBusy}
             onOpen={applyJournal}

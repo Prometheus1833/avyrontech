@@ -1,10 +1,10 @@
 import { cfAuth } from "@/lib/cfAuth";
 
-const project = "https://rwfnnjftbcykcapymvbu.supabase.co";
+export const studioProject = "https://rwfnnjftbcykcapymvbu.supabase.co";
 
 export async function studioFetch(path: string, init: RequestInit & { signal: AbortSignal }) {
-  const url = new URL(path, project);
-  if (url.origin !== project) throw new Error("Unexpected Studio destination");
+  const url = new URL(path, studioProject);
+  if (url.origin !== studioProject) throw new Error("Unexpected Studio destination");
   const { access_token } = await cfAuth.request<{ access_token: string }>("/api/auth/studio-token", {
     method: "POST", signal: init.signal,
   });

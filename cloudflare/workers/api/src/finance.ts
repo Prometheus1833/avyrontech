@@ -60,11 +60,14 @@ registerFinanceAccounts(financeRouter, allowed);
 financeRouter.get("/api/finance/guest-deliveries",async c=>{
   if(!await allowed(c,"finance.read"))return deny(c);
   const scope=c.req.query("scope")==="recent"?"1=1":"(o.assisted=1 AND o.ready_at IS NULL AND o.revoked_at IS NULL OR EXISTS(SELECT 1 FROM guest_digital_mail m WHERE m.order_id=o.id AND m.state IN ('review','bounced','complained','suppressed')) OR EXISTS(SELECT 1 FROM guest_digital_chat ch WHERE ch.order_id=o.id AND ch.state='review'))";
+  const studio = c.req.query("studio");
+  if (studio && studio !== "all" && !/^[a-z0-9-]{1,60}$/.test(studio)) return c.json({error:{code:"invalid_service"}},400);
+  const items = studio === "all" ? "service-studio-assisted-*" : studio ? "service-studio-assisted-"+studio : "*";
   const offset=Number(c.req.query("offset")??0);if(!Number.isSafeInteger(offset)||offset<0)return c.json({error:{code:"invalid_page"}},400);
   const rows=await c.env.DB.prepare(`SELECT o.id,o.product_name,o.amount,o.email,o.fields_json,o.assisted,o.ready_at,o.revoked_at,o.paid_at,
    json_extract(o.billing_json,'$.name') buyer_name,o.billing_json,o.accounting_code,o.vat_basis_points,
    (SELECT group_concat(stage||'/'||state,', ') FROM guest_digital_mail WHERE order_id=o.id) mail_status,(SELECT group_concat(stage||'/'||state,', ') FROM guest_digital_chat WHERE order_id=o.id) chat_status
-   FROM guest_digital_orders o WHERE o.paid_at IS NOT NULL AND ${scope} ORDER BY o.paid_at DESC,o.id LIMIT 26 OFFSET ?`).bind(offset).all();
+   FROM guest_digital_orders o WHERE o.paid_at IS NOT NULL AND ${scope} AND o.item_key GLOB ? ORDER BY o.paid_at DESC,o.id LIMIT 26 OFFSET ?`).bind(items,offset).all();
   c.header("Cache-Control","private, no-store");return c.json({rows:rows.results.slice(0,25),next:rows.results.length>25?offset+25:null});
 });
 financeRouter.post("/api/finance/guest-deliveries/:id/file",async c=>{

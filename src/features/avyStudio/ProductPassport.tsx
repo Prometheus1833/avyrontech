@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from "react";
+import { SmartLink } from "./SmartLink";
 import { downloadStudioFile } from "./downloadStudioFile";
 
 const fields = [
@@ -57,5 +58,6 @@ export default function ProductPassport({ ro }: { ro: boolean }) {
           <div className="py-3" key={id}><dt className="text-sm font-semibold text-muted-foreground">{ro ? labelRo : labelEn}</dt><dd className="mt-1 whitespace-pre-wrap">{values[id].trim()}</dd></div>)}</dl>
       </article>
     </div>
+    <SmartLink service="pasaport-produs" ro={ro} source={{title:name ?? "",content:fields.slice(1).flatMap(([id,labelRo,labelEn])=>values[id]?.trim() ? [(ro?labelRo:labelEn)+" — "+values[id].trim()] : []).join("\n")}}/>
   </section>;
 }

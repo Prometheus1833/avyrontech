@@ -138,3 +138,17 @@ it("keeps oversized journals local and hides account storage for guests and staf
   panel.rerender(<TravelJournal ro />);
   expect(screen.queryByText("Versiuni în Workspace privat")).toBeNull();
 });
+
+it("reopens a private service document only in the matching editor and clears it on account switch",async()=>{
+  const {default:ServiceDocumentEditor}=await import("@/features/avyStudio/ServiceDocumentEditor");
+  vi.mocked(api.listFiles).mockResolvedValue([row,{...row,request_id:"vehicle",original_name:"avy-document--pasaport-auto--2027-01-01T10-30-00Z--Service.json"}]);
+  vi.mocked(api.readWorkspaceFile).mockResolvedValue({text:async()=>JSON.stringify({version:1,service:"pasaport-auto",title:"Mașina mea",entries:[["Revizie","2027","Atelier",""]]})} as Blob);
+  const view=render(<ServiceDocumentEditor service="pasaport-auto" ro/>);
+  fireEvent.click(screen.getByRole("button",{name:"Versiuni în Workspace privat"}));
+  const open=await screen.findAllByRole("button",{name:"Deschide versiunea"});
+  expect(open).toHaveLength(1);
+  fireEvent.click(open[0]);
+  await waitFor(()=>expect(screen.getByLabelText("Titlul documentului")).toHaveValue("Mașina mea"));
+  auth.user={id:"bob"};view.rerender(<ServiceDocumentEditor service="pasaport-auto" ro/>);
+  expect(screen.getByLabelText("Titlul documentului")).toHaveValue("");
+});

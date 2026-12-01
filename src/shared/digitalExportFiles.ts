@@ -61,7 +61,7 @@ export const escapeMarkup = (v: string) =>
         c
       ]!,
   );
-const csv = (v: string) =>
+export const csvCell = (v: string) =>
   '"' +
   (/^[\s]*[=+@-]/.test(v) ? "'" : "") +
   v.trim().replace(/"/g, '""') +
@@ -159,7 +159,7 @@ export function generateDigitalFile(
           "\ufeff" +
           [
             lang === "en" ? "Product,Price" : "Produs,Preț",
-            ...rows.map((row) => row.split("|").map(csv).join(",")),
+            ...rows.map((row) => row.split("|").map(csvCell).join(",")),
           ].join("\r\n") +
           "\r\n",
       };

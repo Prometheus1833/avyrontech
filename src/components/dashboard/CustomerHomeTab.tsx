@@ -1,4 +1,4 @@
-import { STUDIO_PATH } from "@/features/avyStudio/registry";
+import { STUDIO_PATH, categoryPaths, studioCategories, isShareService } from "@/features/avyStudio/registry";
 import { STUDIO_PATHS } from "@/data/logoStudioCopy";
 import { useLang } from "@/i18n/LanguageContext";
 import { publicSiteHref } from "@/lib/appHost";
@@ -244,6 +244,12 @@ export function CustomerHomeTab({
             <h2 className="mt-2 text-sm font-semibold">AVY Studio</h2>
             <p className="mt-1 text-xs leading-5 text-slate-300">{lang === "ro" ? "Explorează serviciile digitale și deschide instrumentele disponibile." : "Explore digital services and open the available tools."}</p>
           </a>
+          {userId && import.meta.env.VITE_STUDIO_PUBLIC_LINKS_ENABLED==="true" && import.meta.env.VITE_STUDIO_PUBLISHABLE_KEY?.startsWith("sb_publishable_") && (
+            <details className={panel}>
+              <summary className="cursor-pointer text-sm font-semibold">{lang==="ro" ? "Gestionează paginile cu QR" : "Manage your QR pages"}</summary>
+              <div className="mt-2 grid">{studioCategories.filter(c=>isShareService(c.id)).map(c=><a key={c.id} href={publicSiteHref(categoryPaths(c)[lang]+"#smart-links")} className="flex min-h-11 items-center text-sm underline">{c[lang]}</a>)}</div>
+            </details>
+          )}
           <Link to={publicSiteHref("/blog")} className={`${panel} transition hover:border-violet-400/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400`}>
             <BookOpen className="size-5 text-violet-300" aria-hidden />
             <h2 className="mt-2 text-sm font-semibold">Blog Avyron</h2>

@@ -160,3 +160,13 @@ Solicitarea explicită transmite numai datele și denumirile celor 2–12 etape 
 Fiecare serviciu are în RO și EN un exemplu propriu și o acțiune principală către atelier, instrument, export demonstrativ sau fișă de proiect. Exemplele din formulare se pot prelua și edita înainte de descărcare. Landing page-ul prezintă selecția din carusel, iar catalogul complet rămâne în Studio.
 
 Pașaportul digital de produs oferă un editor local pentru model, lot, producător, proveniență, materiale și îngrijire. Fișa HTML se poate deschide offline și tipări. Registrul are acum 10 categorii cu instrument, atelier sau exemplu descărcabil și 19 categorii cu fișă pregătitoare. Publicarea la URL persistent, QR-ul găzduit și administrarea comercială a pașapoartelor rămân de integrat.
+
+### Documente de serviciu, pregătire asistată și linkuri QR
+
+Cele 19 servicii cu fișă pregătitoare au acum și un editor de documente adaptat serviciului. Fiecare permite editarea a până la 50 de înregistrări, export HTML imprimabil și salvarea/redeschiderea unei copii JSON. Documentele sunt locale până la o salvare explicită. Pentru conturile configurate, versiunile JSON se pot salva și redeschide din Workspace privat, inclusiv de pe alt dispozitiv. Fișele de proiect în format text se pot păstra în Document Center Clients. Editorul local al unui registru nu efectuează automat rezervări, acordări de puncte sau notificări.
+
+Migrarea D1 0126 înregistrează 19 servicii de pregătire asistată, fără preț inițial și cu verificarea fiscală în așteptare. Catalogul financiar existent stabilește separat prețul și disponibilitatea fiecărui serviciu. O ofertă eligibilă apare în pagina corespunzătoare și trece prin checkout-ul Stripe fără cont, comenzile asistate din Încasări, pregătirea pachetului ZIP și notificările de livrare existente. Copierea brief-ului în comandă este explicită.
+
+Smart Card, Meniu digital și Pașaport de produs au publicare explicită de text prin link stabil cu QR SVG. Sunt necesare migrarea Supabase 20261201010000, cheia publicabilă și VITE_STUDIO_PUBLIC_LINKS_ENABLED=true pentru interfața de publicare. Contul poate menține 25 de pagini active, le poate actualiza sau dezactiva. Citirea publică folosește un identificator aleatoriu în fragmentul URL și returnează doar titlul și conținutul publicat. Tabelele private de documente și fișiere păstrează regulile existente.
+
+Registrele și planșele de producție oferă și CSV pentru foi de calcul. Arhiva de familie, cărțile, cadourile și albumele comemorative oferă EPUB cu un cuprins navigabil. Cardul de urgență exportă contactele în VCF. Structura containerului și navigarea cărții urmăresc [specificația EPUB 3.3](https://www.w3.org/TR/epub-33/).

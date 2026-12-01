@@ -1,18 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import {
   listFiles,
-  isJournalVersion,
-  journalVersionPrefix as prefix,
   readWorkspaceFile,
   uploadFile,
   workspaceUsage,
   type WorkspaceFile,
   type WorkspaceUsage,
 } from "./workspaceFilesApi";
-import { parseJournal, type TravelJournal } from "./travelAlbum";
 
 const maxSize = 2097152;
-function versionLabel(name: string, ro: boolean) {
+function versionLabel(name: string, ro: boolean, prefix: string) {
   const value = name.slice(prefix.length, -5);
   const match = /^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})Z--(.+)$/.exec(
     value,
@@ -30,27 +27,37 @@ function versionLabel(name: string, ro: boolean) {
           timeStyle: "short",
         }).format(stamp);
 }
-type Props = {
+type Props<T extends { title: string }> = {
   owner: string;
   ro: boolean;
-  journal: TravelJournal;
+  value: T;
+  prefix: string;
+  sectionId: string;
+  canSave: boolean;
+  canOpen: boolean;
+  parse: (text: string) => T;
   busy: boolean;
   lock: (value: boolean) => void;
-  onOpen: (journal: TravelJournal) => void;
+  onOpen: (value: T) => void;
 };
-export default function TravelWorkspace({
+export default function WorkspaceVersions<T extends { title: string }>({
   owner,
   ro,
-  journal,
+  value,
+  prefix,
+  sectionId,
+  canSave,
+  canOpen,
+  parse,
   busy,
   lock,
   onOpen,
-}: Props) {
+}: Props<T>) {
   const t = (a: string, b: string) => (ro ? a : b);
   const [expanded, setExpanded] = useState(
       () =>
         typeof window !== "undefined" &&
-        window.location.hash === "#travel-workspace",
+        window.location.hash === "#" + sectionId,
     ),
     [revision, setRevision] = useState(0);
   const [rows, setRows] = useState<WorkspaceFile[] | null>(null),
@@ -74,7 +81,14 @@ export default function TravelWorkspace({
     Promise.all([listFiles(owner, c.signal), workspaceUsage(c.signal)])
       .then(([all, capacity]) => {
         if (!c.signal.aborted) {
-          setRows(all.filter(isJournalVersion));
+          setRows(
+            all.filter(
+              (row) =>
+                row.state === "ready" &&
+                row.original_name.startsWith(prefix) &&
+                row.original_name.endsWith(".json"),
+            ),
+          );
           setUsage(capacity);
         }
       })
@@ -82,7 +96,7 @@ export default function TravelWorkspace({
         if (!c.signal.aborted) setLoadError(true);
       });
     return () => c.abort();
-  }, [expanded, revision, owner]);
+  }, [expanded, revision, owner, prefix]);
 
   async function run(action: (signal: AbortSignal) => Promise<void>) {
     if (pending.current || busy) return;
@@ -108,7 +122,7 @@ export default function TravelWorkspace({
 
   async function store(signal: AbortSignal) {
     if (!usage?.file_bytes) return;
-    const text = JSON.stringify(journal);
+    const text = JSON.stringify(value);
     if (last.current?.text === text && last.current.saved) {
       const currentId = last.current.id;
       const versions = await listFiles(owner, signal);
@@ -124,14 +138,18 @@ export default function TravelWorkspace({
         new Date().toISOString().replace(/:/g, "-").slice(0, 19) + "Z";
       const file = new File(
         [text],
-        prefix + date + "--" + journal.title.replace(/[/\\]/g, "-") + ".json",
+        prefix +
+          date +
+          "--" +
+          value.title.slice(0, 160).replace(/[/\\]/g, "-") +
+          ".json",
         { type: "application/json" },
       );
       if (file.size > Math.min(maxSize, usage.file_bytes)) {
         setMessage(
           t(
-            "Jurnalul depășește limita unui fișier Workspace. Salvează copia JSON pe dispozitiv.",
-            "This journal exceeds the Workspace file limit. Save the JSON backup on your device.",
+            "Documentul depășește limita unui fișier Workspace. Salvează copia JSON pe dispozitiv.",
+            "This document exceeds the Workspace file limit. Save the JSON backup on your device.",
           ),
         );
         return;
@@ -156,7 +174,7 @@ export default function TravelWorkspace({
   async function open(row: WorkspaceFile, signal: AbortSignal) {
     if (row.expected_bytes <= 0 || row.expected_bytes > maxSize) throw Error();
     const blob = await readWorkspaceFile(owner, row, signal);
-    const saved = parseJournal(await blob.text());
+    const saved = parse(await blob.text());
     if (signal.aborted) return;
     const text = JSON.stringify(saved);
     last.current = {
@@ -172,7 +190,7 @@ export default function TravelWorkspace({
   }
   return (
     <section
-      id="travel-workspace"
+      id={sectionId}
       className="scroll-mt-24 rounded-2xl border bg-card p-5"
     >
       <button
@@ -188,8 +206,8 @@ export default function TravelWorkspace({
         <div className="space-y-3">
           <p className="text-sm">
             {t(
-              "Poți păstra în cont o versiune completă, inclusiv fișierele media, și o poți redeschide pe alt dispozitiv. Fiecare salvare modificată creează o copie separată.",
-              "Save a complete version, including media, to your account and reopen it on another device. Each changed version is saved separately.",
+              "Poți păstra în cont o versiune completă și o poți redeschide pe alt dispozitiv. Fiecare salvare modificată creează o copie separată.",
+              "Save a complete version to your account and reopen it on another device. Each changed version is saved separately.",
             )}
           </p>
           {loadError ? (
@@ -218,7 +236,7 @@ export default function TravelWorkspace({
                   )}
                 </p>
               )}
-              {journal.stops.length > 0 && (
+              {canSave && (
                 <button
                   type="button"
                   className="min-h-11 rounded-lg border px-3"
@@ -234,8 +252,8 @@ export default function TravelWorkspace({
               {rows.length === 0 ? (
                 <p>
                   {t(
-                    "Nu ai versiuni de jurnal în cont.",
-                    "There are no journal versions in your account.",
+                    "Nu ai versiuni salvate pentru acest instrument.",
+                    "There are no saved versions for this tool.",
                   )}
                 </p>
               ) : (
@@ -246,9 +264,9 @@ export default function TravelWorkspace({
                       key={row.request_id}
                     >
                       <span className="break-all">
-                        {versionLabel(row.original_name, ro)}
+                        {versionLabel(row.original_name, ro, prefix)}
                       </span>
-                      {!journal.stops.length && (
+                      {canOpen && (
                         <button
                           className="min-h-11 underline"
                           disabled={busy}
@@ -261,23 +279,19 @@ export default function TravelWorkspace({
                   ))}
                 </ul>
               )}
-              {!!rows.length && !!journal.stops.length && (
+              {!!rows.length && !canOpen && (
                 <p className="text-sm">
                   {t(
-                    "Pentru a deschide altă versiune, pornește jurnalul într-o filă nouă.",
-                    "Open the journal in a new tab to read another version.",
+                    "Pentru a deschide altă versiune, deschide editorul într-o filă nouă.",
+                    "Open the editor in a new tab to read another version.",
                   )}{" "}
                   <a
                     className="underline"
-                    href={
-                      ro
-                        ? "/jurnal-calatorie"
-                        : "/en/studio/memories/travel-journal"
-                    }
+                    href={window.location.pathname + "#" + sectionId}
                     rel="noopener"
                     target="_blank"
                   >
-                    {t("Deschide jurnalul", "Open journal")}
+                    {t("Deschide editorul", "Open editor")}
                   </a>
                 </p>
               )}

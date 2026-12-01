@@ -54,3 +54,21 @@ test("a guest can take an English product passport offline with their text intac
   expect(exported).toContain("Cup &lt;C-24&gt;");
   expect(exported).toContain("Brașov");
 });
+
+test("a vehicle service log round trips through an editable backup and printable HTML", async ({page})=>{
+  await page.goto("/pasaport-auto");
+  const editor=page.getByRole("region",{name:"Carnet de întreținere auto"});
+  await editor.getByLabel("Titlul documentului").fill("Istoric mașină");
+  await editor.getByLabel("Lucrare efectuată").fill("Ulei & filtre");
+  await editor.getByRole("button",{name:"Adaugă · Intervenție"}).click();
+  await editor.getByLabel("Lucrare efectuată").nth(1).fill("Anvelope");
+  const backup=page.waitForEvent("download");
+  await editor.getByRole("button",{name:"Salvează copia JSON"}).click();
+  const file=await (await backup).path();
+  await page.reload();
+  await editor.getByLabel("Deschide o copie JSON").setInputFiles(file!);
+  await expect(editor.getByLabel("Lucrare efectuată").nth(1)).toHaveValue("Anvelope");
+  const html=page.waitForEvent("download");
+  await editor.getByRole("button",{name:"Descarcă documentul HTML"}).click();
+  expect(await readFile((await (await html).path())!,"utf8")).toContain("Ulei &amp; filtre");
+});

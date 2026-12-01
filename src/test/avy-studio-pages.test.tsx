@@ -16,6 +16,7 @@ import {
 } from "@/features/avyStudio/registry";
 import { studioDivisions } from "@/features/avyStudio/catalogCopy";
 
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({user:null,isStaff:false}) }));
 vi.mock("@/components/site/Nav", () => ({ default: () => null }));
 vi.mock("@/components/site/Footer", () => ({ default: () => null }));
 afterEach(() => {
@@ -80,7 +81,7 @@ describe("AVY Studio public catalogue", () => {
       target: { value: "locuintei" },
     });
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.change(screen.getByRole("combobox",{name:"Tip de instrument"}),{target:{value:"sample"}});
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Resetează filtrele" }));
     expect(screen.getAllByRole("listitem")).toHaveLength(29);

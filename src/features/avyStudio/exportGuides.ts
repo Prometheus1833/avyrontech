@@ -1,3 +1,4 @@
+import { documentFormat, isDocumentService } from "./serviceDocuments";
 import { studioExports, isStudioExport, type StudioExportKey } from "@/shared/digitalExports";
 
 type Guide = {
@@ -62,6 +63,7 @@ export const exportGuides: Record<StudioExportKey, Guide> = {
 };
 
 export function publicStudioFormats(id:string):readonly string[] {
+  if(isDocumentService(id)) return ["html","json",documentFormat(id)];
   if(isStudioExport(id))return studioExports[id].formats;
   if(id==="pasaport-produs") return ["html"];
   if(id==="jurnal-calatorie") return ["html","json"];

@@ -12,9 +12,11 @@ type Offer = {
 };
 export default function GuestDigitalPurchase({
   item,
-  lang,
+  lang, localizedName, preparedBrief,
 }: {
   item: string;
+  localizedName?: string;
+  preparedBrief?: string;
   lang: "en" | "ro";
 }) {
   const en = lang === "en",
@@ -23,6 +25,7 @@ export default function GuestDigitalPurchase({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [sendWhatsApp, setSendWhatsApp] = useState(false);
+  const briefInput = useRef<HTMLTextAreaElement>(null);
   const attempt = useRef({ key: "", fingerprint: "" });
   useEffect(() => {
     const abort = new AbortController();
@@ -116,7 +119,7 @@ export default function GuestDigitalPurchase({
       className="my-4 grid max-w-xl gap-3 rounded-xl border border-brand/30 bg-background p-4 text-foreground"
     >
       <h3 className="font-semibold">
-        {generator ? generator[lang] : offer.name}
+        {localizedName ?? (generator ? generator[lang] : offer.name)}
       </h3>
       <p className="text-sm">
         {offer.assisted
@@ -133,6 +136,7 @@ export default function GuestDigitalPurchase({
           {en ? "Your brief" : "Brief-ul tău"}
           <textarea
             required
+            ref={briefInput}
             name="brief"
             maxLength={2000}
             rows={3}
@@ -140,6 +144,9 @@ export default function GuestDigitalPurchase({
           />
         </label>
       )}
+      {offer.assisted && preparedBrief && preparedBrief.length <= 2000 && <button type="button" className="min-h-11 justify-self-start underline" onClick={()=>{
+        if (briefInput.current) { briefInput.current.value=preparedBrief; briefInput.current.focus(); }
+      }}>{en ? "Use my project brief" : "Preia fișa proiectului meu"}</button>}
       {generator?.fields.map(([id, ro, english]) => (
         <label key={id} className="grid gap-1 text-sm">
           {en ? english : ro}

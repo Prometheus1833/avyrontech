@@ -13,8 +13,7 @@ export default function StudioPending() {
         AVY Studio · fără flux intern
       </h1>
       <p className="text-sm text-slate-400">
-        Alege o divizie pentru a consulta serviciile care așteaptă un flux de
-        lucru dedicat echipei.
+        Alege o divizie pentru a consulta instrumentele publice. Comenzile de pregătire asistată se gestionează în Financiar, la Încasări și plăți.
       </p>
       {studioDivisions.ro.map((division) => {
         const categories = pending.filter(
@@ -40,7 +39,7 @@ export default function StudioPending() {
                 >
                   <span>{category.ro}</span>
                   <span className="text-xs text-slate-400">
-                    {category.stage === "local-tool"
+                    {category.stage === "local-tool" || category.stage === "document-editor"
                       ? "Deschide instrumentul"
                       : "Consultă fișa"}
                   </span>
