@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
-import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -11,7 +11,7 @@ const outputRoot = argumentIndex >= 0 && process.argv[argumentIndex + 1]
   ? resolve(process.argv[argumentIndex + 1])
   : join(repositoryRoot, ".backups", "avyron-social-studio");
 const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-const outputDirectory = join(outputRoot, timestamp);
+process.umask(0o077);
 const skillRoot = join(homedir(), ".codex", "skills", "avyron-social-studio");
 
 const sources = [
@@ -39,22 +39,13 @@ const sources = [
   join(skillRoot, "references", "avyron-os-integration.md"),
 ];
 
-const destinationFor = (source) => source.startsWith(skillRoot)
-  ? join(outputDirectory, "codex-skill", relative(skillRoot, source))
-  : join(outputDirectory, "repository", relative(repositoryRoot, source));
-
-await mkdir(outputDirectory, { recursive: true });
-const files = [];
-for (const source of sources) {
-  const destination = destinationFor(source);
-  await mkdir(dirname(destination), { recursive: true });
-  await cp(source, destination);
-  const bytes = await readFile(destination);
-  files.push({
-    path: relative(outputDirectory, destination),
-    bytes: bytes.byteLength,
-    sha256: createHash("sha256").update(bytes).digest("hex"),
-  });
+async function* entries() {
+  for (const source of sources) {
+    const path = source.startsWith(skillRoot)
+      ? join("codex-skill", relative(skillRoot, source))
+      : join("repository", relative(repositoryRoot, source));
+    yield { path, bytes: await readFile(source) };
+  }
 }
 
 const git = (...args) => spawnSync("git", args, { cwd: repositoryRoot, encoding: "utf8" }).stdout.trim();
@@ -65,13 +56,41 @@ const manifest = {
   repository: basename(repositoryRoot),
   git: { head: git("rev-parse", "HEAD"), branch: git("branch", "--show-current"), dirty: Boolean(git("status", "--porcelain")) },
   exclusions: ["access tokens", "refresh tokens", "cookies", "browser sessions", "connector secrets", "private messages"],
-  files,
 };
-await writeFile(join(outputDirectory, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`, { mode: 0o600 });
-await writeFile(
-  join(outputDirectory, "checksums.sha256"),
-  `${files.map((file) => `${file.sha256}  ${file.path}`).join("\n")}\n`,
-  { mode: 0o600 },
-);
-
-process.stdout.write(`${outputDirectory}\n`);
+await mkdir(outputRoot, {recursive: true, mode: 0o700});
+const archive = join(outputRoot, "social-studio.sqlite");
+if (process.argv.includes("--incremental")) {
+  const { archiveSnapshot } = await import("./social-studio-archive.mjs");
+  console.log(JSON.stringify(await archiveSnapshot(archive, manifest, entries())));
+} else if (process.argv.includes("--list")) {
+  const { listSnapshots } = await import("./social-studio-archive.mjs");
+  console.log(JSON.stringify(listSnapshots(archive), null, 2));
+} else if (process.argv.includes("--restore")) {
+  const { restoreSnapshot } = await import("./social-studio-archive.mjs");
+  const id = process.argv[process.argv.indexOf("--restore") + 1];
+  const file = process.argv.indexOf("--file");
+  if (file >= 0 && !process.argv[file + 1]) throw Error("Missing file path");
+  console.log(await restoreSnapshot(archive, id, outputRoot, file >= 0 ? process.argv[file + 1] : undefined));
+} else {
+  const staging = await mkdtemp(join(outputRoot, ".pending-"));
+  const files = [];
+  try {
+    for await (const { path, bytes } of entries()) {
+      const output = join(staging, path);
+      await mkdir(dirname(output), {recursive: true});
+      await writeFile(output, bytes);
+      const checksum = createHash("sha256").update(bytes).digest("hex");
+      if (createHash("sha256").update(await readFile(output)).digest("hex") !== checksum)
+        throw Error("Backup checksum mismatch");
+      files.push({path, bytes: bytes.length, sha256: checksum});
+    }
+    await writeFile(join(staging, "manifest.json"), JSON.stringify({...manifest, files}, null, 2) + "\n");
+    await writeFile(join(staging, "checksums.sha256"), files.map(file => file.sha256 + "  " + file.path).join("\n") + "\n");
+    const destination = join(outputRoot, timestamp + "-" + randomUUID());
+    await rename(staging, destination);
+    console.log(destination);
+  } catch (error) {
+    await rm(staging, {recursive: true, force: true});
+    throw error;
+  }
+}

@@ -39,3 +39,25 @@ Samsung-ul este util pentru verificarea finală pe mobil, muzică, stickere, efe
 - se păstrează minimum ultima copie verificată și câte o copie înaintea schimbărilor structurale;
 - checksumurile locale se pot verifica cu `shasum -a 256 -c checksums.sha256` din directorul backupului;
 - niciun backup nu include credențiale sau sesiuni de browser.
+
+## Istoric incremental local
+
+Pe Node 22.13+ sau 24, `npm run backup:social-studio -- --incremental` scrie în
+`.backups/avyron-social-studio/social-studio.sqlite`. Se aplică aceeași selecție
+de fișiere ca la exportul clasic. Fiecare versiune are manifest complet, commit,
+dată, cale, dimensiune și SHA-256. SQLite înregistrează manifestul și conținutul
+nou într-o singură tranzacție. Conținutul comprimat cu gzip este recitit și
+verificat inclusiv la refolosire. Un fișier corupt oprește tranzacția.
+
+- `npm run backup:social-studio -- --list` afișează versiunile.
+- `npm run backup:social-studio -- --restore UUID` extrage versiunea într-un director privat nou.
+- `--restore UUID --file repository/config/avyron-social-studio.json` extrage un singur fișier.
+- `--out DIRECTOR` selectează directorul local al arhivei pentru fiecare comandă.
+
+Restaurarea verifică dimensiunea și SHA-256 pentru fiecare fișier extras înainte
+de predare. Exportul clasic își păstrează formatul și devine vizibil la final.
+Acest istoric acoperă configurația Social Studio. Recuperarea D1 are un exercițiu
+separat în `scripts/verify-local-restore.py`. Arhiva locală are permisiuni private
+și necesită protecția discului gazdă. O copie pe același disc nu acoperă pierderea
+discului. Transferul extern necesită o destinație, o clasificare și o politică
+de criptare și retenție aprobate.
