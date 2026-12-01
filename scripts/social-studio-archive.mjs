@@ -44,6 +44,15 @@ export async function archiveSnapshot(filename, metadata, entries) {
       unpack(lookup.get(sha256), entry);
       files.push(entry);
     }
+    const paths = new Set(files.map(entry => entry.path));
+    if (paths.size !== files.length) throw Error("Duplicate source path");
+    for (const path of paths) {
+      let parent = posix.dirname(path);
+      while (parent !== ".") {
+        if (paths.has(parent)) throw Error("File conflicts with source directory");
+        parent = posix.dirname(parent);
+      }
+    }
     const id = randomUUID();
     db.prepare("INSERT INTO snapshots VALUES (?,?)").run(id, JSON.stringify({...metadata, files}));
     db.exec("COMMIT");

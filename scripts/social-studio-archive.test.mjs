@@ -23,6 +23,8 @@ test("incremental snapshots recover changed and unchanged files and roll back on
   assert.deepEqual(await readdir(join(recent,"repository")), ["0"]);
   assert.equal(await readFile(join(recent,"repository/0"),"utf8"), "changed");
   await assert.rejects(archiveSnapshot(archive, metadata, [...entries, {path:"repository/../outside",bytes:Buffer.alloc(1)}]));
+  await assert.rejects(archiveSnapshot(archive, metadata, [...entries, entries[0]]), /Duplicate source path/);
+  await assert.rejects(archiveSnapshot(archive, metadata, [...entries, {path:"repository/0/file",bytes:Buffer.alloc(1)}]), /conflicts/);
   const db = new DatabaseSync(archive);
   db.exec("UPDATE blobs SET payload=x'01'");
   db.close();
