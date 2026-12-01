@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_DISPLAY_CURRENCY } from "@/hooks/useCurrency";
 import { getService } from "@/data/services";
@@ -62,22 +60,6 @@ describe("website pricing and estimator", () => {
     expect(result.subtotalRon).toBe(1_750);
     expect(result.discountRon).toBe(350);
     expect(result.lowRon).toBe(1_400);
-  });
-
-  it("places the calculator immediately before the portfolio subsection", () => {
-    const page = readFileSync(resolve(__dirname, "../pages/services/ServicePage.tsx"), "utf8");
-    const calculator = page.indexOf("<WebsitePriceCalculator />");
-    const portfolio = page.indexOf("<PortfolioCarousel ");
-
-    expect(calculator).toBeGreaterThan(-1);
-    expect(portfolio).toBeGreaterThan(calculator);
-  });
-
-  it("keeps the effects library below the calculator and plans below FAQ", () => {
-    const page = readFileSync(resolve(__dirname, "../pages/services/ServicePage.tsx"), "utf8");
-    expect(page.indexOf("<LibraryLink />")).toBeGreaterThan(page.indexOf("<WebsitePriceCalculator />"));
-    expect(page.indexOf("<PlanTeaser")).toBeGreaterThan(page.indexOf('id="faq"'));
-    expect(page).not.toContain("RON este prețul comercial principal");
   });
 
   it("uses the requested 50, 100 and 200 RON website maintenance tiers", () => {

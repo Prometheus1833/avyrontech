@@ -2,7 +2,6 @@ import GuestDigitalPurchase from "@/components/GuestDigitalPurchase";
 import PortfolioCarousel from "@/components/site/PortfolioCarousel";
 import ServiceContentProvider from "@/components/services/ServiceContentProvider";
 import ServiceCinematicIntro from "@/components/services/ServiceCinematicIntro";
-import Breadcrumbs from "@/components/site/Breadcrumbs";
 import Footer from "@/components/site/Footer";
 import LangSwitch from "@/components/site/LangSwitch";
 import PageBackLink from "@/components/site/PageBackLink";
@@ -111,11 +110,6 @@ const GrowthServicePage = ({ kind }: { kind: GrowthServiceKey }) => {
           <PageBackLink to={ro ? "/servicii" : "/en/services"} label={ro ? "Servicii" : "Services"} title={ro ? "Înapoi la servicii" : "Back to services"} />
           <div className="growth-top-actions"><LangSwitch /><ThemeToggle /><Link to={ro ? "/" : "/en"} className="growth-wordmark" aria-label={ro ? "Avyron, acasă" : "Avyron, home"}>AVYRON<span>.</span></Link></div>
         </header>
-        <Breadcrumbs className="growth-breadcrumbs" items={[
-          { name: ro ? "Acasă" : "Home", path: ro ? "/" : "/en" },
-          { name: ro ? "Servicii AVYRON" : "AVYRON Services", path: ro ? "/servicii" : "/en/services" },
-          { name: c.name, path },
-        ]} />
 
         <section className="growth-hero" aria-labelledby="growth-title">
           <div className="growth-hero-copy">
