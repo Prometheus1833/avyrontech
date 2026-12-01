@@ -21,10 +21,11 @@ test("every service has a bilingual public page and a working primary destinatio
           example: header?.querySelector("aside h2")?.textContent,
           canonical: document.querySelector("link[rel=canonical]")?.getAttribute("href"),
           socialImage: document.querySelector('meta[property="og:image"]')?.getAttribute("content"),
-          destination: !!anchor && !!document.getElementById(anchor.slice(1)),
+          destination: anchor !== "#studio-action" && !!anchor && !!document.getElementById(anchor.slice(1))?.querySelector("input, select, button, a"),
+          linksResolve: [...header!.querySelectorAll<HTMLAnchorElement>("a[href^='#']")].every(link => document.querySelectorAll(link.hash).length === 1),
         };
       }, { html });
-      expect(rendered, path).toEqual({ name: category[lang], example: serviceExamples[category.id][lang][0], canonical: "https://avyron.ro" + path, socialImage:expect.stringMatching(/^https:\/\/avyron\.ro\/images\/avy-studio\//), destination: true });
+      expect(rendered, path).toEqual({ name: category[lang], example: serviceExamples[category.id][lang][0], canonical: "https://avyron.ro" + path, socialImage:expect.stringMatching(/^https:\/\/avyron\.ro\/images\/avy-studio\//), destination: true, linksResolve: true });
     }
   }
 });
@@ -85,4 +86,51 @@ test("a vehicle service log round trips through an editable backup and printable
   await editor.getByRole("button",{name:"Descarcă documentul HTML"}).click();
   await confirmFile(page);
   expect(await readFile((await (await html).path())!,"utf8")).toContain("Ulei &amp; filtre");
+});
+
+test("menu preview and guest checkout use the same edited project", async ({ page }) => {
+  await page.route("**/api/public/digital/offers/meniu-digital", route => route.fulfill({ json: {
+    offer: { name: "Meniu", amount: 2100, terms: "", revision: "a".repeat(64), formats: ["html","txt"], assisted: false, whatsapp: false }
+  }}));
+  await page.route("**/api/public/digital/checkout", route => route.fulfill({ status: 409, json: {error:"offer_changed"} }));
+  await page.route("**/api/auth/**", route => route.fulfill({status:401, json:{}}));
+  await page.goto("/meniu-digital");
+  await page.getByRole("button", {name:"Doar necesare"}).click();
+  const editor = page.locator("#digital-designer");
+  await editor.getByLabel("Pornește de la un șablon").selectOption({label:"Cafenea"});
+  await editor.getByLabel("Numele localului").fill("Cafenea pe lac");
+  await expect(editor.getByRole("complementary")).toContainText("Cafenea pe lac");
+  const order = page.locator("#purchase-meniu-digital");
+  await order.getByRole("checkbox").check();
+  const request = page.waitForRequest(req => req.url().endsWith("/digital/checkout"));
+  await order.getByRole("button", {name:/Plătește cu cardul/}).click();
+  expect((await request).postDataJSON().fields).toEqual({ name:"Cafenea pe lac", lines:"Espresso · 12 RON\nFlat white · 18 RON\nCold brew · 20 RON" });
+});
+
+test("visitors can customise each digital product before an offer is available", async ({ page }) => {
+  await page.route("**/api/**", route => route.fulfill({ json: {} }));
+  for (const id of ["meniu-digital", "studio-produse", "evenimente-digitale", "identitate-documentara"]) {
+    const category = studioCategories.find(category => category.id === id)!;
+    await page.goto(categoryPaths(category).en);
+    const editor = page.locator("#digital-designer");
+    const templates = editor.getByLabel("Start from a template");
+    await templates.selectOption("1");
+    await expect(templates).toHaveValue("1");
+    await editor.locator("input[name=name]").fill("North & South");
+    await expect(templates.locator("option:checked")).toHaveText("Custom project");
+    await expect(editor.getByRole("complementary").getByRole("heading")).toHaveText("North & South");
+    await expect(page.locator("#purchase-" + id)).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
+
+test("packaging enquiry prepares the quantity and material in the visitor's email draft", async ({ page }) => {
+  await page.goto("/ambalaje-personalizate");
+  await page.getByText("Probă pentru etichetă sau ambalaj", {exact:true}).click();
+  await page.getByLabel("Tiraj estimat").fill("250");
+  await page.getByLabel("Material, dimensiuni și termen").fill("Carton 300 g, 9 × 6 cm");
+  const href = await page.getByRole("link", {name:"Pregătește cererea prin e-mail"}).getAttribute("href");
+  const draft = new URL(href!);
+  expect(draft.protocol + draft.pathname).toBe("mailto:contact@avyron.ro");
+  expect(draft.searchParams.get("body")).toContain("250\nCarton 300 g, 9 × 6 cm");
 });

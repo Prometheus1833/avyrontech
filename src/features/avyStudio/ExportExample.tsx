@@ -41,7 +41,7 @@ export default function ExportExample({
     }
   }
   return (
-    <section className="mt-7 max-w-2xl rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 via-card to-card p-6 sm:p-8">
+    <section id="export-sample" className="scroll-mt-24 mt-7 max-w-2xl rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 via-card to-card p-6 sm:p-8">
       <img
         src={"/images/avy-studio/examples/" + item + "-" + lang + ".jpg"}
         width="1200"

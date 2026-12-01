@@ -203,3 +203,11 @@ Pentru evaluarea accesibilității se folosesc criteriile aplicabile din [WCAG 2
 - Verificările de comerț folosesc procesator și mesagerie simulate. Acoperă persistența opțiunilor, fișierele față/verso, confirmarea și rambursarea. Mostrele descărcabile folosesc contactul demonstrativ, inclusiv după completarea configuratorului cu alte date.
 
 Auditul general de securitate al platformei păstrează șapte controale ASVS marcate FAIL și 278 neverificate în matricea existentă. Evaluarea antetelor, a politicii de parole, a tokenurilor și a parametrilor de hashing ține de acceptanța întregii platforme. [Matricea ASVS 5.0.0](../audits/ASVS_5_0_0_MATRIX.csv)
+
+### Configurare înainte de cumpărare și pregătire pentru producție
+
+Pe paginile de meniu, catalog, invitație de calendar și semnătură de e-mail, vizitatorul poate alege un model și modifica datele cu previzualizare înainte de apariția unei oferte. Când există o ofertă activă, formularul de plată preia aceleași câmpuri. Mostrele continuă să folosească proiecte demonstrative. Meniul poate fi preluat explicit în editorul de linkuri al contului. Butonul principal al fiecărui serviciu duce la configurator, instrumentul local, editorul de document sau atelierele de logo.
+
+Pentru cărți de vizită/NFC, ambalaje, materiale de eveniment, colantări și meniuri există cereri de producție pregătite în aplicația de e-mail a utilizatorului, cu tiraj, material, dimensiuni și termen. Confirmarea furnizorului, proba fizică și comanda de producție rămân etape comerciale separate.
+
+Verificarea locală a cuprins cele 58 de adrese de serviciu, cu titlu, canonical, imagine socială și destinația fiecărui buton din hero prezente în HTML. Auditul automat de accesibilitate a trecut pe toate cele 29 de servicii în Chromium la 320 px (RO) și WebKit la 390 px (EN). Pentru cele patru configuratoare, selecția șablonului, ordinea de focalizare și actualizarea previzualizării au fost verificate și în profilurile Pixel 7, iPad și Firefox desktop.

@@ -1,3 +1,5 @@
+import ProductionEnquiry from "./ProductionEnquiry";
+import DigitalDesigner from "./DigitalDesigner";
 import CardDesigner, { type CardFields } from "./CardDesigner";
 import { studioSearchCopy } from "./searchCopy";
 import ServiceArtwork from "./ServiceArtwork";
@@ -105,6 +107,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
   const ro = lang === "ro";
   const index = ro ? 0 : 1;
   const [cardFields, setCardFields] = useState<CardFields>({ name: "", company: "", email: "", phone: "", template: "midnight", size: "standard", orientation: "landscape", bleed: "0" });
+  const [digitalFields, setDigitalFields] = useState<Record<string, string>>({});
   const [query, setQuery] = useState("");
   const [formatFilter, setFormatFilter] = useState("all");
   const category = studioCategories.find((c) =>
@@ -237,7 +240,9 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
     : heroArt ? "/images/avy-studio/"+heroArt+".webp"
     : category && isStudioExport(category.id) ? "/images/avy-studio/examples/"+category.id+"-"+lang+".jpg" : undefined;
   const example = category ? serviceExamples[category.id][lang] : undefined;
-  const action = isCard ? (ro ? "Configurează cartea de vizită" : "Design your business card") : category?.stage === "document-editor"
+  const digitalItem = category && isStudioExport(category.id) && category.id !== "logo-profesional" && category.id !== "carte-de-vizita" ? category.id : undefined;
+  const primaryId = isCard ? "card-designer" : digitalItem ? "digital-designer" : category?.id === "pasaport-produs" ? "passport-editor" : category?.stage === "existing-workshops" ? "logo-workshops" : "service-editor";
+  const action = digitalItem ? (ro ? "Personalizează proiectul" : "Customise your project") : isCard ? (ro ? "Configurează cartea de vizită" : "Design your business card") : category?.stage === "document-editor"
     ? (ro ? "Creează documentul" : "Create the document")
     : category?.stage === "sample"
       ? (ro ? "Vezi exemplul descărcabil" : "View downloadable sample")
@@ -294,9 +299,10 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
               <p className="mt-4 max-w-xl leading-relaxed text-slate-200">{isMenu ? (ro?"Pregătește meniul pentru masă, telefon sau mesaj. Alege HTML pentru afișare și tipărire sau TXT pentru a trimite selecția zilei.":"Prepare a menu for the table, phone or message. Use HTML for display and print, or TXT to send the day’s selection.")
                 : isCard ? (cardFormat==="smart" ? (ro?"Un contact care ajunge direct în agenda telefonului. Distribuie datele în VCF sau deschide pagina prin QR.":"A contact ready for a phone’s address book. Share a VCF or open the profile with a QR code.") : (ro?"Alege dimensiunea și stilul cărții tale de vizită. Codul QR din fișierul pentru tipar salvează contactul pe telefon.":"Choose the size and style of your printed card. The QR code in the print file saves your details to a phone.")) : intro}</p>
               {isCard && <div className="mt-4 flex flex-wrap gap-2" aria-label={ro?"Tipul cardului":"Card type"}>{(["print","smart"] as const).map(mode=><button type="button" key={mode} aria-pressed={mode===cardFormat} onClick={()=>setCardFormat(mode)} className={"min-h-11 rounded-full border px-4 text-sm "+(mode===cardFormat?"border-white bg-white text-slate-950":"border-white/45")}>{mode==="smart"?"Smart Card":ro?"Pentru tipar":"For print"}</button>)}</div>}
-              <a href={isCard ? "#card-designer" : category.stage === "existing-workshops" ? "#logo-workshops" : "#studio-action"} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-semibold text-slate-950 hover:bg-cyan-100">
+              <a href={"#" + primaryId} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-semibold text-slate-950 hover:bg-cyan-100">
                 {action} <ArrowRight size={16} aria-hidden/>
               </a>
+              {isStudioExport(category.id) && <a href="#export-sample" className="ml-3 inline-flex min-h-11 items-center text-sm text-cyan-100 underline">{ro ? "Vezi mostra" : "View sample"}</a>}
               {category.stage === "document-editor" && <a className="ml-3 inline-flex min-h-11 items-center text-sm text-cyan-100 underline" href="#studio-brief">{ro ? "Pregătește fișa proiectului" : "Prepare your project brief"}</a>}
             </div>
             <div className="studio-project-panel relative isolate flex min-h-80 min-w-0 items-end overflow-hidden p-6 sm:p-8">
@@ -393,13 +399,10 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
         {category?.id === "carte-de-vizita" && <SmartLink service={category.id} ro={ro} source={{
           title: cardFields.name, content: [cardFields.company, cardFields.email, cardFields.phone].filter(Boolean).join("\n"),
         }}/>}
-        {category?.id === "meniu-digital" && <SmartLink service={category.id} ro={ro}/>}
+        {digitalItem && <DigitalDesigner item={digitalItem} en={!ro} fields={digitalFields} onChange={setDigitalFields}/>}
+        {category?.id === "meniu-digital" && <SmartLink service={category.id} ro={ro} source={{title: digitalFields.name || "", content: digitalFields.lines || ""}}/>}
         {category && isStudioExport(category.id) && <ExportExample item={category.id} lang={lang} cardOptions={isCard ? { template: cardFields.template, size: cardFields.size, orientation: cardFields.orientation, bleed: cardFields.bleed, ...(cardFields.accent && {accent: cardFields.accent}), ...(cardFields.font && {font: cardFields.font}) } : undefined}/>}
-        {isCard && <details className="my-4 max-w-2xl rounded-xl border bg-card px-5">
-          <summary className="cursor-pointer py-4 font-semibold">{ro ? "Tipografii și furnizori de carduri NFC" : "Print and NFC production partners"}</summary>
-          <p className="mb-3">{ro ? "Pentru evaluarea unei colaborări, trimite formatele acceptate, tipurile de carton sau card NFC, tirajul minim, termenul și costul unei probe. Fișierul SVG folosește culori RGB. Confirmă profilul de culoare și ștanța cu tipografia înainte de producție." : "To discuss production, send accepted file formats, paper stocks or NFC card types, minimum quantities, lead times and proof costs. The SVG uses RGB colours. Confirm the colour profile and cutting template with the printer before production."}</p>
-          <a className="mb-3 inline-flex min-h-11 items-center underline" href={"mailto:contact@avyron.ro?subject=" + encodeURIComponent(ro ? "Parteneriat AVY Studio – tipar și NFC" : "AVY Studio print and NFC partnership")}>{ro ? "Propune o colaborare prin e-mail" : "Email a partnership proposal"}</a>
-        </details>}
+        {category && <ProductionEnquiry item={category.id} en={!ro}/>}
         {category?.id === "jurnal-calatorie" ? <TravelJournal ro={ro}/> : category?.id === "monitorizare-expirari" ? <ExpiryCalendar ro={ro}/> : category?.id === "calculator-costuri" ? (
           <CostCalculator ro={ro} />
         ) : category ? (
@@ -429,7 +432,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
                   : "Create the document above or prepare a brief for a custom project."}
               </p>
             )}
-            {category && isStudioExport(category.id) && <GuestDigitalPurchase key={category.id} item={category.id} lang={lang} cardFields={isCard ? cardFields : undefined}/>}
+            {category && isStudioExport(category.id) && <GuestDigitalPurchase key={category.id} item={category.id} lang={lang} externalEditor={Boolean(digitalItem)} cardFields={isCard ? cardFields : undefined}/>}
             {fields && (
               <form id="studio-brief"
                 className="mt-6 grid scroll-mt-24 gap-4"
@@ -558,7 +561,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
                     {benefits[c.id][index]}
                   </p>
                   <p className="mt-3 text-xs font-medium">
-                    {c.stage === "sample" ? (ro ? "Exemplu descărcabil" : "Downloadable sample") : c.stage === "document-editor"
+                    {c.stage === "sample" ? (ro ? "Configurator și mostre" : "Designer and samples") : c.stage === "document-editor"
                       ? ro
                         ? "Editor de documente · " + publicStudioFormats(c.id).join(" · ").toUpperCase()
                         : "Document editor · " + publicStudioFormats(c.id).join(" · ").toUpperCase()

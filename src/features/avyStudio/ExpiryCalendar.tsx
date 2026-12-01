@@ -78,7 +78,7 @@ export default function ExpiryCalendar({ ro }: { ro: boolean }) {
     }
   }
   return (
-    <section className="mt-8 max-w-2xl rounded-2xl border bg-card p-6">
+    <section id="service-editor" className="scroll-mt-24 mt-8 max-w-2xl rounded-2xl border bg-card p-6">
       <h2 className="font-display text-2xl font-bold">
         {t("Calendar de reînnoire", "Renewal calendar")}
       </h2>

@@ -14,10 +14,11 @@ type Offer = {
 };
 export default function GuestDigitalPurchase({
   item,
-  lang, localizedName, preparedBrief, cardFields,
+  lang, localizedName, preparedBrief, cardFields, externalEditor,
 }: {
   item: string;
   localizedName?: string;
+  externalEditor?: boolean;
   cardFields?: Record<string, string>;
   preparedBrief?: string;
   lang: "en" | "ro";
@@ -127,7 +128,7 @@ export default function GuestDigitalPurchase({
     }
   }
   return (
-    <form
+    <form id={"purchase-" + item}
       onSubmit={purchase}
       className="my-4 grid max-w-xl gap-3 rounded-xl border border-brand/30 bg-background p-4 text-foreground"
     >
@@ -160,7 +161,7 @@ export default function GuestDigitalPurchase({
       {offer.assisted && preparedBrief && preparedBrief.length <= 2000 && <button type="button" className="min-h-11 justify-self-start underline" onClick={()=>{
         if (briefInput.current) { briefInput.current.value=preparedBrief; briefInput.current.focus(); }
       }}>{en ? "Use my project brief" : "Preia fișa proiectului meu"}</button>}
-      {!cardFields && isStudioExport(item) && <label className="grid gap-1 text-sm">
+      {!externalEditor && !cardFields && isStudioExport(item) && <label className="grid gap-1 text-sm">
         {en ? "Fill from a sample project" : "Completează dintr-un proiect demonstrativ"}
         <select className="min-h-11 rounded border bg-background px-3" defaultValue="" onChange={event => {
           const select = event.currentTarget;
@@ -175,7 +176,7 @@ export default function GuestDigitalPurchase({
           {exportPresets(item, en).map((preset, index) => <option key={index} value={index}>{preset.label}</option>)}
         </select>
       </label>}
-      {!cardFields && generator?.fields.map(([id, ro, english]) => (
+      {!externalEditor && !cardFields && generator?.fields.map(([id, ro, english]) => (
         <label key={id} className="grid gap-1 text-sm">
           {en ? english : ro}
           {id === "lines" ? (

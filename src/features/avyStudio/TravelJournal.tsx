@@ -152,7 +152,7 @@ function JournalEditor({ ro, owner }: { ro: boolean; owner?: string }) {
     }
   }
   return (
-    <section className="mt-8 max-w-3xl space-y-6">
+    <section id="service-editor" className="scroll-mt-24 mt-8 max-w-3xl space-y-6">
       <div className="rounded-2xl border bg-card p-5 sm:p-8">
         <h2 className="font-display text-2xl font-bold">AVY Travel Memories</h2>
         <p className="my-3">

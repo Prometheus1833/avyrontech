@@ -124,9 +124,9 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
   const button =
     "min-h-11 rounded-xl border bg-background px-4 font-medium disabled:opacity-50";
   return (
-    <section
+    <section id="service-editor"
       aria-label={documentName}
-      className="my-8 max-w-3xl rounded-2xl border bg-card p-5 sm:p-8"
+      className="scroll-mt-24 my-8 max-w-3xl rounded-2xl border bg-card p-5 sm:p-8"
     >
       <h2 className="font-display text-3xl font-bold">{documentName}</h2>
       <p className="my-3 text-muted-foreground">

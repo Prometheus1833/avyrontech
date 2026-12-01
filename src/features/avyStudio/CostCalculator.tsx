@@ -106,8 +106,8 @@ export default function CostCalculator({ ro }: { ro: boolean }) {
     exportFile("avy-cost-calculator.txt",new Blob([reportTitle,"\n",reportBody],{type:"text/plain;charset=utf-8"}));
   }
   return (
-    <section
-      className="mt-8 grid items-start gap-6 lg:grid-cols-2"
+    <section id="service-editor"
+      className="scroll-mt-24 mt-8 grid items-start gap-6 lg:grid-cols-2"
       aria-label="AVY Cost Calculator"
     >
       <div className="rounded-2xl border bg-card p-5">
