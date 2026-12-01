@@ -22,3 +22,14 @@ it("publishes only the public key and signs a short Studio token scoped to the c
   expect(await issueStudioToken(sub, {} as Env)).toBeNull();
   expect(await studioDiscovery(new Request("https://avyron.ro/.well-known/jwks.json"), env)).toBeNull();
 });
+
+it("retains the registered signing key ID and serves only metadata on the issuer origin",async()=>{
+  const {privateKey}=await generateKeyPair("ES256",{extractable:true});
+  const kid=crypto.randomUUID();
+  const env={STUDIO_SIGNING_JWK:JSON.stringify({...await exportJWK(privateKey),kid})} as Env;
+  const issuer="https://auth.avyron.ro";
+  const jwks=await (await studioDiscovery(new Request(issuer+"/.well-known/jwks.json"),env))!.json();
+  const verified=await jwtVerify((await issueStudioToken(crypto.randomUUID(),env))!,createLocalJWKSet(jwks),{issuer,algorithms:["ES256"]});
+  expect(verified.protectedHeader.kid).toBe(kid);
+  expect((await studioDiscovery(new Request(issuer+"/api/auth/refresh"),env))?.status).toBe(404);
+});
