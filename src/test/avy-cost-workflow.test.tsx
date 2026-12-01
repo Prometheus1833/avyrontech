@@ -1,8 +1,15 @@
+import { MemoryRouter } from "react-router-dom";
+import { LanguageProvider } from "@/i18n/LanguageContext";
+import FreeExports from "@/features/avyStudio/FreeExports";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { cfAuth } from "@/lib/cfAuth";
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "client-a" }, isStaff: false }) }));
 import CostCalculator from "@/features/avyStudio/CostCalculator";
+
+function openCalculator() {
+  render(<MemoryRouter><LanguageProvider><FreeExports><CostCalculator ro /></FreeExports></LanguageProvider></MemoryRouter>);
+}
 
 afterEach(() => {
   cleanup();
@@ -12,7 +19,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 it("compares two scenarios, restores saved inputs and exports the selected result", async () => {
-  render(<CostCalculator ro />);
+  openCalculator();
   const edit = (label: string, value: string) =>
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   edit("Materiale", "30");
@@ -27,7 +34,7 @@ it("compares two scenarios, restores saved inputs and exports the selected resul
     screen.getByRole("button", { name: "Salvează pe acest dispozitiv" }),
   );
   cleanup();
-  render(<CostCalculator ro />);
+  openCalculator();
   expect(screen.getAllByRole("listitem")).toHaveLength(2);
   fireEvent.click(screen.getAllByRole("button", { name: "Încarcă" })[1]);
   expect((screen.getByLabelText("Materiale") as HTMLInputElement).value).toBe(
@@ -43,6 +50,8 @@ it("compares two scenarios, restores saved inputs and exports the selected resul
   );
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
   fireEvent.click(screen.getByRole("button", { name: "Descarcă rezultatul" }));
+  expect(create).not.toHaveBeenCalled();
+  fireEvent.click(await screen.findByRole("button", { name: "Descarcă fișierul" }));
   expect(create).toHaveBeenCalledOnce();
   fireEvent.click(screen.getAllByRole("button", { name: "Elimină" })[0]);
   expect(screen.getAllByRole("listitem")).toHaveLength(1);
@@ -63,7 +72,7 @@ it("saves a named calculation to the private account and reuses the request afte
     return Response.json([{ id: p_id, title: p_title, body: p_body, revision: 1 }]);
   });
   vi.stubGlobal("fetch", api);
-  render(<CostCalculator ro />);
+  openCalculator();
   fireEvent.change(screen.getByLabelText("Materiale"), { target: { value: "30" } });
   fireEvent.change(screen.getByLabelText("Numele scenariului"), { target: { value: "Lot privat" } });
   fireEvent.click(screen.getByText("Salvează raportul în cont"));
