@@ -138,3 +138,16 @@ AVY Capacity și AVY Incident pot utiliza numărul de joburi scadente, prima
 scadență, execuțiile în curs și rezervările de execuție expirate. Când citirea
 eșuează, raportul marchează capacitatea indisponibilă. Fluxul existent păstrează
 raportul și notifică destinatarii autorizați ai rulării.
+
+În PR #203, politica Studio la revizia analizată stabilește cel mult 2 MiB per
+obiect, 10 fișiere și 10 MiB per Workspace, 100 MiB cumulat per proiect și trei
+revizii anterioare pentru text. Rezervările expiră după 10 minute. Valorile sunt
+limite de produs pregătite pe branch și se subordonează bugetelor mai mici.
+Staging-ul cu două sesiuni, emitentul acceptat de Supabase și verificarea HTTP
+sunt dovezi distincte. [Specificații și tracker Studio](https://github.com/Prometheus1833/avyrontech/blob/7b1185fcde21469dc22d771abd90384b827a2680/docs/avy-studio/IMPLEMENTATION.md)
+
+Pentru Social Studio, vechiul statut R2 consemna o scriere reușită. Formatul 44
+trimite un checksum nativ și verifică prin HEAD dimensiunea, versiunea și digestul
+R2. GUI identifică înregistrările anterioare, iar descărcarea verifică și obiectele
+vechi. Proba offline workerd/R2 a executat crearea și recuperarea JSON cu registru
+D1 sintetic. [Contractul R2](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/)

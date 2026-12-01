@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { build } from "esbuild";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 
-// Exercise the native R2 binding offline. Only the project row reader is synthetic.
+// Exercise the native R2 binding offline. Project rows and D1 status updates use a synthetic database.
 const worker = `
 import {createSocialStudioBackup, verifiedSocialBackupObject} from './cloudflare/workers/api/src/socialStudioBackup';
 export default {async fetch(request, env) {

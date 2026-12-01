@@ -102,3 +102,6 @@ către R2 și recitește metadatele printr-un HEAD independent. Marchează în D
 compară dimensiunea și digestul furnizorului cu înregistrarea din D1. Pentru
 obiectele istorice fără checksum nativ verifică fluxul de bytes și servește
 numai aceeași versiune. Aceasta adaugă o citire pentru descărcarea istorică.
+
+Citirea arhivei incrementale limitează decompresia fiecărui fișier de configurație
+la 32 MiB. Datele media și bazele clienților sunt în fluxurile lor separate.
