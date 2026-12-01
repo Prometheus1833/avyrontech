@@ -394,7 +394,7 @@ function ProfileDashboard() {
             <TabsContent value="surveys" role="region" aria-labelledby={undefined} aria-label={DASHBOARD_SECTION_META["surveys"].label} className="mt-0"><SurveysTab /></TabsContent>
             <TabsContent value="configurator" role="region" aria-labelledby={undefined} aria-label={DASHBOARD_SECTION_META["configurator"].label} className="mt-0"><PlatformLeadTab kind="configurator" /></TabsContent>
             <TabsContent value="os-centers" role="region" aria-labelledby={undefined} aria-label={DASHBOARD_SECTION_META["os-centers"].label} className="mt-0"><OsCentersTab access={access} onNavigate={openSection} /></TabsContent>
-            {canOpenSection("studio-pending", access) && <TabsContent value="studio-pending" role="region" aria-label="Servicii Studio fără flux intern" className="mt-0"><StudioPending /></TabsContent>}
+            {canOpenSection("studio-pending", access) && <TabsContent value="studio-pending" role="region" aria-label="Servicii Studio în dezvoltare" className="mt-0"><StudioPending /></TabsContent>}
             <TabsContent value="other-hub" role="region" aria-labelledby={undefined} aria-label={DASHBOARD_SECTION_META["other-hub"].label} className="mt-0"><OtherModulesTab access={access} onNavigate={openSection} /></TabsContent>
           </>
               )}

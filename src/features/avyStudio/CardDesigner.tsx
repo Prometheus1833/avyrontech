@@ -1,16 +1,17 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import BrandKit from "./BrandKit";
-import { QrCode } from "lucide-react";
+import { cardContactQr } from "@/shared/digitalExportFiles";
 import { configuredCardDesign, cardGeometry, cardTextLines, cardOrnament, cardSizes, cardTemplates } from "@/shared/cardTemplates";
 import { studioExports } from "@/shared/digitalExports";
 import { exportGuides } from "./exportGuides";
 
 export type CardFields = Record<string, string>;
-export default function CardDesigner({ fields, onChange, lang }: {
+export default function CardDesigner({ fields, onChange, lang, mode }: {
   fields: CardFields;
   onChange: (fields: CardFields) => void;
   lang: "ro" | "en";
+  mode: "print" | "smart";
 }) {
   const ro = lang === "ro";
   const { user, isStaff } = useAuth();
@@ -21,15 +22,26 @@ export default function CardDesigner({ fields, onChange, lang }: {
   const [reverse, setReverse] = useState(false);
   const [scene, setScene] = useState(true);
   const proof = Object.fromEntries(Object.keys(example).map(key => [key, fields[key] || example[key]]));
+  const { name, company, phone, email } = proof;
+  const qr = useMemo(() => cardContactQr({ name, company, phone, email }), [name, company, phone, email]);
   const change = (key: string, value: string) => onChange({ ...fields, [key]: value });
   return (
     <section id="card-designer" aria-labelledby="card-design-heading" className="my-8 scroll-mt-24 rounded-2xl border bg-card p-4 sm:p-8">
-      <h2 id="card-design-heading" className="font-display text-3xl font-bold">{ro ? "Configurează cartea de vizită" : "Design your business card"}</h2>
+      <h2 id="card-design-heading" className="font-display text-3xl font-bold">{mode === "smart" ? (ro ? "Configurează profilul Smart Card" : "Set up your smart card profile") : (ro ? "Configurează cartea de vizită" : "Design your business card")}</h2>
       <div className="mt-5 grid items-start gap-6 lg:grid-cols-2">
         <figure className="min-w-0">
           <div className="relative isolate overflow-hidden rounded-xl bg-muted p-5 sm:p-8">
             {scene && <img className="absolute inset-0 -z-10 h-full w-full object-cover brightness-50" src="/images/avy-studio/atelier.webp" loading="lazy" width={1200} height={630} alt=""/>}
-            <svg role="img" aria-label={(ro ? "Simulare de tipar · " : "Print preview · ") + design[lang]} viewBox={`0 0 ${w} ${h}`} className={"mx-auto block w-full rounded-sm shadow-xl " + (stacked ? "max-w-64" : "")}>
+            {mode === "smart" ? <div className="mx-auto max-w-xs rounded-[2rem] border-4 p-6 text-center shadow-xl [overflow-wrap:anywhere]" style={{ backgroundColor: design.background, color: design.ink, borderColor: design.accent, fontFamily: design.serif ? "Georgia, serif" : undefined }}>
+              <p className="text-sm">{ro ? "Profil de contact" : "Contact profile"}</p>
+              <p className="mt-4 text-2xl font-bold">{name}</p>
+              <p>{company}</p>
+              <svg role="img" aria-label={ro ? "Cod QR pentru contact" : "Contact QR code"} viewBox={`-4 -4 ${qr.modules + 8} ${qr.modules + 8}`} shapeRendering="crispEdges" className="mx-auto my-4 w-36 bg-white">
+                <path d={qr.dots} fill="black" />
+              </svg>
+              <p className="text-sm">{email}</p>
+              <p className="text-sm">{phone}</p>
+            </div> : <svg role="img" aria-label={(ro ? "Simulare de tipar · " : "Print preview · ") + design[lang]} viewBox={`0 0 ${w} ${h}`} className={"mx-auto block w-full rounded-sm shadow-xl " + (stacked ? "max-w-64" : "")}>
               <rect width={w} height={h} fill={design.background}/>
               <svg width={w} height={h} viewBox="0 0 900 500" preserveAspectRatio="none">
                 <path d={cardOrnament(design)} stroke={design.accent} strokeWidth="4" fill="none"/>
@@ -40,28 +52,40 @@ export default function CardDesigner({ fields, onChange, lang }: {
               </> : <><g fill={design.ink} fontFamily={design.serif ? "Georgia,serif" : "sans-serif"}>
                 {cardTextLines(proof, geometry).map(line => <text key={line.field} x={44} y={line.y} fontSize={line.size} textLength={line.fit} lengthAdjust="spacingAndGlyphs">{line.value}</text>)}
               </g>
-              <rect x={qrX} y={qrY} width={qrSize} height={qrSize} fill="white"/>
-              <QrCode x={qrX + qrSize * .1} y={qrY + qrSize * .1} width={qrSize * .8} height={qrSize * .8} color="black" aria-hidden="true"/></>}
-            </svg>
+              <svg x={qrX} y={qrY} width={qrSize} height={qrSize} viewBox={`-4 -4 ${qr.modules + 8} ${qr.modules + 8}`} shapeRendering="crispEdges">
+                <rect x="-4" y="-4" width={qr.modules + 8} height={qr.modules + 8} fill="white"/>
+                <path d={qr.dots}/>
+              </svg></>}
+            </svg>}
           </div>
-          <button type="button" className="mr-2 mt-2 min-h-11 rounded-lg border px-3 text-sm" aria-pressed={reverse} onClick={() => setReverse(!reverse)}>
+          {mode === "print" && <button type="button" className="mr-2 mt-2 min-h-11 rounded-lg border px-3 text-sm" aria-pressed={reverse} onClick={() => setReverse(!reverse)}>
             {ro ? "Verso" : "Reverse side"}
-          </button>
+          </button>}
           <button type="button" className="mt-2 min-h-11 rounded-lg border px-3 text-sm" aria-pressed={scene} onClick={() => setScene(!scene)}>
             {ro ? "Fundal de atelier" : "Studio backdrop"}
           </button>
-          <figcaption className="mt-2 text-sm text-muted-foreground">{w / 10} × {h / 10} mm · {ro ? "format finit. Codul QR personal este generat în fișierul final." : "trim size. Your contact QR code is generated in the final file."}</figcaption>
+          <figcaption className="mt-2 text-sm text-muted-foreground">
+            {mode === "print" && <>{w / 10} × {h / 10} mm{geometry.bleed > 0 ? (ro ? " · 3 mm pentru tăiere" : " · 3 mm bleed") : ""} · </>}
+            {ro ? "Codul QR conține datele afișate în previzualizare. Câmpurile goale afișează date demonstrative." : "The QR code contains the data shown in the preview. Empty fields display sample data."}
+          </figcaption>
         </figure>
         <div className="grid gap-3">
-          <label className="grid gap-1 font-medium">{ro ? "Șablon grafic" : "Card template"}
-            <select className="min-h-11 rounded-lg border bg-background px-3" value={design.id} onChange={event => {
-              const next: CardFields = { ...fields, template: event.target.value };
-              delete next.accent;
-              onChange(next);
-            }}>
-              {cardTemplates.map(item => <option key={item.id} value={item.id}>{item[lang]}</option>)}
-            </select>
-          </label>
+          <fieldset>
+            <legend className="mb-2 font-medium">{ro ? "Șablon grafic" : "Card template"}</legend>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {cardTemplates.map(item => <button type="button" key={item.id} aria-pressed={design.id === item.id}
+                className="flex min-h-11 items-center gap-2 rounded-lg border px-2 py-1 text-start text-xs aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary"
+                onClick={() => {
+                  const next: CardFields = { ...fields, template: item.id };
+                  delete next.accent;
+                  onChange(next);
+                }}>
+                <span aria-hidden className="size-4 shrink-0 rounded-full border" style={{ backgroundColor: item.background, borderColor: item.accent }}/>
+                {item[lang]}
+              </button>)}
+            </div>
+          </fieldset>
+          {mode === "print" && <>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1">{ro ? "Dimensiune finită" : "Trim size"}
               <select className="min-h-11 rounded-lg border bg-background px-2" value={fields.size} onChange={event => change("size", event.target.value)}>
@@ -77,6 +101,7 @@ export default function CardDesigner({ fields, onChange, lang }: {
           <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={fields.bleed === "3"} onChange={event => change("bleed", event.target.checked ? "3" : "0")}/>
             {ro ? "Adaugă 3 mm pe fiecare latură pentru tăiere" : "Add 3 mm of bleed on each edge"}
           </label>
+          </>}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1">{ro ? "Culoare de accent" : "Accent colour"}
               <input type="color" className="h-11 w-full rounded-lg border bg-background p-1" value={design.accent} onChange={event => change("accent", event.target.value)}/>

@@ -1,11 +1,12 @@
+import { rememberStudioOrigin, useStudioOrigin } from "@/features/avyStudio/catalogNavigation";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { useLang } from "@/i18n/LanguageContext";
 import RegistrationBenefit from "@/features/avyStudio/RegistrationBenefit";
 import {
   categoryPaths,
-  studioCategories,
+  publicStudioCategories,
   STUDIO_PATH,
 } from "@/features/avyStudio/registry";
 
@@ -43,34 +44,18 @@ const slides = [
     action: ["Pregătește fișa", "Prepare a brief"],
   },
   {
-    image: "product-passport",
-    id: "pasaport-produs",
-    title: ["Pașaport digital de produs", "Digital product passport"],
-    copy: [
-      "Creează o fișă cu proveniența, materialele și îngrijirea produsului. Descarc-o pentru client.",
-      "Create a sheet with the product’s origin, materials and care instructions. Download a copy for your customer.",
-    ],
-    action: ["Creează pașaportul", "Create a passport"],
+    image: "bistro-menu",
+    id: "meniu-digital",
+    title: ["Meniu digital", "Digital menu"],
+    copy: ["Organizează preparatele și prețurile într-un meniu pentru telefon sau tipar.", "Organise dishes and prices in a menu for phones or print."],
+    action: ["Configurează meniul", "Design your menu"],
   },
   {
-    image: "family-album",
-    id: "arhiva-familiei",
-    title: ["Arhiva familiei", "Family archive"],
-    copy: [
-      "Pornește de la o fotografie și notează cine apare în ea, unde și când.",
-      "Start with a photograph and record who is in it, where it was taken and when.",
-    ],
-    action: ["Pregătește fișa", "Prepare a brief"],
-  },
-  {
-    image: "costs",
-    id: "calculator-costuri",
-    title: ["Calculator de costuri", "Cost calculator"],
-    copy: [
-      "Vezi cum materialele, timpul și mărimea lotului schimbă costul pe bucată.",
-      "See how materials, time and batch size change the cost per unit.",
-    ],
-    action: ["Deschide calculatorul", "Open calculator"],
+    image: "scenes/ambalaje-personalizate",
+    id: "ambalaje-personalizate",
+    title: ["Ambalaje și etichete", "Packaging and labels"],
+    copy: ["Pregătește dimensiunile, informațiile și finisajele pentru următorul produs.", "Prepare dimensions, information and finishes for your next product."],
+    action: ["Configurează proiectul", "Configure your project"],
   },
 ] as const;
 
@@ -78,6 +63,8 @@ export default function AvyStudioIntro() {
   const { lang } = useLang();
   const ro = lang === "ro",
     i = ro ? 0 : 1;
+  const { key: locationKey } = useLocation();
+  useStudioOrigin("studio-showcase");
   const track = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
   useEffect(() => {
@@ -151,7 +138,7 @@ export default function AvyStudioIntro() {
             className="mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2"
           >
             {slides.map((slide) => {
-              const category = studioCategories.find((c) => c.id === slide.id)!;
+              const category = publicStudioCategories.find((c) => c.id === slide.id)!;
               const url =
                 categoryPaths(category)[lang] +
                 ("format" in slide ? "?format=" + slide.format : "");
@@ -178,6 +165,12 @@ export default function AvyStudioIntro() {
                     </p>
                     <Link
                       to={url}
+                      id={"studio-showcase-" + slide.image}
+                      state={{ studioOrigin: true }}
+                      onClick={event => {
+                        if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
+                          rememberStudioOrigin(locationKey, { trackX: track.current?.scrollLeft, focus: "studio-showcase-" + slide.image });
+                      }}
                       aria-label={slide.action[i] + " · " + slide.title[i]}
                       className="mt-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 px-4 text-sm font-semibold text-cyan-100 hover:bg-white/10"
                     >

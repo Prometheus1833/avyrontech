@@ -225,3 +225,16 @@ Generatorul de exemple scrise trimite numai serviciul din registru și limba. Se
 Pentru imagini, planurile Pro și Studio primesc separat 1 și 2 încercări zilnice. Plafonul platformei este de 12 imagini/zi. Instrucțiunile fixe trimit exclusiv categoria publică. Se rezervă bugetul pentru 512 × 512 px, se verifică tipul binar și dimensiunile, iar rezultatul rămâne în memoria paginii. Planul Free păstrează accesul la toate exemplele editoriale.
 
 Domeniul dedicat de identitate servește numai documentele de descoperire și cheia publică. Pentru o cheie ES256 importată, identificatorul din secretul Worker trebuie să coincidă cu cel înregistrat la Supabase. Configurarea și rotația trebuie verificate pe proiectul AVY Studio. [Documentația Supabase pentru chei de semnare](https://supabase.com/docs/guides/auth/signing-keys).
+
+### Vizibilitatea catalogului public
+
+Catalogul AVY Studio folosește o singură pagină pe limbă, cu căutare și filtru
+după domeniu. Vechile adrese de divizie redirecționează permanent către catalog.
+Registrul consumat de site și AVYRON OS marchează serviciile în dezvoltare.
+Aceste pagini răspund cu 404 la edge și sunt excluse din prerandare, sitemap și
+navigarea publică. Catalogul intern afișează starea „În dezvoltare” pentru ele.
+Păstrăm identificatorii comerciali și înregistrările existente.
+
+Navigarea din catalog și din carusel reține poziția și controlul de origine.
+La revenire se refac și căutarea, filtrul și poziția orizontală când se aplică.
+Accesarea directă a unei pagini de serviciu oferă un link către catalog.

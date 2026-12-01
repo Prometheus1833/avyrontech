@@ -1,7 +1,8 @@
 import {registerStudioSession,confirmFile} from "./studio-account";
 import { test, expect } from "@playwright/test";
+import { studioInDevelopment } from "../src/features/avyStudio/registry";
 import { readFile } from "node:fs/promises";
-test("downloads a contact sample and exports two renewal reminders with a registered account", async ({
+test("downloads a contact sample with a registered account", async ({
   page,
 }) => {
   await registerStudioSession(page);
@@ -18,6 +19,11 @@ test("downloads a contact sample and exports two renewal reminders with a regist
   expect(await readFile((await (await contact).path())!, "utf8")).toContain(
     "FN:Ana Mureșan",
   );
+});
+
+test("exports two renewal reminders with a registered account", async ({page}) => {
+  test.skip(studioInDevelopment.has("monitorizare-expirari"), "Public expiry tracker is in development");
+  await registerStudioSession(page);
   await page.goto("/monitorizare-expirari");
   for (const [title, date] of [
     ["Contract", "2028-04-04"],
@@ -83,7 +89,7 @@ test("the card designer carries the print selection to sample and checkout", asy
   await page.goto("/carte-de-vizita");
   await page.getByRole("button", { name: "Doar necesare" }).click();
   const designer = page.locator("#card-designer");
-  await designer.getByLabel("Șablon grafic").selectOption("brass");
+  await designer.getByRole("button", { name: "Alamă gravată" }).click();
   await designer.getByLabel("Dimensiune finită").selectOption("compact");
   await designer.getByLabel("Orientare").selectOption("portrait");
   await designer.getByRole("checkbox").check();
@@ -101,4 +107,15 @@ test("the card designer carries the print selection to sample and checkout", asy
   const request = page.waitForRequest(req => req.url().endsWith("/digital/checkout"));
   await page.getByRole("button", { name: /Plătește cu cardul/ }).click();
   expect((await request).postDataJSON().fields).toEqual({ name: "Ana Test", company: "Test Studio", email: "ana@example.test", phone: "+40712345678", template: "brass", size: "compact", orientation: "portrait", bleed: "3" });
+});
+
+test("Smart Card shows a phone profile and a dynamic contact QR without print settings", async ({ page }) => {
+  await page.goto("/carte-de-vizita?format=smart");
+  const designer = page.locator("#card-designer");
+  await expect(designer.getByRole("heading")).toHaveText("Configurează profilul Smart Card");
+  await expect(designer.getByLabel("Dimensiune finită")).toHaveCount(0);
+  const qr = designer.getByRole("img", { name: "Cod QR pentru contact" }).locator("path");
+  const original = await qr.getAttribute("d");
+  await designer.getByLabel("Nume", { exact: true }).fill("Ana Test");
+  await expect(qr).not.toHaveAttribute("d", original!);
 });

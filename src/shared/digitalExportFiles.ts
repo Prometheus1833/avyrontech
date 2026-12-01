@@ -109,19 +109,7 @@ export function generateDigitalFile(
     case "vcf":
       return {
         type: "text/vcard",
-        content:
-          [
-            "BEGIN:VCARD",
-            "VERSION:3.0",
-            "N:;" + calendarText(data.name) + ";;;",
-            "FN:" + calendarText(data.name),
-            "ORG:" + calendarText(data.company),
-            "EMAIL:" + calendarText(data.email),
-            "TEL:" + calendarText(data.phone),
-            "END:VCARD",
-          ]
-            .map(fold)
-            .join("\r\n") + "\r\n",
+        content: cardContactVcf(data),
       };
     case "back.svg": {
       const { w, h, bleed } = cardGeometry(data);
@@ -130,34 +118,14 @@ export function generateDigitalFile(
       return { type: "image/svg+xml", content: `<svg xmlns="http://www.w3.org/2000/svg" width="${width / 10}mm" height="${height / 10}mm" viewBox="${-bleed} ${-bleed} ${width} ${height}"><title>${escapeMarkup(data.company)}</title><rect x="${-bleed}" y="${-bleed}" width="${width}" height="${height}" fill="${design.background}"/><svg width="${w}" height="${h}" viewBox="0 0 900 500" preserveAspectRatio="none"><path d="${cardOrnament(design)}" fill="none" stroke="${design.accent}" stroke-width="4"/></svg><text x="${w/2}" y="${h/2}" text-anchor="middle" fill="${design.ink}" font-family="${design.serif ? "Georgia,serif" : "sans-serif"}" font-size="54"${fit}>${escapeMarkup(data.company)}</text><path d="M${w*.4} ${h*.58}h${w*.2}" stroke="${design.accent}" stroke-width="5"/></svg>` };
     }
     case "svg": {
-      const card = generateDigitalFile(
-        key,
-        "vcf",
-        data,
-        order,
-        stamp,
-        lang,
-      ).content;
-      const qr = qrcode(0, "M");
-      qr.addData(
-        Array.from(new TextEncoder().encode(card), (byte) =>
-          String.fromCharCode(byte),
-        ).join(""),
-        "Byte",
-      );
-      qr.make();
-      const modules = qr.getModuleCount();
-      const dots: string[] = [];
-      for (let y = 0; y < modules; y++)
-        for (let x = 0; x < modules; x++)
-          if (qr.isDark(y, x)) dots.push(`M${x},${y}h1v1h-1z`);
+      const { modules, dots } = cardContactQr(data);
       const geometry = cardGeometry(data);
       const { w, h, bleed, qrX, qrY, qrSize } = geometry;
       const text = cardTextLines(data, geometry).map(({value, y, size, fit}) =>
         `<text x="44" y="${y}" font-size="${size}" ${fit ? 'textLength="' + fit + '" lengthAdjust="spacingAndGlyphs"' : ""}>${escapeMarkup(value)}</text>`).join("");
       return {
         type: "image/svg+xml",
-        content: `<svg xmlns="http://www.w3.org/2000/svg" width="${(w + 2 * bleed) / 10}mm" height="${(h + 2 * bleed) / 10}mm" viewBox="${-bleed} ${-bleed} ${w + 2 * bleed} ${h + 2 * bleed}"><title>${n}</title><rect x="${-bleed}" y="${-bleed}" width="${w + 2 * bleed}" height="${h + 2 * bleed}" fill="${design.background}"/><svg width="${w}" height="${h}" viewBox="0 0 900 500" preserveAspectRatio="none"><path d="${cardOrnament(design)}" fill="none" stroke="${design.accent}" stroke-width="4"/></svg><g fill="${design.ink}" font-family="${design.serif ? "Georgia,serif" : "sans-serif"}">${text}</g><svg x="${qrX}" y="${qrY}" width="${qrSize}" height="${qrSize}" viewBox="-4 -4 ${modules + 8} ${modules + 8}" shape-rendering="crispEdges"><rect x="-4" y="-4" width="100%" height="100%" fill="white"/><path d="${dots.join("")}"/></svg></svg>`,
+        content: `<svg xmlns="http://www.w3.org/2000/svg" width="${(w + 2 * bleed) / 10}mm" height="${(h + 2 * bleed) / 10}mm" viewBox="${-bleed} ${-bleed} ${w + 2 * bleed} ${h + 2 * bleed}"><title>${n}</title><rect x="${-bleed}" y="${-bleed}" width="${w + 2 * bleed}" height="${h + 2 * bleed}" fill="${design.background}"/><svg width="${w}" height="${h}" viewBox="0 0 900 500" preserveAspectRatio="none"><path d="${cardOrnament(design)}" fill="none" stroke="${design.accent}" stroke-width="4"/></svg><g fill="${design.ink}" font-family="${design.serif ? "Georgia,serif" : "sans-serif"}">${text}</g><svg x="${qrX}" y="${qrY}" width="${qrSize}" height="${qrSize}" viewBox="-4 -4 ${modules + 8} ${modules + 8}" shape-rendering="crispEdges"><rect x="-4" y="-4" width="100%" height="100%" fill="white"/><path d="${dots}"/></svg></svg>`,
       };
     }
     case "ics":
@@ -186,4 +154,35 @@ export function generateDigitalFile(
         content: `<!doctype html><html lang="${lang === "en" ? "en" : "ro"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${n}</title><style>body{max-width:48rem;margin:auto;padding:2rem;color:#172135;font:1.15rem/1.6 system-ui}h1{font-family:Georgia,serif}li{padding:.5rem;border-bottom:1px solid #ccc;break-inside:avoid}</style><main><h1>${n}</h1><ul>${rows.map((row) => "<li>" + escapeMarkup(key === "studio-produse" ? row.split("|").join(" · ") : row) + "</li>").join("")}</ul></main></html>`,
       };
   }
+}
+
+
+function cardContactVcf(data: Record<string, string>) {
+  return [
+    "BEGIN:VCARD", "VERSION:3.0",
+    "N:;" + calendarText(data.name) + ";;;",
+    "FN:" + calendarText(data.name),
+    "ORG:" + calendarText(data.company),
+    "EMAIL:" + calendarText(data.email),
+    "TEL:" + calendarText(data.phone),
+    "END:VCARD",
+  ].map(fold).join("\r\n") + "\r\n";
+}
+
+export function cardContactQr(data: Record<string, string>) {
+  const card = cardContactVcf(data);
+  const qr = qrcode(0, "M");
+  qr.addData(
+    Array.from(new TextEncoder().encode(card), (byte) =>
+      String.fromCharCode(byte),
+    ).join(""),
+    "Byte",
+  );
+  qr.make();
+  const modules = qr.getModuleCount();
+  const dots: string[] = [];
+  for (let y = 0; y < modules; y++)
+    for (let x = 0; x < modules; x++)
+      if (qr.isDark(y, x)) dots.push(`M${x},${y}h1v1h-1z`);
+  return { modules, dots: dots.join("") };
 }

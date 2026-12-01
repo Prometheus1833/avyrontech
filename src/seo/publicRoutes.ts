@@ -1,3 +1,4 @@
+import { studioDivisionRedirects } from "../features/avyStudio/registry";
 import { searchExcludedPaths } from "./searchSelection";
 /**
  * Single source of truth for the SEO surface of the site.
@@ -54,6 +55,7 @@ export const STATUS_PAGES: Array<{ route: string; file: string; status: number }
 
 /** Permanent redirects for legacy URLs (301, query string preserved). */
 export const REDIRECTS: Record<string, string> = {
+  ...Object.fromEntries(studioDivisionRedirects),
   "/exemple/flawlesstudio": "/portofoliu#wellness",
   "/exemple/retuvo": "/portofoliu#servicii",
   "/costuri": "/servicii",

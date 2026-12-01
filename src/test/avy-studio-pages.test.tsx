@@ -12,10 +12,10 @@ import { LanguageProvider } from "@/i18n/LanguageContext";
 import Studio from "@/features/avyStudio/Studio";
 import {
   categoryPaths,
-  divisionPaths,
+  publicStudioCategories,
   studioCategories,
 } from "@/features/avyStudio/registry";
-import { studioDivisions } from "@/features/avyStudio/catalogCopy";
+import { decide } from "@/worker/router";
 
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({user:null,isStaff:false}) }));
 vi.mock("@/components/site/Nav", () => ({ default: () => null }));
@@ -42,50 +42,32 @@ describe("AVY Studio public catalogue", () => {
     (lang) => {
       open(lang === "ro" ? "/studio" : "/en/studio");
       const main = within(screen.getByRole("main"));
-      expect(main.getAllByRole("article")).toHaveLength(4);
-      const links = new Map(
-        main
-          .getAllByRole("link")
-          .map((link) => [link.textContent?.trim(), link.getAttribute("href")]),
-      );
+      const links = new Set(main.getAllByRole("link").map(link => link.getAttribute("href")));
       expect(main.getByRole("heading", { level: 1, name: "AVY Studio" })).toBeVisible();
-      expect(main.getByRole("heading", { level: 2, name: lang === "ro" ? "Design și identitate vizuală" : "Design and visual identity" })).toBeVisible();
-      const hero = within(main.getByRole("heading", { level: 1 }).closest("header")!);
-      expect(hero.getByRole("link", { name: lang === "ro" ? "Calculează costurile" : "Calculate costs" })).toHaveAttribute(
-        "href", categoryPaths(studioCategories.find(c => c.id === "calculator-costuri")!)[lang],
-      );
-      expect(document.head.querySelector('meta[property="og:image"]')).toHaveAttribute(
-        "content", "https://avyron.ro/images/avy-studio/atelier-social.jpg",
-      );
-      for (const card of main.getAllByRole("article")) {
-        const links = within(card).getAllByRole("link");
-        const division = studioDivisions[lang].find(d => card.querySelector("h2")?.textContent === d.name)!;
-        const categories = studioCategories.filter(c => c.division === division.id);
-        const featured = links.filter(link => categories.some(c => categoryPaths(c)[lang] === link.getAttribute("href")));
-        expect(featured).toHaveLength(3);
-      }
-      for (const division of studioDivisions[lang]) {
-        expect(
-          links.get(
-            (lang === "ro" ? "Explorează " : "Explore ") + division.name,
-          ),
-        ).toBe(divisionPaths(division.id)[lang]);
-      }
+      expect(main.getAllByRole("listitem")).toHaveLength(17);
       for (const category of studioCategories) {
-        expect(links.get(category[lang])).toBe(categoryPaths(category)[lang]);
+        expect(links.has(categoryPaths(category)[lang])).toBe(publicStudioCategories.some(item => item.id === category.id));
       }
+      expect(links.has("#studio-categories")).toBe(true);
     },
   );
+  it("retires division URLs and removes development services from routable pages", () => {
+    expect(decide(new URL("https://avyron.ro/studio/business?utm_source=old"))).toEqual({ kind: "redirect", status: 301, location: "/studio?utm_source=old" });
+    expect(decide(new URL("https://avyron.ro/en/studio/memories"))).toEqual({ kind: "redirect", status: 301, location: "/en/studio" });
+    for (const category of studioCategories.filter(category => !publicStudioCategories.some(item => item.id === category.id))) {
+      for (const path of Object.values(categoryPaths(category))) expect(decide(new URL("https://avyron.ro" + path))).toEqual({ kind: "static", file: "/404.html", status: 404, noindex: true });
+    }
+  });
   it("finds Romanian categories without diacritics and resets an empty result", () => {
     open("/studio");
     fireEvent.change(screen.getByRole("searchbox"), {
       target: { value: "locuintei" },
     });
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
-    fireEvent.change(screen.getByRole("combobox",{name:"Tip de instrument"}),{target:{value:"sample"}});
+    fireEvent.change(screen.getByRole("combobox",{name:"Domeniu"}),{target:{value:"brand"}});
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Resetează filtrele" }));
-    expect(screen.getAllByRole("listitem")).toHaveLength(29);
+    expect(screen.getAllByRole("listitem")).toHaveLength(17);
   });
   it.each([["print", "print"], ["smart", "smart"], ["unknown", "print"]])(
     "opens the shared business-card brief with the selected %s format",

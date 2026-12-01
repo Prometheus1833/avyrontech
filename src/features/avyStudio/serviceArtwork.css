@@ -16,3 +16,12 @@
  @keyframes studio-art-reveal{from{transform:scale(1.025);opacity:.76}to{transform:none;opacity:1}}
  @keyframes studio-art-pulse{to{opacity:.55}}
 }
+
+.studio-service-hero[data-service=ambalaje-personalizate]{--studio-panel:#553923}
+.studio-service-hero[data-service=materiale-publicitare]{--studio-panel:#502d5a}
+.studio-service-hero[data-service=colantari-auto-design]{--studio-panel:#253a57}
+.studio-service-hero[data-service=studio-produse]{--studio-panel:#254b4d}
+.studio-service-hero[data-service=evenimente-digitale]{--studio-panel:#54274b}
+.studio-service-hero[data-service=cadouri-digitale]{--studio-panel:#603825}
+.studio-service-hero[data-service=pagini-comemorative]{--studio-panel:#373956}
+.studio-service-hero[data-service=carduri-fidelitate]{--studio-panel:#365031}
