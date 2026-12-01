@@ -124,6 +124,10 @@ export default function IndustryDeviceShowcase({ domains, activeDomain, onDomain
     const section = sectionRef.current;
     const frame = frameRef.current;
     if (!section || !frame) return;
+    const shortcutsObserver = new IntersectionObserver(([entry]) => {
+      document.documentElement.toggleAttribute("data-device-scene-visible", entry.intersectionRatio >= .38 && entry.intersectionRect.height > 0);
+    }, { threshold: .38 });
+    shortcutsObserver.observe(frame);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let raf = 0;
     let visible = false;
@@ -254,6 +258,8 @@ export default function IndustryDeviceShowcase({ domains, activeDomain, onDomain
       if (raf) cancelAnimationFrame(raf);
       window.clearTimeout(stageJumpTimer);
       observer.disconnect();
+      shortcutsObserver.disconnect();
+      document.documentElement.removeAttribute("data-device-scene-visible");
       resize.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("wheel", cancelPendingJump);
@@ -275,7 +281,7 @@ export default function IndustryDeviceShowcase({ domains, activeDomain, onDomain
         <div ref={lightRef} className="scene-light" aria-hidden="true" /><div className="scene-floor" aria-hidden="true" />
         <div className="scene-content">
           <div className="scene-header">
-            <div><p><ArrowDown size={11}/>{ro ? "Explorează prin scroll" : "Explore by scrolling"}<span> / {ro ? "Exemple de interfețe" : "Interface examples"}</span></p><h3 className="font-display" aria-live="polite">{stages[activeStage].label}</h3></div>
+            <h3 className="font-display" aria-live="polite">{stages[activeStage].label}</h3>
             <Link to={stages[activeStage].path}>{stages[activeStage].cta}<ArrowUpRight size={14}/></Link>
           </div>
           <div className="scene-progress" aria-label={ro ? "Progres servicii" : "Services progress"}>

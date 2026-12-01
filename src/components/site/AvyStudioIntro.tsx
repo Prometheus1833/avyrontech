@@ -43,34 +43,18 @@ const slides = [
     action: ["Pregătește fișa", "Prepare a brief"],
   },
   {
-    image: "product-passport",
-    id: "pasaport-produs",
-    title: ["Pașaport digital de produs", "Digital product passport"],
-    copy: [
-      "Creează o fișă cu proveniența, materialele și îngrijirea produsului. Descarc-o pentru client.",
-      "Create a sheet with the product’s origin, materials and care instructions. Download a copy for your customer.",
-    ],
-    action: ["Creează pașaportul", "Create a passport"],
+    image: "bistro-menu",
+    id: "meniu-digital",
+    title: ["Meniu digital", "Digital menu"],
+    copy: ["Organizează preparatele și prețurile într-un meniu pentru telefon sau tipar.", "Organise dishes and prices in a menu for phones or print."],
+    action: ["Configurează meniul", "Design your menu"],
   },
   {
-    image: "family-album",
-    id: "arhiva-familiei",
-    title: ["Arhiva familiei", "Family archive"],
-    copy: [
-      "Pornește de la o fotografie și notează cine apare în ea, unde și când.",
-      "Start with a photograph and record who is in it, where it was taken and when.",
-    ],
-    action: ["Pregătește fișa", "Prepare a brief"],
-  },
-  {
-    image: "costs",
-    id: "calculator-costuri",
-    title: ["Calculator de costuri", "Cost calculator"],
-    copy: [
-      "Vezi cum materialele, timpul și mărimea lotului schimbă costul pe bucată.",
-      "See how materials, time and batch size change the cost per unit.",
-    ],
-    action: ["Deschide calculatorul", "Open calculator"],
+    image: "scenes/ambalaje-personalizate",
+    id: "ambalaje-personalizate",
+    title: ["Ambalaje și etichete", "Packaging and labels"],
+    copy: ["Pregătește dimensiunile, informațiile și finisajele pentru următorul produs.", "Prepare dimensions, information and finishes for your next product."],
+    action: ["Configurează proiectul", "Configure your project"],
   },
 ] as const;
 

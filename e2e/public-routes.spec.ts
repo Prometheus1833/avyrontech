@@ -108,9 +108,10 @@ test.describe("public SEO routes", () => {
     await expect(serviceList.getByRole("link", { name: /Audit Website/ })).toBeVisible();
     await expect(serviceList.getByRole("link", { name: "Vezi detalii servicii" })).toHaveAttribute("href", "/servicii");
 
-    const desktopNav = page.locator("nav ul");
-    await expect(desktopNav.locator("li")).toHaveText(["Blog", "Servicii", "Produse", "Despre noi", "Proces"]);
-    await expect(page.locator("header").getByRole("link", { name: /Exemplu Gratuit.*Personalizat/ })).toBeVisible();
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    const desktopNav = page.locator("header[data-home-header] nav ul");
+    await expect(desktopNav.locator("li")).toHaveText(["Servicii", "Studio Brand", "Produse", "Abonamente", "Despre noi"]);
+    await expect(page.locator("header").getByRole("link", { name: "Exemplu Gratuit", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Messenger Facebook" })).toHaveCount(0);
 
     const hero = page.locator("#hero");
@@ -124,6 +125,7 @@ test.describe("public SEO routes", () => {
     await expect(hero.getByTestId("hero-quick-links").getByRole("link", { name: "Produse", exact: true })).toHaveCount(0);
 
     const servicesCard = page.getByTestId("services-examples-card");
+    const studioCard = page.getByTestId("studio-card");
     const productsCard = page.getByTestId("products-card");
     const blogCard = page.getByTestId("blog-card");
     const aboutCard = page.getByTestId("about-card");
@@ -131,12 +133,12 @@ test.describe("public SEO routes", () => {
     await expect(servicesCard).toHaveAttribute("href", "/servicii");
     await expect(servicesCard).toContainText("Servicii");
     await expect(servicesCard).not.toContainText("câteva exemple");
+    await expect(studioCard).toHaveAttribute("href", "/studio");
     await expect(productsCard).toHaveAttribute("href", "/produse");
     await expect(blogCard).toHaveAttribute("href", "/blog");
     await expect(aboutCard).toHaveAttribute("href", "/despre-noi");
     await expect(aboutCard).toContainText("Despre Noi");
-    await expect(aboutCard).toContainText("Design, dezvoltare web, securitate și testare");
-    await expect(aboutCard).toContainText("o echipă care înțelege afacerea ta");
+    await expect(aboutCard).toContainText("Echipa și felul în care lucrăm");
     const cardsBox = await servicesCard.boundingBox();
     const ctaBox = await page.locator("#cta").boundingBox();
     expect(cardsBox?.y).toBeGreaterThan(ctaBox?.y ?? 0);
@@ -257,9 +259,9 @@ test.describe("public SEO routes", () => {
     expect(primaryRowBox?.width).toBeLessThanOrEqual(1024);
     await expect(footer.getByRole("link", { name: /Exemplu Gratuit.*Personalizat/ })).toHaveCount(0);
     const footerNavLinks = footer.locator("nav a");
-    await expect(footerNavLinks).toHaveCount(9);
+    await expect(footerNavLinks).toHaveCount(11);
     await expect(footer.locator('a[href^="/exemple/"]')).toHaveCount(0);
-    expect((await footerNavLinks.allTextContents()).slice(0, 7)).toEqual(["AVY Studio", "Blog", "Produse", "Servicii", "Despre Noi", "Abonamente", "Bibliotecă"]);
+    expect((await footerNavLinks.allTextContents()).slice(0, 9)).toEqual(["AVY Studio", "Blog", "Produse", "Servicii", "Despre Noi", "Abonamente", "Bibliotecă", "Portofoliu", "Contact"]);
     const cookieButton = footer.getByRole("button", { name: "Setări cookie", exact: true });
     const termsLink = footer.getByRole("link", { name: "Termeni de utilizare", exact: true });
     await expect(termsLink).toHaveAttribute("href", "/termeni");
@@ -565,7 +567,8 @@ test.describe("public SEO routes", () => {
     await expect(menu.getByRole("link", { name: /Exemplu Gratuit.*Personalizat/ })).toBeVisible();
     await expect(menu.getByRole("link", { name: "Despre noi", exact: true })).toHaveAttribute("href", "/despre-noi");
     const menuLabels = await menu.locator("a").evaluateAll((links) => links.map((link) => link.textContent?.trim()).filter(Boolean));
-    expect(menuLabels).toEqual(expect.arrayContaining(["Blog", "Servicii", "Produse", "Despre noi", "Proces"]));
+    expect(menuLabels.slice(0, 5)).toEqual(["Servicii", "Studio Brand", "Produse", "Abonamente", "Despre noi"]);
+    await expect(menu.getByRole("link").last()).toHaveAttribute("href", "/auth");
     expect(menuLabels).not.toContain("FAQ");
 
     await page.mouse.click(4, 700);

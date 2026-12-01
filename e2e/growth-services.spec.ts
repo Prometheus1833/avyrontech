@@ -38,17 +38,16 @@ test("new services are linked from the catalog and extended homepage list", asyn
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto("/");
   const serviceList = page.locator('[data-testid="service-list"]');
-  for (const service of pages) {
-    await expect(serviceList.locator('a[href="' + service.path + '"]')).toBeVisible();
-  }
-  const growthLinks = serviceList.getByRole("navigation", { name: "SEO și publicitate digitală" }).getByRole("link");
-  const [seo, ads] = await growthLinks.evaluateAll(links => links.map(link => {
-    const { top, left, right, height } = link.getBoundingClientRect();
-    return { top, left, right, height };
-  }));
-  expect(seo.top).toBeCloseTo(ads.top);
-  expect(seo.right).toBeLessThan(ads.left);
-  expect(Math.max(seo.height, ads.height)).toBeLessThan(55);
+  const seo = serviceList.getByRole("link", { name: /SEO & AI Performance/ });
+  const ads = serviceList.locator('a[href="/servicii/digital-marketing-ads"]');
+  await expect(seo).toBeVisible();
+  await expect(ads).toBeHidden();
+  const listId = await serviceList.getByRole("button", { name: "Vezi toate serviciile" }).getAttribute("aria-controls");
+  const firstRows = serviceList.locator(`[id="${listId}"] a:visible`);
+  await expect(firstRows).toHaveCount(3);
+  await expect(firstRows.nth(0)).toContainText("Blog Profesional");
+  await expect(firstRows.nth(1)).toContainText("Identitate Social Media");
+  await expect(firstRows.nth(2)).toContainText("SEO & AI Performance");
   await serviceList.getByRole("button", { name: "Vezi toate serviciile" }).click();
   for (const service of pages) {
     await expect(serviceList.locator('a[href="' + service.path + '"]')).toBeVisible();
