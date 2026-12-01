@@ -206,7 +206,8 @@ async function allocate(
 }
 function periodStart(monthOffset = 0) {
   const n = new Date();
-  return Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + monthOffset, 1, 12);
+  // The current fixture period must already be active on the first morning of the month.
+  return Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + monthOffset, 1);
 }
 async function paid(
   projectId: string,
