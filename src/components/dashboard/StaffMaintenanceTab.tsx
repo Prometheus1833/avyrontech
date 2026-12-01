@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { cfAuth } from "@/lib/cfAuth";
 import { toast } from "sonner";
 
-type Diagnostic = { component: string; status: string; detail: string; checked_at?: number };
+type Diagnostic = { component: string; status: string; detail: string; evidence?: "estimated" | "unavailable" | "probe" | "configuration"; checked_at?: number };
 type DiagnosticPayload = { data: { run: { id: string; status: string; completed_at?: number } | null; results: Diagnostic[] } };
 type WorkItem = { id: string; title: string; affected_module: string; priority: string; risk: string; status: string; acceptance_criteria: string };
 type SeoAudit = {
@@ -16,6 +16,7 @@ type SeoAudit = {
   indexingEvidence: string;
 };
 
+const evidenceLabels = { estimated: "Estimare internă", unavailable: "Măsurare indisponibilă", probe: "Test de citire", configuration: "Configurație" };
 const statusClass: Record<string, string> = {
   healthy: "border-emerald-400/20 bg-emerald-400/10 text-emerald-200",
   limited: "border-amber-400/20 bg-amber-400/10 text-amber-200",
@@ -82,7 +83,7 @@ export const StaffMaintenanceTab = () => {
     {isSuperAdmin && <>
       <section className="rounded-2xl border border-cyan-400/15 bg-gradient-to-br from-cyan-400/[0.08] via-[#10162a] to-violet-500/[0.08] p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-300">Cloudflare control plane</p><h2 className="mt-1 flex items-center gap-2 font-display text-xl font-semibold"><Activity className="size-5" /> Diagnostice sistem</h2><p className="mt-1 text-xs text-slate-400">Teste de citire și configurare, fără inferențe AI scumpe și fără a afișa secrete.</p></div><Button onClick={() => void runDiagnostics()} disabled={running} className="gap-2"><RefreshCw className={`size-4 ${running ? "animate-spin" : ""}`} /> {running ? "Se verifică…" : "Rulează verificările"}</Button></div>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{diagnostics.map((item) => <article key={item.component} className="rounded-xl border border-white/[0.07] bg-black/15 p-3"><div className="flex items-center justify-between gap-2"><h3 className="text-xs font-semibold">{item.component}</h3><span className={`rounded-full border px-2 py-0.5 text-[9px] uppercase ${statusClass[item.status] || statusClass.unknown}`}>{item.status.replace(/_/g, " ")}</span></div><p className="mt-2 text-[11px] leading-relaxed text-slate-500">{item.detail}</p></article>)}</div>
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{diagnostics.map((item) => <article key={item.component} className="rounded-xl border border-white/[0.07] bg-black/15 p-3"><div className="flex items-center justify-between gap-2"><h3 className="text-xs font-semibold">{item.component}</h3><span className={`rounded-full border px-2 py-0.5 text-[9px] uppercase ${statusClass[item.status] || statusClass.unknown}`}>{item.evidence === "configuration" && item.status === "healthy" ? "configurat" : item.status.replace(/_/g, " ")}</span></div><p className="mt-2 text-[11px] leading-relaxed text-slate-500">{item.detail}</p>{item.evidence && <p className="mt-1 text-[11px] text-slate-400">{evidenceLabels[item.evidence]}{item.checked_at && <> · <time dateTime={new Date(item.checked_at).toISOString()}>{new Date(item.checked_at).toLocaleString("ro-RO")}</time></>}</p>}</article>)}</div>
         {!diagnostics.length && <p className="mt-4 rounded-xl border border-dashed border-white/10 p-4 text-xs text-slate-500">Nu există încă o rulare. Apasă „Rulează verificările”.</p>}
       </section>
 

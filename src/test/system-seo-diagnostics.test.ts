@@ -28,3 +28,28 @@ describe("AVYRON OS SEO diagnostics", () => {
     expect(payload.data.recommendations.map((item) => item.code)).toEqual(["llms_mismatch", "sitemap_mismatch"]);
   });
 });
+
+it("retains a successful D1 probe when AI usage cannot be read", async () => {
+  const statement = (sql: string) => ({
+    bind: () => statement(sql),
+    run: async () => ({}),
+    first: async () => {
+      if (sql.includes("ai_core_reservations")) throw Error("unavailable");
+      return {ok:1};
+    },
+  });
+  const env = {
+    DB:{prepare:statement, batch:async()=>[]}, KV:{get:async()=>null},
+    FILES:{list:async()=>({})}, MEDIA:{list:async()=>({})}, AI:{},
+  } as unknown as AppBindings["Bindings"];
+  const response = await systemDiagnosticsRouter.request("http://localhost/api/admin/system/diagnostics/run",{method:"POST"},env);
+  expect(response.status).toBe(201);
+  const {data} = await response.json() as {data:{results:{component:string;status:string;evidence:string}[]}};
+  expect(data.results.filter(item => item.component === "D1")).toEqual([
+    expect.objectContaining({status:"healthy",evidence:"probe"}),
+  ]);
+  expect(data.results).toEqual(expect.arrayContaining([
+    expect.objectContaining({component:"AI_USAGE",status:"unknown",evidence:"unavailable"}),
+    expect.objectContaining({component:"WORKERS_AI",evidence:"configuration"}),
+  ]));
+});
