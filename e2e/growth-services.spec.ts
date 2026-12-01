@@ -82,7 +82,7 @@ test("catalog card content opens details and the contact action remains separate
   }
 });
 
-test("the service catalogue includes the website plan after apps with both actions on one row", async ({ page }) => {
+test("the service catalogue keeps the requested card order and fits both actions on one row", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route("**/api/public/service-pages/**", route => route.fulfill({ json: { values: {} } }));
   for (const [catalog, offer] of [
@@ -92,8 +92,11 @@ test("the service catalogue includes the website plan after apps with both actio
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto(catalog);
     const services = page.getByTestId("services-list");
-    const card = services.locator('[data-service="apps"] + [data-service="website-subscription"]');
+    const card = services.locator('[data-service="website-subscription"]');
     await expect(card.getByRole("heading", { level: 2 })).toBeVisible();
+    const keys = await services.getByTestId("service-card").evaluateAll(cards => cards.map(card => card.dataset.service));
+    expect(keys.slice(keys.indexOf("apps"), keys.indexOf("apps") + 3)).toEqual(["apps", "blog", "social"]);
+    expect(keys.slice(-2)).toEqual(["ai", "qa"]);
     await expect(card.locator('a[href="' + offer + '"]')).toHaveCount(1);
     for (const service of await services.getByTestId("service-card").all()) {
       const [details, contact] = await service.getByRole("link").all();
