@@ -1,3 +1,5 @@
+import { exportPresets } from "@/features/avyStudio/exportPresets";
+import { validCardContact } from "@/shared/cardTemplates";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { apiUrl } from "@/lib/apiBase";
 import { isStudioExport, studioExports } from "@/shared/digitalExports";
@@ -12,10 +14,11 @@ type Offer = {
 };
 export default function GuestDigitalPurchase({
   item,
-  lang, localizedName, preparedBrief,
+  lang, localizedName, preparedBrief, cardFields,
 }: {
   item: string;
   localizedName?: string;
+  cardFields?: Record<string, string>;
   preparedBrief?: string;
   lang: "en" | "ro";
 }) {
@@ -58,6 +61,16 @@ export default function GuestDigitalPurchase({
           ([id]) => [id, String(data.get(id) ?? "").trim()],
         ),
       );
+    if (cardFields && item === "carte-de-vizita") {
+      for (const [id] of studioExports["carte-de-vizita"].fields) fields[id] = (cardFields[id] ?? "").trim();
+      for (const id of ["template", "size", "orientation", "bleed", "accent", "font"]) {
+        if (cardFields[id]) fields[id] = cardFields[id];
+      }
+      if (!validCardContact(fields)) {
+        setError(en ? "Complete your name, company, email and phone in the card designer." : "Completează numele, compania, e-mailul și telefonul în configuratorul cărții de vizită.");
+        return;
+      }
+    }
     if (offer.assisted) fields.brief = String(data.get("brief") ?? "").trim();
     const whatsapp =
       offer.whatsapp && sendWhatsApp
@@ -147,7 +160,22 @@ export default function GuestDigitalPurchase({
       {offer.assisted && preparedBrief && preparedBrief.length <= 2000 && <button type="button" className="min-h-11 justify-self-start underline" onClick={()=>{
         if (briefInput.current) { briefInput.current.value=preparedBrief; briefInput.current.focus(); }
       }}>{en ? "Use my project brief" : "Preia fișa proiectului meu"}</button>}
-      {generator?.fields.map(([id, ro, english]) => (
+      {!cardFields && isStudioExport(item) && <label className="grid gap-1 text-sm">
+        {en ? "Fill from a sample project" : "Completează dintr-un proiect demonstrativ"}
+        <select className="min-h-11 rounded border bg-background px-3" defaultValue="" onChange={event => {
+          const select = event.currentTarget;
+          const preset = exportPresets(item, en)[Number(select.value)];
+          for (const [key, value] of Object.entries(preset.fields)) {
+            const field = select.form?.elements.namedItem(key);
+            if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) field.value = value;
+          }
+          select.value = "";
+        }}>
+          <option value="" disabled>{en ? "Choose a starting point" : "Alege un punct de pornire"}</option>
+          {exportPresets(item, en).map((preset, index) => <option key={index} value={index}>{preset.label}</option>)}
+        </select>
+      </label>}
+      {!cardFields && generator?.fields.map(([id, ro, english]) => (
         <label key={id} className="grid gap-1 text-sm">
           {en ? english : ro}
           {id === "lines" ? (

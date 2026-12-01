@@ -170,3 +170,36 @@ Migrarea D1 0126 înregistrează 19 servicii de pregătire asistată, fără pre
 Smart Card, Meniu digital și Pașaport de produs au publicare explicită de text prin link stabil cu QR SVG. Sunt necesare migrarea Supabase 20261201010000, cheia publicabilă și VITE_STUDIO_PUBLIC_LINKS_ENABLED=true pentru interfața de publicare. Contul poate menține 25 de pagini active, le poate actualiza sau dezactiva. Citirea publică folosește un identificator aleatoriu în fragmentul URL și returnează doar titlul și conținutul publicat. Tabelele private de documente și fișiere păstrează regulile existente.
 
 Registrele și planșele de producție oferă și CSV pentru foi de calcul. Arhiva de familie, cărțile, cadourile și albumele comemorative oferă EPUB cu un cuprins navigabil. Cardul de urgență exportă contactele în VCF. Structura containerului și navigarea cărții urmăresc [specificația EPUB 3.3](https://www.w3.org/TR/epub-33/).
+
+## Revizuirea produselor și trecerea la producție · 1 decembrie 2026
+
+**Cărți de vizită.** Configuratorul RO/EN acceptă douăsprezece șabloane, trei dimensiuni finite, orientare pentru cele două formate dreptunghiulare, față și verso, font, accent și extensie de 3 mm pentru tăiere. Clientul autentificat poate prelua marca și culoarea din Brand Kit când integrarea este configurată. Fundalul fotografic aparține simulării. Fișierele SVG conțin grafică vectorială. VCF păstrează datele de contact, iar HTML prezintă contactul pe telefon. Comenzile istorice fără opțiuni păstrează formatul implicit de 90 × 50 mm.
+
+**Celelalte generatoare.** Meniurile, cataloagele, invitațiile de calendar, semnăturile și logotipurile au câte trei proiecte demonstrative bilingve reutilizabile în formularul de comandă. Cele 19 editoare de documente oferă modele specifice serviciului și patru machete HTML pentru tipărire. Clientul poate păstra macheta în copia JSON sau în versiunea privată. Documentele salvate anterior folosesc macheta clasică.
+
+### Ce rămâne de făcut și cum se acceptă
+
+| Domeniu | Livrabil rămas | Dovadă pentru acceptare |
+|---|---|---|
+| Tipar și ambalaje | Selectarea tipografiei, condiții pentru carton, laminare, etichete și tăiere. Stabilirea conversiei SVG RGB în PDF pentru producție după șablonul tipografiei. | Probă față/verso la dimensiune reală, toleranță de tăiere, culori și scanare QR aprobate. Ofertă pe tiraj, termen și transport. |
+| Carduri și etichete NFC | Alegerea suportului și cipului, codificare cu URL HTTPS stabil, condiții de reemitere. | Mostră citită de un iPhone și un Android, actualizarea destinației verificată, proces de remediere pentru card deteriorat. |
+| Producție fizică | Calificarea furnizorilor de colantare, semnalistică, ambalaje și medalioane. Evidența ofertelor, probelor și comenzilor în fluxul de parteneri. | Responsabil desemnat și probă acceptată pentru fiecare suport, înainte de activarea vânzării. |
+| Workspace și roluri | Activarea configurației autorizate și verificarea cu două conturi reale de client, un partener și un membru staff. | Acces interzis între clienți, salvare și recuperare, revocare, limite de stocare și linkuri publice verificate. |
+| Plăți și livrare | Confirmarea prețurilor și fiscalității pe SKU, Stripe, factură, Resend și șabloanele WhatsApp pentru canalul activat. | Comandă și rambursare de test, factură reconciliată, fișier corect, e-mail primit și link expirat verificat. |
+| Credite și recomandări | Configurarea valorilor și a condițiilor comerciale în AVYRON OS. | Creditare unică și compensarea rambursării. Recompensele rămân dezactivate până la decizia comercială. |
+| Pașapoarte și arhive | Fluxurile specializate de garanție și service, transferul între proprietari, permisiunile per colaborator, genealogia și media privată din specificație. | Scenariu complet cu titular, destinatar și revocare pentru fiecare produs. |
+| Instrumente business și AI | Integrări de rezervare în timp real, fidelizare tranzacțională, notificări programate și funcții AI care necesită model, buget sau furnizor. | Verificare cu date de test, operațiuni simultane, reluare după eroare și cost per utilizare. |
+| Accesibilitate și dispozitive | Audit manual WCAG 2.2 AA și matrice de dispozitive fizice. | VoiceOver, TalkBack, tastatură, zoom, contrast, orientare, descărcare și distribuire pe versiunile de sistem acceptate. |
+| Lansare și căutare | Aprobarea PR-ului, a migrărilor și a activărilor comerciale, apoi verificările pe domeniile publice. | Revizie publicată identificată, checkout și livrare verificate, redirecturile și selecția de indexare recitite din producție și Search Console. |
+
+Printcenter publică cerințe pentru fișierul de tipar și bleed. AHA Print prezintă carduri RFID/NFC personalizate. Sunt candidați de evaluat. Relația comercială, prețurile AVYRON și termenele se stabilesc după ofertă și probe. [Printcenter](https://www.printcenter.ro/produs_minimal-1-35-Carti_de_vizita_carton_standard.html) · [AHA Print](https://ahaprint.ro/produs/carduri-rfid-nfc-personalizate)
+
+Pentru evaluarea accesibilității se folosesc criteriile aplicabile din [WCAG 2.2](https://www.w3.org/TR/WCAG22/). Verificările automate și emularea sunt completate la acceptanță prin scenarii manuale pe dispozitive fizice.
+
+### Dovezi de verificare locală pentru configuratoare
+
+- Audit automat cu axe pe catalog și pe cele 29 de servicii în română la 320 px în Chromium, respectiv în engleză la 390 px în WebKit. În cele 60 de încărcări verificate au trecut regulile activate și verificarea depășirii lățimii ecranului.
+- Configuratorul de card a fost exercitat în Chromium desktop, Chromium cu profil Pixel 7, WebKit cu profiluri iPhone 13 și iPad, precum și Firefox desktop. Verificarea a inclus selectarea șablonului, orientarea, culoarea, datele clientului și comutarea fundalului de la tastatură.
+- Verificările de comerț folosesc procesator și mesagerie simulate. Acoperă persistența opțiunilor, fișierele față/verso, confirmarea și rambursarea. Mostrele descărcabile folosesc contactul demonstrativ, inclusiv după completarea configuratorului cu alte date.
+
+Auditul general de securitate al platformei păstrează șapte controale ASVS marcate FAIL și 278 neverificate în matricea existentă. Evaluarea antetelor, a politicii de parole, a tokenurilor și a parametrilor de hashing ține de acceptanța întregii platforme. [Matricea ASVS 5.0.0](../audits/ASVS_5_0_0_MATRIX.csv)

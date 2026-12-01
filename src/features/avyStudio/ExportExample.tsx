@@ -1,3 +1,4 @@
+import { exportPresets } from "./exportPresets";
 import { useFreeExport } from "./freeExportContext";
 import { useState } from "react";
 import { Download } from "lucide-react";
@@ -6,14 +7,17 @@ import { exportGuides } from "./exportGuides";
 
 export default function ExportExample({
   item,
-  lang,
+  lang, cardOptions,
 }: {
   item: StudioExportKey;
+  cardOptions?: Record<string, string>;
   lang: "ro" | "en";
 }) {
   const exportFile = useFreeExport();
   const [failed, setFailed] = useState(false);
   const en = lang === "en";
+  const presets = exportPresets(item, en);
+  const [selected, setSelected] = useState(0);
   async function download(format: string) {
     setFailed(false);
     try {
@@ -23,7 +27,7 @@ export default function ExportExample({
       const file = generateDigitalFile(
         item,
         format,
-        exportGuides[item].example(en),
+        { ...presets[selected].fields, ...(cardOptions && item === "carte-de-vizita" && cardOptions) },
         "avy-demo-" + item,
         Date.UTC(2026, 0, 1),
         lang,
@@ -49,6 +53,11 @@ export default function ExportExample({
         {en ? "Try a sample" : "Încearcă un exemplu"}
       </h2>
       <p className="mt-3 leading-relaxed">{exportGuides[item][lang]}</p>
+      {presets.length > 1 && <label className="mt-4 grid max-w-sm gap-1">{en ? "Sample project" : "Proiect demonstrativ"}
+        <select value={selected} onChange={event => setSelected(Number(event.target.value))} className="min-h-11 rounded-lg border bg-background px-3">
+          {presets.map((preset, index) => <option key={index} value={index}>{preset.label}</option>)}
+        </select>
+      </label>}
       <div className="mt-5 flex flex-wrap gap-3">
         {studioExports[item].formats.map((format) => (
           <button
@@ -58,7 +67,7 @@ export default function ExportExample({
             className="inline-flex min-h-11 items-center gap-2 rounded-lg border bg-background px-4 font-medium hover:border-primary focus-visible:ring-2"
           >
             <Download size={16} aria-hidden="true" />
-            {en ? "Sample" : "Exemplu"} {format.toUpperCase()}
+            {format === "back.svg" ? (en ? "Print reverse (SVG)" : "Verso pentru tipar (SVG)") : (en ? "Sample " : "Exemplu ") + format.toUpperCase()}
           </button>
         ))}
       </div>

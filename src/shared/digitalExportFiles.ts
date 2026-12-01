@@ -1,3 +1,4 @@
+import { configuredCardDesign, cardOrnament, cardGeometry, cardTextLines, validCardOption, validCardContact } from "./cardTemplates";
 import {
   calendarEvent,
   calendarFile,
@@ -12,7 +13,7 @@ export function validFields(
 ) {
   const fields = studioExports[key].fields;
   if (
-    Object.keys(data).length !== fields.length ||
+    Object.keys(data).some(id => !fields.some(field => field[0] === id) && !(key === "carte-de-vizita" && validCardOption(id, data[id]))) ||
     !fields.every(
       ([id]) =>
         typeof data[id] === "string" &&
@@ -30,10 +31,7 @@ export function validFields(
   if (key === "identitate-documentara")
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email);
   if (key === "carte-de-vizita")
-    return (
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) &&
-      /^[+\d() .-]{4,30}$/.test(data.phone)
-    );
+    return validCardContact(data);
   if (key === "evenimente-digitale") {
     const d = new Date(data.date + "T00:00:00Z");
     return (
@@ -89,8 +87,9 @@ export function generateDigitalFile(
     return {type:"text/plain",content:[data.name,data.date,data.location].join("\r\n")};
   if (key === "meniu-digital" && format === "txt")
     return {type:"text/plain",content:[data.name,"",...rows].join("\r\n")};
+  const design = configuredCardDesign(data);
   if (key === "carte-de-vizita" && format === "html")
-    return {type:"text/html",content:`<!doctype html><html lang="${lang==="en"?"en":"ro"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${n}</title><style>body{margin:8vh auto;max-width:32rem;padding:2rem;font:1.15rem/1.6 system-ui;color:#19283b}main{border-top:4px solid #337176}a{color:#18565b;overflow-wrap:anywhere}</style><main><h1>${n}</h1><p>${escapeMarkup(data.company)}</p><p><a href="mailto:${encodeURIComponent(data.email)}">${escapeMarkup(data.email)}</a></p><p><a href="tel:${data.phone.replace(/[^+0-9]/g,"")}">${escapeMarkup(data.phone)}</a></p></main></html>`};
+    return {type:"text/html",content:`<!doctype html><html lang="${lang==="en"?"en":"ro"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${n}</title><style>body{margin:8vh auto;max-width:32rem;padding:2rem;font:1.15rem/1.6 ${design.serif ? "Georgia,serif" : "system-ui"};color:${design.ink};background:${design.background};overflow-wrap:anywhere}main{border-top:4px solid ${design.accent}}a{color:inherit;overflow-wrap:anywhere}</style><main><h1>${n}</h1><p>${escapeMarkup(data.company)}</p><p><a href="mailto:${encodeURIComponent(data.email)}">${escapeMarkup(data.email)}</a></p><p><a href="tel:${data.phone.replace(/[^+0-9]/g,"")}">${escapeMarkup(data.phone)}</a></p></main></html>`};
   if (key === "logo-profesional")
     return {
       type: "image/svg+xml",
@@ -124,6 +123,12 @@ export function generateDigitalFile(
             .map(fold)
             .join("\r\n") + "\r\n",
       };
+    case "back.svg": {
+      const { w, h, bleed } = cardGeometry(data);
+      const width = w + 2 * bleed, height = h + 2 * bleed;
+      const fit = data.company.length * 38 > w - 96 ? ` textLength="${w - 96}" lengthAdjust="spacingAndGlyphs"` : "";
+      return { type: "image/svg+xml", content: `<svg xmlns="http://www.w3.org/2000/svg" width="${width / 10}mm" height="${height / 10}mm" viewBox="${-bleed} ${-bleed} ${width} ${height}"><title>${escapeMarkup(data.company)}</title><rect x="${-bleed}" y="${-bleed}" width="${width}" height="${height}" fill="${design.background}"/><svg width="${w}" height="${h}" viewBox="0 0 900 500" preserveAspectRatio="none"><path d="${cardOrnament(design)}" fill="none" stroke="${design.accent}" stroke-width="4"/></svg><text x="${w/2}" y="${h/2}" text-anchor="middle" fill="${design.ink}" font-family="${design.serif ? "Georgia,serif" : "sans-serif"}" font-size="54"${fit}>${escapeMarkup(data.company)}</text><path d="M${w*.4} ${h*.58}h${w*.2}" stroke="${design.accent}" stroke-width="5"/></svg>` };
+    }
     case "svg": {
       const card = generateDigitalFile(
         key,
@@ -146,11 +151,13 @@ export function generateDigitalFile(
       for (let y = 0; y < modules; y++)
         for (let x = 0; x < modules; x++)
           if (qr.isDark(y, x)) dots.push(`M${x},${y}h1v1h-1z`);
-      const line = (value: string, y: number, size: number) =>
-        `<text x="44" y="${y}" font-size="${size}" ${value.length * size * 0.62 > 460 ? 'textLength="460" lengthAdjust="spacingAndGlyphs"' : ""}>${escapeMarkup(value)}</text>`;
+      const geometry = cardGeometry(data);
+      const { w, h, bleed, qrX, qrY, qrSize } = geometry;
+      const text = cardTextLines(data, geometry).map(({value, y, size, fit}) =>
+        `<text x="44" y="${y}" font-size="${size}" ${fit ? 'textLength="' + fit + '" lengthAdjust="spacingAndGlyphs"' : ""}>${escapeMarkup(value)}</text>`).join("");
       return {
         type: "image/svg+xml",
-        content: `<svg xmlns="http://www.w3.org/2000/svg" width="90mm" height="50mm" viewBox="0 0 900 500"><title>${n}</title><rect width="900" height="500" fill="#121929"/><g fill="#fff" font-family="sans-serif">${line(data.company, 120, 28)}${line(data.name, 215, 42)}${line(data.email, 330, 22)}${line(data.phone, 377, 24)}</g><svg x="522" y="79" width="342" height="342" viewBox="-4 -4 ${modules + 8} ${modules + 8}" shape-rendering="crispEdges"><rect x="-4" y="-4" width="100%" height="100%" fill="white"/><path d="${dots.join("")}"/></svg></svg>`,
+        content: `<svg xmlns="http://www.w3.org/2000/svg" width="${(w + 2 * bleed) / 10}mm" height="${(h + 2 * bleed) / 10}mm" viewBox="${-bleed} ${-bleed} ${w + 2 * bleed} ${h + 2 * bleed}"><title>${n}</title><rect x="${-bleed}" y="${-bleed}" width="${w + 2 * bleed}" height="${h + 2 * bleed}" fill="${design.background}"/><svg width="${w}" height="${h}" viewBox="0 0 900 500" preserveAspectRatio="none"><path d="${cardOrnament(design)}" fill="none" stroke="${design.accent}" stroke-width="4"/></svg><g fill="${design.ink}" font-family="${design.serif ? "Georgia,serif" : "sans-serif"}">${text}</g><svg x="${qrX}" y="${qrY}" width="${qrSize}" height="${qrSize}" viewBox="-4 -4 ${modules + 8} ${modules + 8}" shape-rendering="crispEdges"><rect x="-4" y="-4" width="100%" height="100%" fill="white"/><path d="${dots.join("")}"/></svg></svg>`,
       };
     }
     case "ics":
@@ -176,7 +183,7 @@ export function generateDigitalFile(
     default:
       return {
         type: "text/html",
-        content: `<!doctype html><html lang="${lang === "en" ? "en" : "ro"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${n}</title><style>body{max-width:48rem;margin:auto;padding:2rem;color:#172135;font:1.15rem/1.6 system-ui}h1{font-family:Georgia,serif}li{padding:.5rem;border-bottom:1px solid #ccc;break-inside:avoid}</style><main><h1>${n}</h1><ul>${rows.map((row) => "<li>" + escapeMarkup(row.replace("|", " · ")) + "</li>").join("")}</ul></main></html>`,
+        content: `<!doctype html><html lang="${lang === "en" ? "en" : "ro"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${n}</title><style>body{max-width:48rem;margin:auto;padding:2rem;color:#172135;font:1.15rem/1.6 system-ui}h1{font-family:Georgia,serif}li{padding:.5rem;border-bottom:1px solid #ccc;break-inside:avoid}</style><main><h1>${n}</h1><ul>${rows.map((row) => "<li>" + escapeMarkup(key === "studio-produse" ? row.split("|").join(" · ") : row) + "</li>").join("")}</ul></main></html>`,
       };
   }
 }

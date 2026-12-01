@@ -44,9 +44,14 @@ export function parseJournal(text: string) {
 export const orderedStops = (stops: Stop[]) =>
   [...stops].sort((a, b) => a.date.localeCompare(b.date));
 export function mapLink(s: Stop) {
-  return s.lat === null || s.lon === null
-    ? null
-    : `https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lon}#map=14/${s.lat}/${s.lon}`;
+  const { lat, lon } = s;
+  if (typeof lat !== "number" || !Number.isFinite(lat) || Math.abs(lat) > 90 ||
+      typeof lon !== "number" || !Number.isFinite(lon) || Math.abs(lon) > 180) return null;
+  const url = new URL("https://www.openstreetmap.org/");
+  url.searchParams.set("mlat", String(lat));
+  url.searchParams.set("mlon", String(lon));
+  url.hash = `map=14/${lat}/${lon}`;
+  return url.href;
 }
 const esc = (s: string) =>
   s.replace(

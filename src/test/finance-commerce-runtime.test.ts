@@ -141,7 +141,7 @@ describe('Financial configuration and product sales — actual handlers and all 
       const offer=async()=>(await app.request(base+'/offers/'+item,{},{})).json();
       expect((await offer()).offer).toBeNull();
       db.prepare("UPDATE commercial_catalog_codes SET payment_status='active',tax_status='verified',invoice_provider='manual',base_price_minor=2100 WHERE id=?").run('export-'+item);
-      expect((await offer()).offer).toMatchObject({amount:2100,formats:['vcf','svg','html']});
+      expect((await offer()).offer).toMatchObject({amount:2100,formats:['vcf','svg','html','back.svg']});
       const buy={key:id,item,revision:(await offer()).offer.revision,amount:2100,lang:'ro',terms:true,fields:{name:'Client Test',company:'Atelier & Co',email:'fixture@example.test',phone:'+40700000000'}};
       expect((await request(base+'/checkout',{...buy,amount:1})).status).toBe(409);
       expect((await request(base+'/checkout',buy)).status).toBe(200);
@@ -165,6 +165,7 @@ describe('Financial configuration and product sales — actual handlers and all 
       expect(strFromU8(unzipSync(Buffer.from(att.attachments[0].content,'base64'))['carte-de-vizita.vcf'])).toContain('Client Test');
       expect(await (await request(base+'/delivery',{token,format:'vcf'})).text()).toContain('BEGIN:VCARD');
       expect(await (await request(base+'/delivery',{token,format:'svg'})).text()).toContain('Atelier &amp; Co');
+      expect(await (await request(base+'/delivery',{token,format:'back.svg'})).text()).toContain('Atelier &amp; Co');
       expect(db.prepare("SELECT count(*) n FROM financial_revenues WHERE stripe_reference='pi_guest'").get()!.n).toBe(1);
       db.exec("WITH RECURSIVE seq(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM seq WHERE x<99) INSERT INTO guest_digital_mail_attempts(stamp) SELECT unixepoch()*1000 FROM seq");
       expect((await event('charge.refunded',{metadata:{avy_guest:id},payment_intent:'pi_guest',currency:'ron',refunded:true,amount_refunded:2100})).status).toBe(200);

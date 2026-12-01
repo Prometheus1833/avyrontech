@@ -72,3 +72,33 @@ test("keeps a visitor's prepared file while they sign in", async ({page}) => {
   await confirmFile(page);
   expect(await readFile((await (await download).path())!,"utf8")).toContain("BEGIN:VCARD");
 });
+
+test("the card designer carries the print selection to sample and checkout", async ({ page }) => {
+  await page.route("**/api/**", route => route.fulfill({ json: { data: [], total: 0 } }));
+  await registerStudioSession(page);
+  await page.route("**/api/public/digital/offers/carte-de-vizita", route => route.fulfill({ json: {
+    offer: { revision: "a".repeat(64), name: "Card", assisted: false, whatsapp: false, amount: 1000, formats: ["svg", "html", "vcf"], terms: "" }
+  }}));
+  await page.route("**/api/public/digital/checkout", route => route.fulfill({ status: 409, json: { error: "offer_changed" } }));
+  await page.goto("/carte-de-vizita");
+  await page.getByRole("button", { name: "Doar necesare" }).click();
+  const designer = page.locator("#card-designer");
+  await designer.getByLabel("Șablon grafic").selectOption("brass");
+  await designer.getByLabel("Dimensiune finită").selectOption("compact");
+  await designer.getByLabel("Orientare").selectOption("portrait");
+  await designer.getByRole("checkbox").check();
+  await designer.getByLabel("Nume", { exact: true }).fill("Ana Test");
+  await designer.getByLabel("Companie").fill("Test Studio");
+  await designer.getByLabel("E-mail profesional").fill("ana@example.test");
+  await designer.getByLabel("Telefon").fill("+40712345678");
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Exemplu SVG" }).click();
+  await confirmFile(page);
+  const proof = await readFile((await (await pending).path())!, "utf8");
+  expect(proof).toContain('width="61mm" height="91mm"');
+  expect(proof).not.toContain("ana@example.test");
+  await page.getByLabel(/Am verificat comanda/).check();
+  const request = page.waitForRequest(req => req.url().endsWith("/digital/checkout"));
+  await page.getByRole("button", { name: /Plătește cu cardul/ }).click();
+  expect((await request).postDataJSON().fields).toEqual({ name: "Ana Test", company: "Test Studio", email: "ana@example.test", phone: "+40712345678", template: "brass", size: "compact", orientation: "portrait", bleed: "3" });
+});

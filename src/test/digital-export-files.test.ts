@@ -50,3 +50,21 @@ describe("generated product formats", () => {
     ).toBe("Ana\r\nStudio\r\nana@example.test");
   });
 });
+
+it("retains contact data across print layouts and validates optional order fields", async () => {
+  const { cardTemplates } = await import("@/shared/cardTemplates");
+  const original = { name: "Ana", company: "Arțar", email: "ana@example.test", phone: "+40712345678" };
+  const contact = exportFile("carte-de-vizita", "vcf", original);
+  for (const template of cardTemplates) {
+    const data = { ...original, template: template.id, size: "compact", orientation: "portrait", bleed: "3" };
+    const svg = exportFile("carte-de-vizita", "svg", data);
+    expect(svg).toContain('width="61mm" height="91mm"');
+    expect(svg).toContain(template.background);
+    expect(exportFile("carte-de-vizita", "html", data)).toContain(template.background);
+    expect(exportFile("carte-de-vizita", "vcf", data)).toBe(contact);
+  }
+  expect(exportFile("carte-de-vizita", "svg", original)).toContain('width="90mm" height="50mm"');
+  expect(validFields("carte-de-vizita", { ...original, template: "unknown" })).toBe(false);
+  expect(validFields("carte-de-vizita", { ...original, bleed: "-1" })).toBe(false);
+  expect(validFields("carte-de-vizita", { ...original, other: "extra" })).toBe(false);
+});

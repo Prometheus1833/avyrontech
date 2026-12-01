@@ -1,3 +1,5 @@
+import { documentStarters } from "./documentStarters";
+import { documentLayouts, isDocumentLayout, type DocumentLayout } from "./documentLayouts";
 import { useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import WorkspaceVersions from "./WorkspaceVersions";
@@ -28,6 +30,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
   const layout = serviceDocuments[service];
   const lang = ro ? 0 : 1;
   const emptyRow = () => layout.fields.map(() => "");
+  const [documentLayout, setDocumentLayout] = useState<DocumentLayout>("classic");
   const [title, setTitle] = useState("");
   const [entries, setEntries] = useState<string[][]>(() => [emptyRow()]);
   const [notice, setNotice] = useState("");
@@ -36,7 +39,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
   const t = (romanian: string, english: string) => (ro ? romanian : english);
   const hasContent = entries.some((row) => row.some((value) => value.trim()));
   const complete = !!title.trim() && entries.every((row) => row[0].trim());
-  const state: ServiceDocument = { version: 1, service, title, entries };
+  const state: ServiceDocument = { version: 1, service, title, entries, ...(documentLayout !== "classic" && {layout: documentLayout}) };
   const documentName = layout.document[lang];
 
   function exportHtml() {
@@ -52,6 +55,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
     const style = doc.createElement("style");
     style.textContent =
       "body{max-width:48rem;margin:2rem auto;padding:0 1rem;font:1rem/1.5 system-ui;color:#17283c;overflow-wrap:anywhere}section{border-top:1px solid #abc;padding:1rem 0}dt{font-weight:bold}dd{margin:0 0 .8rem;white-space:pre-wrap}@media print{section{break-inside:avoid}h2{break-after:avoid}}";
+    style.textContent += documentLayouts[documentLayout].css;
     doc.head.appendChild(style);
     function add(parent: HTMLElement, tag: string, text: string) {
       const node = doc.createElement(tag);
@@ -101,6 +105,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
     try {
       if (file.size > 2500000) throw Error();
       const saved = parseServiceDocument(await file.text(), service);
+      setDocumentLayout(saved.layout ?? "classic");
       setTitle(saved.title);
       setEntries(saved.entries);
       setNotice(t("Copia a fost deschisă.", "Backup opened."));
@@ -131,6 +136,11 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
         )}
       </p>
       <fieldset disabled={reading} className="grid min-w-0 grid-cols-1 gap-4">
+        {!hasContent && <button type="button" className={button + " justify-self-start"} onClick={() => {
+          setTitle(current => current || documentName);
+          setEntries(documentStarters[service][lang].map(first => [first, ...emptyRow().slice(1)]));
+          setNotice(t("Model încărcat. Poți edita fiecare rubrică.", "Outline loaded. You can edit each entry."));
+        }}>{t("Pornește de la un model", "Start from an outline")}</button>}
         <label className="grid min-w-0 grid-cols-1 gap-1">
           {t("Titlul documentului", "Document title")}
           <input
@@ -139,6 +149,14 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
             maxLength={180}
             onChange={(e) => setTitle(e.target.value)}
           />
+        </label>
+        <label className="grid gap-1">
+          {t("Machetă pentru documentul imprimabil", "Printable document layout")}
+          <select className="min-h-11 rounded-lg border bg-background px-3" value={documentLayout} onChange={event => {
+            if (isDocumentLayout(event.target.value)) setDocumentLayout(event.target.value);
+          }}>
+            {Object.entries(documentLayouts).map(([id, choice]) => <option key={id} value={id}>{ro ? choice.ro : choice.en}</option>)}
+          </select>
         </label>
         {entries.map((row, i) => (
           <fieldset
@@ -253,6 +271,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
             lock={setReading}
             parse={(text) => parseServiceDocument(text, service)}
             onOpen={(doc) => {
+              setDocumentLayout(doc.layout ?? "classic");
               setTitle(doc.title);
               setEntries(doc.entries);
             }}

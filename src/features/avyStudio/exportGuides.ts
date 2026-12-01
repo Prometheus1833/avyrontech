@@ -8,8 +8,8 @@ type Guide = {
 };
 export const exportGuides: Record<StudioExportKey, Guide> = {
   "carte-de-vizita": {
-    ro: "Scanează codul QR de pe cartea de vizită pentru a salva contactul fără internet. Încearcă fișierul VCF în agenda telefonului sau deschide modelul SVG de 90 × 50 mm pentru tipar. Fișierul HTML este o fișă de contact cu telefon și e-mail.",
-    en: "Scan the printed QR code to save a contact offline. Try the VCF in your phone’s contacts or open the 90 × 50 mm SVG layout for print. The HTML contact sheet includes phone and email links.",
+    ro: "Scanează codul QR de pe cartea de vizită pentru a salva contactul fără internet. Încearcă fișierul VCF în agenda telefonului sau deschide fișierele SVG pentru față și verso la dimensiunea aleasă. Fișierul HTML este o fișă de contact cu telefon și e-mail.",
+    en: "Scan the printed QR code to save a contact offline. Try the VCF in your phone’s contacts or open the front and back SVG files at your selected print size. The HTML contact sheet includes phone and email links.",
     example: () => ({
       name: "Ana Mureșan",
       company: "Atelier Nord",

@@ -64,10 +64,14 @@ test("a vehicle service log round trips through an editable backup and printable
   await registerStudioSession(page);
   await page.goto("/pasaport-auto");
   const editor=page.getByRole("region",{name:"Carnet de întreținere auto"});
+  await editor.getByRole("button",{name:"Pornește de la un model"}).click();
+  await expect(editor.getByLabel("Lucrare efectuată").first()).toHaveValue("Revizie periodică");
+  await editor.getByLabel("Machetă pentru documentul imprimabil").selectOption("register");
   await editor.getByLabel("Titlul documentului").fill("Istoric mașină");
-  await editor.getByLabel("Lucrare efectuată").fill("Ulei & filtre");
+  await editor.getByLabel("Lucrare efectuată").first().fill("Ulei & filtre");
+
   await editor.getByRole("button",{name:"Adaugă · Intervenție"}).click();
-  await editor.getByLabel("Lucrare efectuată").nth(1).fill("Anvelope");
+  await editor.getByLabel("Lucrare efectuată").last().fill("Anvelope");
   const backup=page.waitForEvent("download");
   await editor.getByRole("button",{name:"Salvează copia JSON"}).click();
   await confirmFile(page);
@@ -75,7 +79,8 @@ test("a vehicle service log round trips through an editable backup and printable
   await page.reload();
   await expect(page.getByRole("link",{name:"Deschide Avy Cont"})).toBeVisible();
   await editor.getByLabel("Deschide o copie JSON").setInputFiles(file!);
-  await expect(editor.getByLabel("Lucrare efectuată").nth(1)).toHaveValue("Anvelope");
+  await expect(editor.getByLabel("Lucrare efectuată").last()).toHaveValue("Anvelope");
+  await expect(editor.getByLabel("Machetă pentru documentul imprimabil")).toHaveValue("register");
   const html=page.waitForEvent("download");
   await editor.getByRole("button",{name:"Descarcă documentul HTML"}).click();
   await confirmFile(page);

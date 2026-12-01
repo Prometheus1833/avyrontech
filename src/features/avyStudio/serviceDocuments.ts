@@ -1,3 +1,4 @@
+import { isDocumentLayout, type DocumentLayout } from "./documentLayouts";
 type Labels = readonly [ro: string, en: string];
 type Layout = { document: Labels; entry: Labels; fields: readonly Labels[] };
 
@@ -207,6 +208,7 @@ export function isDocumentService(id: string): id is DocumentService {
 
 export type ServiceDocument = {
   version: 1;
+  layout?: DocumentLayout;
   service: DocumentService;
   title: string;
   entries: string[][];
@@ -220,6 +222,7 @@ export function parseServiceDocument(
   if (
     !data ||
     data.version !== 1 ||
+    (data.layout !== undefined && !isDocumentLayout(data.layout)) ||
     data.service !== service ||
     typeof data.title !== "string" ||
     data.title.length > 180 ||
@@ -234,7 +237,7 @@ export function parseServiceDocument(
     )
   )
     throw Error("invalid_document");
-  return { version: 1, service, title: data.title, entries: data.entries };
+  return { version: 1, service, title: data.title, entries: data.entries, ...(data.layout && { layout: data.layout }) };
 }
 
 export function documentFormat(

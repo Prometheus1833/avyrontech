@@ -21,7 +21,7 @@ export const studioExports = {
   "carte-de-vizita": {
     ro: "Carte de vizită digitală",
     en: "Digital business card",
-    formats: ["vcf", "svg", "html"],
+    formats: ["vcf", "svg", "html", "back.svg"],
     fields: [
       ["name", "Nume", "Name"],
       ["company", "Companie", "Company"],
