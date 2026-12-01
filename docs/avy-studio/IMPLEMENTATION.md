@@ -126,3 +126,13 @@ Schimbul de credite pentru un produs disponibil debitează soldul și acordă ac
 ## Achiziție directă și exporturi digitale
 
 [Inventarul produselor, al serviciilor și al formatelor de livrare](DIGITAL_DELIVERY.md) identifică ofertele existente, cele șase generatoare și condițiile de activare. Migrarea 0124 pregătește comenzile directe, exporturile și notificările. Activarea în producție necesită verificarea domeniului Resend, a prețurilor și a configurației procesatorului.
+
+## Exemple publice, termene și indexul Studio
+
+Cele șase pagini de export au exemple descărcabile RO/EN, previzualizări ale fișierelor generate pentru distribuire și căutare după format sau utilizare. Exemplele și comenzile folosesc același generator. Cartea de vizită conține în SVG un QR cu aceeași vCard UTF-8 oferită în VCF. Cele 29 de categorii au pictograme proprii, folosite și ca favicon. Regenerarea materialelor se face cu `node scripts/generate-studio-examples.mjs`.
+
+AVY Smart Expiry generează local un calendar ICS cu mai multe termene, responsabili și alarme. Copia JSON permite redeschiderea și combinarea listelor pe dispozitiv. Alertele sunt interpretate de aplicația de calendar. Monitorizarea centralizată, istoricul, escaladările și legarea de documente private sunt etape ulterioare.
+
+Indexul public `/studio-index.json` este generat din HTML-ul canonic și sitemap. Include titlurile, descrierile, limba, divizia, formatele și adresele alternative. Auditul verifică perechile RO/EN și acoperirea rutelor eligibile. Diagnosticul SEO din AVYRON OS afișează numărul paginilor Studio și semnalează diferențele dintre indexul instalat și sitemap. Disponibilitatea unui exemplu public este independentă de activarea vânzării unui produs.
+
+Sursele de cercetare au orientat două decizii. Cartea de vizită permite salvarea contactului printr-o scanare, fără instalare. Calendarul oferă un fișier importabil și explică rolul aplicației care îl deschide. [HiHello](https://www.hihello.com/features/share-digital-business-cards) · [Blinq](https://blinq.me/accessories/nfc-business-cards) · [Eight, Japonia](https://ir.corp-sansan.com/en/ir/management/businessinformation_2.html) · [Google Calendar](https://support.google.com/calendar/answer/37118?hl=en) · [Zoho Contracts](https://help.zoho.com/portal/en/kb/contracts/introduction/articles/zoho-contracts-overview).

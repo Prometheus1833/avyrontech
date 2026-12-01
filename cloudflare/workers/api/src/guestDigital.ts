@@ -8,7 +8,7 @@ import type { Env, AppBindings } from "./types";
 import { checkStripeAccount } from "./stripeAccount";
 import { checkRateLimit } from "./antispam";
 import { getScannedObject } from "./malware";
-import { generateDigitalFile, validFields } from "./digitalExportFiles";
+import { generateDigitalFile, validFields } from "../../../../src/shared/digitalExportFiles";
 import {
   isStudioExport,
   studioExports,

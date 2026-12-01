@@ -117,7 +117,7 @@ Un serviciu personalizat poate fi plătit fără cont după configurarea unui pr
 | Categorie | Identificator | Livrare configurabilă |
 |---|---|---|
 | Logo Profesional | logo-profesional | Logotip tipografic SVG · SVG |
-| Carte de Vizită & Carduri Inteligente | carte-de-vizita | Carte de vizită digitală · VCF, SVG |
+| Carte de Vizită & Carduri Inteligente | carte-de-vizita | Contact VCF și carte SVG cu QR offline · exemplu public |
 | Studio Ambalaje & Etichete | ambalaje-personalizate | Brief sau dezvoltare conform registrului Studio |
 | Studio Marketing & Branding pentru Evenimente | materiale-publicitare | Brief sau dezvoltare conform registrului Studio |
 | Meniuri Digitale & HoReCa | meniu-digital | Meniu digital imprimabil · HTML |
@@ -137,7 +137,7 @@ Un serviciu personalizat poate fi plătit fără cont după configurarea unui pr
 | Jurnal Digital de Călătorie | jurnal-calatorie | Brief sau dezvoltare conform registrului Studio |
 | Cadouri Digitale Interactive | cadouri-digitale | Brief sau dezvoltare conform registrului Studio |
 | Pagini Comemorative Digitale | pagini-comemorative | Brief sau dezvoltare conform registrului Studio |
-| Monitorizare Documente & Expirări | monitorizare-expirari | Brief sau dezvoltare conform registrului Studio |
+| Monitorizare Documente & Expirări | monitorizare-expirari | Calendar local ICS cu mementouri și copie de lucru JSON |
 | Manager Programări, Cozi & Închirieri | manager-rezervari | Brief sau dezvoltare conform registrului Studio |
 | Fidelizare Digitală | carduri-fidelitate | Brief sau dezvoltare conform registrului Studio |
 | Obiecte Pierdute & Găsite | obiecte-pierdute-gasite | Brief sau dezvoltare conform registrului Studio |
@@ -184,6 +184,8 @@ Un serviciu personalizat poate fi plătit fără cont după configurarea unui pr
 | Produs personalizat | custom-request | one_time |
 
 Accesul anual la produse folosește Free, Pro și Studio. Cele șase pachete de credite și beneficiile de abonament sunt legate de identitatea portofelului.
+
+Cele șase exporturi au exemple gratuite cu date fictive, accesibile în română și engleză înaintea achiziției. Fișele publice permit descărcarea exemplelor și când oferta comercială este oprită. Calendarul de expirări și calculatorul de costuri funcționează local.
 
 ## Operare
 

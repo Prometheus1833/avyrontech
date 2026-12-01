@@ -122,8 +122,8 @@ export const benefits = {
     "Preserve photographs and tributes on a dedicated page.",
   ],
   "monitorizare-expirari": [
-    "Urmărește termenele de valabilitate ale documentelor.",
-    "Track expiry dates for your documents.",
+    "Organizează reînnoirile de contracte, garanții și asigurări. Exportă termenele și mementourile într-un calendar ICS.",
+    "Organise contract, warranty and insurance renewals. Export deadlines and reminders to an ICS calendar.",
   ],
   "manager-rezervari": [
     "Organizează intervalele disponibile și cererile de rezervare.",

@@ -1,7 +1,11 @@
 import {
-  studioExports,
-  type StudioExportKey,
-} from "../../../../src/shared/digitalExports";
+  calendarEvent,
+  calendarFile,
+  calendarText,
+  fold,
+} from "./calendarFiles";
+import qrcode from "qrcode-generator";
+import { studioExports, type StudioExportKey } from "./digitalExports";
 export function validFields(
   key: StudioExportKey,
   data: Record<string, string>,
@@ -14,7 +18,10 @@ export function validFields(
         typeof data[id] === "string" &&
         data[id].trim().length > 0 &&
         data[id].length <= (id === "lines" ? 4000 : 100) &&
-        !Array.from(data[id]).some(c=>{const code=c.charCodeAt(0);return code===127 || (code<32 && c!=="\n")}) &&
+        !Array.from(data[id]).some((c) => {
+          const code = c.charCodeAt(0);
+          return code === 127 || (code < 32 && c !== "\n");
+        }) &&
         (id === "lines" || !data[id].includes("\n")),
     )
   )
@@ -54,27 +61,11 @@ export const escapeMarkup = (v: string) =>
         c
       ]!,
   );
-const calendarText = (v: string) =>
-  v.replace(/\\/g, "\\\\").replace(/[,;]/g, "\\$&").replace(/\r?\n/g, "\\n");
 const csv = (v: string) =>
   '"' +
   (/^[\s]*[=+@-]/.test(v) ? "'" : "") +
   v.trim().replace(/"/g, '""') +
   '"';
-function fold(line: string) {
-  let result = "",
-    bytes = 0;
-  for (const char of line) {
-    const n = new TextEncoder().encode(char).length;
-    if (bytes + n > 74) {
-      result += "\r\n ";
-      bytes = 1;
-    }
-    result += char;
-    bytes += n;
-  }
-  return result;
-}
 export function generateDigitalFile(
   key: StudioExportKey,
   format: string,
@@ -82,7 +73,7 @@ export function generateDigitalFile(
   order: string,
   stamp: number,
   lang: string,
-) {
+): { type: string; content: string } {
   if (
     !validFields(key, data) ||
     !(studioExports[key].formats as readonly string[]).includes(format)
@@ -123,34 +114,43 @@ export function generateDigitalFile(
             .map(fold)
             .join("\r\n") + "\r\n",
       };
-    case "svg":
+    case "svg": {
+      const card = generateDigitalFile(
+        key,
+        "vcf",
+        data,
+        order,
+        stamp,
+        lang,
+      ).content;
+      const qr = qrcode(0, "M");
+      qr.addData(
+        Array.from(new TextEncoder().encode(card), (byte) =>
+          String.fromCharCode(byte),
+        ).join(""),
+        "Byte",
+      );
+      qr.make();
+      const modules = qr.getModuleCount();
+      const dots: string[] = [];
+      for (let y = 0; y < modules; y++)
+        for (let x = 0; x < modules; x++)
+          if (qr.isDark(y, x)) dots.push(`M${x},${y}h1v1h-1z`);
+      const line = (value: string, y: number, size: number) =>
+        `<text x="44" y="${y}" font-size="${size}" ${value.length * size * 0.62 > 460 ? 'textLength="460" lengthAdjust="spacingAndGlyphs"' : ""}>${escapeMarkup(value)}</text>`;
       return {
         type: "image/svg+xml",
-        content: `<svg xmlns="http://www.w3.org/2000/svg" width="90mm" height="50mm" viewBox="0 0 900 500"><title>${n}</title><rect width="900" height="500" fill="#121929"/><g fill="#fff" font-family="sans-serif"><text x="55" y="130" font-size="32">${escapeMarkup(data.company)}</text><text x="55" y="245" font-size="48" ${data.name.length > 26 ? 'textLength="790" lengthAdjust="spacingAndGlyphs"' : ""}>${n}</text><text x="55" y="360" font-size="24">${escapeMarkup(data.email)}</text><text x="55" y="410" font-size="24">${escapeMarkup(data.phone)}</text></g></svg>`,
+        content: `<svg xmlns="http://www.w3.org/2000/svg" width="90mm" height="50mm" viewBox="0 0 900 500"><title>${n}</title><rect width="900" height="500" fill="#121929"/><g fill="#fff" font-family="sans-serif">${line(data.company, 120, 28)}${line(data.name, 215, 42)}${line(data.email, 330, 22)}${line(data.phone, 377, 24)}</g><svg x="522" y="79" width="342" height="342" viewBox="-4 -4 ${modules + 8} ${modules + 8}" shape-rendering="crispEdges"><rect x="-4" y="-4" width="100%" height="100%" fill="white"/><path d="${dots.join("")}"/></svg></svg>`,
       };
+    }
     case "ics":
       return {
         type: "text/calendar",
-        content:
-          [
-            "BEGIN:VCALENDAR",
-            "VERSION:2.0",
-            "PRODID:-//AVYRON//AVY Studio//EN",
-            "BEGIN:VEVENT",
-            "UID:" + order + "@avyron.ro",
-            "DTSTAMP:" +
-              new Date(stamp)
-                .toISOString()
-                .replace(/[-:]/g, "")
-                .replace(/\.\d{3}/, ""),
-            "DTSTART;VALUE=DATE:" + data.date.replace(/-/g, ""),
-            "SUMMARY:" + calendarText(data.name),
-            "LOCATION:" + calendarText(data.location),
-            "END:VEVENT",
-            "END:VCALENDAR",
-          ]
-            .map(fold)
-            .join("\r\n") + "\r\n",
+        content: calendarFile([
+          calendarEvent(order, stamp, data.name, data.date, {
+            location: data.location,
+          }),
+        ]),
       };
     case "csv":
       return {

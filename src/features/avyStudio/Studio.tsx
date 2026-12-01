@@ -1,5 +1,8 @@
 import GuestDigitalPurchase from "@/components/GuestDigitalPurchase";
-import {isStudioExport} from "@/shared/digitalExports";
+import ExpiryCalendar from "./ExpiryCalendar";
+import ExportExample from "./ExportExample";
+import {exportGuides, publicStudioFormats} from "./exportGuides";
+import {studioExports, isStudioExport} from "@/shared/digitalExports";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
@@ -87,7 +90,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
   );
   const heading = category?.[lang] ?? division?.name ?? "AVY Studio";
   const intro = category
-    ? benefits[category.id][index]
+    ? isStudioExport(category.id) ? exportGuides[category.id][lang] : benefits[category.id][index]
     : division
       ? summaries[division.id][index]
       : ro
@@ -111,6 +114,8 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
     setPageMeta({
       title,
       description: intro,
+      favicon: category && "/images/avy-studio/icons/"+category.id+".svg",
+      ...(category && isStudioExport(category.id) && {image:"/images/avy-studio/examples/"+category.id+"-"+lang+".jpg", imageWidth:1200,imageHeight:630,imageAlt:studioExports[category.id][lang]}),
       ...(!division && {
         image: "/images/avy-studio/atelier-social.jpg",
         imageWidth: 1200, imageHeight: 630,
@@ -175,6 +180,8 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
         normalizeSearch(
           [
             c[lang],
+            ...publicStudioFormats(c.id),
+            ...(isStudioExport(c.id) ? [studioExports[c.id][lang], exportGuides[c.id][lang]] : []),
             benefits[c.id][index],
             divisions.find((d) => d.id === c.division)?.name,
           ].join(" "),
@@ -184,7 +191,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
   return (
     <>
       <Nav />
-      <main className="mx-auto max-w-6xl px-4 pb-20 pt-24 sm:px-7">
+      <main data-studio-section={division?.id ?? "studio"} data-studio-formats={category ? publicStudioFormats(category.id).join(" ") : undefined} className="mx-auto max-w-6xl px-4 pb-20 pt-24 sm:px-7">
         {division && (
           <nav
             aria-label={ro ? "Navigare ierarhică" : "Breadcrumb"}
@@ -224,11 +231,12 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
             </div>
           </header>
         ) : <header className="border-b pb-8 pt-5">
+          {category && <img className="mb-4 rounded-xl" src={"/images/avy-studio/icons/"+category.id+".svg"} width={48} height={48} alt=""/>}
           <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-6xl">
             {heading}
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
-            {intro}
+            {category && isStudioExport(category.id) ? benefits[category.id][index] : intro}
           </p>
         </header>}
         {!division && (
@@ -294,7 +302,8 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
             })}
           </section>
         )}
-        {category?.id === "calculator-costuri" ? (
+        {category && isStudioExport(category.id) && <ExportExample item={category.id} lang={lang}/>}
+        {category?.id === "monitorizare-expirari" ? <ExpiryCalendar ro={ro}/> : category?.id === "calculator-costuri" ? (
           <CostCalculator ro={ro} />
         ) : category ? (
           <section className="mt-7 max-w-2xl rounded-2xl border bg-card p-6">
@@ -460,16 +469,16 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
                     {benefits[c.id][index]}
                   </p>
                   <p className="mt-3 text-xs font-medium">
-                    {c.stage === "development"
+                    {c.stage === "sample" ? (ro ? "Exemplu descărcabil" : "Downloadable sample") : c.stage === "development"
                       ? ro
                         ? "În dezvoltare"
                         : "In development"
                       : ro
                         ? c.stage === "local-tool"
-                          ? "Calculator disponibil"
+                          ? "Instrument disponibil"
                           : "Ateliere disponibile"
                         : c.stage === "local-tool"
-                          ? "Calculator available"
+                          ? "Tool available"
                           : "Workshops available"}
                   </p>
                 </li>

@@ -146,7 +146,7 @@ for (const file of htmlFiles(dist)) {
     recommendations.push({ route, code: "product_schema", recommendation: "Descrie produsul prin Product și adaugă Offer numai pentru prețul afișat." });
   }
   const links = [...document.querySelectorAll("a[href]")].map(link => link.getAttribute("href"));
-  pages.push({ articleDates, route, title, description, canonical, robots, noindex, ids, schemaTypes: [...schemaTypes], links });
+  pages.push({ studio: Boolean(document.querySelector("main[data-studio-section]")), articleDates, route, title, description, canonical, robots, noindex, ids, schemaTypes: [...schemaTypes], links });
   document.defaultView.close();
 }
 
@@ -298,6 +298,19 @@ if (readFileSync(join(root, "index.html"), "utf8").includes('name="keywords"')) 
   failures.push("obsolete meta keywords tag is still present");
 }
 
+const studioIndex = JSON.parse(readFileSync(join(dist, "studio-index.json"), "utf8")).pages;
+const studioUrls = new Set(studioIndex.map(page => page.url));
+const expectedStudio = indexable.filter(page => page.studio);
+if (!studioUrls.has(origin+"/studio") || studioUrls.size !== expectedStudio.length || studioIndex.length !== studioUrls.size)
+  failures.push("Studio index must contain exactly the eligible public Studio pages");
+for (const page of expectedStudio) {
+  if (!studioUrls.has(page.canonical)) failures.push("Studio index missing "+page.canonical);
+}
+for (const page of studioIndex) {
+  if (!studioUrls.has(page.alternates.ro) || !studioUrls.has(page.alternates.en) || page.url !== page.alternates[page.language])
+    failures.push("Studio index language mismatch at "+page.url);
+}
+
 const llms = readFileSync(join(dist, "llms.txt"), "utf8");
 const llmsLinks = [...llms.matchAll(/\]\(([^)]+)\)/g)].map((match) => match[1]);
 const pageByRoute = new Map(pages.map((page) => [page.route, page]));
@@ -349,6 +362,7 @@ writeFileSync(join(dist, "seo-audit.json"), JSON.stringify({
     noindexPages: noindex.length,
     strategicProductPages: indexedProductRoutes.length,
     llmsPages: llmsRoutes.length,
+    studioPages: studioIndex.length,
   },
   recommendations,
   discovery,

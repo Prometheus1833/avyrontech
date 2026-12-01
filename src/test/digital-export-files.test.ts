@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   generateDigitalFile,
   validFields,
-} from "../../cloudflare/workers/api/src/digitalExportFiles";
+} from "../shared/digitalExportFiles";
 const exportFile=(key:Parameters<typeof generateDigitalFile>[0],format:string,fields:Record<string,string>)=>generateDigitalFile(key,format,fields,"test",Date.UTC(2026,1,2),"ro").content;
 describe("generated product formats", () => {
   it("encodes calendars and rejects invalid dates", () => {
