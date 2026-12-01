@@ -1,3 +1,4 @@
+import StudioPhysicalPanel from "@/components/dashboard/StudioPhysicalPanel";
 import { studioCategories } from "@/features/avyStudio/registry";
 import ProductSalesEditor from "@/components/dashboard/ProductSalesEditor";
 import { productSalesApi } from "@/lib/productSalesApi";
@@ -85,6 +86,7 @@ export default function ProduseAvyron({ embedded = false }: { embedded?: boolean
         )}
       </div>
     </details>
+    <StudioPhysicalPanel/>
     {error && <p role="alert" className="rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-3 text-sm text-amber-100">{error}</p>}
     {loading && <p className="rounded-xl border border-white/10 p-4 text-sm text-slate-400">Se încarcă produsele și configurările comerciale…</p>}
     <div className="grid gap-3 sm:grid-cols-3">{[{ label: "Produse", value: data.items.length, icon: Box }, { label: "Publicate în catalog", value: data.items.filter(item => item.status === "live").length, icon: ShoppingBag }, { label: "Vânzare activată", value: sales.filter(row=>row.payment_status==="active"&&row.checks.every(c=>c.ok)).length, icon: Settings2 }].map(tile => <div key={tile.label} className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4"><tile.icon className="size-4 text-violet-300"/><p className="mt-2 text-xs text-slate-500">{tile.label}</p><p className="text-2xl font-semibold">{tile.value}</p></div>)}</div>

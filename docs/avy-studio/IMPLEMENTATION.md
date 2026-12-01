@@ -211,3 +211,7 @@ Pe paginile de meniu, catalog, invitație de calendar și semnătură de e-mail,
 Pentru cărți de vizită/NFC, ambalaje, materiale de eveniment, colantări și meniuri există cereri de producție pregătite în aplicația de e-mail a utilizatorului, cu tiraj, material, dimensiuni și termen. Confirmarea furnizorului, proba fizică și comanda de producție rămân etape comerciale separate.
 
 Verificarea locală a cuprins cele 58 de adrese de serviciu, cu titlu, canonical, imagine socială și destinația fiecărui buton din hero prezente în HTML. Auditul automat de accesibilitate a trecut pe toate cele 29 de servicii în Chromium la 320 px (RO) și WebKit la 390 px (EN). Pentru cele patru configuratoare, selecția șablonului, ordinea de focalizare și actualizarea previzualizării au fost verificate și în profilurile Pixel 7, iPad și Firefox desktop.
+
+## Produse fizice și producție externalizată
+
+[Registrul furnizorilor, operarea pilotului, fișierele de producție și criteriile de activare](./PHYSICAL_FULFILLMENT.md). Simulările sunt disponibile echipei în Produse AVYRON și, după alocare explicită, în Colaborările mele. Încasările și comenzile fizice reale necesită integrarea și validările din registru.

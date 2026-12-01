@@ -1,0 +1,399 @@
+// @vitest-environment node
+import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+import type { SQLInputValue } from "node:sqlite";
+import { expect, test, vi } from "vitest";
+import { Hono } from "hono";
+import { adapters } from "../../cloudflare/workers/api/src/fulfillment/providers";
+import { productionPartner } from "../../cloudflare/workers/api/src/fulfillment/partner";
+import { physicalRouter } from "../../cloudflare/workers/api/src/fulfillment/router";
+import type { AppBindings, Env } from "../../cloudflare/workers/api/src/types";
+import { pricePhysicalQuote, type QuoteInputs } from "../shared/studioPhysical";
+const { DatabaseSync } = createRequire(import.meta.url)(
+  "node:sqlite",
+) as typeof import("node:sqlite");
+const costs: QuoteInputs = {
+  production: 10000,
+  shipping: 1000,
+  irrecoverableTax: 0,
+  operations: 200,
+  rework: 100,
+  markupBps: 5000,
+  fixedMarkup: 0,
+  discount: 0,
+  vatBps: 2000,
+  feeBps: 200,
+  fixedFee: 40,
+  minimumBps: 1000,
+};
+test("prices the lot, applies fees to VAT-inclusive payment and guards discounted contribution", () => {
+  expect(pricePhysicalQuote(costs)).toEqual({
+    landed: 11000,
+    net: 16500,
+    vat: 3300,
+    gross: 19800,
+    paymentFee: 436,
+    grossMargin: 5500,
+    contribution: 4764,
+    marginPassed: true,
+  });
+  expect(pricePhysicalQuote({ ...costs, discount: 4700 }).marginPassed).toBe(
+    false,
+  );
+  expect(() => pricePhysicalQuote({ ...costs, production: 1.5 })).toThrow();
+});
+test("provider catalog routes use documented hosts, refuse redirects and screen destination and price tiers", async () => {
+  const send = vi.fn<typeof fetch>();
+  const json = (data: unknown) => new Response(JSON.stringify(data));
+  send.mockResolvedValueOnce(json([{ catalogUid: "cards", title: "Cards" }]));
+  expect(
+    await adapters.gelato.listCatalog!(
+      { STUDIO_GELATO_CATALOG_KEY: "test" },
+      send,
+    ),
+  ).toEqual([{ key: "cards", label: "Cards" }]);
+  expect(send.mock.calls[0]).toMatchObject([
+    "https://product.gelatoapis.com/v3/catalogs",
+    { redirect: "error", headers: { "X-API-KEY": "test" } },
+  ]);
+  send.mockResolvedValueOnce(
+    json({
+      productUid: "book",
+      isPrintable: true,
+      supportedCountries: ["RO"],
+      notSupportedCountries: ["RO"],
+    }),
+  );
+  expect(
+    (
+      await adapters.gelato.inspectProduct!(
+        { STUDIO_GELATO_CATALOG_KEY: "test" },
+        "book",
+        send,
+      )
+    ).supportsRomania,
+  ).toBe(false);
+  send.mockResolvedValueOnce(
+    json([
+      {
+        productUid: "book",
+        country: "RO",
+        currency: "EUR",
+        quantity: 20,
+        price: 112.5,
+        pageCount: 32,
+      },
+      {
+        productUid: "book",
+        country: "US",
+        currency: "USD",
+        quantity: 10,
+        price: 35,
+        pageCount: 32,
+      },
+    ]),
+  );
+  expect(
+    await adapters.gelato.pricesRO!(
+      { STUDIO_GELATO_CATALOG_KEY: "test" },
+      "book",
+      32,
+      send,
+    ),
+  ).toEqual([{ quantity: 20, price: 112.5, currency: "EUR" }]);
+  send.mockResolvedValueOnce(json([{ slug: "ro" }]));
+  expect(
+    await adapters.printcom.destinationRO!(
+      { STUDIO_PRINTCOM_STAGING_KEY: "test" },
+      send,
+    ),
+  ).toBe(true);
+  await expect(adapters.printcom.listCatalog!({}, send)).rejects.toThrow(
+    "credential_missing",
+  );
+  expect(send).toHaveBeenCalledTimes(4);
+  expect(adapters.printoteca.listCatalog).toBeUndefined();
+  expect(adapters.printurionline.listCatalog).toBeUndefined();
+});
+test("admin rehearsals are isolated, idempotent, expire and record each successful state change once", async () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec(`PRAGMA foreign_keys=ON;
+      CREATE TABLE users(id TEXT PRIMARY KEY,email TEXT,disabled_at INTEGER,email_verified INTEGER);
+      CREATE TABLE commercial_catalog_codes(id TEXT PRIMARY KEY, entity_type TEXT, sku TEXT UNIQUE, accounting_code TEXT);
+      INSERT INTO commercial_catalog_codes VALUES('catalog','product','TEST-PRODUCT','TEST-ART');
+      CREATE TABLE agency_collaborators(id TEXT PRIMARY KEY,code TEXT,status TEXT,archived_at INTEGER,account_user_id TEXT,client_id TEXT);
+      CREATE TABLE client_account_access(client_id TEXT,user_id TEXT);
+      CREATE TABLE client_organizations(client_id TEXT,organization_id TEXT);
+      CREATE TABLE organizations(id TEXT,status TEXT);
+      CREATE TABLE organization_memberships(organization_id TEXT,user_id TEXT,status TEXT);
+      CREATE TABLE user_roles(user_id TEXT,role TEXT);
+      CREATE TABLE platform_principals(email TEXT,role TEXT,status TEXT);
+      CREATE TABLE rate_limit_counters(scope_key TEXT,window_start INTEGER,count INTEGER,expires_at INTEGER,PRIMARY KEY(scope_key,window_start));
+      INSERT INTO users VALUES('a','a',NULL,1),('b','b',NULL,1),('visitor','v',NULL,1);
+      INSERT INTO user_roles VALUES('a','admin'),('b','admin');
+      INSERT INTO platform_principals VALUES('a','platform_owner','active'),('b','superadmin','active');`);
+    db.exec(
+      readFileSync(
+        "cloudflare/d1/migrations/0127_studio_physical_rehearsals.sql",
+        "utf8",
+      ),
+    );
+    const env = {
+      DB: {
+        prepare: (sql: string) => ({
+          all: async () => ({ results: db.prepare(sql).all() }),
+          bind: (...args: SQLInputValue[]) => ({
+            first: async () => db.prepare(sql).get(...args),
+            all: async () => ({ results: db.prepare(sql).all(...args) }),
+            run: async () => ({ meta: db.prepare(sql).run(...args) }),
+          }),
+        }),
+      },
+    } as unknown as Env;
+    const app = new Hono<AppBindings>();
+    let actor = "visitor";
+    app.use("*", async (c, next) => {
+      c.set("userId", actor);
+      await next();
+    });
+    app.route("/", physicalRouter);
+    app.route("/", productionPartner);
+    const call = (path: string, body?: unknown) =>
+      app.request(
+        "https://test.local/api/produse/admin/physical/" + path,
+        body ? { method: "POST", body: JSON.stringify(body) } : {},
+        env,
+      );
+    const id = crypto.randomUUID(),
+      draft = {
+        id,
+        service: "carte-de-vizita",
+        supplier: "gelato",
+        quantity: 100,
+        routing: {
+          specification: "mat-v1",
+          days: 5,
+          quality: 90,
+          incidentBps: 5,
+          available: true,
+          compatible: true,
+          whiteLabel: true,
+          destinationConfirmed: true,
+        },
+        costs,
+      };
+    expect((await call("rehearsals", draft)).status).toBe(403);
+    actor = "a";
+    const variant = {
+      sku: "TEST-PRODUCT",
+      supplier: "gelato",
+      service: "carte-de-vizita",
+      key: "test-mat",
+      version: 0,
+      supplierSku: "test-sku",
+      material: "Carton sintetic",
+      finish: "Mat",
+      dimensions: "90x50",
+      preset: "test-v1",
+      evidence: "FIXTURE-001",
+      stage: "documented",
+    };
+    expect(
+      (await call("variants", { ...variant, sku: "unknown" })).status,
+    ).toBe(409);
+    expect((await call("variants", variant)).status).toBe(200);
+    expect((await call("variants", variant)).status).toBe(409);
+    expect(
+      (await call("variants", { ...variant, version: 1, stage: "suspended" }))
+        .status,
+    ).toBe(200);
+    expect(await (await call("variants")).json()).toMatchObject({
+      items: [{ stage: "suspended", revision: 2, accounting_code: "TEST-ART" }],
+    });
+
+    expect((await call("rehearsals", draft)).status).toBe(200);
+    expect((await call("rehearsals", draft)).status).toBe(200);
+    expect((await call("rehearsals", { ...draft, quantity: 101 })).status).toBe(
+      409,
+    );
+    const step = { from: "quoted", to: "design_approved", revision: 0 };
+    actor = "b";
+    expect(await (await call("rehearsals")).json()).toEqual({ items: [] });
+    expect((await call("rehearsals/" + id + "/step", step)).status).toBe(409);
+    actor = "a";
+    expect((await call("rehearsals/" + id + "/step", step)).status).toBe(200);
+    expect((await call("rehearsals/" + id + "/step", step)).status).toBe(409);
+    expect(
+      db
+        .prepare("SELECT count(*) n FROM studio_physical_rehearsal_events")
+        .get()?.n,
+    ).toBe(1);
+    const blocked = crypto.randomUUID();
+    await call("rehearsals", {
+      ...draft,
+      id: blocked,
+      costs: { ...costs, discount: 4700 },
+    });
+    expect((await call("rehearsals/" + blocked + "/step", step)).status).toBe(
+      409,
+    );
+    for (const [revision, from, to] of [
+      [1, "design_approved", "preflight_passed"],
+      [2, "preflight_passed", "payment_confirmed"],
+      [3, "payment_confirmed", "production_approved"],
+      [4, "production_approved", "submitted"],
+    ]) {
+      expect(
+        (await call("rehearsals/" + id + "/step", { from, to, revision }))
+          .status,
+      ).toBe(200);
+    }
+    db.exec(
+      "INSERT INTO agency_collaborators VALUES('contract','TEST','active',NULL,'visitor',NULL)",
+    );
+    expect(
+      (
+        await call("rehearsals/" + id + "/assign", {
+          code: "TEST",
+          confirmed: true,
+        })
+      ).status,
+    ).toBe(200);
+    const partner = () =>
+      app.request(
+        "https://test.local/api/collaborations/production/rehearsals",
+        {},
+        env,
+      );
+    actor = "b";
+    expect(await (await partner()).json()).toEqual({ items: [] });
+    actor = "visitor";
+    expect(await (await partner()).json()).toEqual({
+      items: [
+        {
+          id,
+          service: draft.service,
+          quantity: 100,
+          state: "submitted",
+          revision: 5,
+        },
+      ],
+    });
+    const worksheet = () =>
+      app.request(
+        "https://test.local/api/collaborations/production/rehearsals/" +
+          id +
+          "/worksheet",
+        {},
+        env,
+      );
+    const file = await worksheet();
+    expect(file.headers.get("cache-control")).toContain("no-store");
+    expect(await file.text()).toContain('"AVYRON-TEST"');
+    actor = "b";
+    expect((await worksheet()).status).toBe(404);
+    actor = "visitor";
+    const accept = () =>
+      app.request(
+        "https://test.local/api/collaborations/production/rehearsals/" + id,
+        {
+          method: "POST",
+          body: JSON.stringify({ from: "submitted", revision: 5 }),
+        },
+        env,
+      );
+    expect((await accept()).status).toBe(200);
+    expect((await accept()).status).toBe(409);
+    db.exec("UPDATE agency_collaborators SET status='paused'");
+    expect(await (await partner()).json()).toEqual({ items: [] });
+    actor = "a";
+    for (const [revision, from, to] of [
+      [6, "accepted", "in_production"],
+      [7, "in_production", "quality_control"],
+      [8, "quality_control", "shipped"],
+      [9, "shipped", "delivered"],
+    ]) {
+      expect(
+        (await call("rehearsals/" + id + "/step", { from, to, revision }))
+          .status,
+      ).toBe(200);
+    }
+    const invoice = {
+      currency: "EUR",
+      actualMinor: 2300,
+      ronPerUnitMicros: 5000000,
+    };
+    expect(
+      await (await call("rehearsals/" + id + "/reconcile", invoice)).json(),
+    ).toEqual({ deltaMinor: 500 });
+    expect(
+      (await call("rehearsals/" + id + "/reconcile", invoice)).status,
+    ).toBe(200);
+    expect(
+      (
+        await call("rehearsals/" + id + "/reconcile", {
+          ...invoice,
+          actualMinor: 2310,
+        })
+      ).status,
+    ).toBe(409);
+    db.exec("UPDATE studio_physical_rehearsals SET created_at=1,expires_at=2");
+    expect(await (await call("rehearsals")).json()).toEqual({ items: [] });
+    expect(
+      (
+        await call("rehearsals/" + id + "/step", {
+          from: "design_approved",
+          to: "preflight_passed",
+          revision: 1,
+        })
+      ).status,
+    ).toBe(409);
+  } finally {
+    db.close();
+  }
+});
+
+test("supplier ranking excludes expired or incompatible offers and uses domestic status only after cost, quality, days and incidents", async () => {
+  const { rankRehearsals } = await import("../shared/studioPhysical");
+  const row = {
+    id: "base",
+    assigned: 0,
+    service: "carte-de-vizita",
+    supplier: "gelato",
+    quantity: 20,
+    state: "quoted",
+    revision: 0,
+    expires_at: 100,
+    result: pricePhysicalQuote(costs),
+    routing: {
+      specification: "90x50-mat-v1",
+      days: 5,
+      quality: 90,
+      incidentBps: 10,
+      compatible: true,
+      available: true,
+      whiteLabel: true,
+      destinationConfirmed: true,
+    },
+  } as const;
+  const local = { ...row, supplier: "printoteca", id: "domestic" } as const;
+  const ranked = rankRehearsals(
+    [
+      row,
+      local,
+      { ...local, id: "expired", expires_at: 50 },
+      {
+        ...row,
+        id: "wrong",
+        routing: { ...row.routing, specification: "another" },
+      },
+      { ...row, id: "better", result: { ...row.result, landed: 1 } },
+    ],
+    row,
+    5,
+    90,
+    50,
+  );
+  expect(ranked.map((r) => r.id)).toEqual(["better", "domestic", "base"]);
+});

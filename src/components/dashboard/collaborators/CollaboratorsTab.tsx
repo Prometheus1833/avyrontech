@@ -1,3 +1,4 @@
+import ProductionRehearsals from "./ProductionRehearsals";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Plus,
@@ -181,6 +182,7 @@ export default function CollaboratorsTab({
           )}
         </div>
       </header>
+      {portal && <ProductionRehearsals/>}
       {!portal && (
         <section className={panel} aria-label="Filtre colaboratori">
           <div className="grid gap-3 md:grid-cols-[minmax(180px,1fr)_180px_170px_auto]">

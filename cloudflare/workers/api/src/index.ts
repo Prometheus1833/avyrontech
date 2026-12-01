@@ -1784,6 +1784,8 @@ import { organizationsRouter } from "./organizations";
 import { dashboardRouter } from "./osDashboard";
 import { produseRouter } from "./produse";
 import { productSalesRouter } from "./productSales";
+import { productionPartner } from "./fulfillment/partner";
+import { physicalRouter } from "./fulfillment/router";
 import { produseAdminRouter } from "./produseAdmin";
 import { produseCheckoutRouter } from "./produseCheckoutV2";
 import { produseShopRouter } from "./produseShop";
@@ -1940,6 +1942,8 @@ app.use("/api/billing/admin/*", requireAuth, requireRole("staff", "admin"), requ
 app.route("/", produseShopRouter);
 app.route("/", produseCheckoutRouter);
 app.route("/", produseAdminRouter);
+app.route("/", physicalRouter);
+app.route("/", productionPartner);
 app.route("/", productSalesRouter);
 app.route("/", billingRouter);
 app.route("/", websiteSubscriptionsRouter);
@@ -2137,6 +2141,9 @@ export default {
       return;
     }
     ctx.waitUntil(Promise.all([
+      env.DB.prepare("DELETE FROM studio_physical_rehearsals WHERE expires_at<=?").bind(Date.now()).run().catch(error=>{
+        if (!/no such table: studio_physical_rehearsals/.test(String(error))) throw error;
+      }),
       cleanupExpiredData(env),
       cleanupDocumentExports(env).catch(error=>{if(!/no such table: document_(files|shares)/.test(String(error)))throw error;}),
       runDueEngineDiscovery(env),
