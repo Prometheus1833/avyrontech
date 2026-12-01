@@ -92,10 +92,13 @@ test('physical production rehearsal captures a complete lot without a purchase',
     await panel.getByLabel('Scor calitate').fill('90');
     await panel.getByLabel('Incidente în scenariu').fill('10');
     await panel.getByLabel('Producție, materiale').fill('1000');
-    await panel.getByLabel('Tiraj',{exact:true}).fill('50');
+    const quantity=panel.getByLabel('Tiraj',{exact:true});
+    await quantity.fill('99');
+    expect(await quantity.evaluate((input: HTMLInputElement)=>input.validity.rangeUnderflow)).toBe(true);
+    await quantity.fill('100');
     const request=page.waitForRequest(r=>r.method()==='POST'&&r.url().endsWith('/physical/rehearsals'));
     await panel.getByRole('button',{name:'Calculează și salvează simularea'}).click();
-    expect((await request).postDataJSON()).toMatchObject({supplier:'printurionline',quantity:50,costs:{production:1000},routing:{specification:'carton-v1'}});
+    expect((await request).postDataJSON()).toMatchObject({supplier:'printurionline',quantity:100,costs:{production:1000},routing:{specification:'carton-v1'}});
     await expect(panel.getByText('Simulare salvată pentru 24 de ore.',{exact:true})).toBeVisible();
     expect(await panel.evaluate(n=>n.scrollWidth<=n.clientWidth+1)).toBe(true);
 });

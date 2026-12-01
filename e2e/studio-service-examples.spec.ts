@@ -25,6 +25,15 @@ for (const lang of ["ro", "en"] as const) {
       for (const category of studioCategories) {
         const path = categoryPaths(category)[lang];
         await page.goto(path, { waitUntil: "domcontentloaded" });
+        const digital = category.id === "calculator-costuri";
+        const guide = page.locator('[data-studio-delivery="' + (digital ? "digital" : "enquiry") + '"]');
+        await expect(guide.getByRole("heading"), path).toBeVisible();
+        if (digital) {
+          await expect(guide).toContainText("CSV");
+          await expect(page.locator('[data-studio-delivery="enquiry"]')).toHaveCount(0);
+        } else {
+          await expect(guide.locator("summary"), path).toHaveText(lang === "ro" ? "Solicită o ofertă" : "Request a quote");
+        }
         const hero = page.locator(".studio-artwork-image");
         await expect(hero, path).toBeVisible();
         await expect
