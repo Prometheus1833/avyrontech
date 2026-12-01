@@ -6,6 +6,10 @@ export type WorkspaceFile = {
   expected_bytes: number;
   state: "reserved" | "ready" | "rejected" | "released";
 };
+export const journalVersionPrefix="avy-travel--";
+export function isJournalVersion(row:WorkspaceFile){
+  return row.state==="ready" && row.original_name.startsWith(journalVersionPrefix) && row.original_name.endsWith(".json");
+}
 const bucket = "avy-studio-clients";
 const fields = "request_id,original_name,expected_bytes,state";
 
@@ -50,10 +54,22 @@ export async function uploadFile(owner: string, id: string, file: File, signal: 
   return result;
 }
 
-export async function downloadFile(owner: string, row: WorkspaceFile, signal: AbortSignal) {
+export type WorkspaceUsage = {used_bytes:number;limit_bytes:number;used_files:number;file_bytes:number};
+export async function workspaceUsage(signal:AbortSignal):Promise<WorkspaceUsage|null>{
+  const response=await checked("/rest/v1/rpc/avy_studio_file_usage",signal,"POST",{});
+  const rows:WorkspaceUsage[]=await response.json();
+  return rows[0]??null;
+}
+
+export async function readWorkspaceFile(owner: string, row: WorkspaceFile, signal: AbortSignal) {
   const response = await checked("/storage/v1/object/authenticated/" + bucket + "/" + encodeURIComponent(owner) + "/" + encodeURIComponent(row.request_id), signal);
   const blob = await response.blob();
   if (blob.size !== row.expected_bytes) throw new Error("Incomplete file");
+  return blob;
+}
+
+export async function downloadFile(owner:string,row:WorkspaceFile,signal:AbortSignal){
+  const blob=await readWorkspaceFile(owner,row,signal);
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

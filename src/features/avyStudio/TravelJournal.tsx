@@ -1,3 +1,5 @@
+import { useAuth } from "@/hooks/useAuth";
+import TravelWorkspace from "./TravelWorkspace";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { downloadStudioFile } from "./downloadStudioFile";
 import {
@@ -13,6 +15,20 @@ import {
 } from "./travelAlbum";
 
 export default function TravelJournal({ ro }: { ro: boolean }) {
+  return import.meta.env.VITE_STUDIO_PUBLISHABLE_KEY?.startsWith(
+    "sb_publishable_",
+  ) ? (
+    <AccountTravelJournal ro={ro} />
+  ) : (
+    <JournalEditor ro={ro} />
+  );
+}
+function AccountTravelJournal({ ro }: { ro: boolean }) {
+  const { user, isStaff } = useAuth();
+  const owner = user && !isStaff ? user.id : undefined;
+  return <JournalEditor key={owner ?? (user ? "staff" : "guest")} owner={owner} ro={ro} />;
+}
+function JournalEditor({ ro, owner }: { ro: boolean; owner?: string }) {
   const t = (a: string, b: string) => (ro ? a : b);
   const emptyTitle = t("Jurnalul meu de călătorie", "My travel journal");
   const [title, setTitle] = useState(emptyTitle),
@@ -89,20 +105,23 @@ export default function TravelJournal({ ro }: { ro: boolean }) {
       setBusy(false);
     }
   }
+  function applyJournal(saved: Journal) {
+    setTitle(saved.title);
+    setStops(saved.stops);
+    setRemoved(null);
+    setEditing(null);
+    setSelected(new Set());
+    setMaps(false);
+    setCosts(false);
+    setMedia(false);
+  }
   async function restore(file?: File) {
     if (!file) return;
     setBusy(true);
     try {
       if (file.size > journalBudget) throw Error();
       const saved = parseJournal(await file.text());
-      setTitle(saved.title);
-      setStops(saved.stops);
-      setRemoved(null);
-      setEditing(null);
-      setSelected(new Set());
-      setMaps(false);
-      setCosts(false);
-      setMedia(false);
+      applyJournal(saved);
       setMessage(
         t(
           "Jurnal redeschis pe acest dispozitiv.",
@@ -463,6 +482,16 @@ export default function TravelJournal({ ro }: { ro: boolean }) {
             {t("Descarcă albumul", "Download album")} ({selected.size})
           </button>
         </fieldset>
+      )}
+      {owner && (
+        <TravelWorkspace
+          owner={owner}
+          ro={ro}
+          journal={journal}
+          busy={busy}
+          lock={setBusy}
+          onOpen={applyJournal}
+        />
       )}
     </section>
   );

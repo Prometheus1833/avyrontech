@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { deleteFile, downloadFile, listFiles, syncFile, uploadFile, type WorkspaceFile } from "./workspaceFilesApi";
+import {publicSiteHref} from "@/lib/appHost";
+import { isJournalVersion, deleteFile, downloadFile, listFiles, syncFile, uploadFile, type WorkspaceFile } from "./workspaceFilesApi";
 
 const button = "min-h-11 rounded-lg border px-3 text-sm focus-visible:ring-2";
 const labels = {
@@ -87,6 +88,7 @@ export function WorkspaceFiles({ owner, ro, maxBytes, onChange }: {
       <p className="break-all font-medium">{row.original_name}</p>
       <p>{labels[ro ? "ro" : "en"][row.state]} · {Math.ceil(row.expected_bytes / 1024)} KiB</p>
       <div className="flex flex-wrap gap-2">
+        {isJournalVersion(row) && <a className={button+" inline-flex items-center"} href={publicSiteHref((ro?"/jurnal-calatorie":"/en/studio/memories/travel-journal")+"#travel-workspace")}>{ro?"Vezi versiunile în jurnal":"View versions in journal"}</a>}
         {row.state === "ready" && <button className={button} disabled={busy} onClick={() => void run(signal => downloadFile(owner, row, signal), false)}>{ro ? "Descarcă" : "Download"}</button>}
         {row.state === "reserved" && <button className={button} disabled={busy} onClick={() => void run(async signal => {
           const result = await syncFile(row.request_id, signal);

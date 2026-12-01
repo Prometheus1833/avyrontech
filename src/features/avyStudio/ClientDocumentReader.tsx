@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createStudioDocument } from "./createStudioDocument";
 import { studioFetch } from "./studioFetch";
+import {workspaceUsage, type WorkspaceUsage} from "./workspaceFilesApi";
 import { WorkspaceFiles } from "./WorkspaceFiles";
 
 const endpoint = "/rest/v1/avy_studio_client_documents";
@@ -211,17 +212,16 @@ function RevisionHistory({ doc, ro, onBack, onRestored }: {
   </section>;
 }
 
-type Usage = { used_bytes: number; limit_bytes: number; used_files: number; file_bytes: number };
+
 function FileUsage({ ro, owner }: { ro: boolean; owner: string }) {
   const [filesOpen, setFilesOpen] = useState(false);
   const [refresh, setRefresh] = useState(0);
-  const [usage, setUsage] = useState<Usage | null>(null);
+  const [usage, setUsage] = useState<WorkspaceUsage | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     setFailed(false);
-    request<Usage>(new URLSearchParams(), controller.signal, "POST", {}, "rpc/avy_studio_file_usage")
-      .then(([value]) => { if (!controller.signal.aborted) setUsage(value ?? null); })
+    workspaceUsage(controller.signal).then(result => {if(!controller.signal.aborted)setUsage(result);})
       .catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
   }, [refresh]);
