@@ -1,15 +1,20 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
+import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const argumentIndex = process.argv.indexOf("--out");
-const outputRoot = argumentIndex >= 0 && process.argv[argumentIndex + 1]
-  ? resolve(process.argv[argumentIndex + 1])
-  : join(repositoryRoot, ".backups", "avyron-social-studio");
+const { values } = parseArgs({options: {
+  out: {type:"string"}, incremental: {type:"boolean"}, list: {type:"boolean"},
+  restore: {type:"string"}, file: {type:"string"},
+}});
+if ([values.incremental, values.list, values.restore].filter(Boolean).length > 1
+    || (values.file !== undefined && !values.restore) || values.file === "" || values.restore === "")
+  throw Error("Choose one backup or restore operation");
+const outputRoot = values.out ? resolve(values.out) : join(repositoryRoot, ".backups", "avyron-social-studio");
 const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
 process.umask(0o077);
 const skillRoot = join(homedir(), ".codex", "skills", "avyron-social-studio");
@@ -44,6 +49,7 @@ async function* entries() {
     const path = source.startsWith(skillRoot)
       ? join("codex-skill", relative(skillRoot, source))
       : join("repository", relative(repositoryRoot, source));
+    if (await realpath(source) !== source) throw Error("Backup source is a symbolic link");
     yield { path, bytes: await readFile(source) };
   }
 }
@@ -59,18 +65,15 @@ const manifest = {
 };
 await mkdir(outputRoot, {recursive: true, mode: 0o700});
 const archive = join(outputRoot, "social-studio.sqlite");
-if (process.argv.includes("--incremental")) {
+if (values.incremental) {
   const { archiveSnapshot } = await import("./social-studio-archive.mjs");
   console.log(JSON.stringify(await archiveSnapshot(archive, manifest, entries())));
-} else if (process.argv.includes("--list")) {
+} else if (values.list) {
   const { listSnapshots } = await import("./social-studio-archive.mjs");
   console.log(JSON.stringify(listSnapshots(archive), null, 2));
-} else if (process.argv.includes("--restore")) {
+} else if (values.restore) {
   const { restoreSnapshot } = await import("./social-studio-archive.mjs");
-  const id = process.argv[process.argv.indexOf("--restore") + 1];
-  const file = process.argv.indexOf("--file");
-  if (file >= 0 && !process.argv[file + 1]) throw Error("Missing file path");
-  console.log(await restoreSnapshot(archive, id, outputRoot, file >= 0 ? process.argv[file + 1] : undefined));
+  console.log(await restoreSnapshot(archive, values.restore, outputRoot, values.file));
 } else {
   const staging = await mkdtemp(join(outputRoot, ".pending-"));
   const files = [];
