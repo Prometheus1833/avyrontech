@@ -8,8 +8,8 @@ type Guide = {
 };
 export const exportGuides: Record<StudioExportKey, Guide> = {
   "carte-de-vizita": {
-    ro: "Scanează codul QR de pe cartea de vizită pentru a salva contactul fără internet. Încearcă fișierul VCF în agenda telefonului sau deschide modelul SVG de 90 × 50 mm pentru tipar.",
-    en: "Scan the printed QR code to save a contact offline. Try the VCF in your phone’s contacts or open the 90 × 50 mm SVG layout for print.",
+    ro: "Scanează codul QR de pe cartea de vizită pentru a salva contactul fără internet. Încearcă fișierul VCF în agenda telefonului sau deschide modelul SVG de 90 × 50 mm pentru tipar. Fișierul HTML este o fișă de contact cu telefon și e-mail.",
+    en: "Scan the printed QR code to save a contact offline. Try the VCF in your phone’s contacts or open the 90 × 50 mm SVG layout for print. The HTML contact sheet includes phone and email links.",
     example: () => ({
       name: "Ana Mureșan",
       company: "Atelier Nord",
@@ -23,8 +23,8 @@ export const exportGuides: Record<StudioExportKey, Guide> = {
     example: () => ({ name: "Nord", color: "#514392" }),
   },
   "meniu-digital": {
-    ro: "Testează un meniu cu preparate și prețuri. Deschide fișierul HTML pe telefon sau alege Imprimare în browser pentru meniul de pe masă.",
-    en: "Try a menu with dishes and prices. Open the HTML on your phone or use Print in your browser to prepare a copy for the table.",
+    ro: "Testează un meniu cu preparate și prețuri. Deschide fișierul HTML pe telefon sau alege Imprimare în browser pentru meniul de pe masă. Trimite meniul zilei ca text cu fișierul TXT.",
+    en: "Try a menu with dishes and prices. Open the HTML on your phone or use Print in your browser to prepare a copy for the table. Use TXT to send the daily menu in a message.",
     example: (en) => ({
       name: en ? "Lunch at Nord" : "Prânz la Nord",
       lines: en
@@ -33,8 +33,8 @@ export const exportGuides: Record<StudioExportKey, Guide> = {
     }),
   },
   "studio-produse": {
-    ro: "Deschide catalogul HTML ca să vezi lista de produse așa cum o va citi clientul. Descarcă și versiunea CSV pentru a prelucra denumirile și prețurile într-o foaie de calcul.",
-    en: "Open the HTML catalogue to see the product list as a customer would. Download the CSV to work with product names and prices in a spreadsheet.",
+    ro: "Deschide catalogul HTML ca să vezi lista de produse așa cum o va citi clientul. Descarcă și versiunea CSV pentru a prelucra denumirile și prețurile într-o foaie de calcul sau JSON pentru importul într-o aplicație.",
+    en: "Open the HTML catalogue to see the product list as a customer would. Download the CSV to work with product names and prices in a spreadsheet, or JSON to import the list into an app.",
     example: (en) => ({
       name: "Atelier Nord",
       lines: en
@@ -52,8 +52,8 @@ export const exportGuides: Record<StudioExportKey, Guide> = {
     }),
   },
   "evenimente-digitale": {
-    ro: "Încearcă o invitație pentru un eveniment de o zi. Importă fișierul ICS în calendar ca să verifici data, denumirea și locul înainte de a-l trimite invitaților.",
-    en: "Try a calendar invitation for an all-day event. Import the ICS file into your calendar to check the date, title and venue before sharing it with guests.",
+    ro: "Încearcă o invitație pentru un eveniment de o zi. Importă fișierul ICS în calendar ca să verifici data, denumirea și locul înainte de a-l trimite invitaților. Alege TXT pentru invitația prin mesaj.",
+    en: "Try a calendar invitation for an all-day event. Import the ICS file into your calendar to check the date, title and venue before sharing it with guests. Choose TXT for a message invitation.",
     example: (en) => ({
       name: en ? "Open studio" : "Atelier deschis",
       location: "Atelier Nord",
@@ -65,9 +65,9 @@ export const exportGuides: Record<StudioExportKey, Guide> = {
 export function publicStudioFormats(id:string):readonly string[] {
   if(isDocumentService(id)) return ["html","json",documentFormat(id)];
   if(isStudioExport(id))return studioExports[id].formats;
-  if(id==="pasaport-produs") return ["html"];
+  if(id==="pasaport-produs") return ["html","jsonld"];
   if(id==="jurnal-calatorie") return ["html","json"];
   if(id==="monitorizare-expirari") return ["ics","json"];
-  if(id==="calculator-costuri") return ["txt"];
+  if(id==="calculator-costuri") return ["txt","csv"];
   return [];
 }

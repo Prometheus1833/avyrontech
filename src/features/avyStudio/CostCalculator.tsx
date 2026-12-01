@@ -1,3 +1,4 @@
+import { useFreeExport } from "./freeExportContext";
 import { useState } from "react";
 import AccountReport from "./AccountReport";
 import {
@@ -31,6 +32,7 @@ function readHistory(): Scenario[] {
   }
 }
 export default function CostCalculator({ ro }: { ro: boolean }) {
+  const exportFile = useFreeExport();
   const label = (a: string, b: string) => (ro ? a : b);
   const [values, setValues] = useState({ ...defaultCosts });
   const [name, setName] = useState("");
@@ -101,14 +103,7 @@ export default function CostCalculator({ ro }: { ro: boolean }) {
     ...rows.map(row => row.join("\t")),
   ].join("\n");
   function exportScenario() {
-    const url = URL.createObjectURL(
-      new Blob([reportTitle, "\n", reportBody], { type: "text/plain;charset=utf-8" }),
-    );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "avy-cost-calculator.txt";
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    exportFile("avy-cost-calculator.txt",new Blob([reportTitle,"\n",reportBody],{type:"text/plain;charset=utf-8"}));
   }
   return (
     <section
@@ -193,6 +188,12 @@ export default function CostCalculator({ ro }: { ro: boolean }) {
           >
             {label("Descarcă rezultatul", "Download result")}
           </button>
+          <button className="rounded-xl border px-4 py-3 disabled:opacity-50" disabled={!result}
+            onClick={()=>{
+              const lines = [[label("Indicator","Metric"),label("Valoare","Value")],...keys.map(k=>[costLabels[k][ro?0:1],(values[k].trim() || "0").replace(",",".")]),...rows];
+              const csv = lines.map(row=>row.map(cell=>'"'+cell.replace(/"/g,'""')+'"').join(",")).join("\r\n");
+              exportFile("avy-cost-calculator.csv",new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));
+            }}>{label("Descarcă tabelul CSV","Download CSV table")}</button>
         </div>
         {result && import.meta.env.VITE_STUDIO_PUBLISHABLE_KEY?.startsWith("sb_publishable_") && (
           <AccountReport title={reportTitle} body={reportBody} ro={ro} />

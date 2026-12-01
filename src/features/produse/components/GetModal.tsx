@@ -1,3 +1,6 @@
+import {useFreeExport} from "@/features/avyStudio/freeExportContext";
+import RegistrySetup from "./RegistrySetup";
+import { produseApi } from "@/lib/produseApi";
 import GuestDigitalPurchase from "@/components/GuestDigitalPurchase";
 import { usePricedLogoItem } from "../lib/useLogoPrice";
 import { useEffect, useMemo, useState } from "react";
@@ -10,7 +13,7 @@ import { priceLabel } from "../lib/item";
 import { guidePath, homePath } from "../lib/paths";
 import { store } from "../lib/store";
 import { bucketOf, remainingLabel, useProduseAccount } from "../lib/account";
-import { sourceFor } from "../lib/source";
+import { hasSource, registryConfig, sourceFor } from "../lib/source";
 import { CopyButton } from "./Primitives";
 
 /**
@@ -50,13 +53,17 @@ export default function GetModal({
   const [inCart, setInCart] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const account = useProduseAccount();
-  const registryUrl = `https://avyron.ro/r/${item.slug}.json`;
+  const exportFile = useFreeExport();
+  const installable = hasSource(item.slug);
+  const registryUrl = `@avyron/${item.slug}`;
   const owned = account.state?.purchases.includes(item.slug) ?? false;
-  const locked = item.access !== "free" && !owned;
+  const entitled = owned || account.state?.plan === "studio" || (account.state?.plan === "pro" && item.access === "pro");
+  const locked = item.access !== "free" && !entitled;
+  const needsAccount = item.access === "free" && account.signedIn !== true;
 
   /**
    * Fiecare obținere e anunțată serverului: el ține contorul zilnic, nu
-   * browserul. Fără cont pagina rămâne exact cum era — codul gratuit e public.
+   * browserul.
    */
   const report = async (channel: "cli" | "code" | "mcp" | "prompt") => {
     store.markCopied(item.slug);
@@ -93,9 +100,13 @@ export default function GetModal({
   }, [open, onClose]);
 
   useEffect(() => {
-    if (!open || tab !== "code" || locked || source) return;
-    void sourceFor(item.slug).then(setSource);
-  }, [open, tab, locked, source, item.slug]);
+    if (!open || tab !== "code" || needsAccount || item.access !== "free") return;
+    let active = true;
+    setSource(null);
+    const failed = () => { if (active) setNotice(ro ? "Sursa nu este disponibilă pentru acest cont." : "Source is unavailable for this account."); };
+    void sourceFor(item.slug).then(value => { if (active && value) setSource(value); else failed(); }, failed);
+    return () => { active = false; };
+  }, [open, tab, needsAccount, item.slug, item.access, ro]);
 
   const prompt = useMemo(
     () =>
@@ -113,14 +124,7 @@ Follow my project structure, use TypeScript and add no dependencies beyond: ${(i
     [item, values, ro, registryUrl],
   );
 
-  const mcpSnippet = `{
-  "registries": {
-    "@avyron": "https://avyron.ro/r/{name}.json"
-  }
-}
-
-# apoi, din asistentul tău AI:
-npx shadcn@latest add @avyron/${item.slug}`;
+  const mcpSnippet = registryConfig;
 
   if (!open) return null;
 
@@ -144,7 +148,7 @@ npx shadcn@latest add @avyron/${item.slug}`;
           </button>
         </div>
 
-        <div className="mt-4 flex gap-1 rounded-xl bg-foreground/[0.05] p-1">
+        {!needsAccount && !locked && item.access==="free" && installable && <div className="mt-4 flex gap-1 rounded-xl bg-foreground/[0.05] p-1">
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -156,7 +160,7 @@ npx shadcn@latest add @avyron/${item.slug}`;
               {t.label}
             </button>
           ))}
-        </div>
+        </div>}
 
         {notice && (
           <p className="mt-3 rounded-xl border border-brand/25 bg-brand/[0.07] px-3 py-2 text-[11.5px] text-foreground" role="status">
@@ -164,29 +168,7 @@ npx shadcn@latest add @avyron/${item.slug}`;
           </p>
         )}
 
-        {account.signedIn === false && !locked && (
-          <p className="mt-3 text-[11px] text-muted-foreground">
-            {ro ? (
-              <>
-                Cu un cont gratuit ai acces la produse și la istoricul lor pe toate dispozitivele.{" "}
-                <Link to="/autentificare" className="underline underline-offset-2">
-                  Creează cont
-                </Link>
-                .
-              </>
-            ) : (
-              <>
-                A free account keeps your product access and history across devices.{" "}
-                <Link to="/autentificare" className="underline underline-offset-2">
-                  Create an account
-                </Link>
-                .
-              </>
-            )}
-          </p>
-        )}
-
-        {locked ? (
+        {needsAccount ? <Link className="mt-4 inline-block rounded-lg border px-4 py-2" to="/auth?tab=register" state={{from:location.pathname}}>{ro?"Intră în cont sau înregistrează-te pentru acces gratuit":"Sign in or register for free access"}</Link> : locked ? (
           <div className="mt-4 rounded-2xl border border-brand/25 bg-brand/[0.07] p-4">
             <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
               <Lock className="size-4 text-brand" aria-hidden />
@@ -220,8 +202,21 @@ npx shadcn@latest add @avyron/${item.slug}`;
               {ro ? "Pentru comenzi asistate, echipa confirmă disponibilitatea și modalitatea de livrare." : "For assisted orders, our team confirms availability and delivery."}
             </p>
           </div>
-        ) : (
+        ) : item.access==="free" && !installable ? <div className="mt-4">
+          {item.slug==="particle-lab" ? <a href="#product-preview" onClick={onClose} className="underline">{ro?"Configurează particulele și exportă PNG, JSON sau codul":"Configure particles and export PNG, JSON or code"}</a> :
+            <button type="button" className="rounded-lg border px-4 py-2" onClick={async()=>{
+              try {
+                const access=await account.copy(item.slug,"code");
+                if(!access?.ok) {setNotice(ro?"Verifică accesul și limita zilnică a contului.":"Check account access and daily limits.");return;}
+                const {libraryFile}=await import("../lib/libraryFiles");
+                const file=libraryFile(item.slug,ro);
+                onClose();
+                exportFile(file.name,file);
+              } catch {setNotice(ro?"Fișierul nu a putut fi pregătit.":"The file could not be prepared.");}
+            }}>{item.slug==="kit-monograme"?(ro?"Descarcă cele 48 de simboluri SVG (ZIP)":"Download 48 SVG symbols (ZIP)"):(ro?"Descarcă documentul editabil (Markdown)":"Download editable document (Markdown)")}</button>}
+        </div> : item.access !== "free" ? <button className="mt-4 rounded-lg border px-4 py-2" onClick={()=>void produseApi.download(item.slug).catch(()=>setNotice(ro?"Pachetul este indisponibil.":"Package unavailable."))}>{ro?"Descarcă pachetul":"Download package"}</button> : (
           <div className="mt-4">
+            {(tab==="cli" || tab==="mcp") && <RegistrySetup ro={ro}/>}
             {tab === "cli" && (
               <>
                 <div className="flex gap-1">
@@ -249,8 +244,8 @@ npx shadcn@latest add @avyron/${item.slug}`;
                 />
                 <p className="mt-2 text-[11px] text-muted-foreground">
                   {ro
-                    ? "Comanda folosește registrul compatibil shadcn. Registrul public se publică odată cu pagina; până atunci folosește tabul Cod."
-                    : "The command uses the shadcn-compatible registry. The public registry ships with the page; until then use the Code tab."}
+                    ? "Copiază configurația din fila MCP în components.json înainte de prima instalare."
+                    : "Copy the configuration from the MCP tab into components.json before your first install."}
                 </p>
               </>
             )}

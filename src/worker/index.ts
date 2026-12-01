@@ -92,6 +92,11 @@ const site = {
     const surveyResponse = await serveSurveyHost(request, env.ASSETS);
     if (surveyResponse) return surveyResponse;
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/r/")) {
+      return Response.json({error:"registry_moved", guide:"https://avyron.ro/produse/ghid#instalare"}, {
+        status:410, headers:{"Cache-Control":"private, no-store","X-Robots-Tag":"noindex"}
+      });
+    }
     if (url.pathname === "/sitemap.xml") return serveSitemap(env, request);
     if (url.pathname === "/llms.txt") return serveLlms(env, request);
     const decision = decide(url);

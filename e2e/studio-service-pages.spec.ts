@@ -1,3 +1,4 @@
+import {registerStudioSession,confirmFile} from "./studio-account";
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { categoryPaths, studioCategories } from "../src/features/avyStudio/registry";
@@ -29,6 +30,7 @@ test("every service has a bilingual public page and a working primary destinatio
 });
 
 test("mobile project example can be edited and exported from the service page", async ({ page }) => {
+  await registerStudioSession(page);
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/ambalaje-personalizate");
   await page.getByRole("link", { name: "Pregătește fișa proiectului" }).click();
@@ -37,11 +39,13 @@ test("mobile project example can be edited and exported from the service page", 
   await page.getByLabel("Produs și recipient").fill("Miere de tei");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Descarcă fișa (.txt)" }).click();
+  await confirmFile(page);
   expect(await readFile((await (await download).path())!, "utf8")).toContain("Miere de tei");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("a guest can take an English product passport offline with their text intact", async ({ page }) => {
+test("a registered user can take an English product passport offline with their text intact", async ({ page }) => {
+  await registerStudioSession(page);
   await page.goto("/en/studio/passport/product-passport");
   const downloadButton = page.getByRole("button", { name: "Download HTML passport" });
   await expect(downloadButton).toBeDisabled();
@@ -49,6 +53,7 @@ test("a guest can take an English product passport offline with their text intac
   await page.getByLabel("Origin", {exact:true}).fill("Brașov");
   const download = page.waitForEvent("download");
   await downloadButton.click();
+  await confirmFile(page);
   const exported = await readFile((await (await download).path())!, "utf8");
   expect(exported).toContain('lang="en"');
   expect(exported).toContain("Cup &lt;C-24&gt;");
@@ -56,6 +61,7 @@ test("a guest can take an English product passport offline with their text intac
 });
 
 test("a vehicle service log round trips through an editable backup and printable HTML", async ({page})=>{
+  await registerStudioSession(page);
   await page.goto("/pasaport-auto");
   const editor=page.getByRole("region",{name:"Carnet de întreținere auto"});
   await editor.getByLabel("Titlul documentului").fill("Istoric mașină");
@@ -64,11 +70,14 @@ test("a vehicle service log round trips through an editable backup and printable
   await editor.getByLabel("Lucrare efectuată").nth(1).fill("Anvelope");
   const backup=page.waitForEvent("download");
   await editor.getByRole("button",{name:"Salvează copia JSON"}).click();
+  await confirmFile(page);
   const file=await (await backup).path();
   await page.reload();
+  await expect(page.getByRole("link",{name:"Deschide Avy Cont"})).toBeVisible();
   await editor.getByLabel("Deschide o copie JSON").setInputFiles(file!);
   await expect(editor.getByLabel("Lucrare efectuată").nth(1)).toHaveValue("Anvelope");
   const html=page.waitForEvent("download");
   await editor.getByRole("button",{name:"Descarcă documentul HTML"}).click();
+  await confirmFile(page);
   expect(await readFile((await (await html).path())!,"utf8")).toContain("Ulei &amp; filtre");
 });

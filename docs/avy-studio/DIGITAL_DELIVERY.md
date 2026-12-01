@@ -4,7 +4,7 @@ Inventar al înregistrărilor din cod la 1 decembrie 2026. Catalogul public, bib
 
 ## Produse și biblioteca existentă
 
-Registrul include 87 articole. Sursa gratuită se obține prin fluxul existent. Pentru un articol cu plată, profilul de vânzare aprobat stabilește livrarea ZIP verificată sau lucrul asistat. Un pachet asistat cere un brief și o arhivă finală asociată comenzii.
+Registrul include 87 articole. Cele 57 de pachete instalabile cer cont AVYRON. Pagina produsului și ghidul oferă configurarea shadcn și un token de registru valabil o oră pentru CLI/MCP. Worker-ul verifică sesiunea și dreptul la fiecare livrare. Alte patru articole gratuite au livrare proprie. Kitul de monograme oferă 48 de fișiere SVG și o planșă HTML într-o arhivă ZIP. Cele două documente oferă Markdown editabil. Particle Lab exportă scena PNG, configurația JSON și codul JavaScript. Pentru un articol cu plată, profilul de vânzare aprobat stabilește livrarea ZIP verificată sau lucrul asistat. Un pachet asistat cere un brief și o arhivă finală asociată comenzii.
 
 | Articol | Identificator | Tip | Acces de catalog |
 |---|---|---|---|
@@ -117,34 +117,34 @@ Un serviciu personalizat poate fi plătit fără cont după configurarea unui pr
 | Categorie | Identificator | Livrare configurabilă |
 |---|---|---|
 | Logo Profesional | logo-profesional | Logotip tipografic SVG · SVG |
-| Carte de Vizită & Carduri Inteligente | carte-de-vizita | Contact VCF și carte SVG cu QR offline · exemplu public |
-| Studio Ambalaje & Etichete | ambalaje-personalizate | Brief sau dezvoltare conform registrului Studio |
-| Studio Marketing & Branding pentru Evenimente | materiale-publicitare | Brief sau dezvoltare conform registrului Studio |
-| Meniuri Digitale & HoReCa | meniu-digital | Meniu digital imprimabil · HTML |
-| Branding Auto & Flote | colantari-auto-design | Brief sau dezvoltare conform registrului Studio |
-| Studio Produse & Cataloage Digitale | studio-produse | Catalog de produse · CSV, HTML |
+| Carte de Vizită & Carduri Inteligente | carte-de-vizita | Contact VCF, carte SVG cu QR offline și fișă HTML |
+| Studio Ambalaje & Etichete | ambalaje-personalizate | Document HTML imprimabil, copie editabilă JSON și export CSV |
+| Studio Marketing & Branding pentru Evenimente | materiale-publicitare | Document HTML imprimabil, copie editabilă JSON și export CSV |
+| Meniuri Digitale & HoReCa | meniu-digital | Meniu HTML imprimabil și TXT pentru mesaje |
+| Branding Auto & Flote | colantari-auto-design | Document HTML imprimabil, copie editabilă JSON și export CSV |
+| Studio Produse & Cataloage Digitale | studio-produse | Catalog de produse · CSV, HTML, JSON |
 | Identitate Documentară Digitală | identitate-documentara | Semnătură profesională pentru e-mail · HTML, TXT |
-| Pașaport Digital de Produs | pasaport-produs | Brief sau dezvoltare conform registrului Studio |
-| Pașaport Digital al Locuinței | pasaport-locuinta | Brief sau dezvoltare conform registrului Studio |
-| Pașaport Digital Auto | pasaport-auto | Brief sau dezvoltare conform registrului Studio |
-| Pașaport Digital al Lucrărilor | pasaport-lucrare | Brief sau dezvoltare conform registrului Studio |
-| Identitate Digitală pentru Animale | identificare-animale | Brief sau dezvoltare conform registrului Studio |
-| Identitate Digitală pentru Plante | identificare-plante | Brief sau dezvoltare conform registrului Studio |
-| Card Digital de Urgență | card-digital-urgenta | Brief sau dezvoltare conform registrului Studio |
-| Arhiva Digitală a Familiei | arhiva-familiei | Brief sau dezvoltare conform registrului Studio |
-| Povești, Cărți & Activități pentru Familie | carti-personalizate-copii | Brief sau dezvoltare conform registrului Studio |
-| Evenimente Digitale | evenimente-digitale | Invitație pentru calendar · ICS |
+| Pașaport Digital de Produs | pasaport-produs | Fișă HTML imprimabilă și date JSON-LD |
+| Pașaport Digital al Locuinței | pasaport-locuinta | Document HTML imprimabil, copie editabilă JSON și export CSV |
+| Pașaport Digital Auto | pasaport-auto | Document HTML imprimabil, copie editabilă JSON și export CSV |
+| Pașaport Digital al Lucrărilor | pasaport-lucrare | Document HTML imprimabil, copie editabilă JSON și export CSV |
+| Identitate Digitală pentru Animale | identificare-animale | Document HTML imprimabil, copie editabilă JSON și export CSV |
+| Identitate Digitală pentru Plante | identificare-plante | Document HTML imprimabil, copie editabilă JSON și export CSV |
+| Card Digital de Urgență | card-digital-urgenta | Document HTML imprimabil, copie editabilă JSON și export VCF |
+| Arhiva Digitală a Familiei | arhiva-familiei | Document HTML imprimabil, copie editabilă JSON și export EPUB |
+| Povești, Cărți & Activități pentru Familie | carti-personalizate-copii | Document HTML imprimabil, copie editabilă JSON și export EPUB |
+| Evenimente Digitale | evenimente-digitale | Invitație ICS pentru calendar și TXT pentru mesaje |
 | Jurnal Digital de Călătorie | jurnal-calatorie | Jurnal cu fotografii și video, album HTML selectiv, copie JSON completă și versiuni private în Workspace în limita cotei configurate |
-| Cadouri Digitale Interactive | cadouri-digitale | Brief sau dezvoltare conform registrului Studio |
-| Pagini Comemorative Digitale | pagini-comemorative | Brief sau dezvoltare conform registrului Studio |
+| Cadouri Digitale Interactive | cadouri-digitale | Document HTML imprimabil, copie editabilă JSON și export EPUB |
+| Pagini Comemorative Digitale | pagini-comemorative | Document HTML imprimabil, copie editabilă JSON și export EPUB |
 | Monitorizare Documente & Expirări | monitorizare-expirari | Calendar local ICS cu mementouri și copie de lucru JSON |
-| Manager Programări, Cozi & Închirieri | manager-rezervari | Brief sau dezvoltare conform registrului Studio |
-| Fidelizare Digitală | carduri-fidelitate | Brief sau dezvoltare conform registrului Studio |
-| Obiecte Pierdute & Găsite | obiecte-pierdute-gasite | Brief sau dezvoltare conform registrului Studio |
-| Manager Aprobări & Urmărire Lucrări | manager-fluxuri | Brief sau dezvoltare conform registrului Studio |
-| Colectare Inteligentă de Documente | colectare-documente | Brief sau dezvoltare conform registrului Studio |
-| Calculator Costuri & Rentabilitate | calculator-costuri | Instrument local existent |
-| Teste & Evaluări Profesionale | teste-profesionale | Brief sau dezvoltare conform registrului Studio |
+| Manager Programări, Cozi & Închirieri | manager-rezervari | Document HTML imprimabil, copie editabilă JSON și export CSV |
+| Fidelizare Digitală | carduri-fidelitate | Document HTML imprimabil, copie editabilă JSON și export CSV |
+| Obiecte Pierdute & Găsite | obiecte-pierdute-gasite | Document HTML imprimabil, copie editabilă JSON și export CSV |
+| Manager Aprobări & Urmărire Lucrări | manager-fluxuri | Document HTML imprimabil, copie editabilă JSON și export CSV |
+| Colectare Inteligentă de Documente | colectare-documente | Document HTML imprimabil, copie editabilă JSON și export CSV |
+| Calculator Costuri & Rentabilitate | calculator-costuri | Raport TXT și tabel CSV |
+| Teste & Evaluări Profesionale | teste-profesionale | Document HTML imprimabil, copie editabilă JSON și export CSV |
 
 ## Pachete și abonamente istorice
 
@@ -185,7 +185,7 @@ Un serviciu personalizat poate fi plătit fără cont după configurarea unui pr
 
 Accesul anual la produse folosește Free, Pro și Studio. Cele șase pachete de credite și beneficiile de abonament sunt legate de identitatea portofelului.
 
-Cele șase exporturi au exemple gratuite cu date fictive, accesibile în română și engleză înaintea achiziției. Fișele publice permit descărcarea exemplelor și când oferta comercială este oprită. Calendarul de expirări și calculatorul de costuri funcționează local.
+Cele șase exporturi au exemple gratuite cu date fictive, accesibile în română și engleză înaintea achiziției. Exemplele se pot descărca după autentificare și când oferta comercială este oprită. Distribuirea directă a fișierului este disponibilă în browserele compatibile. Calendarul de expirări și calculatorul de costuri funcționează local.
 
 ## Operare
 

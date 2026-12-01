@@ -1,3 +1,5 @@
+import {useFreeExport} from "@/features/avyStudio/freeExportContext";
+import {useAuth} from "@/hooks/useAuth";
 import { useMemo, useRef, useState } from "react";
 import { Check, Copy, Download, RotateCcw, Sparkles, Upload } from "lucide-react";
 import { ParticleCanvas, type LabHandle } from "./ParticleLab";
@@ -46,7 +48,7 @@ export const config = ${JSON.stringify(config, null, 2)};
    3. folosește ShaderMaterial cu AdditiveBlending, uSize = ${config.size},
       uTurb = ${config.turbulence}, uAttract = ${config.attraction};
    4. în bucla de randare rotește cu ${config.autoRotate ? "auto-rotire activă" : "rotire manuală"}.
-   Pachetul descărcat conține fișierele complete (React + varianta vanilla). */
+   Acest fișier exportă parametrii pentru integrarea scenei. */
 `;
 }
 
@@ -92,23 +94,17 @@ export default function ParticleLabStudio({ lang, active = true, compact = false
     setConfig((c) => ({ ...c, formation: "image", count: c.count }));
   };
 
+  const exportFile=useFreeExport();
+  const {user}=useAuth();
   const savePng = () => {
     const url = handle.current?.snapshot();
     if (!url) return;
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "avyron-particles.png";
-    a.click();
+    const bytes=Uint8Array.from(atob(url.slice(url.indexOf(",")+1)),c=>c.charCodeAt(0));
+    exportFile("avyron-particles.png",new Blob([bytes],{type:"image/png"}));
   };
 
-  const saveJson = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(config, null, 2)], { type: "application/json" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "avyron-particle-lab.json";
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  const saveJson = () => exportFile("avyron-particle-lab.json",new Blob([JSON.stringify(config,null,2)],{type:"application/json"}));
+  const saveCode = () => exportFile("avyron-particles.js",new Blob([code],{type:"text/javascript"}));
 
   return (
     <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#07080d]">
@@ -225,7 +221,8 @@ export default function ParticleLabStudio({ lang, active = true, compact = false
             <button type="button" onClick={saveJson} className="flex items-center justify-center gap-1 rounded-lg bg-white/[0.08] px-2 py-1.5 text-[11px] text-white/80 hover:bg-white/15">
               <Download className="size-3" aria-hidden /> JSON
             </button>
-            <button
+            <button type="button" onClick={saveCode} className="col-span-2 rounded-lg border border-white/15 py-1 text-[11px] text-white">JavaScript (.js)</button>
+            {user && <button
               type="button"
               onClick={async () => {
                 await navigator.clipboard.writeText(code);
@@ -236,7 +233,7 @@ export default function ParticleLabStudio({ lang, active = true, compact = false
             >
               {copied ? <Check className="size-3" aria-hidden /> : <Copy className="size-3" aria-hidden />}
               {copied ? (ro ? "Copiat" : "Copied") : ro ? "Copiază configurația" : "Copy configuration"}
-            </button>
+            </button>}
             <button
               type="button"
               onClick={() => setConfig(DEFAULT_CONFIG)}

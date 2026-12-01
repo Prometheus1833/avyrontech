@@ -81,6 +81,16 @@ export function generateDigitalFile(
     throw Error("invalid_export");
   const n = escapeMarkup(data.name),
     rows = (data.lines || "").trim().split("\n");
+  if (key === "studio-produse" && format === "json") {
+    const products=rows.map(row=>{const [name,price]=row.split("|").map(value=>value.trim());return {name,price};});
+    return {type:"application/json",content:JSON.stringify({name:data.name,products},null,2)};
+  }
+  if (key === "evenimente-digitale" && format === "txt")
+    return {type:"text/plain",content:[data.name,data.date,data.location].join("\r\n")};
+  if (key === "meniu-digital" && format === "txt")
+    return {type:"text/plain",content:[data.name,"",...rows].join("\r\n")};
+  if (key === "carte-de-vizita" && format === "html")
+    return {type:"text/html",content:`<!doctype html><html lang="${lang==="en"?"en":"ro"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${n}</title><style>body{margin:8vh auto;max-width:32rem;padding:2rem;font:1.15rem/1.6 system-ui;color:#19283b}main{border-top:4px solid #337176}a{color:#18565b;overflow-wrap:anywhere}</style><main><h1>${n}</h1><p>${escapeMarkup(data.company)}</p><p><a href="mailto:${encodeURIComponent(data.email)}">${escapeMarkup(data.email)}</a></p><p><a href="tel:${data.phone.replace(/[^+0-9]/g,"")}">${escapeMarkup(data.phone)}</a></p></main></html>`};
   if (key === "logo-profesional")
     return {
       type: "image/svg+xml",

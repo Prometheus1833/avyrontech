@@ -1,4 +1,4 @@
-import { downloadStudioFile } from "./downloadStudioFile";
+import { useFreeExport } from "./freeExportContext";
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { studioExports, type StudioExportKey } from "@/shared/digitalExports";
@@ -11,6 +11,7 @@ export default function ExportExample({
   item: StudioExportKey;
   lang: "ro" | "en";
 }) {
+  const exportFile = useFreeExport();
   const [failed, setFailed] = useState(false);
   const en = lang === "en";
   async function download(format: string) {
@@ -27,7 +28,7 @@ export default function ExportExample({
         Date.UTC(2026, 0, 1),
         lang,
       );
-      downloadStudioFile(
+      exportFile(
         (en ? "sample-" : "exemplu-") + item + "." + format,
         new Blob([file.content], { type: file.type }),
       );

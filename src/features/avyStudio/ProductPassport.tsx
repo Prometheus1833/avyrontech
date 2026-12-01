@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { SmartLink } from "./SmartLink";
-import { downloadStudioFile } from "./downloadStudioFile";
+import { useFreeExport } from "./freeExportContext";
 
 const fields = [
   ["name", "Denumirea produsului", "Product name", "Cană din gresie ceramică", "Stoneware mug"],
@@ -12,6 +12,7 @@ const fields = [
 ] as const;
 
 export default function ProductPassport({ ro }: { ro: boolean }) {
+  const exportFile = useFreeExport();
   const [values, setValues] = useState<Record<string, string>>({});
   const preview = useRef<HTMLElement>(null);
   const titleId = useId();
@@ -32,7 +33,7 @@ export default function ProductPassport({ ro }: { ro: boolean }) {
     style.textContent = "body{max-width:44rem;margin:3rem auto;padding:0 1.25rem;font:1rem/1.5 system-ui;color:#132638;overflow-wrap:anywhere}dt{font-weight:bold;margin-top:1rem}dd{margin:0;white-space:pre-wrap}h2{font-size:2rem}article{border-top:4px solid #197880}";
     doc.head.appendChild(style);
     doc.body.appendChild(preview.current.cloneNode(true));
-    downloadStudioFile((ro ? "pasaport-produs" : "product-passport") + ".html",
+    exportFile((ro ? "pasaport-produs" : "product-passport") + ".html",
       new Blob(["<!doctype html>\n", doc.documentElement.outerHTML], { type: "text/html;charset=utf-8" }));
   }
   return <section id="passport-editor" aria-labelledby={titleId} className="scroll-mt-24 py-8">
@@ -50,6 +51,13 @@ export default function ProductPassport({ ro }: { ro: boolean }) {
             {id === "care" ? <textarea {...props} rows={3} maxLength={2000}/> : <input {...props} maxLength={240}/>}</label>;
         })}
         <button disabled={!name} className="min-h-11 rounded-xl bg-primary px-4 font-semibold text-primary-foreground disabled:opacity-50">{ro ? "Descarcă pașaportul HTML" : "Download HTML passport"}</button>
+        <button type="button" disabled={!name} className="min-h-11 rounded-xl border px-4 font-semibold disabled:opacity-50" onClick={()=>{
+          const product = {"@context":"https://schema.org","@type":"Product",name,
+            manufacturer:values.maker?.trim()?{"@type":"Organization",name:values.maker.trim()}:undefined,
+            model:values.reference?.trim() || undefined, material:values.materials?.trim() || undefined,
+            additionalProperty:fields.filter(([id])=>["origin","care"].includes(id) && values[id]?.trim()).map(([id,labelRo,labelEn])=>({"@type":"PropertyValue",name:ro?labelRo:labelEn,value:values[id].trim()}))};
+          exportFile("product-passport.jsonld",new Blob([JSON.stringify(product,null,2)],{type:"application/ld+json"}));
+        }}>{ro?"Exportă datele produsului (JSON-LD)":"Export product data (JSON-LD)"}</button>
       </form>
       <article ref={preview} className="min-w-0 break-words rounded-2xl border border-cyan-800/30 bg-card p-6 shadow-sm sm:p-8">
         <p className="text-sm font-semibold text-muted-foreground">AVY Studio · {title}</p>

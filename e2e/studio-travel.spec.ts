@@ -1,8 +1,10 @@
+import {registerStudioSession,confirmFile} from "./studio-account";
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 test("reopens a travel journal and shares only explicitly selected details", async ({
   page,
 }) => {
+  await registerStudioSession(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/jurnal-calatorie");
   await page.getByLabel("Destinație", { exact: true }).fill("Brașov");
@@ -18,12 +20,15 @@ test("reopens a travel journal and shares only explicitly selected details", asy
   await page
     .getByRole("button", { name: "Salvează jurnalul complet (JSON)" })
     .click();
+  await confirmFile(page);
   const backup = await (await saved).path();
   await page.reload();
+  await expect(page.getByRole("link",{name:"Deschide Avy Cont"})).toBeVisible();
   await page.getByLabel("Redeschide o copie JSON").setInputFiles(backup!);
   await page.getByLabel("Include în album · Brașov").check();
   const result = page.waitForEvent("download");
   await page.getByRole("button", { name: "Descarcă albumul (1)" }).click();
+  await confirmFile(page);
   const html = await readFile((await (await result).path())!, "utf8");
   expect(html).toContain("Atelierul &lt;local&gt;");
   expect(html).not.toContain("83.25");
@@ -33,6 +38,7 @@ test("reopens a travel journal and shares only explicitly selected details", asy
   await page.getByLabel("Include titlurile capitolelor în album").check();
   const chapterAlbum = page.waitForEvent("download");
   await page.getByRole("button", { name: "Descarcă albumul (1)" }).click();
+  await confirmFile(page);
   expect(
     await readFile((await (await chapterAlbum).path())!, "utf8"),
   ).toContain("Transilvania");

@@ -21,7 +21,7 @@ export const studioExports = {
   "carte-de-vizita": {
     ro: "Carte de vizită digitală",
     en: "Digital business card",
-    formats: ["vcf", "svg"],
+    formats: ["vcf", "svg", "html"],
     fields: [
       ["name", "Nume", "Name"],
       ["company", "Companie", "Company"],
@@ -32,7 +32,7 @@ export const studioExports = {
   "meniu-digital": {
     ro: "Meniu digital imprimabil",
     en: "Printable digital menu",
-    formats: ["html"],
+    formats: ["html", "txt"],
     fields: [
       ["name", "Numele localului", "Restaurant name"],
       [
@@ -45,7 +45,7 @@ export const studioExports = {
   "evenimente-digitale": {
     ro: "Invitație pentru calendar",
     en: "Calendar invitation",
-    formats: ["ics"],
+    formats: ["ics", "txt"],
     fields: [
       ["name", "Numele evenimentului", "Event name"],
       ["date", "Data evenimentului", "Event date"],
@@ -55,7 +55,7 @@ export const studioExports = {
   "studio-produse": {
     ro: "Catalog de produse",
     en: "Product catalogue",
-    formats: ["csv", "html"],
+    formats: ["csv", "html", "json"],
     fields: [
       ["name", "Numele catalogului", "Catalogue name"],
       [

@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import WorkspaceVersions from "./WorkspaceVersions";
 import {journalVersionPrefix} from "./workspaceFilesApi";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { downloadStudioFile } from "./downloadStudioFile";
+import { useFreeExport } from "./freeExportContext";
 import {
   albumHtml,
   journalBudget,
@@ -37,6 +37,7 @@ function AccountTravelJournal({ ro }: { ro: boolean }) {
   );
 }
 function JournalEditor({ ro, owner }: { ro: boolean; owner?: string }) {
+  const exportFile = useFreeExport();
   const t = (a: string, b: string) => (ro ? a : b);
   const emptyTitle = t("Jurnalul meu de călătorie", "My travel journal");
   const [title, setTitle] = useState(emptyTitle),
@@ -437,7 +438,7 @@ function JournalEditor({ ro, owner }: { ro: boolean; owner?: string }) {
           <button
             className={btn}
             onClick={() =>
-              downloadStudioFile(
+              exportFile(
                 "avy-travel.json",
                 new Blob([JSON.stringify(journal)], {
                   type: "application/json",
@@ -499,7 +500,7 @@ function JournalEditor({ ro, owner }: { ro: boolean; owner?: string }) {
             className={btn + " disabled:opacity-50"}
             disabled={!selected.size}
             onClick={() =>
-              downloadStudioFile(
+              exportFile(
                 "avy-travel.html",
                 new Blob(
                   [

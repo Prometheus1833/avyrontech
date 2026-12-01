@@ -282,7 +282,8 @@ describe("worker HTTP statuses", () => {
   });
 
   it("keeps AI and registry files crawlable but out of search results", async () => {
-    for (const path of ["/llms.txt", "/r/index.json"]) {
+    expect((await get("/r/index.json")).status).toBe(410);
+    for (const path of ["/llms.txt"]) {
       const response = await get(path);
       expect(response.status).toBe(200);
       expect(response.headers.get("X-Robots-Tag")).toBe("noindex");

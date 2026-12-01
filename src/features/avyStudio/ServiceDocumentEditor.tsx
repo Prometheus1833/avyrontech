@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import WorkspaceVersions from "./WorkspaceVersions";
-import { downloadStudioFile } from "./downloadStudioFile";
+import { useFreeExport } from "./freeExportContext";
 import {
   documentFormat,
   parseServiceDocument,
@@ -24,6 +24,7 @@ export default function ServiceDocumentEditor({
 }
 function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
   const { user, isStaff } = useAuth();
+  const exportFile = useFreeExport();
   const layout = serviceDocuments[service];
   const lang = ro ? 0 : 1;
   const emptyRow = () => layout.fields.map(() => "");
@@ -72,7 +73,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
         }
       });
     }
-    downloadStudioFile(
+    exportFile(
       service + ".html",
       new Blob(["<!doctype html>\n", doc.documentElement.outerHTML], {
         type: "text/html;charset=utf-8",
@@ -83,7 +84,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
   async function exportAdditional() {
     try {
       const { additionalDocumentFile } = await import("./documentExports");
-      downloadStudioFile(
+      exportFile(
         service + "." + documentFormat(service),
         additionalDocumentFile(state, ro ? "ro" : "en"),
       );
@@ -210,7 +211,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
             disabled={!title.trim() && !hasContent}
             className={button}
             onClick={() =>
-              downloadStudioFile(
+              exportFile(
                 service + ".json",
                 new Blob([JSON.stringify(state)], { type: "application/json" }),
               )

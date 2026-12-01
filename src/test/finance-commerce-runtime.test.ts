@@ -62,7 +62,7 @@ describe('Financial configuration and product sales — actual handlers and all 
             } } };
         creditSettlementEnv={DB:binding} as unknown as Env;
         app = new Hono();
-        app.use('*', async (c, next) => { Object.assign(c.env, { DB: binding, FILES: bucket, ...scannerConfig, STRIPE_SECRET_KEY: 'sk_live_fixture', STRIPE_WEBHOOK_SECRET: 'fixture', STRIPE_ACCOUNT_ID: 'acct_fixture', APP_ENV: 'production', MFA_AUTH_ENABLED: mfaPolicy }); c.set('userId', actor); c.set('roles', actor === 'client' ? ['user'] : actor === 'staff' ? ['staff'] : ['admin']); c.set('mfaVerified', mfa); await next(); });
+        app.use('*', async (c, next) => { Object.assign(c.env, { DB: binding, FILES: bucket, ...scannerConfig, STRIPE_SECRET_KEY: 'sk_live_fixture', STRIPE_WEBHOOK_SECRET: 'fixture', STRIPE_ACCOUNT_ID: 'acct_fixture', APP_ENV: 'production', MFA_AUTH_ENABLED: mfaPolicy }); c.set('userId', actor); c.set('sessionId', 'registry-fixture'); c.set('roles', actor === 'client' ? ['user'] : actor === 'staff' ? ['staff'] : ['admin']); c.set('mfaVerified', mfa); await next(); });
         app.onError(e => { throw e; });
         app.route('/', travelChaptersRouter);
         app.route('/', guestDigitalRouter);
@@ -77,6 +77,28 @@ describe('Financial configuration and product sales — actual handlers and all 
     });
     afterEach(() => {db.close();vi.unstubAllGlobals()});
     const request = (path: string, body: unknown, method = 'POST') => app.request(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }, {});
+    it("delivers registry files only for a valid CLI token and active session", async () => {
+      actor = "client";
+      const keys = new Map<string,string>();
+      const kv = {put:(key:string,value:string)=>keys.set(key,value),get:(key:string)=>keys.get(key)};
+      const env = {KV:kv};
+      db.prepare("INSERT INTO sessions(id,user_id,created_at,last_seen_at,expires_at) VALUES('registry-fixture','client',?,?,?)").run(stamp,stamp,stamp+3600000);
+      const issued = await app.request("/api/produse/account/registry-token",{method:"POST"},env);
+      expect(issued.status).toBe(200);
+      const {token} = await issued.json() as {token:string};
+      const url="/api/produse/registry/buton-unda-refractie.json";
+      const read=(credential:string)=>app.request(url,{headers:{Authorization:"Bearer "+credential}},env);
+      expect((await read("")).status).toBe(401);
+      expect((await read("a".repeat(64))).status).toBe(401);
+      const file=await read(token);
+      expect(file.status).toBe(200);
+      expect(file.headers.get("Cache-Control")).toContain("no-store");
+      expect(await file.json()).toMatchObject({name:"buton-unda-refractie",files:[{content:expect.any(String)}]});
+      expect((await read(token)).status).toBe(200);
+      expect(db.prepare("SELECT COUNT(*) AS n FROM product_copy_events WHERE user_id='client'").get()?.n).toBe(1);
+      db.prepare("UPDATE sessions SET revoked_at=? WHERE id='registry-fixture'").run(stamp);
+      expect((await read(token)).status).toBe(401);
+    });
     const account = () => ({ name: 'Cont RON', institution: 'Bancă', internalAlias: 'Operațional', currency: 'RON', accountType: 'bank', ibanLast4: 'AB12', purpose: 'Operațiuni', status: 'active', expectedUpdatedAt: stamp, confirmed: true });
     const seedAccount = () => db.prepare("INSERT INTO financial_accounts(id,name,institution,currency,account_type,internal_alias,status,source,created_at,updated_at) VALUES('fixture','Nume','Bancă','RON','bank','Alias','needs_configuration','manual',?,?)").run(stamp, stamp);
     const sync = () => request('/api/finance/commercial-codes/sync', {});
@@ -119,7 +141,7 @@ describe('Financial configuration and product sales — actual handlers and all 
       const offer=async()=>(await app.request(base+'/offers/'+item,{},{})).json();
       expect((await offer()).offer).toBeNull();
       db.prepare("UPDATE commercial_catalog_codes SET payment_status='active',tax_status='verified',invoice_provider='manual',base_price_minor=2100 WHERE id=?").run('export-'+item);
-      expect((await offer()).offer).toMatchObject({amount:2100,formats:['vcf','svg']});
+      expect((await offer()).offer).toMatchObject({amount:2100,formats:['vcf','svg','html']});
       const buy={key:id,item,revision:(await offer()).offer.revision,amount:2100,lang:'ro',terms:true,fields:{name:'Client Test',company:'Atelier & Co',email:'fixture@example.test',phone:'+40700000000'}};
       expect((await request(base+'/checkout',{...buy,amount:1})).status).toBe(409);
       expect((await request(base+'/checkout',buy)).status).toBe(200);

@@ -1,3 +1,5 @@
+import ServiceArtwork from "./ServiceArtwork";
+import {useFreeExport} from "./freeExportContext";
 import { SharedPage, SmartLink } from "./SmartLink";
 import ServiceDocumentEditor from "./ServiceDocumentEditor";
 import { isDocumentService, serviceDocuments } from "./serviceDocuments";
@@ -95,6 +97,8 @@ export default function Studio() {
 }
 function StudioPage({ path, initialFormat }: { path: string; initialFormat: string | null }) {
   const { lang } = useLang();
+  const exportFile=useFreeExport();
+  const {loading:sessionLoading}=useAuth();
   const divisions = studioDivisions[lang];
   const ro = lang === "ro";
   const index = ro ? 0 : 1;
@@ -220,6 +224,14 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
   );
   const heroArt = division && (!category || category.id === "pasaport-produs" || category.id === "jurnal-calatorie" || category.id === "calculator-costuri")
     ? divisionArt[division.id] : undefined;
+  const isCard = category?.id === "carte-de-vizita";
+  const isMenu = category?.id === "meniu-digital";
+  const theme = isCard ? cardFormat : isMenu ? "menu" : category?.division;
+  const artwork = isCard ? "/images/avy-studio/"+(cardFormat==="smart"?"smart-card":"business-card")+".webp"
+    : isMenu ? "/images/avy-studio/bistro-menu.webp"
+    : category?.id==="logo-profesional" ? "/images/avy-studio/logo.webp"
+    : heroArt ? "/images/avy-studio/"+heroArt+".webp"
+    : category && isStudioExport(category.id) ? "/images/avy-studio/examples/"+category.id+"-"+lang+".jpg" : undefined;
   const example = category ? serviceExamples[category.id][lang] : undefined;
   const action = category?.stage === "document-editor"
     ? (ro ? "Creează documentul" : "Create the document")
@@ -271,24 +283,27 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
             </div>
           </header>
         ) : category && example ? (
-          <header className="my-4 grid overflow-hidden rounded-3xl bg-[#0b1725] text-white md:grid-cols-[1.15fr_1fr]">
+          <header data-theme={theme} className="studio-service-hero my-4 grid overflow-hidden rounded-3xl text-white md:grid-cols-[1.15fr_1fr]">
             <div className="self-center p-6 sm:p-9">
               <img src={"/images/avy-studio/icons/" + category.id + ".svg"} width={48} height={48} alt="" className="mb-4 rounded-xl"/>
-              <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">{heading}</h1>
-              <p className="mt-4 max-w-xl leading-relaxed text-slate-200">{intro}</p>
+              <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">{isCard && cardFormat==="smart" ? (ro?"Smart Card digital":"Digital smart card") : heading}</h1>
+              <p className="mt-4 max-w-xl leading-relaxed text-slate-200">{isMenu ? (ro?"Pregătește meniul pentru masă, telefon sau mesaj. Alege HTML pentru afișare și tipărire sau TXT pentru a trimite selecția zilei.":"Prepare a menu for the table, phone or message. Use HTML for display and print, or TXT to send the day’s selection.")
+                : isCard ? (cardFormat==="smart" ? (ro?"Un contact care ajunge direct în agenda telefonului. Distribuie datele în VCF sau deschide pagina prin QR.":"A contact ready for a phone’s address book. Share a VCF or open the profile with a QR code.") : (ro?"O carte de vizită de 90 × 50 mm pentru tipar, cu un cod QR care salvează contactul pe telefon.":"A 90 × 50 mm business card for print, with a QR code that saves your details to a phone.")) : intro}</p>
+              {isCard && <div className="mt-4 flex flex-wrap gap-2" aria-label={ro?"Tipul cardului":"Card type"}>{(["print","smart"] as const).map(mode=><button type="button" key={mode} aria-pressed={mode===cardFormat} onClick={()=>setCardFormat(mode)} className={"min-h-11 rounded-full border px-4 text-sm "+(mode===cardFormat?"border-white bg-white text-slate-950":"border-white/45")}>{mode==="smart"?"Smart Card":ro?"Pentru tipar":"For print"}</button>)}</div>}
               <a href={category.stage === "existing-workshops" ? "#logo-workshops" : "#studio-action"} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-semibold text-slate-950 hover:bg-cyan-100">
                 {action} <ArrowRight size={16} aria-hidden/>
               </a>
               {category.stage === "document-editor" && <a className="ml-3 inline-flex min-h-11 items-center text-sm text-cyan-100 underline" href="#studio-brief">{ro ? "Pregătește fișa proiectului" : "Prepare your project brief"}</a>}
             </div>
-            <div className="relative isolate flex min-w-0 items-end overflow-hidden bg-slate-800 p-6 sm:p-8">
-              {heroArt && <img src={"/images/avy-studio/" + heroArt + ".webp"} alt="" width={720} height={480} className="absolute inset-0 -z-10 size-full object-cover"/>}
+            <div className="studio-project-panel relative isolate flex min-h-80 min-w-0 items-end overflow-hidden p-6 sm:p-8">
+              {artwork ? <ServiceArtwork key={artwork} src={artwork} icon={"/images/avy-studio/icons/"+category.id+".svg"} ro={ro}/> :
+                <img alt="" width={144} height={144} loading="lazy" src={"/images/avy-studio/icons/"+category.id+".svg"} className="pointer-events-none absolute -right-4 -top-6 -z-10 rotate-12 opacity-30"/>}
               <aside className={"w-full rounded-xl border border-white/20 border-l-4 bg-slate-950/90 p-5 " + ({
                 brand: "border-l-fuchsia-400", passport: "border-l-cyan-400", memories: "border-l-orange-300", business: "border-l-emerald-400"
               }[category.division])}>
                 <p className="text-sm text-slate-300">{ro ? "Exemplu de proiect" : "Project example"}</p>
                 <h2 className="mt-2 font-display text-xl font-bold">{example[0]}</h2>
-                <p className="mt-2 leading-relaxed text-slate-200">{example[1]}</p>
+                <p className="mt-2 leading-relaxed text-slate-200">{isCard && cardFormat==="smart" ? (ro?"Scanează profilul Anei la un eveniment. Salvează-i telefonul și adresa de e-mail în agendă sau trimite fișa de contact unui coleg.":"Scan Ana’s profile at an event. Save her phone and email to your contacts, or send the contact sheet to a colleague.") : example[1]}</p>
               </aside>
             </div>
           </header>
@@ -362,7 +377,11 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
             })}
           </section>
         )}
-        {category && <div id="studio-action" className="scroll-mt-24" />}
+        {category && <div id="studio-action" className="scroll-mt-24 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b py-3 text-sm">
+          <strong>{publicStudioFormats(category.id).map(f=>f.toUpperCase()).join(" · ")}</strong>
+          <span className="text-muted-foreground">{ro?"Exporturi gratuite cu cont AVYRON.":"Free exports with an AVYRON account."}</span>
+        </div>}
+        <fieldset className="m-0 min-w-0 border-0 p-0" disabled={Boolean(category && sessionLoading)} aria-busy={Boolean(category && sessionLoading)}>
         {category && isDocumentService(category.id) && <ServiceDocumentEditor service={category.id} ro={ro}/>}
         {category?.id === "pasaport-produs" && <ProductPassport ro={ro}/>}
         {(category?.id === "meniu-digital" || category?.id === "carte-de-vizita") && <SmartLink service={category.id} ro={ro}/>}
@@ -402,14 +421,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
                 className="mt-6 grid scroll-mt-24 gap-4"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  const url = URL.createObjectURL(
-                    new Blob([briefText], { type: "text/plain;charset=utf-8" }),
-                  );
-                  const download = document.createElement("a");
-                  download.href = url;
-                  download.download = category.id + ".txt";
-                  download.click();
-                  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  exportFile(category.id+".txt",new Blob([briefText],{type:"text/plain;charset=utf-8"}));
                 }}
               >
                 <h3 className="text-xl font-bold">
@@ -549,6 +561,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
             </ul>
           </section>
         )}
+        </fieldset>
       </main>
       <Footer registrationLabel={category?.id === "logo-profesional" ? (ro ? "Creează un cont pentru exportul 2D standard gratuit" : "Create an account for free standard 2D export") : undefined}><StudioRelated lang={lang} division={division?.id} current={category?.id} /></Footer>
     </>

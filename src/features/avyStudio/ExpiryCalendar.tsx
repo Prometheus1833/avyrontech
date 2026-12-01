@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { downloadStudioFile } from "./downloadStudioFile";
+import { useFreeExport } from "./freeExportContext";
 import { calendarEvent, calendarFile } from "@/shared/calendarFiles";
 import { useState } from "react";
 
@@ -30,6 +30,7 @@ type Entry = z.infer<typeof entrySchema>;
 export default function ExpiryCalendar({ ro }: { ro: boolean }) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [notice, setNotice] = useState("");
+  const exportFile = useFreeExport();
   const t = (romanian: string, english: string) => (ro ? romanian : english);
   const control =
     "mt-1 block min-h-11 w-full rounded-md border bg-background px-3";
@@ -45,7 +46,7 @@ export default function ExpiryCalendar({ ro }: { ro: boolean }) {
     const blob = new Blob([calendarFile(events)], {
       type: "text/calendar;charset=utf-8",
     });
-    downloadStudioFile("avy-expiry.ics", blob);
+    exportFile("avy-expiry.ics", blob);
   }
   async function restore(file?: File) {
     if (!file) return;
@@ -180,7 +181,7 @@ export default function ExpiryCalendar({ ro }: { ro: boolean }) {
           <button
             className="min-h-11 underline"
             onClick={() =>
-              downloadStudioFile(
+              exportFile(
                 "avy-expiry.json",
                 new Blob(
                   [JSON.stringify({ type: "avy-expiry-v1", entries: sorted })],

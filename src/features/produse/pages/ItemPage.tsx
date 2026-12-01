@@ -1,3 +1,4 @@
+import ExportToolGate from "../components/ExportToolGate";
 import GuestDigitalPurchase from "@/components/GuestDigitalPurchase";
 import { usePricedLogoItem } from "../lib/useLogoPrice";
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -149,11 +150,11 @@ export default function ItemPage({ item:sourceItem, lang }: { item: CatalogItem;
         {isFavicon ? (
           <div className="mt-5 scroll-mt-24" id="favicon-editor">
             <Suspense fallback={<div className="h-64 overflow-hidden rounded-2xl"><ProductPoster item={item} eager /></div>}>
-              <FaviconStudio lang={lang} initial={String(defaultValues(item).text ?? "AV")} onTextChange={text => setValues(current => ({ ...current, text }))} />
+              <ExportToolGate lang={lang}><FaviconStudio lang={lang} initial={String(defaultValues(item).text ?? "AV")} onTextChange={text => setValues(current => ({ ...current, text }))} /></ExportToolGate>
             </Suspense>
           </div>
         ) : <Reveal index={1} className="mt-5">
-          <div className="pa-edge overflow-hidden rounded-3xl border border-foreground/10 bg-black/20">
+          <div id="product-preview" className="pa-edge scroll-mt-24 overflow-hidden rounded-3xl border border-foreground/10 bg-black/20">
             <DemoStage
               key={resetKey}
               item={item}

@@ -1,3 +1,4 @@
+import FreeExports from "./features/avyStudio/FreeExports";
 import { studioDetailPaths } from "./features/avyStudio/registry";
 import { AccountCartProvider } from "@/hooks/AccountCartProvider";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
@@ -179,8 +180,7 @@ const HeadManager = () => {
 const App = () => {
  const servicePreview=typeof window!=="undefined"&&new URLSearchParams(window.location.search).has("servicePreview");
  return <LanguageProvider>
-    <AuthProvider><AccountCartProvider>
-      <BrowserRouter>
+    <AuthProvider><BrowserRouter><FreeExports><AccountCartProvider>
         <PerformanceGovernor />
         <HeadManager />
         <LangRouteSync />
@@ -414,9 +414,8 @@ const App = () => {
           </RouteErrorBoundary>
         </AppHostGuard>
         {!surveyHost&&!servicePreview && <CookieBanner />}
-      </BrowserRouter>
       {!surveyHost&&!servicePreview && <DeferredGlobalUi />}
-    </AccountCartProvider></AuthProvider>
+    </AccountCartProvider></FreeExports></BrowserRouter></AuthProvider>
   </LanguageProvider>;
 };
 

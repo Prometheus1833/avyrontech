@@ -18,7 +18,9 @@ import { getScannedObject } from "./malware";
 //  3. Codul produselor plătite nu ajunge niciodată în bundle-ul public: stă în
 //     R2 privat și se servește doar prin ruta de descărcare de mai jos.
 
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
+import registry from "./productRegistry.generated.json";
+import { randomHex, sha256 } from "./security";
 import { z } from "zod";
 import type { AppBindings } from "./types";
 
@@ -229,13 +231,16 @@ produseShopRouter.post("/api/produse/account/copy", async (c) => {
   const parsed = copySchema.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: { code: "invalid_request" } }, 400);
 
-  const userId = c.get("userId");
+  return recordCopy(c, c.get("userId"), parsed.data);
+});
+
+async function recordCopy(c: Context<AppBindings>, userId: string, data: z.infer<typeof copySchema>) {
   const timestamp = Date.now();
   const day = dayKey(timestamp);
 
   try {
     const item = await c.env.DB.prepare("SELECT slug, type, access, price_ron_cents, status, pro_at, free_at FROM product_items WHERE slug = ?")
-      .bind(parsed.data.slug)
+      .bind(data.slug)
       .first<CatalogRow>();
     if (!item || item.status === "archived") return c.json({ error: { code: "item_not_found" } }, 404);
     if (item.status === "soon") return c.json({ error: { code: "item_not_released" } }, 409);
@@ -270,7 +275,7 @@ produseShopRouter.post("/api/produse/account/copy", async (c) => {
         await c.env.DB.prepare(
           "INSERT INTO product_copy_events (id,user_id,slug,day,channel,counted,created_at) VALUES (?,?,?,?,?,?,?)",
         )
-          .bind(crypto.randomUUID(), userId, item.slug, day, parsed.data.channel, counts ? 1 : 0, timestamp)
+          .bind(crypto.randomUUID(), userId, item.slug, day, data.channel, counts ? 1 : 0, timestamp)
           .run();
         if (counts) used[bucket] += 1;
       } catch (error) {
@@ -292,6 +297,42 @@ produseShopRouter.post("/api/produse/account/copy", async (c) => {
     if (isMissingTable(error)) return c.json({ error: { code: "catalog_unavailable", message: "Catalogul de produse nu e încă migrat." } }, 503);
     throw error;
   }
+}
+
+const registryPrefix = "product-registry:";
+produseShopRouter.post("/api/produse/account/registry-token", async c => {
+  const token = randomHex(32);
+  await c.env.KV.put(registryPrefix + await sha256(token), c.get("sessionId"), { expirationTtl: 3600 });
+  c.header("Cache-Control", "private, no-store");
+  return c.json({ token });
+});
+
+async function registryEntry(c: Context<AppBindings>, userId: string, channel: "code" | "cli") {
+  const filename = c.req.param("file") ?? "";
+  if (!/^[a-z0-9-]+\.json$/.test(filename)) return c.notFound();
+  const slug = filename === "registry.json" ? "index" : filename.slice(0, -5);
+  if (!Object.hasOwn(registry, slug)) return c.notFound();
+  if (slug !== "index") {
+    const access = await recordCopy(c, userId, {slug, channel});
+    if (!access.ok) return access;
+  }
+  return c.json(registry[slug as keyof typeof registry]);
+}
+
+produseShopRouter.get("/api/produse/account/registry/:file", c => {
+  c.header("Cache-Control", "private, no-store");
+  return registryEntry(c, c.get("userId"), "code");
+});
+
+produseShopRouter.get("/api/produse/registry/:file", async c => {
+  c.header("Cache-Control", "private, no-store");
+  const token = /^Bearer ([a-f0-9]{64})$/i.exec(c.req.header("authorization") ?? "")?.[1];
+  const sessionId = token && await c.env.KV.get(registryPrefix + await sha256(token));
+  const session = sessionId && await c.env.DB.prepare(
+    "SELECT s.user_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.revoked_at IS NULL AND s.expires_at>? AND u.disabled_at IS NULL AND u.must_change_password=0"
+  ).bind(sessionId, Date.now()).first<{user_id:string}>();
+  if (!session) return c.json({error:{code:"registry_token_required"}}, 401);
+  return registryEntry(c, session.user_id, "cli");
 });
 
 produseShopRouter.get("/api/produse/account/download/:slug", async (c) => {

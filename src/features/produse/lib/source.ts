@@ -1,14 +1,9 @@
-/**
- * Sursele publice ale produselor gratuite.
- *
- * Fiecare fișier din `source/` e încărcat ca text (`?raw`), într-un chunk
- * separat, cerut doar când cineva deschide tabul „Cod”. Așa codul afișat e
- * exact codul care rulează în demo — nu o copie care poate rămâne în urmă.
- * Produsele plătite nu au fișier aici: codul lor se livrează după verificarea
- * dreptului de acces (F2, din R2 privat).
- */
+import { cfAuth } from "@/lib/cfAuth";
 
-const RAW = import.meta.glob("../source/*.{tsx,ts}", { query: "?raw", import: "default" }) as Record<string, () => Promise<string>>;
+export const registryConfig = JSON.stringify({registries:{"@avyron":{
+  url:"https://api.avyron.ro/api/produse/registry/{name}.json",
+  headers:{Authorization:"Bearer ${AVYRON_REGISTRY_TOKEN}"}
+}}}, null, 2);
 
 /** slug de produs → fișierul lui din `source/`. */
 export const SOURCE_FILE: Record<string, string> = {
@@ -76,13 +71,9 @@ export const SOURCE_FILE: Record<string, string> = {
 export const hasSource = (slug: string) => Boolean(SOURCE_FILE[slug]);
 
 export async function sourceFor(slug: string): Promise<string | null> {
-  const file = SOURCE_FILE[slug];
-  if (!file) return null;
-  const loader = RAW[`../source/${file}`];
-  if (!loader) return null;
-  try {
-    return await loader();
-  } catch {
-    return null;
-  }
+  if (!hasSource(slug)) return null;
+  const response = await cfAuth.raw("/api/produse/account/registry/" + encodeURIComponent(slug) + ".json");
+  if (!response.ok) return null;
+  const entry = await response.json() as { files: Array<{content: string}> };
+  return entry.files[0]?.content ?? null;
 }

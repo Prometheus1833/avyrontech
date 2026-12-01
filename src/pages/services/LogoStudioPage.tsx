@@ -612,6 +612,11 @@ const LogoStudioPage = () => {
       <StageProvider>
         <StudioBody />
         <div className="l3d-wrap relative z-[1] pb-16">
+          <nav aria-label={ro?"Aplică identitatea vizuală":"Apply your visual identity"} className="mb-6 flex flex-wrap items-center gap-4">
+            <strong>{ro?"Folosește logo-ul pe":"Use your logo on"}</strong>
+            <a className="underline" href={ro?"/carte-de-vizita":"/en/studio/brand/business-cards-and-smart-cards"}>{ro?"Carte de vizită sau Smart Card":"Business card or Smart Card"}</a>
+            <a className="underline" href={ro?"/meniu-digital":"/en/studio/brand/digital-menus"}>{ro?"Meniu digital":"Digital menu"}</a>
+          </nav>
           <LibraryLink sectionId="logo-identitate-vizuala" />
         </div>
         <FloatingWhatsApp />

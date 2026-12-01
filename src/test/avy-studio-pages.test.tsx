@@ -1,3 +1,4 @@
+import FreeExports from "@/features/avyStudio/FreeExports";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   cleanup,
@@ -30,7 +31,7 @@ function open(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <LanguageProvider>
-        <Studio />
+        <FreeExports><Studio /></FreeExports>
       </LanguageProvider>
     </MemoryRouter>,
   );
@@ -94,7 +95,7 @@ describe("AVY Studio public catalogue", () => {
       expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute("href", "https://avyron.ro/carte-de-vizita");
     },
   );
-  it("downloads a completed project brief", () => {
+  it("requires an account before downloading a completed brief", async () => {
     open("/pasaport-locuinta");
     const create = vi.fn(() => "blob:brief");
     vi.stubGlobal(
@@ -114,7 +115,8 @@ describe("AVY Studio public catalogue", () => {
       target: { value: "Revizie anuală" },
     });
     fireEvent.click(screen.getByRole("button", { name: /Descarcă fișa/ }));
-    expect(create).toHaveBeenCalledWith(expect.any(Blob));
-    expect(click).toHaveBeenCalledOnce();
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Export gratuit cu un cont AVYRON");
+    expect(create).not.toHaveBeenCalled();
+    expect(click).not.toHaveBeenCalled();
   });
 });
