@@ -438,11 +438,32 @@ describe('Integration adapter boundaries',()=>{
   const oauthEnv={APP_URL:'https://avyron.ro',GOOGLE_OAUTH_CLIENT_ID:'fixture-client',GOOGLE_OAUTH_CLIENT_SECRET:'fixture-secret',KV:{get:async(key:string)=>stateStore.get(key)||null,put:async(key:string,value:string)=>{stateStore.set(key,value);},delete:async(key:string)=>{stateStore.delete(key);}}} as unknown as Env;
   const authorization=new URL(await googleOAuthAuthorization(oauthEnv,'account-1','owner-1',7));
   expect(authorization.origin).toBe('https://accounts.google.com');expect(authorization.searchParams.get('scope')).toBe('https://www.googleapis.com/auth/drive.file');expect(authorization.searchParams.get('code_challenge_method')).toBe('S256');expect(authorization.searchParams.get('login_hint')).toBe('avyrontech@gmail.com');
+  expect(authorization.searchParams.has('include_granted_scopes')).toBe(false);
   const state=authorization.searchParams.get('state')!;
   const fetcher=vi.fn(async(url:string,init?:RequestInit)=>url.includes('/token')?Response.json({access_token:'fixture-access',refresh_token:'fixture-refresh',expires_in:3600,scope:'https://www.googleapis.com/auth/drive.file'}):Response.json({user:{displayName:'AVYRON',emailAddress:'avyrontech@gmail.com'},storageQuota:{limit:'1000',usage:'100',usageInDrive:'80'}})) as unknown as typeof fetch;
   const completed=await completeGoogleOAuth(oauthEnv,state,'fixture-authorization-code',fetcher);
   expect(completed).toMatchObject({accountId:'account-1',userId:'owner-1',revision:7,summary:{account_email:'avyrontech@gmail.com',mode:'verification_only'}});expect(stateStore.size).toBe(0);expect(fetcher).toHaveBeenCalledTimes(2);
   await expect(completeGoogleOAuth(oauthEnv,state,'fixture-authorization-code',fetcher)).rejects.toThrow('google_oauth_state_invalid');
+ });
+ it.each(['google_drive','supabase'] as const)('rejects disabled %s sync before any external I/O', async provider => {
+  const fetcher = vi.fn();
+  await expect(readIntegration({} as Env, {id:'a',provider,environment:'live',secret_reference:'ref',revision:1,status:'configured'},true,fetcher))
+    .rejects.toThrow('data_operations_disabled');
+  expect(fetcher).not.toHaveBeenCalled();
+ });
+ it.each(['stored', 'refreshed'])('rejects excess permissions in the %s Drive grant', async stage => {
+  const master = 'fixture-master-key-with-at-least-32-characters';
+  const scope = 'https://www.googleapis.com/auth/drive.file';
+  const excess = scope + ' https://www.googleapis.com/auth/calendar';
+  const cipher = await sealCredential(JSON.stringify({type:'google_oauth_v1',access_token:'access',refresh_token:'refresh',
+    expires_at:0,scope:stage === 'stored' ? excess : scope}),master,'ref');
+  const put = vi.fn();
+  const env = {KV:{get:async()=>cipher,put},MFA_ENCRYPTION_KEY:master,GOOGLE_OAUTH_CLIENT_ID:'client',GOOGLE_OAUTH_CLIENT_SECRET:'fixture'} as unknown as Env;
+  const fetcher = vi.fn(async()=>Response.json({access_token:'new',expires_in:3600,scope:excess}));
+  await expect(readIntegration(env,{id:'a',provider:'google_drive',environment:'live',secret_reference:'ref',revision:1,status:'configured'},false,fetcher))
+    .rejects.toThrow('google_oauth_scope_invalid');
+  expect(fetcher).toHaveBeenCalledTimes(stage === 'stored' ? 0 : 1);
+  expect(put).not.toHaveBeenCalled();
  });
  it('binds ciphertext to its key reference and master key',async()=>{
   const master='fixture-master-key-with-at-least-32-characters',sealed=await sealCredential('fixture-token',master,'ref-a');await expect(openCredential(sealed,master,'ref-b')).rejects.toThrow();await expect(openCredential(sealed,master+'different','ref-a')).rejects.toThrow();expect(await openCredential(sealed,master,'ref-a')).toBe('fixture-token');

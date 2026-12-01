@@ -47,3 +47,20 @@ Surse oficiale: [Supabase billing](https://supabase.com/docs/guides/platform/bil
 ## Publicare
 
 Migrarea D1 `0041_optional_supabase_drive_connections.sql` trebuie aplicată controlat înaintea publicării codului Worker. Conexiunile reale rămân „de verificat” până când administratorul configurează Supabase și finalizează autorizarea OAuth Google din AVYRON OS; existența codului sau a variabilelor nu este raportată drept conexiune reușită.
+
+## Verificare și cote · 1 decembrie 2026
+
+Adaptorul solicită exclusiv `drive.file` și verifică permisiunea la callback,
+la folosirea unei autorizări păstrate și la reînnoire. O autorizare anterioară
+cu permisiuni suplimentare cere reconectare. La reînnoire, absența câmpului
+scope păstrează permisiunea verificată anterior. Pentru un grant prea larg,
+revizuiește accesul acordat în contul Google înaintea reconectării. Consola OS
+afișează data ultimei măsurări reușite și fiecare valoare de stocare disponibilă.
+O verificare ulterioară eșuată poate păstra măsurarea precedentă.
+
+Drive Standard publică 1.000.000 unități/minut/proiect și 325.000
+unități/minut/utilizator/proiect. Pragul de egress publicat este 1 TiB/zi/proiect,
+cu aplicare încă neîncepută conform paginii furnizorului. Aceste limite API sunt
+distincte de spațiul contului raportat de about.get. Google anunță reguli noi
+pentru accesul agenților în februarie 2027 și pentru Scaled Tier în aprilie 2027.
+Reverifică înainte de introducerea unui agent Workspace. [Cote Drive](https://developers.google.com/workspace/drive/api/guides/quotas)
