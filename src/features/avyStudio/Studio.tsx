@@ -1,4 +1,6 @@
 import GuestDigitalPurchase from "@/components/GuestDigitalPurchase";
+import { serviceExamples } from "./serviceExamples";
+import ProductPassport from "./ProductPassport";
 import TravelJournal from "./TravelJournal";
 import ExpiryCalendar from "./ExpiryCalendar";
 import ExportExample from "./ExportExample";
@@ -43,6 +45,12 @@ const accents = {
   memories: "from-rose-700 to-orange-500",
   business: "from-emerald-700 to-teal-600",
 };
+const divisionArt = {
+  brand: "business-card",
+  passport: "product-passport",
+  memories: "family-album",
+  business: "costs",
+} as const;
 const featured = {
   brand: ["logo-profesional", "carte-de-vizita", "ambalaje-personalizate"],
   passport: ["pasaport-produs", "pasaport-locuinta", "pasaport-auto"],
@@ -115,6 +123,10 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
     setPageMeta({
       title,
       description: intro,
+      ...(category && !isStudioExport(category.id) && category.id !== "jurnal-calatorie" && {
+        image: "/images/avy-studio/covers/" + category.id + "-" + lang + ".jpg",
+        imageWidth: 1200, imageHeight: 630, imageAlt: heading,
+      }),
       favicon: category && "/images/avy-studio/icons/"+category.id+".svg",
       ...(category && isStudioExport(category.id) && {image:"/images/avy-studio/examples/"+category.id+"-"+lang+".jpg", imageWidth:1200,imageHeight:630,imageAlt:studioExports[category.id][lang]}),
       ...(category?.id === "jurnal-calatorie" && {image:"/images/avy-studio/travel-social.jpg", imageWidth:1200,imageHeight:630,
@@ -191,6 +203,16 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
         ).includes(w),
       ),
   );
+  const heroArt = division && (!category || category.id === "pasaport-produs" || category.id === "jurnal-calatorie" || category.id === "calculator-costuri")
+    ? divisionArt[division.id] : undefined;
+  const example = category ? serviceExamples[category.id][lang] : undefined;
+  const action = category?.stage === "development"
+    ? (ro ? "Pregătește fișa proiectului" : "Prepare your project brief")
+    : category?.stage === "sample"
+      ? (ro ? "Vezi exemplul descărcabil" : "View downloadable sample")
+      : category?.stage === "existing-workshops"
+        ? (ro ? "Alege atelierul" : "Choose a workshop")
+        : (ro ? "Deschide instrumentul" : "Open the tool");
   return (
     <>
       <Nav />
@@ -198,7 +220,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
         {division && (
           <nav
             aria-label={ro ? "Navigare ierarhică" : "Breadcrumb"}
-            className="flex flex-wrap gap-3 text-sm"
+            className="flex flex-wrap gap-3 pl-14 text-sm sm:pl-0"
           >
             <Link className={linkStyle} to={STUDIO_PATH[lang]}>
               AVY Studio
@@ -233,17 +255,33 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
               </div>
             </div>
           </header>
-        ) : <header className={category?.id === "jurnal-calatorie" ? "grid items-center gap-6 border-b pb-8 pt-5 md:grid-cols-2" : "border-b pb-8 pt-5"}>
-          <div>
-          {category && <img className="mb-4 rounded-xl" src={"/images/avy-studio/icons/"+category.id+".svg"} width={48} height={48} alt=""/>}
-          <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-6xl">
-            {heading}
-          </h1>
-          <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
-            {category && isStudioExport(category.id) ? benefits[category.id][index] : intro}
-          </p>
+        ) : category && example ? (
+          <header className="my-4 grid overflow-hidden rounded-3xl bg-[#0b1725] text-white md:grid-cols-[1.15fr_1fr]">
+            <div className="self-center p-6 sm:p-9">
+              <img src={"/images/avy-studio/icons/" + category.id + ".svg"} width={48} height={48} alt="" className="mb-4 rounded-xl"/>
+              <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">{heading}</h1>
+              <p className="mt-4 max-w-xl leading-relaxed text-slate-200">{intro}</p>
+              <a href={category.stage === "development" ? "#studio-brief" : category.stage === "existing-workshops" ? "#logo-workshops" : "#studio-action"} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-semibold text-slate-950 hover:bg-cyan-100">
+                {action} <ArrowRight size={16} aria-hidden/>
+              </a>
+            </div>
+            <div className="relative isolate flex min-w-0 items-end overflow-hidden bg-slate-800 p-6 sm:p-8">
+              {heroArt && <img src={"/images/avy-studio/" + heroArt + ".webp"} alt="" width={720} height={480} className="absolute inset-0 -z-10 size-full object-cover"/>}
+              <aside className={"w-full rounded-xl border border-white/20 border-l-4 bg-slate-950/90 p-5 " + ({
+                brand: "border-l-fuchsia-400", passport: "border-l-cyan-400", memories: "border-l-orange-300", business: "border-l-emerald-400"
+              }[category.division])}>
+                <p className="text-sm text-slate-300">{ro ? "Exemplu de proiect" : "Project example"}</p>
+                <h2 className="mt-2 font-display text-xl font-bold">{example[0]}</h2>
+                <p className="mt-2 leading-relaxed text-slate-200">{example[1]}</p>
+              </aside>
+            </div>
+          </header>
+        ) : <header className="my-4 grid overflow-hidden rounded-3xl border bg-card md:grid-cols-2">
+          <div className="self-center p-6 sm:p-9">
+            <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">{heading}</h1>
+            <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{intro}</p>
           </div>
-          {category?.id === "jurnal-calatorie" && <img src="/images/avy-studio/family-album.webp" width={720} height={480} className="aspect-[3/2] w-full rounded-2xl object-cover" alt={ro?"Fotografii și însemnări dintr-un jurnal de călătorie":"Photographs and notes in a travel journal"}/>}
+          {heroArt && <img src={"/images/avy-studio/" + heroArt + ".webp"} width={720} height={480} fetchPriority="high" className="aspect-[3/2] h-full max-h-80 w-full object-cover" alt=""/>}
         </header>}
         {!division && (
           <section
@@ -308,6 +346,8 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
             })}
           </section>
         )}
+        {category && <div id="studio-action" className="scroll-mt-24" />}
+        {category?.id === "pasaport-produs" && <ProductPassport ro={ro}/>}
         {category && isStudioExport(category.id) && <ExportExample item={category.id} lang={lang}/>}
         {category?.id === "jurnal-calatorie" ? <TravelJournal ro={ro}/> : category?.id === "monitorizare-expirari" ? <ExpiryCalendar ro={ro}/> : category?.id === "calculator-costuri" ? (
           <CostCalculator ro={ro} />
@@ -323,7 +363,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
                   : "Availability"}
             </h2>
             {category.stage === "existing-workshops" ? (
-              <div className="mt-4 flex flex-wrap gap-5">
+              <div id="logo-workshops" className="mt-4 flex scroll-mt-24 flex-wrap gap-5">
                 <Link className={linkStyle} to={logoEditor[lang]}>
                   Logo 2D <ArrowRight size={16} />
                 </Link>
@@ -334,14 +374,14 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
             ) : (
               <p className="mt-3">
                 {category && isStudioExport(category.id) ? (ro?"Poți pregăti brief-ul mai jos. Exportul cu plată este disponibil când oferta comercială este activă.":"Prepare your brief below. Paid exports appear when a commercial offer is active.") : ro
-                  ? "Acest produs este în dezvoltare."
-                  : "This product is in development."}
+                  ? category.id === "pasaport-produs" ? "Poți crea fișa HTML mai sus sau pregăti un brief pentru proiect." : "Acest produs este în dezvoltare."
+                  : category.id === "pasaport-produs" ? "Create your HTML sheet above or prepare a project brief." : "This product is in development."}
               </p>
             )}
             {category && isStudioExport(category.id) && <GuestDigitalPurchase key={category.id} item={category.id} lang={lang}/>}
             {fields && (
-              <form
-                className="mt-6 grid gap-4"
+              <form id="studio-brief"
+                className="mt-6 grid scroll-mt-24 gap-4"
                 onSubmit={(e) => {
                   e.preventDefault();
                   const body = [
@@ -373,6 +413,9 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
                     ? "Completează fișa și descarc-o pe dispozitiv. Datele rămân în browser până închizi pagina."
                     : "Fill in the brief and download it to your device. Your entries stay in this browser until you leave the page."}
                 </p>
+                {example && !subject && !notes && <button type="button" className={linkStyle + " justify-self-start"} onClick={() => {
+                  setSubject(example[0]); setNotes(example[1]);
+                }}>{ro ? "Folosește exemplul de proiect" : "Use the project example"}</button>}
                 {category.id === "carte-de-vizita" && <label className="grid gap-1">
                   {ro ? "Formatul cardului" : "Card format"}
                   <select className="rounded-lg border bg-background p-3" value={cardFormat} onChange={event=>setCardFormat(event.target.value)}>

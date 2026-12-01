@@ -47,10 +47,10 @@ const slides = [
     id: "pasaport-produs",
     title: ["Pașaport digital de produs", "Digital product passport"],
     copy: [
-      "Adună proveniența, materialele și instrucțiunile de îngrijire ale unui produs.",
-      "Bring together a product’s origins, materials and care instructions.",
+      "Creează o fișă cu proveniența, materialele și îngrijirea produsului. Descarc-o pentru client.",
+      "Create a sheet with the product’s origin, materials and care instructions. Download a copy for your customer.",
     ],
-    action: ["Pregătește fișa", "Prepare a brief"],
+    action: ["Creează pașaportul", "Create a passport"],
   },
   {
     image: "family-album",

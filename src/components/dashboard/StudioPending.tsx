@@ -41,7 +41,7 @@ export default function StudioPending() {
                   <span>{category.ro}</span>
                   <span className="text-xs text-slate-400">
                     {category.stage === "local-tool"
-                      ? "Deschide calculatorul"
+                      ? "Deschide instrumentul"
                       : "Consultă fișa"}
                   </span>
                 </a>

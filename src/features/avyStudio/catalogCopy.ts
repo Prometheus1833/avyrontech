@@ -70,8 +70,8 @@ export const benefits = {
     "Apply your brand to business documents.",
   ],
   "pasaport-produs": [
-    "Reunește instrucțiunile, garanția și detaliile produsului.",
-    "Keep product instructions, warranty and details together.",
+    "Creează un pașaport digital de produs cu modelul, lotul, proveniența și instrucțiunile de îngrijire. Descarcă fișa HTML pentru client.",
+    "Create a digital product passport with the model, batch, origin and care instructions. Download an HTML sheet for your customer.",
   ],
   "pasaport-locuinta": [
     "Organizează actele, echipamentele și intervențiile locuinței.",

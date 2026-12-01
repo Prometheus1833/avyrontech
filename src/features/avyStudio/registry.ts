@@ -18,7 +18,7 @@ export const studioCategories = [
   { id: "colantari-auto-design", division: "brand", ro: "Branding Auto & Flote", en: "Vehicle and fleet branding", stage: "development" },
   { id: "studio-produse", division: "brand", ro: "Studio Produse & Cataloage Digitale", en: "Product images and digital catalogues", stage: "sample" },
   { id: "identitate-documentara", division: "brand", ro: "Identitate Documentară Digitală", en: "Digital stationery", stage: "sample" },
-  { id: "pasaport-produs", division: "passport", ro: "Pașaport Digital de Produs", en: "Product passport", stage: "development" },
+  { id: "pasaport-produs", division: "passport", ro: "Pașaport Digital de Produs", en: "Product passport", stage: "local-tool" },
   { id: "pasaport-locuinta", division: "passport", ro: "Pașaport Digital al Locuinței", en: "Home passport", stage: "development" },
   { id: "pasaport-auto", division: "passport", ro: "Pașaport Digital Auto", en: "Vehicle passport", stage: "development" },
   { id: "pasaport-lucrare", division: "passport", ro: "Pașaport Digital al Lucrărilor", en: "Work passport", stage: "development" },

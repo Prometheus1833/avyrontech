@@ -154,3 +154,9 @@ Etapele acceptă un titlu de capitol opțional, editabil și păstrat în copiil
 Pentru conturile de client, interfața AI se activează prin VITE_TRAVEL_CHAPTERS_ENABLED=true. Migrarea D1 0125 înregistrează agentul travel-chapters și politica financiară inițială needs_configuration. Pentru execuție sunt necesare politica activă, cota furnizorului, modelul primar disponibil și bindingul Workers AI. Limita este de cinci cereri pe oră per cont. AI Core rezervă bugetul și solicită un model gratuit. Nu se acordă și nu se debitează credite AVY pentru această sugestie.
 
 Solicitarea explicită transmite numai datele și denumirile celor 2–12 etape alese și, opțional, primele 300 de caractere din notițe. Numele de capitol rămân propuneri până la aplicare. API-ul validează limitele capitolelor și păstrează ordinea cronologică. Ruta nu salvează promptul, răspunsul sau jurnalul în Workspace. Operatorul poate urmări rezervările în registrul financiar existent.
+
+### Pagini publice pentru cele 29 de servicii
+
+Fiecare serviciu are în RO și EN un exemplu propriu și o acțiune principală către atelier, instrument, export demonstrativ sau fișă de proiect. Exemplele din formulare se pot prelua și edita înainte de descărcare. Landing page-ul prezintă selecția din carusel, iar catalogul complet rămâne în Studio.
+
+Pașaportul digital de produs oferă un editor local pentru model, lot, producător, proveniență, materiale și îngrijire. Fișa HTML se poate deschide offline și tipări. Registrul are acum 10 categorii cu instrument, atelier sau exemplu descărcabil și 19 categorii cu fișă pregătitoare. Publicarea la URL persistent, QR-ul găzduit și administrarea comercială a pașapoartelor rămân de integrat.
