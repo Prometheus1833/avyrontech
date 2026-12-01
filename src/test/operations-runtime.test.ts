@@ -1,6 +1,5 @@
 // @vitest-environment node
-import {createRequire} from 'node:module';
-import {readdirSync,readFileSync} from 'node:fs';
+import { migratedDatabaseFixture } from "./helpers/migratedDatabase";
 import type {DatabaseSync as SqliteDatabase,SQLInputValue} from 'node:sqlite';
 import {Hono} from 'hono';
 import {beforeEach,afterEach,describe,it,expect,vi} from 'vitest';
@@ -13,7 +12,6 @@ import {reserveAiCost} from '../../cloudflare/workers/api/src/aiCostGuard';
 import {runAiCore} from '../../cloudflare/workers/api/src/aiCore';
 import {sealCredential,openCredential,boundedProviderJson,readIntegration,googleOAuthAuthorization,completeGoogleOAuth} from '../../cloudflare/workers/api/src/integrationAdapters';
 import type {Env} from '../../cloudflare/workers/api/src/types';
-const {DatabaseSync}=createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite');
 class Statement {
  values:SQLInputValue[]=[];
  constructor(readonly db:SqliteDatabase,readonly sql:string){}
@@ -25,8 +23,9 @@ class Statement {
 describe('Operations: real handlers, migrated D1 and simulated bindings',()=>{
  let db:SqliteDatabase,env:Env,app:Hono,actor:string,kv:Map<string,string>,pending:Promise<unknown>[];
  const master='fixture-master-key-with-at-least-32-characters';
+ const openDatabase = migratedDatabaseFixture();
  beforeEach(()=>{
-  db=new DatabaseSync(':memory:');for(const f of readdirSync('cloudflare/d1/migrations').filter(f=>f.endsWith('.sql')).sort())db.exec(readFileSync(`cloudflare/d1/migrations/${f}`,'utf8'));
+  db=openDatabase();
   for(const [id,email] of [['owner','prometheus@avyron.ro'],['admin','avyrontech@gmail.com'],['delegated','delegated@example.test'],['staff','staff@example.test'],['client','client@example.test']]){
    db.prepare('INSERT INTO users(id,email,password_hash,email_verified,created_at,updated_at) VALUES (?,?,?,1,1,1)').run(id,email,'fixture');db.prepare('INSERT INTO user_roles VALUES (?,?)').run(id,['owner','admin','delegated'].includes(id)?'admin':id==='staff'?'staff':'user');
   }

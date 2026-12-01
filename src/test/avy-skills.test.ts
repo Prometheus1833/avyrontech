@@ -1,7 +1,8 @@
 // @vitest-environment node
+import { migratedDatabaseFixture } from "./helpers/migratedDatabase";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { deflateSync } from "node:zlib";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { Hono } from "hono";
 import { beforeEach, afterEach, it, expect, vi } from "vitest";
 import { skillsRouter } from "../../cloudflare/workers/api/src/skills";
@@ -79,13 +80,9 @@ const grant = (uid: string, cap: string) =>
       "INSERT INTO user_capabilities(id,user_id,capability,reason,created_at) VALUES(?,?,?,'synthetic',1)",
     )
     .run(crypto.randomUUID(), uid, cap);
+const openDatabase = migratedDatabaseFixture();
 beforeEach(() => {
-  db = new DatabaseSync(":memory:");
-  db.exec("PRAGMA foreign_keys=ON");
-  for (const file of readdirSync("cloudflare/d1/migrations")
-    .filter((x) => x.endsWith(".sql"))
-    .sort())
-    db.exec(readFileSync("cloudflare/d1/migrations/" + file, "utf8"));
+  db = openDatabase();
   for (const [id, email, role] of [
     ["owner", "prometheus@avyron.ro", "admin"],
     ["a", "a@fixture.test", "staff"],
