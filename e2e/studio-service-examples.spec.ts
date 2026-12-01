@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   categoryPaths,
-  studioCategories,
+  publicStudioCategories,
 } from "../src/features/avyStudio/registry";
 
 for (const lang of ["ro", "en"] as const) {
@@ -22,18 +22,12 @@ for (const lang of ["ro", "en"] as const) {
         ),
       );
       await page.setViewportSize({ width: 390, height: 844 });
-      for (const category of studioCategories) {
+      for (const category of publicStudioCategories) {
         const path = categoryPaths(category)[lang];
         await page.goto(path, { waitUntil: "domcontentloaded" });
-        const digital = category.id === "calculator-costuri";
-        const guide = page.locator('[data-studio-delivery="' + (digital ? "digital" : "enquiry") + '"]');
+        const guide = page.locator('[data-studio-delivery="enquiry"]');
         await expect(guide.getByRole("heading"), path).toBeVisible();
-        if (digital) {
-          await expect(guide).toContainText("CSV");
-          await expect(page.locator('[data-studio-delivery="enquiry"]')).toHaveCount(0);
-        } else {
-          await expect(guide.locator("summary"), path).toHaveText(lang === "ro" ? "Solicită o ofertă" : "Request a quote");
-        }
+        await expect(guide.locator("summary"), path).toHaveText(lang === "ro" ? "Solicită o ofertă" : "Request a quote");
         const hero = page.locator(".studio-artwork-image");
         await expect(hero, path).toBeVisible();
         await expect

@@ -6,6 +6,7 @@ import HomeIntro from "@/components/site/HomeIntro";
 import AgencyServices from "@/components/site/AgencyServices";
 import { useLocation } from "react-router-dom";
 import { homeAnchorDepth, useHomeAnchor } from "@/lib/useHomeAnchor";
+import { useStudioOriginSnapshot } from "@/features/avyStudio/catalogNavigation";
 import { useLang } from "@/i18n/LanguageContext";
 
 const Problem = lazyWithRetry(() => import("@/components/site/Problem"));
@@ -64,8 +65,9 @@ const Index = () => {
   const isRo = lang === "ro";
   const location = useLocation();
 
-  const anchorDepth = homeAnchorDepth(location.hash);
-  const anchorReady = useHomeAnchor(location.hash);
+  const restoringStudio = useStudioOriginSnapshot()?.trackX !== undefined;
+  const anchorDepth = restoringStudio ? 2 : homeAnchorDepth(location.hash);
+  const anchorReady = useHomeAnchor(restoringStudio ? "" : location.hash);
 
   useEffect(() => {
     Promise.all([import("@/lib/seo"), import("@/lib/structuredData")]).then(

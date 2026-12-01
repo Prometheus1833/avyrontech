@@ -33,6 +33,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
   const [documentLayout, setDocumentLayout] = useState<DocumentLayout>("classic");
   const [title, setTitle] = useState("");
   const [entries, setEntries] = useState<string[][]>(() => [emptyRow()]);
+  const [showPreview, setShowPreview] = useState(false);
   const [notice, setNotice] = useState("");
   const [reading, setReading] = useState(false);
   const readingFile = useRef(false);
@@ -42,8 +43,8 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
   const state: ServiceDocument = { version: 1, service, title, entries, ...(documentLayout !== "classic" && {layout: documentLayout}) };
   const documentName = layout.document[lang];
 
-  function exportHtml() {
-    const doc = document.implementation.createHTMLDocument(title.trim());
+  function documentHtml() {
+    const doc = document.implementation.createHTMLDocument(title.trim() || documentName);
     doc.documentElement.lang = ro ? "ro" : "en";
     const charset = doc.createElement("meta");
     charset.setAttribute("charset", "utf-8");
@@ -63,8 +64,8 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
       parent.appendChild(node);
     }
     add(doc.body, "p", "AVY Studio · " + documentName);
-    add(doc.body, "h1", title.trim());
-    for (const row of entries) {
+    add(doc.body, "h1", title.trim() || documentName);
+    for (const row of entries.filter(row => row.some(value => value.trim()))) {
       const section = doc.createElement("section");
       doc.body.appendChild(section);
       add(section, "h2", row[0].trim());
@@ -77,9 +78,13 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
         }
       });
     }
+    return "<!doctype html>\n" + doc.documentElement.outerHTML;
+  }
+
+  function exportHtml() {
     exportFile(
       service + ".html",
-      new Blob(["<!doctype html>\n", doc.documentElement.outerHTML], {
+      new Blob([documentHtml()], {
         type: "text/html;charset=utf-8",
       }),
     );
@@ -135,6 +140,16 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
           "Fill in the document and download an HTML copy to print or send. Keep a JSON backup to continue editing later.",
         )}
       </p>
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <button type="button" className={button} aria-expanded={showPreview} aria-controls="studio-document-preview"
+          onClick={() => setShowPreview(open => !open)}>
+          {showPreview ? t("Închide previzualizarea", "Close preview") : t("Previzualizează documentul", "Preview document")}
+        </button>
+      </div>
+      <div id="studio-document-preview" hidden={!showPreview} className="mb-5">
+        {showPreview && <iframe title={t("Previzualizare pentru tipărire", "Print preview")} sandbox="" srcDoc={documentHtml()}
+          className="h-80 w-full rounded-xl border bg-white" />}
+      </div>
       <fieldset disabled={reading} className="grid min-w-0 grid-cols-1 gap-4">
         {!hasContent && <button type="button" className={button + " justify-self-start"} onClick={() => {
           setTitle(current => current || documentName);

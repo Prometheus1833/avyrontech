@@ -1,11 +1,12 @@
+import { rememberStudioOrigin, useStudioOrigin } from "@/features/avyStudio/catalogNavigation";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { useLang } from "@/i18n/LanguageContext";
 import RegistrationBenefit from "@/features/avyStudio/RegistrationBenefit";
 import {
   categoryPaths,
-  studioCategories,
+  publicStudioCategories,
   STUDIO_PATH,
 } from "@/features/avyStudio/registry";
 
@@ -62,6 +63,8 @@ export default function AvyStudioIntro() {
   const { lang } = useLang();
   const ro = lang === "ro",
     i = ro ? 0 : 1;
+  const { key: locationKey } = useLocation();
+  useStudioOrigin("studio-showcase");
   const track = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
   useEffect(() => {
@@ -135,7 +138,7 @@ export default function AvyStudioIntro() {
             className="mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2"
           >
             {slides.map((slide) => {
-              const category = studioCategories.find((c) => c.id === slide.id)!;
+              const category = publicStudioCategories.find((c) => c.id === slide.id)!;
               const url =
                 categoryPaths(category)[lang] +
                 ("format" in slide ? "?format=" + slide.format : "");
@@ -162,6 +165,12 @@ export default function AvyStudioIntro() {
                     </p>
                     <Link
                       to={url}
+                      id={"studio-showcase-" + slide.image}
+                      state={{ studioOrigin: true }}
+                      onClick={event => {
+                        if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
+                          rememberStudioOrigin(locationKey, { trackX: track.current?.scrollLeft, focus: "studio-showcase-" + slide.image });
+                      }}
                       aria-label={slide.action[i] + " · " + slide.title[i]}
                       className="mt-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 px-4 text-sm font-semibold text-cyan-100 hover:bg-white/10"
                     >

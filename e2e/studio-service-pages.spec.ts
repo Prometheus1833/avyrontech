@@ -1,11 +1,11 @@
 import {registerStudioSession,confirmFile} from "./studio-account";
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { categoryPaths, studioCategories } from "../src/features/avyStudio/registry";
+import { categoryPaths, publicStudioCategories, studioInDevelopment } from "../src/features/avyStudio/registry";
 import { serviceExamples } from "../src/features/avyStudio/serviceExamples";
 
 test("every service has a bilingual public page and a working primary destination in its initial HTML", async ({ request, page }) => {
-  for (const category of studioCategories) {
+  for (const category of publicStudioCategories) {
     for (const lang of ["ro", "en"] as const) {
       const path = categoryPaths(category)[lang];
       // Vite preview serves directory indexes with a trailing slash.
@@ -46,6 +46,7 @@ test("mobile project example can be edited and exported from the service page", 
 });
 
 test("a registered user can take an English product passport offline with their text intact", async ({ page }) => {
+  test.skip(studioInDevelopment.has("pasaport-produs"), "Public product passport is in development");
   await registerStudioSession(page);
   await page.goto("/en/studio/passport/product-passport");
   const downloadButton = page.getByRole("button", { name: "Download HTML passport" });
@@ -61,18 +62,18 @@ test("a registered user can take an English product passport offline with their 
   expect(exported).toContain("Brașov");
 });
 
-test("a vehicle service log round trips through an editable backup and printable HTML", async ({page})=>{
+test("a home record round trips through an editable backup and printable HTML", async ({page})=>{
   await registerStudioSession(page);
-  await page.goto("/pasaport-auto");
-  const editor=page.getByRole("region",{name:"Carnet de întreținere auto"});
+  await page.goto("/pasaport-locuinta");
+  const editor=page.getByRole("region",{name:"Dosarul locuinței"});
   await editor.getByRole("button",{name:"Pornește de la un model"}).click();
-  await expect(editor.getByLabel("Lucrare efectuată").first()).toHaveValue("Revizie periodică");
+  await expect(editor.getByLabel("Echipament și amplasare").first()).toHaveValue("Sistem de încălzire");
   await editor.getByLabel("Machetă pentru documentul imprimabil").selectOption("register");
-  await editor.getByLabel("Titlul documentului").fill("Istoric mașină");
-  await editor.getByLabel("Lucrare efectuată").first().fill("Ulei & filtre");
+  await editor.getByLabel("Titlul documentului").fill("Istoric apartament");
+  await editor.getByLabel("Echipament și amplasare").first().fill("Centrală & boiler");
 
-  await editor.getByRole("button",{name:"Adaugă · Intervenție"}).click();
-  await editor.getByLabel("Lucrare efectuată").last().fill("Anvelope");
+  await editor.getByRole("button",{name:"Adaugă · Instalație sau echipament"}).click();
+  await editor.getByLabel("Echipament și amplasare").last().fill("Radiator");
   const backup=page.waitForEvent("download");
   await editor.getByRole("button",{name:"Salvează copia JSON"}).click();
   await confirmFile(page);
@@ -80,12 +81,12 @@ test("a vehicle service log round trips through an editable backup and printable
   await page.reload();
   await expect(page.getByRole("link",{name:"Deschide Avy Cont"})).toBeVisible();
   await editor.getByLabel("Deschide o copie JSON").setInputFiles(file!);
-  await expect(editor.getByLabel("Lucrare efectuată").last()).toHaveValue("Anvelope");
+  await expect(editor.getByLabel("Echipament și amplasare").last()).toHaveValue("Radiator");
   await expect(editor.getByLabel("Machetă pentru documentul imprimabil")).toHaveValue("register");
   const html=page.waitForEvent("download");
   await editor.getByRole("button",{name:"Descarcă documentul HTML"}).click();
   await confirmFile(page);
-  expect(await readFile((await (await html).path())!,"utf8")).toContain("Ulei &amp; filtre");
+  expect(await readFile((await (await html).path())!,"utf8")).toContain("Centrală &amp; boiler");
 });
 
 test("menu preview and guest checkout use the same edited project", async ({ page }) => {
@@ -109,8 +110,8 @@ test("menu preview and guest checkout use the same edited project", async ({ pag
 
 test("visitors can customise each digital product before an offer is available", async ({ page }) => {
   await page.route("**/api/**", route => route.fulfill({ json: {} }));
-  for (const id of ["meniu-digital", "studio-produse", "evenimente-digitale", "identitate-documentara"]) {
-    const category = studioCategories.find(category => category.id === id)!;
+  for (const id of ["meniu-digital", "studio-produse", "evenimente-digitale"]) {
+    const category = publicStudioCategories.find(category => category.id === id)!;
     await page.goto(categoryPaths(category).en);
     const editor = page.locator("#digital-designer");
     const templates = editor.getByLabel("Start from a template");
@@ -142,7 +143,6 @@ test("print briefs expose the relevant format and run before opening an enquiry"
     ["carte-de-vizita", "90 × 50 mm", 100],
     ["materiale-publicitare", "105 × 148 mm", 50],
     ["meniu-digital", "210 × 297 mm", 25],
-    ["jurnal-calatorie", "148 × 210 mm", 50],
   ] as const) {
     await page.goto("/" + slug);
     const brief = page.locator("section").filter({has: page.locator("summary").filter({hasText: /^Solicită o ofertă$/})}).last();
@@ -152,4 +152,36 @@ test("print briefs expose the relevant format and run before opening an enquiry"
   }
   await page.goto("/colantari-auto-design");
   await expect(page.getByText(/Indică localitatea pentru montaj/)).toBeVisible();
+});
+
+test("returning restores the filtered catalogue and focuses the service card", async ({ page }) => {
+  await page.goto("/studio");
+  await page.getByRole("button", { name: "Doar necesare" }).click();
+  await page.getByRole("combobox", { name: "Domeniu" }).selectOption("brand");
+  const search = page.getByRole("searchbox");
+  await search.fill("ambalaje");
+  const item = page.locator("#studio-card-ambalaje-personalizate");
+  await item.click();
+  await page.getByRole("link", { name: "Creează documentul" }).click();
+  await page.getByRole("button", { name: "Înapoi", exact: true }).click();
+  await expect(search).toHaveValue("ambalaje");
+  await expect(page.getByRole("combobox", { name: "Domeniu" })).toHaveValue("brand");
+  await expect(item).toBeFocused();
+  await expect(item).toBeInViewport();
+  await item.click();
+  await page.goBack();
+  await expect(item).toBeFocused();
+});
+
+test("returning to the home carousel restores its horizontal position", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#avy-studio");
+  await page.getByRole("button", { name: "Doar necesare" }).click();
+  const slide = page.getByRole("link", { name: "Configurează meniul · Meniu digital" });
+  await slide.scrollIntoViewIfNeeded();
+  await slide.click();
+  await page.getByRole("button", { name: "Înapoi", exact: true }).click();
+  await expect(slide).toBeFocused();
+  await expect(slide).toBeInViewport();
+  await expect.poll(() => page.locator("#studio-showcase").evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
 });
