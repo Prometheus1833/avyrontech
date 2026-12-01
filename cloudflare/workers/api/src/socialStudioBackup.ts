@@ -1,7 +1,9 @@
+import { Buffer } from "node:buffer";
 import type { Env } from "./types";
-import { now, sha256 } from "./security";
+import { createHash } from "node:crypto";
+import { now } from "./security";
 
-export const SOCIAL_BACKUP_SCHEMA_VERSION = 43;
+export const SOCIAL_BACKUP_SCHEMA_VERSION = 44;
 
 export type SocialBackupScope = "configuration" | "content" | "full";
 
@@ -12,6 +14,7 @@ export type SocialBackupDocument = {
   schemaVersion: number;
   projectId: string;
   scope: SocialBackupScope;
+  integrityMethod: "r2-sha256-version";
   createdAt: string;
   exclusions: string[];
   data: BackupCollections;
@@ -36,6 +39,7 @@ export function buildSocialBackupDocument(
     schemaVersion: SOCIAL_BACKUP_SCHEMA_VERSION,
     projectId,
     scope,
+    integrityMethod: "r2-sha256-version",
     createdAt: new Date(timestamp).toISOString(),
     exclusions: [
       "access_tokens", "refresh_tokens", "cookies", "session_data",
@@ -121,6 +125,36 @@ async function collectBackupData(env: Env, projectId: string, scope: SocialBacku
   return data;
 }
 
+// New objects carry an R2-validated digest. Legacy objects require a bounded-memory
+// readback followed by a read of the exact same version before releasing the stream.
+export async function verifiedSocialBackupObject(bucket: R2Bucket, key: string, checksum: string | null, size: number) {
+  const object = await bucket.get(key);
+  if (!object) return null;
+  if (!checksum || object.size !== size) {
+    await object.body.cancel();
+    return null;
+  }
+  if (object.checksums?.sha256) {
+    if (Buffer.from(object.checksums.sha256).toString("base64url") === checksum) return object;
+    await object.body.cancel();
+    return null;
+  }
+  const hash = createHash("sha256");
+  const reader = object.body.getReader();
+  try {
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      hash.update(chunk.value);
+    }
+  } finally { reader.releaseLock(); }
+  if (hash.digest("base64url") !== checksum) return null;
+  const same = await bucket.get(key);
+  if (same && same.version === object.version && same.size === size) return same;
+  await same?.body.cancel();
+  return null;
+}
+
 export async function createSocialStudioBackup(
   env: Env,
   projectId: string,
@@ -140,9 +174,12 @@ export async function createSocialStudioBackup(
     const data = await collectBackupData(env, projectId, scope);
     const document = buildSocialBackupDocument(projectId, scope, timestamp, data);
     const payload = JSON.stringify(document, null, 2);
-    const checksum = await sha256(payload);
-    const bytes = new TextEncoder().encode(payload).byteLength;
-    await env.FILES.put(objectKey, payload, {
+    const encoded = new TextEncoder().encode(payload);
+    const digest = await crypto.subtle.digest("SHA-256", encoded);
+    const checksum = Buffer.from(digest).toString("base64url");
+    const bytes = encoded.byteLength;
+    const written = await env.FILES.put(objectKey, encoded, {
+      sha256: digest,
       httpMetadata: { contentType: "application/json; charset=UTF-8" },
       customMetadata: {
         projectId,
@@ -152,6 +189,10 @@ export async function createSocialStudioBackup(
         sha256: checksum,
       },
     });
+    const stored = await env.FILES.head(objectKey);
+    if (!written || !stored || written.version !== stored.version || bytes !== stored.size
+      || !stored.checksums.sha256 || Buffer.from(stored.checksums.sha256).toString("base64url") !== checksum)
+      throw Error("backup_integrity_failed");
     const completedAt = now();
     await env.DB.prepare(
       `UPDATE ai_social_backup_runs
@@ -166,7 +207,7 @@ export async function createSocialStudioBackup(
   } catch (error) {
     await env.DB.prepare(
       "UPDATE ai_social_backup_runs SET status='failed',last_error_code=?,completed_at=? WHERE id=? AND project_id=?",
-    ).bind(String((error as Error).message || "backup_failed").slice(0, 160), now(), backupId, projectId).run();
+    ).bind(error instanceof Error && error.message === "backup_integrity_failed" ? error.message : "backup_failed", now(), backupId, projectId).run();
     throw error;
   }
 }

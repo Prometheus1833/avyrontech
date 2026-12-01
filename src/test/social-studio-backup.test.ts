@@ -23,3 +23,24 @@ describe("Social Studio backup", () => {
     expect(JSON.stringify(document.data)).not.toContain("access_token");
   });
 });
+
+it("validates R2 checksums and rechecks the version of historical downloads", async () => {
+  const { verifiedSocialBackupObject } = await import("../../cloudflare/workers/api/src/socialStudioBackup");
+  const { createHash } = await import("node:crypto");
+  const bytes = new TextEncoder().encode("configuration");
+  const digest = createHash("sha256").update(bytes).digest();
+  const sum = digest.toString("base64url");
+  function entry(version: string, contents = bytes, sha256?: Uint8Array) {
+    return {version,size:contents.length,checksums:{sha256},body:new ReadableStream({start(controller){
+      controller.enqueue(contents); controller.close();
+    }})};
+  }
+  async function check(objects: ReturnType<typeof entry>[], expected = sum) {
+    return verifiedSocialBackupObject({get:async()=>objects.shift() ?? null} as unknown as R2Bucket,"backup",expected,bytes.length);
+  }
+  expect(await check([entry("v1",bytes,digest)])).toBeTruthy();
+  expect(await check([entry("v1",bytes,digest)],"wrong")).toBeNull();
+  expect(await check([entry("old"),entry("old")])).toBeTruthy();
+  expect(await check([entry("old"),entry("new")])).toBeNull();
+  expect(await check([entry("old",new Uint8Array(bytes.length))])).toBeNull();
+});

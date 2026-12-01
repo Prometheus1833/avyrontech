@@ -95,3 +95,10 @@ Verifică rezultatul comenzii înainte de extragere, apoi compară fiecare fiși
 restaurat cu dimensiunea și SHA-256 din manifest. Protejează și elimină copiile
 temporare decriptate conform politicii discului. În caz de cheie pierdută,
 recuperarea depinde de copia de cheie administrată de destinatar sau de alt backup.
+
+La crearea manifestelor R2, Worker-ul trimite digestul SHA-256 pentru validare de
+către R2 și recitește metadatele printr-un HEAD independent. Marchează în D1
+`verified` după potrivirea versiunii, dimensiunii și digestului. Pentru descărcare
+compară dimensiunea și digestul furnizorului cu înregistrarea din D1. Pentru
+obiectele istorice fără checksum nativ verifică fluxul de bytes și servește
+numai aceeași versiune. Aceasta adaugă o citire pentru descărcarea istorică.

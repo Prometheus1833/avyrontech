@@ -14,7 +14,7 @@ import { resolveSocialModelRoute } from "./socialModelRouting";
 import { now, sha256 } from "./security";
 import { enqueueDueJobs } from "./socialStudioScheduler";
 import { proposeAudienceCandidates, type AudienceProfile } from "./socialAudienceOptimizer";
-import { createSocialStudioBackup, type SocialBackupScope } from "./socialStudioBackup";
+import { createSocialStudioBackup, verifiedSocialBackupObject, type SocialBackupScope } from "./socialStudioBackup";
 import {
   AI_CHANNEL_PROVIDERS,
   canTransitionContent,
@@ -885,13 +885,13 @@ aiProjectsRouter.get("/api/ai-projects/:projectId/social-studio/backups/:backupI
   if (!access) return c.json({ error: { code: "not_found" } }, 404);
   if (!access.canManage) return c.json({ error: { code: "forbidden" } }, 403);
   const backup = await c.env.DB.prepare(
-    `SELECT id,manifest_object_key,manifest_sha256 FROM ai_social_backup_runs
+    `SELECT id,manifest_object_key,manifest_sha256,byte_size FROM ai_social_backup_runs
       WHERE id=? AND project_id=? AND status IN ('ready','verified')`,
   ).bind(c.req.param("backupId"), access.project.id).first<{
-    id: string; manifest_object_key: string | null; manifest_sha256: string | null;
+    id: string; manifest_object_key: string | null; manifest_sha256: string | null; byte_size: number;
   }>();
   if (!backup?.manifest_object_key) return c.json({ error: { code: "backup_not_ready" } }, 404);
-  const object = await c.env.FILES.get(backup.manifest_object_key);
+  const object = await verifiedSocialBackupObject(c.env.FILES, backup.manifest_object_key, backup.manifest_sha256, backup.byte_size);
   if (!object) return c.json({ error: { code: "backup_object_missing" } }, 410);
   return new Response(object.body, {
     headers: {
