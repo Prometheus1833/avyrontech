@@ -139,10 +139,18 @@ Sursele de cercetare au orientat două decizii. Cartea de vizită permite salvar
 
 ## AVY Travel Memories
 
-Jurnalul local RO/EN permite crearea și editarea etapelor pe zile, notițe, fotografie sau video, cheltuieli în moneda introdusă și coordonate opționale. Legătura la OpenStreetMap se deschide la cerere. Copia JSON completă se poate redeschide pe dispozitiv. Albumul HTML pentru distribuire conține doar etapele selectate, iar costurile, coordonatele și fișierele media necesită selecție separată. Fotografiile sunt redimensionate local. Videoclipurile sunt incluse ca fișiere originale. Organizarea AI rămâne o etapă separată. Versiunile private sunt descrise mai jos.
+Jurnalul local RO/EN permite crearea și editarea etapelor pe zile, notițe, fotografie sau video, cheltuieli în moneda introdusă și coordonate opționale. Legătura la OpenStreetMap se deschide la cerere. Copia JSON completă se poate redeschide pe dispozitiv. Albumul HTML pentru distribuire conține doar etapele selectate, iar costurile, coordonatele și fișierele media necesită selecție separată. Fotografiile sunt redimensionate local. Videoclipurile sunt incluse ca fișiere originale. Versiunile private și sugestiile AI pentru capitole sunt descrise mai jos.
 
 ## Versiunile private ale jurnalului
 
 În jurnalul RO/EN, titularul unui cont de client poate salva explicit o versiune completă în Workspace și o poate redeschide pe alt dispozitiv autentificat. Versiunile sunt fișiere JSON private și imuabile. O salvare după editare creează o versiune nouă. Formularul local și albumul HTML funcționează independent. Editorul se reinițializează la schimbarea identității.
 
 Se folosesc rezervarea, verificarea dimensiunii și politicile de acces existente. Configurarea trebuie să permită MIME application/json în bucketul privat. Se aplică limita efectivă a bucketului, cel mult 2 MiB per fișier. Jurnalele mai mari rămân exportabile local până la 24 MiB. Nu sunt necesare migrări pentru acest flux. Verificarea cu două conturi reale depinde de disponibilitatea identității Studio și a Storage în mediul autorizat.
+
+## Capitole pentru jurnalul de călătorie
+
+Etapele acceptă un titlu de capitol opțional, editabil și păstrat în copiile locale și private. Exportul HTML are un control separat pentru titlurile capitolelor. Jurnalele anterioare se deschid fără conversie.
+
+Pentru conturile de client, interfața AI se activează prin VITE_TRAVEL_CHAPTERS_ENABLED=true. Migrarea D1 0125 înregistrează agentul travel-chapters și politica financiară inițială needs_configuration. Pentru execuție sunt necesare politica activă, cota furnizorului, modelul primar disponibil și bindingul Workers AI. Limita este de cinci cereri pe oră per cont. AI Core rezervă bugetul și solicită un model gratuit. Nu se acordă și nu se debitează credite AVY pentru această sugestie.
+
+Solicitarea explicită transmite numai datele și denumirile celor 2–12 etape alese și, opțional, primele 300 de caractere din notițe. Numele de capitol rămân propuneri până la aplicare. API-ul validează limitele capitolelor și păstrează ordinea cronologică. Ruta nu salvează promptul, răspunsul sau jurnalul în Workspace. Operatorul poate urmări rezervările în registrul financiar existent.

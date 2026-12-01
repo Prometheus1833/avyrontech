@@ -6,6 +6,7 @@ test("reopens a travel journal and shares only explicitly selected details", asy
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/jurnal-calatorie");
   await page.getByLabel("Destinație", { exact: true }).fill("Brașov");
+  await page.getByLabel("Capitol (opțional)").fill("Transilvania");
   await page.getByLabel("Data vizitei").fill("2027-02-13");
   await page.getByLabel("Ce vrei să îți amintești?").fill("Atelierul <local>");
   await page.getByText("Fotografie sau video, hartă și cheltuieli").click();
@@ -28,6 +29,13 @@ test("reopens a travel journal and shares only explicitly selected details", asy
   expect(html).not.toContain("83.25");
   expect(html).not.toContain("openstreetmap");
   expect(html).not.toContain("45.6");
+  expect(html).not.toContain("Transilvania");
+  await page.getByLabel("Include titlurile capitolelor în album").check();
+  const chapterAlbum = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Descarcă albumul (1)" }).click();
+  expect(
+    await readFile((await (await chapterAlbum).path())!, "utf8"),
+  ).toContain("Transilvania");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

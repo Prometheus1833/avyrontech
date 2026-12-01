@@ -1,3 +1,4 @@
+import TravelChapterSuggestions from "./TravelChapterSuggestions";
 import { useAuth } from "@/hooks/useAuth";
 import TravelWorkspace from "./TravelWorkspace";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -17,7 +18,7 @@ import {
 export default function TravelJournal({ ro }: { ro: boolean }) {
   return import.meta.env.VITE_STUDIO_PUBLISHABLE_KEY?.startsWith(
     "sb_publishable_",
-  ) ? (
+  ) || import.meta.env.VITE_TRAVEL_CHAPTERS_ENABLED === "true" ? (
     <AccountTravelJournal ro={ro} />
   ) : (
     <JournalEditor ro={ro} />
@@ -26,7 +27,13 @@ export default function TravelJournal({ ro }: { ro: boolean }) {
 function AccountTravelJournal({ ro }: { ro: boolean }) {
   const { user, isStaff } = useAuth();
   const owner = user && !isStaff ? user.id : undefined;
-  return <JournalEditor key={owner ?? (user ? "staff" : "guest")} owner={owner} ro={ro} />;
+  return (
+    <JournalEditor
+      key={owner ?? (user ? "staff" : "guest")}
+      owner={owner}
+      ro={ro}
+    />
+  );
 }
 function JournalEditor({ ro, owner }: { ro: boolean; owner?: string }) {
   const t = (a: string, b: string) => (ro ? a : b);
@@ -40,6 +47,7 @@ function JournalEditor({ ro, owner }: { ro: boolean; owner?: string }) {
   }, [editing]);
   const [removed, setRemoved] = useState<Stop | null>(null);
   const [selected, setSelected] = useState(new Set<string>()),
+    [chapters, setChapters] = useState(false),
     [maps, setMaps] = useState(false),
     [costs, setCosts] = useState(false),
     [media, setMedia] = useState(false);
@@ -70,6 +78,7 @@ function JournalEditor({ ro, owner }: { ro: boolean; owner?: string }) {
             ? null
             : (editing?.media ?? null);
       const stop = stopSchema.parse({
+        ...(get("chapter") ? { chapter: get("chapter") } : {}),
         id: editing?.id ?? crypto.randomUUID(),
         date: get("date"),
         place: get("place"),
@@ -111,6 +120,7 @@ function JournalEditor({ ro, owner }: { ro: boolean; owner?: string }) {
     setRemoved(null);
     setEditing(null);
     setSelected(new Set());
+    setChapters(false);
     setMaps(false);
     setCosts(false);
     setMedia(false);
@@ -215,6 +225,15 @@ function JournalEditor({ ro, owner }: { ro: boolean; owner?: string }) {
                 name="note"
                 maxLength={4000}
                 defaultValue={editing?.note}
+              />
+            </label>
+            <label className="sm:col-span-2">
+              {t("Capitol (opțional)", "Chapter (optional)")}
+              <input
+                className={control}
+                name="chapter"
+                maxLength={80}
+                defaultValue={editing?.chapter}
               />
             </label>
             <details className="sm:col-span-2">
@@ -339,6 +358,9 @@ function JournalEditor({ ro, owner }: { ro: boolean; owner?: string }) {
           <ol className="my-4 divide-y">
             {orderedStops(stops).map((s) => (
               <li key={s.id} className="space-y-2 py-4">
+                {s.chapter && (
+                  <p className="text-sm font-semibold">{s.chapter}</p>
+                )}
                 <time className="text-sm">{s.date}</time>
                 <h3 className="break-words text-xl font-semibold">{s.place}</h3>
                 <p className="whitespace-pre-wrap break-words">{s.note}</p>
@@ -459,6 +481,19 @@ function JournalEditor({ ro, owner }: { ro: boolean; owner?: string }) {
               {t("Fotografii și videoclipuri", "Photos and videos")}
             </label>
           </div>
+          {stops.some((s) => s.chapter) && (
+            <label className="mb-3 block">
+              <input
+                type="checkbox"
+                checked={chapters}
+                onChange={(e) => setChapters(e.target.checked)}
+              />{" "}
+              {t(
+                "Include titlurile capitolelor în album",
+                "Include chapter titles in the album",
+              )}
+            </label>
+          )}
           <button
             className={btn + " disabled:opacity-50"}
             disabled={!selected.size}
@@ -470,7 +505,7 @@ function JournalEditor({ ro, owner }: { ro: boolean; owner?: string }) {
                     albumHtml(
                       journal,
                       selected,
-                      { maps, costs, media },
+                      { maps, costs, media, chapters },
                       ro ? "ro" : "en",
                     ),
                   ],
@@ -483,16 +518,44 @@ function JournalEditor({ ro, owner }: { ro: boolean; owner?: string }) {
           </button>
         </fieldset>
       )}
-      {owner && (
-        <TravelWorkspace
-          owner={owner}
-          ro={ro}
-          journal={journal}
-          busy={busy}
-          lock={setBusy}
-          onOpen={applyJournal}
-        />
-      )}
+      {owner &&
+        import.meta.env.VITE_TRAVEL_CHAPTERS_ENABLED === "true" &&
+        stops.length >= 2 &&
+        !busy &&
+        !editing && (
+          <TravelChapterSuggestions
+            ro={ro}
+            stops={stops}
+            apply={(titles) => {
+              setStops((current) =>
+                current.map((stop) =>
+                  titles.has(stop.id)
+                    ? { ...stop, chapter: titles.get(stop.id) }
+                    : stop,
+                ),
+              );
+              setMessage(
+                t(
+                  "Capitole aplicate. Salvează jurnalul pentru a le păstra.",
+                  "Chapters applied. Save your journal to keep them.",
+                ),
+              );
+            }}
+          />
+        )}
+      {owner &&
+        import.meta.env.VITE_STUDIO_PUBLISHABLE_KEY?.startsWith(
+          "sb_publishable_",
+        ) && (
+          <TravelWorkspace
+            owner={owner}
+            ro={ro}
+            journal={journal}
+            busy={busy}
+            lock={setBusy}
+            onOpen={applyJournal}
+          />
+        )}
     </section>
   );
 }

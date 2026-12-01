@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it,vi } from 'vitest';
 import { createHmac } from 'node:crypto';
 import {unzipSync,strFromU8} from "fflate";
 import {sendGuestWhatsApp} from "../../cloudflare/workers/api/src/guestWhatsApp";
+import {travelChaptersRouter} from "../../cloudflare/workers/api/src/travelChapters";
 import {guestDigitalRouter,sendGuestMail} from '../../cloudflare/workers/api/src/guestDigital';
 import { avyCreditsRouter } from '../../cloudflare/workers/api/src/avyCredits';
 import { financeRouter } from '../../cloudflare/workers/api/src/finance';
@@ -62,6 +63,7 @@ describe('Financial configuration and product sales — actual handlers and all 
         app = new Hono();
         app.use('*', async (c, next) => { Object.assign(c.env, { DB: binding, FILES: bucket, ...scannerConfig, STRIPE_SECRET_KEY: 'sk_live_fixture', STRIPE_WEBHOOK_SECRET: 'fixture', STRIPE_ACCOUNT_ID: 'acct_fixture', APP_ENV: 'production', MFA_AUTH_ENABLED: mfaPolicy }); c.set('userId', actor); c.set('roles', actor === 'client' ? ['user'] : actor === 'staff' ? ['staff'] : ['admin']); c.set('mfaVerified', mfa); await next(); });
         app.onError(e => { throw e; });
+        app.route('/', travelChaptersRouter);
         app.route('/', guestDigitalRouter);
         app.route('/', avyCreditsRouter);
         app.route('/', financeRouter);
@@ -79,6 +81,19 @@ describe('Financial configuration and product sales — actual handlers and all 
     const sync = () => request('/api/finance/commercial-codes/sync', {});
     async function seedSale() { await sync(); const slug = 'logo-studio-3d'; db.prepare("UPDATE commercial_catalog_codes SET active=1,base_price_minor=7500,currency='RON',tax_status='verified',price_model='fixed',billing_cycle='one_time',invoice_provider='manual',updated_at=? WHERE entity_type='product' AND entity_key=?").run(stamp, slug); db.prepare("INSERT INTO product_sales_profiles VALUES(?,'Licență','Condiții licență confirmate pentru produsul de test.',1,'assisted','Livrare în fluxul dedicat Logo Studio 3D.','owner',?)").run(slug, stamp); return slug; }
     const activate = (slug: string) => request(`/api/produse/admin/sales/${slug}/activate`, { confirmed: true, expectedProductAt: db.prepare('SELECT updated_at FROM product_items WHERE slug=?').get(slug)!.updated_at, expectedCodeAt: db.prepare("SELECT updated_at FROM commercial_catalog_codes WHERE entity_type='product' AND entity_key=?").get(slug)!.updated_at, expectedProfileAt: stamp });
+    it('reserves the registered travel agent budget only after activation and keeps journal text out of financial events',async()=>{
+      actor="client";
+      const run=vi.fn(async()=>({response:JSON.stringify({chapters:[{start:1,title:"Orașe"}]})}));
+      const body={lang:"ro",consent:true,includeNotes:true,stops:[{place:"Iași",date:"2027-01-01",note:"private-journal-fixture"},{place:"Brașov",date:"2027-01-02"}]};
+      const ask=()=>app.request("/api/studio/travel/chapters",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)},{AI:{run}});
+      expect(db.prepare("SELECT status FROM financial_agent_provider_policies WHERE agent_slug='travel-chapters'").get()?.status).toBe("needs_configuration");
+      expect((await ask()).status).toBe(503);expect(run).not.toHaveBeenCalled();
+      db.exec("UPDATE financial_agent_provider_policies SET status='active',max_request_cost_minor=0,daily_budget_minor=0,monthly_budget_minor=0 WHERE agent_slug='travel-chapters'; UPDATE financial_provider_quotas SET quota_total=5000,quota_used=0,status='active',hard_stop_before_paid=1 WHERE vendor_id='fin_vendor_cloudflare_ai'");
+      expect((await ask()).status).toBe(200);expect(run).toHaveBeenCalledTimes(1);
+      const events=db.prepare("SELECT * FROM financial_usage_events WHERE agent_slug='travel-chapters'").all();
+      expect(events.some(row=>row.decision==="allowed")).toBe(true);
+      expect(JSON.stringify(events)).not.toContain("private-journal-fixture");
+    });
     it('delivers guest files only after a signed matched payment, sends once within quota and revokes on refund',async()=>{
       scannerConfig={RESEND_API_KEY:'test',GUEST_DIGITAL_SALES_ENABLED:'true',GUEST_DELIVERY_SECRET:'synthetic-guest-secret-for-a-local-fixture'};
       const item='carte-de-vizita',id=crypto.randomUUID(),base='/api/public/digital',sent:Array<{from:string;text:string}>=[],pending:Promise<unknown>[]=[];

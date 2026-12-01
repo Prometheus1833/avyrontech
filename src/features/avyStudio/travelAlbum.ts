@@ -1,3 +1,4 @@
+import {chapterTitle} from "@/shared/travelChapters";
 import { z } from "zod";
 
 export const journalBudget = 24 * 1024 * 1024;
@@ -17,6 +18,7 @@ export const stopSchema = z
     date: z.iso.date(),
     place: z.string().trim().min(1).max(120),
     note: z.string().max(4000),
+    chapter:chapterTitle.optional(),
     cost: z.number().nonnegative().max(99999999).nullable(),
     currency: z.enum(["RON", "EUR", "USD", "GBP"]),
     lat: z.number().min(-90).max(90).nullable(),
@@ -57,7 +59,7 @@ const esc = (s: string) =>
 export function albumHtml(
   journal: TravelJournal,
   ids: Set<string>,
-  include: { costs: boolean; maps: boolean; media: boolean },
+  include: { costs: boolean; maps: boolean; media: boolean;chapters?:boolean },
   lang: "ro" | "en",
 ) {
   const articles = orderedStops(journal.stops)
@@ -65,7 +67,7 @@ export function albumHtml(
     .map((s) => {
       const map = include.maps && mapLink(s);
       const m = include.media && s.media;
-      return `<article><time>${s.date}</time><h2>${esc(s.place)}</h2><p>${esc(s.note)}</p>${m ? (m.type === "image/jpeg" ? `<img alt="${esc(s.place)}" src="data:${m.type};base64,${m.data}">` : `<video controls preload="none" src="data:${m.type};base64,${m.data}"></video>`) : ""}${include.costs && s.cost !== null ? `<p>${s.cost.toLocaleString(lang)} ${s.currency}</p>` : ""}${map ? `<a href="${esc(map)}" rel="noreferrer">${lang === "ro" ? "Vezi locul pe hartă" : "View place on map"}</a>` : ""}</article>`;
+      return `<article>${include.chapters&&s.chapter?"<strong>"+esc(s.chapter)+"</strong><br>":""}<time>${s.date}</time><h2>${esc(s.place)}</h2><p>${esc(s.note)}</p>${m ? (m.type === "image/jpeg" ? `<img alt="${esc(s.place)}" src="data:${m.type};base64,${m.data}">` : `<video controls preload="none" src="data:${m.type};base64,${m.data}"></video>`) : ""}${include.costs && s.cost !== null ? `<p>${s.cost.toLocaleString(lang)} ${s.currency}</p>` : ""}${map ? `<a href="${esc(map)}" rel="noreferrer">${lang === "ro" ? "Vezi locul pe hartă" : "View place on map"}</a>` : ""}</article>`;
     });
   return `<!doctype html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>${esc(journal.title)}</title><style>body{margin:auto;max-width:48rem;padding:2rem;color:#28231f;background:#fffdf8;font:1rem/1.6 system-ui}h1,h2{font-family:Georgia,serif}h1{font-size:2.4rem}article{border-top:1px solid #d5ccc0;padding:1.6rem 0}article p{white-space:pre-wrap;overflow-wrap:anywhere}time{color:#65533f}img,video{display:block;max-width:100%;max-height:34rem}</style><main><h1>${esc(journal.title)}</h1>${articles.join("")}</main></html>`;
 }
