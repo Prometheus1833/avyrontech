@@ -238,3 +238,7 @@ Păstrăm identificatorii comerciali și înregistrările existente.
 Navigarea din catalog și din carusel reține poziția și controlul de origine.
 La revenire se refac și căutarea, filtrul și poziția orizontală când se aplică.
 Accesarea directă a unei pagini de serviciu oferă un link către catalog.
+
+### Pașaport de produs · identificare în editorul local
+
+Pe ramura PR #207, fișa de produs RO/EN acceptă SKU, EAN/GTIN, model, lot și importator. Exporturile HTML și JSON-LD cer numele produsului și verifică lungimea și cifra de control dacă se introduce GTIN. Codurile păstrează zerourile inițiale. Verificarea locală acoperă cele patru lungimi, cifre de control modificate și șiruri nevalide. Publicarea serviciului, garanțiile și transferul de proprietate rămân deschise.
