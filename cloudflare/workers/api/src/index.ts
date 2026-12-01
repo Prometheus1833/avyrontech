@@ -1748,6 +1748,7 @@ import { adminOperationsRouter } from "./adminOperations";
 import { aiOsRouter } from "./aiOs";
 import { aiProjectsRouter } from "./aiProjects";
 import { skillsRouter } from "./skills";
+import { shouldQueueSurveyDelivery } from "./surveys/deliverySchedule";
 import { consumeAsyncJobs,enqueueAsyncJobs } from "./asyncJobs";
 import { billingRouter } from "./billing";
 import { blogRouter,getBlogSitemapEntries,getPublishedBlogPost } from "./blog";
@@ -2092,7 +2093,10 @@ export default {
     if (controller.cron === "0,15,30,45 * * * *") {
       ctx.waitUntil((async()=>{if(await nativeBillingDue(env))await enqueueAsyncJobs(env,["billing_reconcile"]);})().catch(()=>console.error(JSON.stringify({event:"billing_schedule_unavailable",code:"reconciliation_unavailable"}))));
       ctx.waitUntil(maintainMalwareScans(env).catch(() => console.error(JSON.stringify({event:"antivirus_poll_failed",code:"maintenance_unavailable"}))));
-      ctx.waitUntil(enqueueAsyncJobs(env, ["operation_drain", "social_drain", "survey_delivery", "survey_ai", "lead_follow_up_drain", "future_lead_reminders"]));
+      ctx.waitUntil(shouldQueueSurveyDelivery(env.DB).then(due => enqueueAsyncJobs(env, [
+        "operation_drain", "social_drain", ...(due ? ["survey_delivery" as const] : []),
+        "survey_ai", "lead_follow_up_drain", "future_lead_reminders",
+      ])));
       ctx.waitUntil((async()=>{
         const pending=await env.DB.prepare("SELECT 1 FROM avy_skill_runs WHERE status='queued' OR (status='preparing' AND started_at<?) LIMIT 1").bind(Date.now()-15*60_000).first();
         if(pending)await enqueueAsyncJobs(env,["skills_drain"]);
