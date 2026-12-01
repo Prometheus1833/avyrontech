@@ -1,3 +1,5 @@
+import GuestDigitalPurchase from "@/components/GuestDigitalPurchase";
+import {isStudioExport} from "@/shared/digitalExports";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
@@ -316,11 +318,12 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
               </div>
             ) : (
               <p className="mt-3">
-                {ro
+                {category && isStudioExport(category.id) ? (ro?"Poți pregăti brief-ul mai jos. Exportul cu plată este disponibil când oferta comercială este activă.":"Prepare your brief below. Paid exports appear when a commercial offer is active.") : ro
                   ? "Acest produs este în dezvoltare."
                   : "This product is in development."}
               </p>
             )}
+            {category && isStudioExport(category.id) && <GuestDigitalPurchase key={category.id} item={category.id} lang={lang}/>}
             {fields && (
               <form
                 className="mt-6 grid gap-4"

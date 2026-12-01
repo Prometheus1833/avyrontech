@@ -1,3 +1,4 @@
+import GuestDigitalPurchase from "@/components/GuestDigitalPurchase";
 import { usePricedLogoItem } from "../lib/useLogoPrice";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -196,6 +197,7 @@ npx shadcn@latest add @avyron/${item.slug}`;
                 ? "Îl deblochezi cu un parteneriat AVY sau îl cumperi separat, cu licență pe viață și actualizări incluse."
                 : "Unlock it with an AVY partnership, or buy it separately with a lifetime licence and updates included."}
             </p>
+            {account.signedIn !== true && <GuestDigitalPurchase key={item.slug} item={item.slug} lang={lang}/>}
             <div className="mt-3 flex flex-wrap gap-2">
               <a href={`${homePath(lang)}#parteneriate`} onClick={onClose} className="rounded-full bg-gradient-to-br from-brand to-brand-2 px-3.5 py-2 text-xs font-semibold text-white" data-ripple>
                 {ro ? "Vezi parteneriatele" : "See partnerships"}
@@ -215,7 +217,7 @@ npx shadcn@latest add @avyron/${item.slug}`;
               )}
             </div>
             <p className="mt-3 text-[11px] text-muted-foreground/80">
-              {ro ? "Plata cu cardul se activează la lansare; până atunci trimitem link de plată sau proformă." : "Card payment goes live at launch; until then we send a payment link or a proforma."}
+              {ro ? "Pentru comenzi asistate, echipa confirmă disponibilitatea și modalitatea de livrare." : "For assisted orders, our team confirms availability and delivery."}
             </p>
           </div>
         ) : (

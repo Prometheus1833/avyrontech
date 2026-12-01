@@ -66,6 +66,12 @@ type OptionalIntegrations = {
   /** Reserved capability switch; no Netopia traffic is sent before an adapter is configured. */
   NETOPIA_ENABLED?: string;
   /** Resend is used only for consented marketing broadcasts, never essential email. */
+  GUEST_WHATSAPP_ENABLED?:string;
+  GUEST_WHATSAPP_GRAPH_VERSION?:string;
+  GUEST_WHATSAPP_TOKEN?:string;
+  GUEST_WHATSAPP_PHONE_ID?:string;
+  GUEST_DIGITAL_SALES_ENABLED?:string;
+  GUEST_DELIVERY_SECRET?:string;
   RESEND_API_KEY?: string;
   RESEND_MARKETING_SEGMENT_ID?: string;
   RESEND_MARKETING_FROM?: string;

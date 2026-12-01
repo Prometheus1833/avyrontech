@@ -122,3 +122,7 @@ Migrarea D1 0123 păstrează registrul de credite lângă comenzile financiare A
 În Financiar → Încasări și plăți, personalul cu drept de citire financiară poate consulta soldul și ultimele 50 de mișcări după ID-ul contului sau al comenzii.
 
 Schimbul de credite pentru un produs disponibil debitează soldul și acordă accesul în aceeași tranzacție. Integrarea generărilor asincrone cu rezervări, expirarea promoțională, reîncărcarea automată și tratarea rambursărilor de procesator rămân etape separate. Aplicarea migrării, activarea comercială și validarea reală la procesator/facturare sunt operațiuni de lansare.
+
+## Achiziție directă și exporturi digitale
+
+[Inventarul produselor, al serviciilor și al formatelor de livrare](DIGITAL_DELIVERY.md) identifică ofertele existente, cele șase generatoare și condițiile de activare. Migrarea 0124 pregătește comenzile directe, exporturile și notificările. Activarea în producție necesită verificarea domeniului Resend, a prețurilor și a configurației procesatorului.

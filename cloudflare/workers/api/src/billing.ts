@@ -1,3 +1,4 @@
+import {settleGuest,sendGuestMail,refundGuest} from "./guestDigital";
 import {readTextUpTo} from "./metadata";
 import {clientPortalConfiguration} from "./billingPortal";
 import { listClientRecurring, prepareNativeRecurring, recurringOrderContext, recurringOrderAuthorized, recurringProviderContext, confirmNativeCheckout, linkNativeRenewal, syncNativeProvider, advanceNativePaidPeriod, reconcileNativeBilling, validateNativeRenewal, stripePeriod, releaseUnstartedRecurring } from "./billingRecurring";
@@ -363,6 +364,15 @@ billingRouter.post("/api/billing/webhooks/stripe",async(c)=>{
   const payload=await c.req.text();if(!(await stripeSignatureValid(secret,c.req.header("stripe-signature")||"",payload)))return c.json({error:{code:"invalid_signature"}},400);
   const event=JSON.parse(payload) as {id:string;type:string;livemode?:boolean;data:{object:Record<string,unknown>}};
   if(!stripeEventModeMatches(c.env.STRIPE_SECRET_KEY,event.livemode))return c.json({error:{code:"stripe_environment_mismatch"}},400);
+  const guest=event.data.object as {metadata?:{avy_guest?:string};payment_status?:string};
+  if(guest.metadata?.avy_guest){
+    if(["checkout.session.completed","checkout.session.async_payment_succeeded"].includes(event.type)&&guest.payment_status==="paid"){
+      await settleGuest(c.env,guest);
+      c.executionCtx.waitUntil(sendGuestMail(c.env,guest.metadata.avy_guest).catch(()=>console.error("guest_delivery_deferred")));
+    }
+    if(event.type==="charge.refunded"){await refundGuest(c.env,guest);c.executionCtx.waitUntil(sendGuestMail(c.env,guest.metadata.avy_guest));}
+    return c.json({ok:true});
+  }
   const previous=await c.env.DB.prepare("SELECT status FROM billing_webhook_events WHERE provider='stripe' AND provider_event_id=?").bind(event.id).first<{status:string}>();
   if(previous&&(previous.status==="processed"||previous.status==="ignored"))return c.json({ok:true,replay:true});
   const timestamp=Date.now();await c.env.DB.prepare("INSERT OR IGNORE INTO billing_webhook_events(id,provider,provider_event_id,event_type,status,received_at) VALUES (?,'stripe',?,?,'received',?)").bind(crypto.randomUUID(),event.id,event.type,timestamp).run();

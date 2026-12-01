@@ -109,7 +109,8 @@ app.use("*", async (c, next) => {
   const origin = c.req.header("origin");
   const unsafeMethod = !["GET", "HEAD", "OPTIONS"].includes(c.req.method);
 
-  if (unsafeMethod && ((origin && !allowedOrigin(c.env, origin)) ||
+  const privateDeliveryOrigin=c.req.path==="/api/public/digital/delivery" && origin==="https://api.avyron.ro";
+  if (unsafeMethod && ((origin && !privateDeliveryOrigin && !allowedOrigin(c.env, origin)) ||
     (!origin && c.req.header("sec-fetch-site") === "cross-site" && c.req.header("cookie")))) {
     c.res = c.json({ error: { code: "forbidden_origin", message: "Originea nu este permisă", requestId } }, 403);
   } else {
@@ -124,7 +125,7 @@ app.use("*", async (c, next) => {
   c.header("X-Frame-Options", "DENY");
   c.header("Referrer-Policy", "no-referrer");
   c.header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
-  c.header("Content-Security-Policy", "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+  if(c.req.path!=="/api/public/digital/receipt" || !c.res.headers.has("content-security-policy")) c.header("Content-Security-Policy", "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
   if (!c.res.headers.has("cache-control")) c.header("Cache-Control", "private, no-store");
   if (origin) c.header("Vary", appendVary(c.res.headers.get("vary"), "Origin"));
   return c.res;
@@ -1765,6 +1766,7 @@ import { skillsRouter } from "./skills";
 import { consumeAsyncJobs,enqueueAsyncJobs } from "./asyncJobs";
 import { billingRouter } from "./billing";
 import { blogRouter,getBlogSitemapEntries,getPublishedBlogPost } from "./blog";
+import {guestDigitalRouter,sendGuestMail} from "./guestDigital";
 import { avyCreditsRouter } from "./avyCredits";
 import { catalogCodesRouter } from "./catalogCodes";
 import { contactRouter } from "./contact";
@@ -1868,6 +1870,7 @@ app.use("/api/collaborations*",requireAuth);
 app.use("/api/my/collaborations",requireAuth);
 app.route("/",collaboratorsRouter);
 app.route("/", exampleCarouselsRouter);
+app.route("/",guestDigitalRouter);
 app.route("/", avyCreditsRouter);
 app.route("/", catalogCodesRouter);
 app.use("/api/documents", requireAuth);
@@ -2106,6 +2109,7 @@ export default {
   },
   scheduled: (controller, env, ctx) => {
     if (controller.cron === "0,15,30,45 * * * *") {
+      ctx.waitUntil(sendGuestMail(env).catch(()=>console.error("guest_delivery_retry_failed")));
       ctx.waitUntil((async()=>{if(await nativeBillingDue(env))await enqueueAsyncJobs(env,["billing_reconcile"]);})().catch(()=>console.error(JSON.stringify({event:"billing_schedule_unavailable",code:"reconciliation_unavailable"}))));
       ctx.waitUntil(maintainMalwareScans(env).catch(() => console.error(JSON.stringify({event:"antivirus_poll_failed",code:"maintenance_unavailable"}))));
       ctx.waitUntil(enqueueAsyncJobs(env, ["operation_drain", "social_drain", "survey_delivery", "survey_ai", "lead_follow_up_drain", "future_lead_reminders"]));

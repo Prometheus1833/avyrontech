@@ -4,6 +4,10 @@ import { createRequire } from 'node:module';
 import { readdirSync, readFileSync } from 'node:fs';
 import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it,vi } from 'vitest';
+import { createHmac } from 'node:crypto';
+import {unzipSync,strFromU8} from "fflate";
+import {sendGuestWhatsApp} from "../../cloudflare/workers/api/src/guestWhatsApp";
+import {guestDigitalRouter,sendGuestMail} from '../../cloudflare/workers/api/src/guestDigital';
 import { avyCreditsRouter } from '../../cloudflare/workers/api/src/avyCredits';
 import { financeRouter } from '../../cloudflare/workers/api/src/finance';
 import { catalogCodesRouter } from '../../cloudflare/workers/api/src/catalogCodes';
@@ -58,6 +62,7 @@ describe('Financial configuration and product sales — actual handlers and all 
         app = new Hono();
         app.use('*', async (c, next) => { Object.assign(c.env, { DB: binding, FILES: bucket, ...scannerConfig, STRIPE_SECRET_KEY: 'sk_live_fixture', STRIPE_WEBHOOK_SECRET: 'fixture', STRIPE_ACCOUNT_ID: 'acct_fixture', APP_ENV: 'production', MFA_AUTH_ENABLED: mfaPolicy }); c.set('userId', actor); c.set('roles', actor === 'client' ? ['user'] : actor === 'staff' ? ['staff'] : ['admin']); c.set('mfaVerified', mfa); await next(); });
         app.onError(e => { throw e; });
+        app.route('/', guestDigitalRouter);
         app.route('/', avyCreditsRouter);
         app.route('/', financeRouter);
         app.route('/', catalogCodesRouter);
@@ -74,6 +79,73 @@ describe('Financial configuration and product sales — actual handlers and all 
     const sync = () => request('/api/finance/commercial-codes/sync', {});
     async function seedSale() { await sync(); const slug = 'logo-studio-3d'; db.prepare("UPDATE commercial_catalog_codes SET active=1,base_price_minor=7500,currency='RON',tax_status='verified',price_model='fixed',billing_cycle='one_time',invoice_provider='manual',updated_at=? WHERE entity_type='product' AND entity_key=?").run(stamp, slug); db.prepare("INSERT INTO product_sales_profiles VALUES(?,'Licență','Condiții licență confirmate pentru produsul de test.',1,'assisted','Livrare în fluxul dedicat Logo Studio 3D.','owner',?)").run(slug, stamp); return slug; }
     const activate = (slug: string) => request(`/api/produse/admin/sales/${slug}/activate`, { confirmed: true, expectedProductAt: db.prepare('SELECT updated_at FROM product_items WHERE slug=?').get(slug)!.updated_at, expectedCodeAt: db.prepare("SELECT updated_at FROM commercial_catalog_codes WHERE entity_type='product' AND entity_key=?").get(slug)!.updated_at, expectedProfileAt: stamp });
+    it('delivers guest files only after a signed matched payment, sends once within quota and revokes on refund',async()=>{
+      scannerConfig={RESEND_API_KEY:'test',GUEST_DIGITAL_SALES_ENABLED:'true',GUEST_DELIVERY_SECRET:'synthetic-guest-secret-for-a-local-fixture'};
+      const item='carte-de-vizita',id=crypto.randomUUID(),base='/api/public/digital',sent:Array<{from:string;text:string}>=[],pending:Promise<unknown>[]=[];
+      let link='',sessions=0;
+      vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>{
+        if(url.endsWith('/v1/account'))return Response.json({id:'acct_fixture',charges_enabled:true});
+        if(url.endsWith('/checkout/sessions')){sessions++;link=new URLSearchParams(String(init?.body)).get('success_url')!;return Response.json({id:'cs_test_guest',url:'https://checkout.stripe.com/c/pay/synthetic'})}
+        if(url==='https://api.resend.com/emails'){sent.push(JSON.parse(String(init?.body)));return Response.json({id:'mail-'+sent.length})}
+        throw Error('Unexpected provider');
+      }));
+      const offer=async()=>(await app.request(base+'/offers/'+item,{},{})).json();
+      expect((await offer()).offer).toBeNull();
+      db.prepare("UPDATE commercial_catalog_codes SET payment_status='active',tax_status='verified',invoice_provider='manual',base_price_minor=2100 WHERE id=?").run('export-'+item);
+      expect((await offer()).offer).toMatchObject({amount:2100,formats:['vcf','svg']});
+      const buy={key:id,item,revision:(await offer()).offer.revision,amount:2100,lang:'ro',terms:true,fields:{name:'Client Test',company:'Atelier & Co',email:'fixture@example.test',phone:'+40700000000'}};
+      expect((await request(base+'/checkout',{...buy,amount:1})).status).toBe(409);
+      expect((await request(base+'/checkout',buy)).status).toBe(200);
+      expect((await request(base+'/checkout',buy)).status).toBe(200);expect(sessions).toBe(1);
+      const token=new URL(link).hash.slice(1);
+      expect((await request(base+'/delivery',{token,format:'vcf'})).status).toBe(202);
+      expect((await request(base+'/delivery',{token:id+'.'+'0'.repeat(64)})).status).toBe(403);
+      const session={id:'cs_test_guest',metadata:{avy_guest:id},client_reference_id:id,mode:'payment',payment_status:'paid',currency:'ron',amount_total:2100,payment_intent:'pi_guest',customer_details:{email:'fixture@example.test',name:'Client Test'}};
+      const event=async(type:string,object:unknown,valid=true)=>{
+        const payload=JSON.stringify({id:'evt_fixture',livemode:true,type,data:{object}}),t=Math.floor(Date.now()/1000);
+        const sig=createHmac('sha256','fixture').update(t+'.'+payload).digest('hex');
+        const res=await app.fetch(new Request('https://api.avyron.ro/api/billing/webhooks/stripe',{method:'POST',headers:{'stripe-signature':'t='+t+',v1='+(valid?sig:'bad')},body:payload}),{}, {waitUntil:(p:Promise<unknown>)=>pending.push(p),passThroughOnException(){}} as unknown as ExecutionContext);
+        await Promise.all(pending);return res;
+      };
+      expect((await event('checkout.session.completed',session,false)).status).toBe(400);
+      expect(sent).toHaveLength(0);
+      expect((await event('checkout.session.completed',session)).status).toBe(200);
+      expect((await event('checkout.session.completed',session)).status).toBe(200);
+      expect(sent).toHaveLength(1);expect(sent[0]).toMatchObject({from:'AVYRON <contact@avyron.ro>'});expect(sent[0].text).toContain(link);
+      const att=sent[0] as unknown as {attachments:{filename:string;content:string}[]};
+      expect(strFromU8(unzipSync(Buffer.from(att.attachments[0].content,'base64'))['carte-de-vizita.vcf'])).toContain('Client Test');
+      expect(await (await request(base+'/delivery',{token,format:'vcf'})).text()).toContain('BEGIN:VCARD');
+      expect(await (await request(base+'/delivery',{token,format:'svg'})).text()).toContain('Atelier &amp; Co');
+      expect(db.prepare("SELECT count(*) n FROM financial_revenues WHERE stripe_reference='pi_guest'").get()!.n).toBe(1);
+      db.exec("WITH RECURSIVE seq(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM seq WHERE x<99) INSERT INTO guest_digital_mail_attempts(stamp) SELECT unixepoch()*1000 FROM seq");
+      expect((await event('charge.refunded',{metadata:{avy_guest:id},payment_intent:'pi_guest',currency:'ron',refunded:true,amount_refunded:2100})).status).toBe(200);
+      expect((await request(base+'/delivery',{token})).status).toBe(410);
+      expect(sent).toHaveLength(1);
+      db.exec("DELETE FROM guest_digital_mail_attempts; UPDATE guest_digital_mail SET next_at=0 WHERE stage='refund'");
+      await sendGuestMail({...creditSettlementEnv,...scannerConfig,STRIPE_SECRET_KEY:'test',STRIPE_WEBHOOK_SECRET:'test',STRIPE_ACCOUNT_ID:'acct_fixture'} as Env);
+      expect(sent).toHaveLength(2);expect(sent[1].text).toContain('Rambursarea');
+    });
+    it('keeps assisted deliveries private until staff supply a clean final ZIP, and queues WhatsApp only on consent',async()=>{
+      const id=crypto.randomUUID(),id2=crypto.randomUUID();
+      for(const [key,phone] of [[id,'+40700000000'],[id2,null]]){
+        db.prepare("INSERT INTO guest_digital_orders(id,request_hash,item_key,product_name,sku,amount,lang,fields_json,license_terms,paid_at,email,created_at,invoice_provider,accounting_code,vat_basis_points,assisted,whatsapp,whatsapp_opted_at) VALUES(?,'fixture','service-logo-3d','Test','sku',1000,'ro',?,'',?,'fixture@example.test',?,'manual','SKU',0,1,?,?)").run(key,JSON.stringify({brief:'Brief de test'}),stamp,stamp,phone,phone?stamp:null);
+        db.prepare("INSERT INTO guest_digital_mail(order_id,stage,next_at) VALUES(?,'received',0)").run(key);
+      }
+      expect(db.prepare('SELECT count(*) n FROM guest_digital_chat').get()!.n).toBe(1);
+      const env={...creditSettlementEnv,GUEST_WHATSAPP_ENABLED:'true',GUEST_WHATSAPP_TOKEN:'fixture',GUEST_WHATSAPP_PHONE_ID:'123',GUEST_WHATSAPP_GRAPH_VERSION:'v23.0'} as Env;
+      const meta=vi.fn(async()=>Response.json({messages:[{id:'wamid.test'}]}));vi.stubGlobal('fetch',meta);
+      await sendGuestWhatsApp(env,async()=>'https://example.test/receipt');await sendGuestWhatsApp(env,async()=>'https://example.test/receipt');expect(meta).toHaveBeenCalledTimes(1);
+      actor='client';expect((await app.request('/api/finance/guest-deliveries',{},{})).status).toBe(403);
+      actor='owner';const response=await app.request('/api/finance/guest-deliveries',{},{});expect((await response.json()).rows).toHaveLength(2);
+      scannerConfig={...fixtureScannerSettings};bouncerFixture();
+      const upload=async()=>{
+        const form=new FormData();form.set('file',new File([new Uint8Array([0x50,0x4b,3,4,0,1])],'finish.zip',{type:'application/zip'}));
+        return app.fetch(new Request('https://api.avyron.ro/api/finance/guest-deliveries/'+id+'/file',{method:'POST',body:form}),{}, {waitUntil(){},passThroughOnException(){}} as unknown as ExecutionContext);
+      };
+      expect((await upload()).status).toBe(200);expect((await upload()).status).toBe(409);
+      expect(db.prepare("SELECT count(*) n FROM guest_digital_chat WHERE order_id=? AND stage='ready'").get(id)!.n).toBe(1);
+      expect(db.prepare("SELECT delivered_by FROM guest_digital_orders WHERE id=?").get(id)!.delivered_by).toBe('owner');
+    });
     it('keeps credit rewards off until configured, isolates wallets, and settles only once per confirmed payment',async()=>{
       const wallet='/api/commerce/avy-credits',admin='/api/finance/avy-credits';
       const get=async(path:string)=>(await app.request(path,{},{})).json();
