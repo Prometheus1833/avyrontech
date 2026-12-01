@@ -15,7 +15,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 768, height: 1024
     await page.goto("/#logo-studio");
     const studio = page.locator("#logo-studio");
     await expect(studio.getByRole("heading", { name: "AVY Studio" })).toBeVisible();
-    await expect(studio.getByRole("article")).toHaveCount(6);
+    await expect(studio.getByRole("article")).toHaveCount(5);
     await expect(studio).not.toContainText("150 lei");
     await studio.scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath("compact-studio.png") });

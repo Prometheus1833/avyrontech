@@ -80,6 +80,10 @@ export default function Footer({ children, registrationLabel }: { children?: Rea
           <div className="avy-footer-pills">
             {path !== (en ? "/en/studio" : "/studio") && <Link to={en ? "/en/studio" : "/studio"}>AVY Studio</Link>}
             {navigation.map(({ h, l }) => <Link key={h} to={h}>{l}</Link>)}
+            {home && <>
+              <Link to={en ? "/en/portfolio" : "/portofoliu"}>{en ? "Portfolio" : "Portofoliu"}</Link>
+              <a href="#cta">Contact</a>
+            </>}
           </div>
           <div data-testid="footer-legal-row" className="avy-footer-legal">
             <Link to={privacy}>{en ? "Privacy & GDPR" : "Confidențialitate & GDPR"}</Link>

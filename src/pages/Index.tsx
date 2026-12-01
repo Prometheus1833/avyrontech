@@ -91,7 +91,7 @@ const Index = () => {
 
   return (
     <main className="min-h-screen overflow-x-clip" data-anchor-ready={anchorReady ? "true" : "false"}>
-      <Nav />
+      <Nav homepage />
       <HomeIntro ro={isRo} hash={location.hash} />
       <Hero />
       <AgencyServices />
@@ -110,7 +110,7 @@ const Index = () => {
       {/* Footerul trebuie să existe chiar și când vizitatorul sare direct la
           finalul paginii folosind bara de scroll. */}
       <Deferred minHeight={260} forceReady><Footer /></Deferred>
-      <Suspense fallback={null}><ContactBar /></Suspense>
+      <Suspense fallback={null}><ContactBar lang={lang} /></Suspense>
     </main>
   );
 };

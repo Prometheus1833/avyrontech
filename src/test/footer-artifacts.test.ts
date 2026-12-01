@@ -9,7 +9,7 @@ it("validates every rendered footer destination and local anchor across the publ
   let checked = 0;
   for (const path of new Set(PRERENDER_ROUTES)) {
     const html = readFileSync(`${built}${path === "/" ? "" : path}/index.html`, "utf8");
-    expect(html.match(/<html\b[^>]*>/)?.[0], `${path}: transient visibility must not be prerendered`).not.toContain("data-footer-contact-visible");
+    expect(html.match(/<html\b[^>]*>/)?.[0], `${path}: transient visibility must not be prerendered`).not.toMatch(/data-(footer-contact|device-scene)-visible/);
     const markup = html.match(/<footer\b[^>]*class="avy-footer"[\s\S]*?<\/footer>/)?.[0];
     if (!markup) continue; // Independent examples/library have their own footer.
     checked++;
@@ -40,9 +40,10 @@ it("validates every rendered footer destination and local anchor across the publ
     expect(document.querySelectorAll('[data-testid="footer-legal-row"] a, [data-testid="footer-legal-row"] button'), path).toHaveLength(3);
     if (path === "/" || path === "/en") {
       expect(actions).toHaveLength(3);
+      expect(html).toContain('data-home-header-hidden="false"');
       expect(Array.from(document.querySelectorAll(".avy-footer-pills a")).map(link => link.getAttribute("href")), path).toEqual(path === "/"
-        ? ["/studio", "/blog", "/produse", "/servicii", "/despre-noi", "/mentenanta-si-colaborari", "/biblioteca"]
-        : ["/en/studio", "/en/blog", "/en/products", "/en/services", "/en/about", "/en/maintenance-and-partnerships", "/en/library"]);
+        ? ["/studio", "/blog", "/produse", "/servicii", "/despre-noi", "/mentenanta-si-colaborari", "/biblioteca", "/portofoliu", "#cta"]
+        : ["/en/studio", "/en/blog", "/en/products", "/en/services", "/en/about", "/en/maintenance-and-partnerships", "/en/library", "/en/portfolio", "#cta"]);
     }
   }
   expect(checked).toBeGreaterThan(40);
