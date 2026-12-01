@@ -36,6 +36,7 @@
   },
   "observability": {
     "enabled": true,
+    "redact_query_string": true,
     "head_sampling_rate": 0.1,
     "logs": {
       "enabled": true,
@@ -153,10 +154,11 @@
       "triggers": { "crons": [] },
       "observability": {
         "enabled": true,
-        "head_sampling_rate": 1,
+        "redact_query_string": true,
+        "head_sampling_rate": 0.1,
         "logs": {
           "enabled": true,
-          "head_sampling_rate": 1,
+          "head_sampling_rate": 0.1,
           "persist": true,
           "invocation_logs": true
         }
