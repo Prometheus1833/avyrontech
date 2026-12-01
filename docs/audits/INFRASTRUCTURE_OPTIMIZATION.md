@@ -151,3 +151,23 @@ trimite un checksum nativ și verifică prin HEAD dimensiunea, versiunea și dig
 R2. GUI identifică înregistrările anterioare, iar descărcarea verifică și obiectele
 vechi. Proba offline workerd/R2 a executat crearea și recuperarea JSON cu registru
 D1 sintetic. [Contractul R2](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/)
+
+### Predare pentru branch-ul de release
+
+Cele trei suite Operations, Avy Skills și Staff Chat pornesc fiecare de la un
+șablon SQLite creat din migrările reale și copiază baza pentru fiecare caz.
+Au trecut 174 de teste împreună în 90,35 secunde pe mașina de dezvoltare.
+Testele arhivei verifică și rollback-ul la căi duplicate sau incompatibile.
+Pentru reproducere după buildul Pages:
+
+```sh
+node --test scripts/search-console-report.test.mjs scripts/social-studio-archive.test.mjs
+node scripts/test-social-backup-runtime.mjs
+npm run test:providers:runtime
+python3 scripts/verify-local-restore.py
+```
+
+La consolidare, rulează verificările PR pe revizia comună și consemnează separat
+proba de restaurare externă, rezultatele GSC cu acces autorizat și testul de
+izolare între doi clienți Studio. Niciuna dintre aceste trei dovezi de cont nu
+este furnizată de fixture-urile locale.
