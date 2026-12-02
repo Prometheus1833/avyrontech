@@ -29,7 +29,7 @@ for (const width of [320, 390, 768, 1440]) test(`public layouts and intrinsic so
   await expect(page.locator('meta[property="og:image:type"]')).toHaveAttribute("content", "image/webp");
 });
 
-for (const path of ["/", "/servicii", "/configurator", "/biblioteca"]) test(`accessible controls and contrast: ${path}`, async ({ page }) => {
+for (const path of ["/", "/servicii", "/configurator", "/biblioteca", "/auth", "/auth?tab=register"]) test(`accessible controls and contrast: ${path}`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto(path);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
