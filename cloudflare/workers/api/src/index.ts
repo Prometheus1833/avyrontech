@@ -923,6 +923,13 @@ app.post("/api/auth/studio-token", requireAuth, async (c) => {
   return c.json({ access_token: token, token_type: "Bearer", expires_in: 120 });
 });
 
+app.get("/api/library/catalog", requireAuth, async (c) => {
+  const { LIBRARY_SECTIONS } = await import("../../../../src/data/bibliotecaCatalog");
+  c.header("Cache-Control", "private, no-store");
+  c.header("X-Robots-Tag", "noindex, nofollow");
+  return c.json(LIBRARY_SECTIONS);
+});
+
 app.get("/api/auth/me", requireAuth, async (c) => {
   const u = await c.env.DB.prepare("SELECT id,email,username,display_name,avatar_url,email_verified,must_change_password,created_at FROM users WHERE id = ? AND disabled_at IS NULL")
     .bind(c.get("userId")).first();

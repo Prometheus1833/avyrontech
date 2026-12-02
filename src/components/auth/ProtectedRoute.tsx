@@ -4,10 +4,10 @@ import { useAuth } from "@/hooks/useAuth";
 import MustChangePassword from "@/components/auth/MustChangePassword";
 import { useDashboardSurface } from "@/hooks/useDashboardSurface";
 
-const ProtectedRoute = ({ children }: { children: ReactNode }) => {
+const ProtectedRoute = ({ children, dashboard = true }: { children: ReactNode; dashboard?: boolean }) => {
   const { user, loading } = useAuth();
   const location = useLocation();
-  useDashboardSurface(!!user);
+  useDashboardSurface(dashboard && !!user);
 
   if (loading) {
     return (
@@ -18,7 +18,7 @@ const ProtectedRoute = ({ children }: { children: ReactNode }) => {
   }
 
   if (!user) {
-    return <Navigate to="/auth" state={{ from: location.pathname }} replace />;
+    return <Navigate to="/auth" state={{ from: location.pathname + location.search + location.hash }} replace />;
   }
 
   if (user.must_change_password) {

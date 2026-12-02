@@ -515,6 +515,7 @@ export function staffRequestPermission(
   if (path.startsWith("/api/leads-agency")) return write ? "leads_agency.manage" : "leads_agency.read";
   if (path.startsWith("/api/logo-studio/admin")) return "leads.read";
   if (path.startsWith("/api/staff-access")) return "team.read";
+  if (method === "GET" && path === "/api/library/catalog") return null; // Available to every authenticated account.
   if (path === "/api/workspace/activity-counts") return null;
   if (path === "/api/workspace/staff") return "team.read";
   if (path === "/api/admin/users") return "team.options";

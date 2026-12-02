@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { ArrowUpRight, Sparkles } from "lucide-react";
-import { LIBRARY_SECTIONS } from "@/data/bibliotecaCatalog";
+import { LIBRARY_ENTRIES } from "@/data/libraryEntries";
 import { FEATURES } from "@/config/features";
 import { useLang } from "@/i18n/LanguageContext";
 
@@ -19,7 +19,7 @@ export default function LibraryLink({ sectionId }: { sectionId?: string } = {}) 
 
   if (!FEATURES.biblioteca) return null;
 
-  const section = LIBRARY_SECTIONS.find((item) =>
+  const section = Object.values(LIBRARY_ENTRIES).find((item) =>
     sectionId ? item.id === sectionId : item.service && (item.service.ro === pathname || item.service.en === pathname),
   );
   // `entry: false` înseamnă că pagina acelui serviciu rămâne exact cum e:

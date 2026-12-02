@@ -4,12 +4,14 @@ import { ArrowRight, MessageCircle } from "lucide-react";
 
 import { RequestExampleModal } from "@/components/site/RequestExampleModal";
 import { briefSource } from "@/components/biblioteca/briefSource";
-import { LIBRARY_SECTIONS, type LibrarySection } from "@/data/bibliotecaCatalog";
+import type { LibraryEffect, LibrarySection } from "@/data/bibliotecaCatalog";
 import type { Lang } from "@/i18n/translations";
 
 const WHATSAPP = "https://wa.me/40734605055?text=";
 
 type Props = {
+  effects: Map<string, LibraryEffect>;
+  sections: LibrarySection[];
   codes: string[];
   lang: Lang;
   origin: LibrarySection | null;
@@ -23,7 +25,7 @@ type Props = {
  * Legăturile către produse sunt și cel mai bun lucru pe care îl putem face
  * pentru autoritatea internă a acelor pagini.
  */
-export default function ClosingCta({ codes, lang, origin }: Props) {
+export default function ClosingCta({ effects, sections, codes, lang, origin }: Props) {
   const [modal, setModal] = useState(false);
   const ro = lang === "ro";
 
@@ -74,7 +76,7 @@ export default function ClosingCta({ codes, lang, origin }: Props) {
             {ro ? "Mergi direct la produs" : "Go straight to the product"}
           </p>
           <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            {LIBRARY_SECTIONS.filter((section) => section.service && section.entry).map((section) => (
+            {sections.filter((section) => section.service && section.entry).map((section) => (
               <li key={section.id}>
                 <Link
                   to={section.service![lang]}
@@ -91,7 +93,7 @@ export default function ClosingCta({ codes, lang, origin }: Props) {
       <RequestExampleModal
         open={modal}
         onClose={() => setModal(false)}
-        source={briefSource(codes, lang, origin)}
+        source={briefSource(codes, lang, origin, effects)}
       />
     </section>
   );

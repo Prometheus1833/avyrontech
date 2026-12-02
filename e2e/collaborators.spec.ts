@@ -96,6 +96,7 @@ async function setup(page: Page, portal = false, configured = false) {
       const u = new URL(r.request().url()),
         path = u.pathname,
         m = r.request().method();
+      if(path==="/api/collaborators/partner-intake")return r.fulfill({json:{settings:{accepting:1,response_hours:48,revision:1},rows:[],totals:[],manage:true}});
       if (unavailable && m === "GET")
         return r.fulfill({
           status: 503,
@@ -248,6 +249,16 @@ async function setup(page: Page, portal = false, configured = false) {
     },
   };
 }
+test("staff reviews Avy Partner requests and configures intake on mobile",async({page})=>{
+ await setup(page);await page.setViewportSize({width:390,height:844});
+ let accepting=true;
+ await page.route("**/partner-intake/settings",async r=>{accepting=r.request().postDataJSON().accepting;await r.fulfill({json:{ok:true}})});
+ await page.goto("/profil?tab=collaborators");
+ await page.getByText("Configurarea formularului și a termenului de răspuns").click();
+ await page.getByLabel("Primește propuneri").uncheck();await page.getByRole("button",{name:"Salvează configurarea"}).click();
+ await expect.poll(()=>accepting).toBe(false);
+ await expect(page.getByRole("navigation",{name:"Etapele cererilor"})).toBeVisible();
+});
 test("directory is grouped under clients and partners, with compact contact cards and safe contact links", async ({
   page,
 }) => {
@@ -401,7 +412,7 @@ test("business partner badge and user-menu entry are derived from server identit
   await setup(page, true);
   await page.goto("/profil?tab=profile");
   await expect(
-    page.getByRole("link", { name: /Avyron Partener/ }),
+    page.getByRole("link", { name: /Avy Partner/ }),
   ).toBeVisible();
   await page.goto("/");
   await page.getByRole("button", { name: "Profil", exact: true }).click();
@@ -409,7 +420,7 @@ test("business partner badge and user-menu entry are derived from server identit
     page.getByRole("menuitem", { name: "Colaborările mele", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("menu").getByText("Avyron Partener", { exact: true }),
+    page.getByRole("menu").getByText("Avy Partner", { exact: true }),
   ).toBeVisible();
 });
 for (const width of [304, 320, 390, 1440])

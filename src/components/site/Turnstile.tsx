@@ -33,9 +33,9 @@ const loadScript = () => {
   return scriptPromise;
 };
 
-type Props = { onToken: (token: string) => void; resetKey?: number; action: string; size?: "flexible" | "compact" };
+type Props = { onToken: (token: string) => void; resetKey?: number; action: string; size?: "flexible" | "compact"; lang?: "ro" | "en" };
 
-const Turnstile = ({ onToken, resetKey = 0, action, size = "flexible" }: Props) => {
+const Turnstile = ({ onToken, resetKey = 0, action, size = "flexible", lang }: Props) => {
   const ref = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
 
@@ -50,6 +50,7 @@ const Turnstile = ({ onToken, resetKey = 0, action, size = "flexible" }: Props) 
           theme: "auto",
           size,
           action,
+          ...(lang ? { language: lang } : {}),
           callback: (token: string) => onToken(token),
           "expired-callback": () => onToken(""),
           "error-callback": () => onToken(""),
@@ -67,7 +68,7 @@ const Turnstile = ({ onToken, resetKey = 0, action, size = "flexible" }: Props) 
         widgetId.current = null;
       }
     };
-  }, [action, onToken, size]);
+  }, [action, onToken, size, lang]);
 
   useEffect(() => {
     if (resetKey && widgetId.current && window.turnstile) {
@@ -80,7 +81,7 @@ const Turnstile = ({ onToken, resetKey = 0, action, size = "flexible" }: Props) 
   }, [resetKey]);
 
   if (!TURNSTILE_SITE_KEY) return null;
-  return <div ref={ref} className={`mt-1 ${size === "compact" ? "min-h-[140px]" : "min-h-[65px]"}`} role="group" aria-label="Verificare anti-spam" />;
+  return <div ref={ref} className={`mt-1 ${size === "compact" ? "min-h-[140px]" : "min-h-[65px]"}`} role="group" aria-label={lang === "en" ? "Anti-spam verification" : "Verificare anti-spam"} />;
 };
 
 export default Turnstile;

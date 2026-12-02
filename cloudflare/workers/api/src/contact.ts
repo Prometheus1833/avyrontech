@@ -27,6 +27,13 @@ const ALLOWED_CT =
 
 const clean = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+import {partnerSettings} from "./partnerIntake";
+contactRouter.get("/api/public/partner-intake",async c=>{
+  const settings=await partnerSettings(c.env.DB);
+  c.header("Cache-Control","no-store");
+  return c.json({accepting:settings?.accepting===1});
+});
+
 contactRouter.post("/api/contact/demo", async (c) => {
   let form: FormData;
   try {
@@ -45,7 +52,8 @@ contactRouter.post("/api/contact/demo", async (c) => {
   // Configuratoarele de produs (ex: blog profesional) trimit și oferta calculată.
   const product = clean(form.get("product"), 60);
   const studioQuote = product.startsWith("studio-quote-") && isStudioQuoteService(product.slice("studio-quote-".length));
-  const requestTitle = studioQuote ? "Cerere de ofertă AVY Studio" : "Cerere exemplu gratuit";
+  const partnership = product === "avy-partner";
+  const requestTitle = partnership ? "Propunere de parteneriat AVY Partner" : studioQuote ? "Cerere de ofertă AVY Studio" : "Cerere exemplu gratuit";
   const configJson = clean(form.get("config"), 4000);
   const estimateRon = Number.parseInt(clean(form.get("estimate"), 12), 10);
 
@@ -86,11 +94,14 @@ contactRouter.post("/api/contact/demo", async (c) => {
   const errors: string[] = [];
   if (name.length < 2) errors.push("name");
   if (business.length < 2) errors.push("business");
-  if (phone.length < 6) errors.push("phone");
+  if (!partnership && phone.length < 6) errors.push("phone");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) errors.push("email");
+  if (partnership && description.length < 10) errors.push("description");
   if (errors.length) return c.json({ error: "Câmpuri invalide", fields: errors }, 400);
 
 
+  if (partnership && !(await partnerSettings(c.env.DB)).accepting)
+    return c.json({error:"partner_intake_paused"}, 409);
   const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
   if (files.length > MAX_FILES) return c.json({ error: `Maxim ${MAX_FILES} fișiere` }, 400);
 
@@ -195,7 +206,7 @@ contactRouter.post("/api/contact/demo", async (c) => {
     description,
     files: attachments.map((a) => a.filename),
     lang,
-    source: studioQuote ? `website:${product}` : "website:cta-demo",
+    source: studioQuote || partnership ? `website:${product}` : "website:cta-demo",
   });
   c.executionCtx?.waitUntil?.(sinkPromise.then(() => undefined));
 

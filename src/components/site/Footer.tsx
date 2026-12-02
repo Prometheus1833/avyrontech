@@ -86,6 +86,7 @@ export default function Footer({ children, registrationLabel }: { children?: Rea
             {path !== (en ? "/en/studio" : "/studio") && <Link to={en ? "/en/studio" : "/studio"}>AVY Studio</Link>}
             {websiteSubscription && <Link to={en ? "/en" : "/"}>{en ? "Home" : "Acasă"}</Link>}
             {navigation.map(({ h, l }) => <Link key={h} to={h} aria-current={h === path ? "page" : undefined}>{l}</Link>)}
+            {path !== (en ? "/en/partners" : "/parteneri") && <Link to={en ? "/en/partners" : "/parteneri"}>{en ? "Partners" : "Parteneri"}</Link>}
             {path !== portfolio && cta?.to !== portfolio && <Link to={portfolio}>{en ? "Portfolio" : "Portofoliu"}</Link>}
             {home ? <a href="#cta">Contact</a> : <Link to={contact}>Contact</Link>}
           </div>
