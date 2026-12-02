@@ -188,11 +188,14 @@ describe('Financial configuration and product sales — actual handlers and all 
       const rows=db.prepare("SELECT entity_key,base_price_minor,payment_status,tax_status FROM commercial_catalog_codes WHERE category='studio-assisted'").all();
       expect(rows.map(r=>r.entity_key).sort()).toEqual(Object.keys(serviceDocuments).map(key=>"studio-assisted-"+key).sort());
       expect(rows.every(r=>r.payment_status==="needs_configuration" && r.tax_status==="unverified" && !r.base_price_minor)).toBe(true);
-      const key="studio-assisted-pasaport-auto";
+      const key="studio-assisted-pasaport-locuinta";
       const route="/api/public/digital/offers/service-"+key;
       expect((await (await app.request(route,{},{})).json()).offer).toBeNull();
       db.prepare("UPDATE commercial_catalog_codes SET payment_status='active',tax_status='verified',invoice_provider='manual',base_price_minor=4500 WHERE entity_key=?").run(key);
       expect((await (await app.request(route,{},{})).json()).offer).toMatchObject({assisted:true,amount:4500,formats:["zip"]});
+      const developmentKey="studio-assisted-pasaport-auto";
+      db.prepare("UPDATE commercial_catalog_codes SET payment_status='active',tax_status='verified',invoice_provider='manual',base_price_minor=4500 WHERE entity_key=?").run(developmentKey);
+      expect((await (await app.request("/api/public/digital/offers/service-"+developmentKey,{},{})).json()).offer).toBeNull();
     });
     it('delivers guest files only after a signed matched payment, sends once within quota and revokes on refund',async()=>{
       scannerConfig={RESEND_API_KEY:'test',GUEST_DIGITAL_SALES_ENABLED:'true',GUEST_DELIVERY_SECRET:'synthetic-guest-secret-for-a-local-fixture'};
