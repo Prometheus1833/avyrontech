@@ -342,7 +342,15 @@ test("admin rehearsals are isolated, idempotent, expire and record each successf
         })
       ).status,
     ).toBe(409);
+    const historyPath = "rehearsals/" + id + "/history";
+    const history = await (await call(historyPath)).json();
+    expect(history).toMatchObject({ estimated: 11000, actual: 11500, revision: 10 });
+    expect(history.events.at(-1)).toEqual({ revision: 10, state: "delivered" });
+    actor = "b";
+    expect((await call(historyPath)).status).toBe(404);
+    actor = "a";
     db.exec("UPDATE studio_physical_rehearsals SET created_at=1,expires_at=2");
+    expect((await call(historyPath)).status).toBe(404);
     expect(await (await call("rehearsals")).json()).toEqual({ items: [] });
     expect(
       (

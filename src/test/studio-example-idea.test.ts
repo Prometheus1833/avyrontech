@@ -73,7 +73,13 @@ describe("Studio project ideas", () => {
     expect((await request(good, "one", [], false)).status).toBe(403);
     expect((await request({ ...good, plan: "studio" })).status).toBe(400);
     expect((await request({ ...good, service: "unknown" })).status).toBe(400);
+    expect((await request({ ...good, service: "calculator-costuri" })).status).toBe(400);
+    expect((await request({ ...good, direction: "handover" })).status).toBe(400);
     expect(runAiCore).not.toHaveBeenCalled();
+  });
+  it("uses only the selected editorial direction from the service family", async () => {
+    expect((await request({...good, direction:"legibility"})).status).toBe(200);
+    expect(runAiCore).toHaveBeenCalledWith(expect.objectContaining({input:{messages:[{role:"user",content:expect.stringContaining("Small-size legibility")}]}}));
   });
   it("does not run inference when the account or platform is capped", async () => {
     vi.mocked(checkRateLimit).mockResolvedValue({ ok: false, retryAfter: 500 });

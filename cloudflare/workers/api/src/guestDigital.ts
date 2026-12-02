@@ -1,3 +1,4 @@
+import { studioInDevelopment } from "../../../../src/features/avyStudio/registry";
 import { bodyLimit } from "hono/body-limit";
 import { zipSync, strToU8 } from "fflate";
 import { guestWhatsAppEnabled, sendGuestWhatsApp } from "./guestWhatsApp";
@@ -80,6 +81,9 @@ export async function guestDigitalOffer(env: Env, key: string): Promise<Offer | 
   if (env.GUEST_DIGITAL_SALES_ENABLED !== "true" || !enabled(env)) return null;
   const approved =
     "c.active=1 AND c.tax_status='verified' AND c.payment_status='active' AND c.price_model='fixed' AND c.billing_cycle='one_time' AND c.currency='RON' AND c.base_price_minor>0 AND c.invoice_provider='manual' AND c.sku IS NOT NULL AND c.accounting_code IS NOT NULL AND coalesce(c.preferred_payment_provider,'stripe')='stripe'";
+  // Past receipts use their stored order. Visibility applies only to new offers and purchases.
+  const studioService = key.startsWith("service-studio-assisted-") ? key.slice("service-studio-assisted-".length) : key;
+  if (studioInDevelopment.has(studioService)) return null;
   if (isStudioExport(key))
     return env.DB.prepare(
       `SELECT 0 assisted,c.display_name name,c.base_price_minor amount,c.sku,c.accounting_code,c.vat_basis_points,NULL file_key,'' license_terms FROM commercial_catalog_codes c WHERE c.entity_type='service' AND c.entity_key=? AND ${approved}`,

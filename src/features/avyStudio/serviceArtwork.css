@@ -28,3 +28,6 @@
 .studio-service-hero[data-service=pasaport-locuinta]{--studio-panel:#304d64}
 .studio-service-hero[data-service=identificare-animale]{--studio-panel:#2d5042}
 .studio-service-hero[data-service=card-digital-urgenta][data-theme=passport]{--studio-panel:#503647}
+
+.studio-delivery:has(form) .studio-enquire,
+.studio-delivery:not(:has(form)) .studio-wordmark { display: none; }

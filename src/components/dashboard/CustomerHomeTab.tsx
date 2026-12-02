@@ -88,7 +88,7 @@ export function CustomerHomeTab({
         </p>
       </header>
       {userId && import.meta.env.VITE_STUDIO_PUBLISHABLE_KEY?.startsWith("sb_publishable_") && (
-        <section className={panel}>
+        <section id="client-studio-workspace" tabIndex={-1} className={panel + " scroll-mt-24"}>
           <h2 className="font-semibold">Document Center Clients</h2>
           <button className={action + " mt-2"} aria-expanded={readerOwner === userId}
             onClick={() => setReaderOwner(readerOwner === userId ? null : userId)}>
@@ -239,11 +239,19 @@ export function CustomerHomeTab({
               Deschide simulatorul de logo și personalizează variantele pentru brandul tău.
             </p>
           </a>
-          <a href={publicSiteHref(STUDIO_PATH[lang])} className={`${panel} transition hover:border-violet-400/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400`}>
+          <div className={panel}>
             <Boxes className="size-5 text-violet-300" aria-hidden />
             <h2 className="mt-2 text-sm font-semibold">AVY Studio</h2>
-            <p className="mt-1 text-xs leading-5 text-slate-300">{lang === "ro" ? "Explorează serviciile digitale și deschide instrumentele disponibile." : "Explore digital services and open the available tools."}</p>
-          </a>
+            <p className="mt-1 text-xs leading-5 text-slate-300">{lang === "ro" ? "Pregătește o carte de vizită, un meniu sau un catalog cu datele tale." : "Design a business card, menu or catalogue with your own details."}</p>
+            <div className="mt-2 flex flex-wrap gap-x-4">
+              <a href={publicSiteHref(STUDIO_PATH[lang])} className={action}>{lang === "ro" ? "Alege un serviciu" : "Choose a service"}</a>
+              {userId && import.meta.env.VITE_STUDIO_PUBLISHABLE_KEY?.startsWith("sb_publishable_") &&
+                <button type="button" className={action} onClick={() => {
+                  setReaderOwner(userId);
+                  document.getElementById("client-studio-workspace")?.focus();
+                }}>{lang === "ro" ? "Deschide spațiul meu Studio" : "Open my Studio workspace"}</button>}
+            </div>
+          </div>
           {userId && import.meta.env.VITE_STUDIO_PUBLIC_LINKS_ENABLED==="true" && import.meta.env.VITE_STUDIO_PUBLISHABLE_KEY?.startsWith("sb_publishable_") && (
             <details className={panel}>
               <summary className="cursor-pointer text-sm font-semibold">{lang==="ro" ? "Gestionează paginile cu QR" : "Manage your QR pages"}</summary>

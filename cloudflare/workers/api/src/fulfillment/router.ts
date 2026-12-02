@@ -186,6 +186,27 @@ physicalRouter.get(base + "/rehearsals", async (c) => {
   });
 });
 
+physicalRouter.get(base + "/rehearsals/:id/history", async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT r.revision AS current_revision, json_extract(r.result_json,'$.landed') AS estimated,
+            a.landed_ron_minor AS actual, e.revision, e.state
+       FROM studio_physical_rehearsals r
+       LEFT JOIN studio_physical_rehearsal_actuals a ON a.rehearsal_id=r.id
+       LEFT JOIN studio_physical_rehearsal_events e ON e.rehearsal_id=r.id
+      WHERE r.id=? AND r.actor_id=? AND r.expires_at>?
+      ORDER BY e.revision DESC LIMIT 50`,
+  ).bind(c.req.param("id"), c.get("userId"), Date.now())
+    .all<{ current_revision: number; estimated: number; actual: number | null; revision: number | null; state: RehearsalStep | null }>();
+  const row = results[0];
+  if (!row) return c.json({ error: { code: "rehearsal_unavailable" } }, 404);
+  return c.json({
+    revision: row.current_revision,
+    estimated: row.estimated,
+    actual: row.actual,
+    events: results.reverse().flatMap(event => event.state === null ? [] : [{ revision: event.revision, state: event.state }]),
+  });
+});
+
 physicalRouter.post(base + "/rehearsals/:id/step", async (c) => {
   const body = await readJsonBodyUpTo(c.req.raw, 1024);
   const update = z

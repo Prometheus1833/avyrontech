@@ -19,7 +19,7 @@ const artifactLabels: Partial<Record<DocumentService, readonly [string, string, 
   "card-digital-urgenta": ["Titlul cardului", "Card title", "Adaugă persoanele desemnate în ordinea în care pot fi contactate.", "Add designated contacts in the order they should be contacted."],
   "cadouri-digitale": ["Numele cadoului", "Gift name", "Adaugă câte o dedicație pentru fiecare persoană care contribuie și verifică ordinea mesajelor.", "Add one dedication for each contributor and review the order of the messages."],
   "pagini-comemorative": ["Titlul albumului", "Album title", "Adaugă amintirile în ordinea lecturii. Verifică numele, datele și acordul familiei înainte de distribuire.", "Arrange memories in reading order. Check names, dates, and the family's permission before sharing."],
-  "carduri-fidelitate": ["Numele programului", "Programme name", "Definește recompensa și condițiile prin care clienții o pot obține.", "Define the reward and what customers need to do to earn it."],
+  "carduri-fidelitate": ["Numele programului", "Programme name", "Înregistrează punctele câștigate cu plus și punctele folosite cu minus. Soldul se calculează separat pentru fiecare cod de card.", "Enter points earned as positive numbers and points spent as negative numbers. Each card has its own balance."],
 };
 
 export default function ServiceDocumentEditor({
@@ -52,12 +52,30 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
   const hasContent = entries.some((row) => row.some((value) => value.trim()));
   const emergency = service === "card-digital-urgenta";
   const validPhone = (value: string) => /^\+?[0-9 ().-]{6,30}$/.test(value.trim()) && /^\d{6,15}$/.test(value.replace(/\D/g, ""));
+  const loyalty = service === "carduri-fidelitate";
+  const pointsValid = (value: string) => /^[+-]?\d{1,8}$/.test(value.trim());
+  const balances = new Map<string, number>();
+  let incompleteBalance = false;
+  if (loyalty) for (const [card, , points] of entries) {
+    if (!card.trim()) continue;
+    if (pointsValid(points)) balances.set(card.trim(), (balances.get(card.trim()) ?? 0) + Number(points));
+    else incompleteBalance = true;
+  }
   const complete = !!title.trim() && entries.every(row => row[0].trim() && (!emergency || validPhone(row[1])));
   const state: ServiceDocument = { version: 1, service, title, entries, ...(documentLayout !== "classic" && {layout: documentLayout}) };
   const documentName = layout.document[lang];
   const labels = artifactLabels[service];
   const outlines = passportOutlines[service];
   const starterRows = outlines?.[outlineIndex]?.rows[lang] ?? documentStarters[service][lang];
+
+  const htmlAction = ({
+    "cadouri-digitale": t("Descarcă albumul pentru browser", "Download your gift album for the browser"),
+    "pagini-comemorative": t("Descarcă albumul de amintiri", "Download the remembrance album"),
+    "pasaport-locuinta": t("Descarcă dosarul pentru tipărire", "Download the printable home record"),
+    "identificare-animale": t("Descarcă fișa animalului", "Download the pet profile"),
+    "card-digital-urgenta": t("Descarcă fișa de urgență", "Download the emergency sheet"),
+    "carduri-fidelitate": t("Descarcă registrul pentru tipărire", "Download the printable register"),
+  } as Partial<Record<DocumentService, string>>)[service] ?? t("Descarcă documentul HTML", "Download HTML document");
 
   function documentHtml() {
     const doc = document.implementation.createHTMLDocument(title.trim() || documentName);
@@ -171,7 +189,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
             {outlines.map((outline, index) => <option key={outline.name[1]} value={index}>{outline.name[lang]}</option>)}
           </select>
         </label>}
-        {!hasContent && <button type="button" className={button + " justify-self-start"} onClick={() => {
+        {!hasContent && !loyalty && <button type="button" className={button + " justify-self-start"} onClick={() => {
           setTitle(current => current || documentName);
           setEntries(starterRows.map(first => [first, ...emptyRow().slice(1)]));
           setNotice(t("Model încărcat. Poți edita fiecare rubrică.", "Outline loaded. You can edit each entry."));
@@ -205,14 +223,13 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
               <label key={j} className="grid min-w-0 grid-cols-1 gap-1 text-sm">
                 {label[lang]}
                 {(j === 0 || emergency && j === 1) && " *"}
-                {j === 0 || label[1] === "Phone" ? (
+                {j === 0 || label[1] === "Phone" || (loyalty && j === 2) ? (
                   <input
                     type={label[1] === "Phone" ? "tel" : "text"}
                     required={j === 0 || emergency && j === 1}
                     aria-invalid={emergency && j === 1 && row[j].trim() && !validPhone(row[j]) ? true : undefined}
-                    maxLength={j === 0 ? 180 : 30}
+                    maxLength={j === 0 ? 180 : loyalty ? 2000 : 30}
                     value={row[j]}
-                    placeholder={j === 0 ? documentStarters[service][lang][0] : undefined}
                     className="min-h-11 rounded-lg border bg-background px-3"
                     onChange={event => setEntries(current => current.map((entry, n) =>
                       n === i ? entry.map((value, k) => k === j ? event.target.value : value) : entry))}
@@ -226,13 +243,17 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
               </label>
             ))}
             {entries.length > 1 && (
-              <button
-                className={button + " justify-self-end"}
-                type="button"
-                onClick={() => setEntries(entries.filter((_, n) => n !== i))}
-              >
-                {t("Elimină", "Remove")} · {i + 1}
-              </button>
+              <div className="flex flex-wrap justify-end gap-2">
+                {i > 0 && <button type="button" className={button} onClick={() => {
+                  const next = [...entries];
+                  [next[i - 1], next[i]] = [next[i], next[i - 1]];
+                  setEntries(next);
+                  setNotice(t("Ordinea a fost actualizată.", "Order updated."));
+                }}>{t("Mută mai sus", "Move up")} · {layout.entry[lang]} {i + 1}</button>}
+                <button className={button} type="button" onClick={() => setEntries(entries.filter((_, n) => n !== i))}>
+                  {t("Elimină", "Remove")} · {i + 1}
+                </button>
+              </div>
             )}
           </fieldset>
         ))}
@@ -244,6 +265,11 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
         >
           {t("Adaugă", "Add")} · {layout.entry[lang]}
         </button>
+        {loyalty && hasContent && <section aria-label={t("Solduri pe card", "Card balances")} className="rounded-xl bg-muted p-4">
+          <h3 className="font-semibold">{t("Solduri pe card", "Card balances")}</h3>
+          {incompleteBalance ? <p>{t("Completează punctele fiecărei operațiuni ca număr întreg cu semn pentru a vedea soldurile.", "Enter a signed whole number for each transaction to see the balances.")}</p> :
+            <dl>{Array.from(balances, ([card, balance]) => <div key={card} className="flex flex-wrap justify-between gap-2 border-b py-2"><dt>{card}</dt><dd>{balance} {t("puncte", "points")}</dd></div>)}</dl>}
+        </section>}
         {emergency && entries.some(row => !validPhone(row[1])) && (
           <p className="text-sm text-muted-foreground">{t("Pentru export, completează un număr de telefon valid pentru fiecare contact.", "To export, enter a valid phone number for each contact.")}</p>
         )}
@@ -254,7 +280,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
             className={button}
             onClick={exportHtml}
           >
-            {t("Descarcă documentul HTML", "Download HTML document")}
+            {htmlAction}
           </button>
           <button
             type="button"

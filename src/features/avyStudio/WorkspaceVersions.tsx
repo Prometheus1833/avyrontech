@@ -110,8 +110,8 @@ export default function WorkspaceVersions<T extends { title: string }>({
       if (!c.signal.aborted)
         setMessage(
           t(
-            "Operația nu a fost confirmată. Poți reîncerca. Copia locală rămâne disponibilă.",
-            "The operation could not be confirmed. You can retry or use a local backup.",
+            "Operația nu a fost confirmată. Reîncearcă după verificarea conexiunii.",
+            "The operation could not be confirmed. Check your connection and try again.",
           ),
         );
     } finally {
@@ -287,7 +287,7 @@ export default function WorkspaceVersions<T extends { title: string }>({
                   )}{" "}
                   <a
                     className="underline"
-                    href={window.location.pathname + "#" + sectionId}
+                    href={window.location.pathname + window.location.search + "#" + sectionId}
                     rel="noopener"
                     target="_blank"
                   >

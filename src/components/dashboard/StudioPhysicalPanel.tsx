@@ -8,7 +8,7 @@ import {
   quoteFields,
   rankRehearsals,
   type RoutingSample,
-  rehearsalSteps,
+  rehearsalSteps, rehearsalLabels, type RehearsalStep,
   suppliers,
   type RehearsalRow,
   type Supplier,
@@ -23,6 +23,13 @@ const money = (minor: number) =>
   new Intl.NumberFormat("ro-RO", { style: "currency", currency: "RON" }).format(
     minor / 100,
   );
+
+type RehearsalHistory = {
+  revision: number;
+  estimated: number;
+  actual: number | null;
+  events: { revision: number; state: RehearsalStep }[];
+};
 
 export default function StudioPhysicalPanel() {
   const [service, setService] =
@@ -57,6 +64,7 @@ export default function StudioPhysicalPanel() {
       setBusy(false);
     }
   }
+  const [history, setHistory] = useState<{ id: string; data: RehearsalHistory }>();
   const [attempt, setAttempt] = useState<{ key: string; id: string }>();
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -376,8 +384,20 @@ export default function StudioPhysicalPanel() {
                 {row.result.marginPassed
                   ? "Prag de contribuție îndeplinit"
                   : "Blocat sub pragul de contribuție"}{" "}
-                · {row.state}
+                · {rehearsalLabels[row.state]}
               </p>
+              <button type="button" className={button} onClick={() => void perform(async () => {
+                const data = await cfAuth.request<RehearsalHistory>(base + "/rehearsals/" + row.id + "/history");
+                setHistory({ id: row.id, data });
+              })}>Verifică istoricul și costul</button>
+              {history?.id === row.id && history.data.revision === row.revision && <div className="my-3 border-l-2 border-violet-400 pl-3 text-sm">
+                <p>Cost estimat pentru tiraj · {money(history.data.estimated)}</p>
+                {history.data.actual === null ? <p>Costul facturat în simulare așteaptă reconcilierea.</p> :
+                  <p>Cost reconciliat · {money(history.data.actual)} · Diferență față de estimare · {money(history.data.actual - history.data.estimated)}</p>}
+                <ol aria-label="Ultimele 50 de schimbări de etapă">
+                  {history.data.events.map(event => <li key={event.revision}>{event.revision}. {rehearsalLabels[event.state]}</li>)}
+                </ol>
+              </div>}
               {(row.state === "delivered" || row.state === "refunded") && (
                 <form
                   className="my-3 grid gap-2 sm:grid-cols-2"
@@ -397,6 +417,7 @@ export default function StudioPhysicalPanel() {
                           ),
                         }),
                       });
+                      setHistory(undefined);
                       setMessage(
                         "Diferență de cost față de estimare: " +
                           money(result.deltaMinor),
@@ -534,7 +555,7 @@ export default function StudioPhysicalPanel() {
                         })
                       }
                     >
-                      Simulează · {to}
+                      Simulează · {rehearsalLabels[to]}
                     </button>
                   ))}
               </div>
