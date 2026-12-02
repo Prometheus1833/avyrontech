@@ -15,7 +15,6 @@ import { trackEvent } from "@/lib/analytics";
 import {
   defaultWebsitePlans,
   formatWebsitePrice,
-  WEBSITE_FIRST_PAYMENT_DAYS,
   WEBSITE_SUBSCRIPTION_PATH,
   type WebsitePlan,
   type WebsitePlanId,
@@ -57,7 +56,7 @@ const faq = [
   ],
   [
     "Când plătesc prima lună?",
-    `Vezi și aprobi site-ul final. Prima plată pentru hosting, securitate și mentenanță devine disponibilă la ${WEBSITE_FIRST_PAYMENT_DAYS} de zile de la aprobare, în contul tău AVYRON.`,
+    "Testezi site-ul final. După ce îl aprobi, poți face prima plată pentru găzduire, securitate și mentenanță din contul tău AVYRON.",
   ],
   [
     "Trebuie să am un domeniu?",
@@ -91,7 +90,7 @@ const faqEn = [
   ],
   [
     "When do I pay for the first month?",
-    `You review and approve the finished website. Your first payment for hosting, security and maintenance becomes available in your AVYRON account ${WEBSITE_FIRST_PAYMENT_DAYS} days after approval.`,
+    "Test the finished website. After you approve it, you can make the first payment for hosting, security and maintenance in your AVYRON account.",
   ],
   [
     "Do I need a domain?",
@@ -375,17 +374,6 @@ function WebsiteSubscriptionContent() {
         <WebsiteOfferDetails ro={ro} />
         <SubscriptionJourney ro={ro} />
         <SubscriptionPlans lang={lang} plans={plans} onChoose={choose} />
-        <PortfolioCarousel
-          lang={lang}
-          carouselKey="premium-website"
-          heading={{
-            eyebrow: ro ? "LUCRĂRI AVYRON" : "AVYRON WORK",
-            title: ro ? "Site-uri create de noi" : "Websites we created",
-            description: ro
-              ? "Explorează proiecte realizate pentru afaceri din domenii diferite."
-              : "Explore projects built for businesses in different industries.",
-          }}
-        />
         <section
           className="ws-wrap ws-section ws-brief-section"
           id="website-brief"
@@ -446,7 +434,7 @@ function WebsiteSubscriptionContent() {
                     <ClipboardCheck size={19} aria-hidden="true" />
                     <span>
                       <strong>{ro ? "Vezi site-ul final înainte să plătești." : "See your finished website before you pay."}</strong>{" "}
-                      {ro ? `Prima plată lunară devine disponibilă după ${WEBSITE_FIRST_PAYMENT_DAYS} de zile de la aprobarea ta.` : `Your first monthly payment becomes available ${WEBSITE_FIRST_PAYMENT_DAYS} days after you approve the website.`}
+                      {ro ? "Testezi site-ul final, iar prima plată lunară devine disponibilă după ce îl aprobi." : "Test your finished website. Your first monthly payment becomes available after you approve it."}
                     </span>
                   </p>
                 </>
@@ -535,6 +523,18 @@ function WebsiteSubscriptionContent() {
             </form>
           )}
         </section>
+        <PortfolioCarousel
+          lang={lang}
+          carouselKey="premium-website"
+          swipeAutoplay
+          heading={{
+            eyebrow: ro ? "LUCRĂRI AVYRON" : "AVYRON WORK",
+            title: ro ? "Site-uri create de noi" : "Websites we created",
+            description: ro
+              ? "Explorează proiecte realizate pentru afaceri din domenii diferite."
+              : "Explore projects built for businesses in different industries.",
+          }}
+        />
         <WebsiteOfferSocial ro={ro} />
         <section className="ws-wrap ws-section ws-faq">
           <div className="ws-section-head">

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ArrowUpRight, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { sectionsFor, type Access, type SectionId } from "@/lib/access";
+import { navigationSectionsFor, type Access, type SectionId } from "@/lib/access";
 import {
   DASHBOARD_GROUP_LABELS,
   DASHBOARD_SECTION_META,
@@ -26,7 +26,7 @@ export default function OsWorkspaceDirectory({
     [group, setGroup] = useState("");
   const items = useMemo(
     () =>
-      sectionsFor(access).filter(
+      navigationSectionsFor(access).filter(
         (s) =>
           ![
             "overview",
@@ -36,7 +36,7 @@ export default function OsWorkspaceDirectory({
             "other-hub",
             "resources",
             "promotions",
-          ].includes(s.id) && !(access.isStaff && s.id === "collection"),
+          ].includes(s.id),
       ),
     [access],
   );

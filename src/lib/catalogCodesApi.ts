@@ -73,6 +73,7 @@ export type CommercialJournalEntry = {
   before_sku: string | null; before_article: string | null; sku: string | null; article: string | null; action: string;
 };
 export const catalogCodesApi = {
+  activate:(entry:CommercialCode)=>cfAuth.request(`/api/finance/commercial-codes/${encodeURIComponent(entry.id)}/activate`,{method:"POST",body:JSON.stringify({updatedAt:entry.updated_at})}),
   journal: (offset = 0) => cfAuth.request<{data: CommercialJournalEntry[]; nextOffset: number | null}>(`/api/finance/commercial-codes/journal?offset=${offset}`),
   list: () => cfAuth.request<{ data: CommercialCode[]; services: ServiceCatalogSource[]; products: ProductCatalogSource[]; references: CommercialProviderRef[] }>("/api/finance/commercial-codes"),
   sync: () => cfAuth.request<{ ok: true; created: number; completed: number; existing: number; requiresSku: number; total: number }>("/api/finance/commercial-codes/sync", { method: "POST", headers: { "Idempotency-Key": crypto.randomUUID() } }),

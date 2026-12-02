@@ -26,7 +26,7 @@ test.describe("public SEO routes", () => {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical(path));
-      await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /index, follow/);
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /^index, follow/);
     });
   }
 
@@ -37,6 +37,10 @@ test.describe("public SEO routes", () => {
   });
 
   test("fixed commercial prices start in RON and persist the selected currency", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(() => localStorage.setItem("avyron-cookie-consent-v2", JSON.stringify({
+      necessary: true, analytics: false, marketing: false, savedAt: new Date().toISOString(), policyVersion: "2026-09-12",
+    })));
     await page.route("**/api/public/exchange-rate", (route) => route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -54,7 +58,9 @@ test.describe("public SEO routes", () => {
       }),
     }));
 
+    const rateReady = page.waitForResponse(response => response.url().endsWith("/api/public/exchange-rate") && response.ok());
     await page.goto("/servicii/website-prezentare-profesional");
+    await rateReady;
     const switcher = page.getByTestId("currency-switch").first();
     await expect(switcher.getByRole("button", { name: "Schimbă moneda (activă: RON)" })).toBeVisible();
     await expect(page.getByTestId("product-hero-facts")).toContainText(/1[.\s]?450 RON/);
@@ -66,13 +72,32 @@ test.describe("public SEO routes", () => {
   });
 
   test("the services overview shows services without prices and points to subscriptions", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.route("**/api/public/service-pages/**", route => route.fulfill({ json: { values: {} } }));
     await page.goto("/servicii");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Servicii digitale construite pentru fiecare proiect");
     await expect(page.getByTestId("currency-switch")).toHaveCount(0);
     await expect(page.getByTestId("services-list")).toBeVisible();
-    await expect(page.getByTestId("subscriptions-teaser")).toBeVisible();
-    await expect(page.getByTestId("subscriptions-teaser").getByRole("link", { name: /abonamente/i }).first())
-      .toHaveAttribute("href", /mentenanta-si-colaborari/);
+
+    const teaser = page.getByTestId("subscriptions-teaser");
+    const slides = teaser.getByRole("article");
+    await expect(slides.getByRole("heading")).toHaveText(["Pro", "Pro", "Pro", "Pro", "Pro", "Growth", "Ads Growth"]);
+    await expect(slides).toHaveCount(7);
+    await expect(slides.first()).not.toContainText(/(?:RON|EUR|€|\blei\b)/i);
+    for (const [index, category] of ["site", "shop", "blog", "ai", "app", "seo", "ads"].entries()) {
+      await expect(slides.nth(index).getByRole("listitem").first()).toBeVisible();
+      await expect(slides.nth(index).getByRole("link")).toHaveAttribute("href", "/mentenanta-si-colaborari#abonamente-" + category);
+    }
+
+    const next = teaser.getByRole("button", { name: "Abonamentul următor" });
+    await next.click();
+    await expect(slides.nth(1)).toBeInViewport({ ratio: 0.6 });
+    await teaser.getByRole("button", { name: "Abonamentul anterior" }).click();
+    await expect(slides.first()).toBeInViewport({ ratio: 0.6 });
+    await slides.first().getByRole("link").click();
+    await expect(page).toHaveURL(/#abonamente-site$/);
+    await expect(page.getByTestId("plan-carousel-site").getByRole("button")).toHaveCount(3);
   });
 
   test("the legacy care-plans route redirects to maintenance and partnerships", async ({ page }) => {
@@ -100,6 +125,7 @@ test.describe("public SEO routes", () => {
     await expect(serviceList.getByRole("link").first()).toBeVisible();
     await expect(serviceList).toHaveCSS("display", "block");
     await expect(serviceList.getByRole("link", { name: /Automatizări și AI/ })).toHaveCount(0);
+    await expect(serviceList.getByRole("link", { name: /Logo Profesional 3D/ })).toHaveCount(0);
     const allServices = serviceList.getByRole("button", { name: "Vezi toate serviciile" });
     await expect(allServices).toHaveAttribute("aria-expanded", "false");
     await allServices.click();
@@ -107,9 +133,10 @@ test.describe("public SEO routes", () => {
     await expect(serviceList.getByRole("link", { name: /Audit Website/ })).toBeVisible();
     await expect(serviceList.getByRole("link", { name: "Vezi detalii servicii" })).toHaveAttribute("href", "/servicii");
 
-    const desktopNav = page.locator("nav ul");
-    await expect(desktopNav.locator("li")).toHaveText(["Blog", "Servicii", "Produse", "Despre noi", "Proces"]);
-    await expect(page.locator("header").getByRole("link", { name: /Exemplu Gratuit.*Personalizat/ })).toBeVisible();
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    const desktopNav = page.locator("header[data-home-header] nav ul");
+    await expect(desktopNav.locator("li")).toHaveText(["Servicii", "Studio Brand", "Produse", "Abonamente", "Despre noi", "Blog"]);
+    await expect(page.locator("header").getByRole("link", { name: "Exemplu Gratuit", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Messenger Facebook" })).toHaveCount(0);
 
     const hero = page.locator("#hero");
@@ -119,10 +146,11 @@ test.describe("public SEO routes", () => {
     await expect(hero.getByTestId("local-date-time")).toHaveCount(0);
     await expect(hero.getByRole("link", { name: /Solicită ofertă.*Personalizată/ })).toHaveAttribute("href", "/configurator");
     await expect(hero.getByTestId("hero-quick-links").getByRole("link", { name: "Servicii", exact: true })).toHaveAttribute("href", "/servicii");
-    await expect(hero.getByTestId("hero-quick-links").getByRole("link", { name: "Blog", exact: true })).toHaveAttribute("href", "/blog");
+    await expect(hero.getByTestId("hero-quick-links").getByRole("link", { name: "Blog", exact: true })).toHaveCount(0);
     await expect(hero.getByTestId("hero-quick-links").getByRole("link", { name: "Produse", exact: true })).toHaveCount(0);
 
     const servicesCard = page.getByTestId("services-examples-card");
+    const studioCard = page.getByTestId("studio-card");
     const productsCard = page.getByTestId("products-card");
     const blogCard = page.getByTestId("blog-card");
     const aboutCard = page.getByTestId("about-card");
@@ -130,12 +158,12 @@ test.describe("public SEO routes", () => {
     await expect(servicesCard).toHaveAttribute("href", "/servicii");
     await expect(servicesCard).toContainText("Servicii");
     await expect(servicesCard).not.toContainText("câteva exemple");
+    await expect(studioCard).toHaveAttribute("href", "/studio");
     await expect(productsCard).toHaveAttribute("href", "/produse");
     await expect(blogCard).toHaveAttribute("href", "/blog");
     await expect(aboutCard).toHaveAttribute("href", "/despre-noi");
     await expect(aboutCard).toContainText("Despre Noi");
-    await expect(aboutCard).toContainText("Design, dezvoltare web, securitate și testare");
-    await expect(aboutCard).toContainText("o echipă care înțelege afacerea ta");
+    await expect(aboutCard).toContainText("Echipa și felul în care lucrăm");
     const cardsBox = await servicesCard.boundingBox();
     const ctaBox = await page.locator("#cta").boundingBox();
     expect(cardsBox?.y).toBeGreaterThan(ctaBox?.y ?? 0);
@@ -199,19 +227,19 @@ test.describe("public SEO routes", () => {
     expect(horizontalOverflow).toBeLessThanOrEqual(1);
   });
 
-  test("homepage Logo Studio reveals four standard concepts and protects AI generation", async ({ page }) => {
+  test("homepage Studio carousel opens the logo workshops and protects AI examples", async ({ page }) => {
     await page.goto("/#logo-studio");
-    const studio = page.locator("#logo-studio");
-    await expect(studio.getByRole("heading", { name: /Un nume\. Patru direcții/ })).toBeVisible();
-    await studio.getByLabel("Numele brandului *").fill("Nord Atelier");
-    await studio.getByLabel("Inițiale / semn").fill("NA · arc");
-    await studio.getByRole("button", { name: "Vezi logo-ul tău", exact: true }).click();
-    await expect(studio.getByTestId("landing-logo-results")).toContainText("4 variante standard");
-    await expect(studio.getByTestId("landing-logo-option")).toHaveCount(4);
-    await studio.getByRole("button", { name: "Vezi logo-ul cu AI", exact: true }).click();
-    await expect(studio.getByText("AI-ul este disponibil în contul gratuit", { exact: true })).toBeVisible();
-    await expect(studio).not.toContainText("150 lei");
-    await expect(studio.getByRole("link", { name: /Dincolo de 2D/ })).toHaveAttribute("href", "/servicii/creare-logo-3d-dinamic-cinematic");
+    const studio = page.locator("#avy-studio");
+    await expect(studio.getByRole("heading", { name: "AVY Studio", exact: true })).toBeVisible();
+    await expect(studio.getByRole("link", { name: "Explorează AVY Studio" })).toHaveAttribute("href", "/studio");
+    const logo = studio.getByRole("link", {name: "Creează un logo · Logo profesional"});
+    await expect(logo).toHaveAttribute("href", "/logo-profesional");
+    await logo.click();
+    await expect(page.locator("#logo-workshops").getByRole("link", {name:"Logo 2D"})).toBeVisible();
+    await expect(page.locator("#logo-workshops").getByRole("link", {name:"Logo 3D"})).toHaveAttribute("href", "/produse/logo/logo-studio-3d");
+    await page.getByText("Ai nevoie de o idee?",{exact:true}).click();
+    await expect(page.getByRole("link",{name:"Intră în cont pentru o sugestie"})).toHaveAttribute("href","/auth");
+    await expect(page.getByRole("button",{name:"Sugerează-mi o idee"})).toHaveCount(0);
   });
 
   test("About stays indexable and the portfolio has its own canonical page", async ({ page }) => {
@@ -256,9 +284,9 @@ test.describe("public SEO routes", () => {
     expect(primaryRowBox?.width).toBeLessThanOrEqual(1024);
     await expect(footer.getByRole("link", { name: /Exemplu Gratuit.*Personalizat/ })).toHaveCount(0);
     const footerNavLinks = footer.locator("nav a");
-    await expect(footerNavLinks).toHaveCount(8);
+    await expect(footerNavLinks).toHaveCount(11);
     await expect(footer.locator('a[href^="/exemple/"]')).toHaveCount(0);
-    expect((await footerNavLinks.allTextContents()).slice(0, 6)).toEqual(["Blog", "Produse", "Servicii", "Despre Noi", "Abonamente", "Bibliotecă"]);
+    expect((await footerNavLinks.allTextContents()).slice(0, 9)).toEqual(["AVY Studio", "Blog", "Produse", "Servicii", "Despre Noi", "Abonamente", "Bibliotecă", "Portofoliu", "Contact"]);
     const cookieButton = footer.getByRole("button", { name: "Setări cookie", exact: true });
     const termsLink = footer.getByRole("link", { name: "Termeni de utilizare", exact: true });
     await expect(termsLink).toHaveAttribute("href", "/termeni");
@@ -380,14 +408,15 @@ test.describe("public SEO routes", () => {
     await geometry(1);
   });
 
-  test("cookie policy is bilingual, indexable and reuses the current preference panel", async ({ page }) => {
+  test("cookie policy is bilingual and reuses the current preference panel", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("avyron-cookie-consent-v2", JSON.stringify({
       necessary: true, analytics: false, marketing: false, savedAt: new Date().toISOString(), policyVersion: "2026-09-12",
     })));
     await page.goto("/politica-cookies");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Controlul rămâne la tine");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://avyron.ro/politica-cookies");
-    await expect(page.locator('link[hreflang="en"]')).toHaveAttribute("href", "https://avyron.ro/en/cookie-policy");
+    await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, follow");
     await expect(page.getByText("avyron-cookie-consent-v2", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Gestionează preferințele" }).click();
     await expect(page.getByRole("dialog", { name: "Setări cookies" })).toBeVisible();
@@ -395,22 +424,24 @@ test.describe("public SEO routes", () => {
     await page.goto("/en/cookie-policy");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("You stay in control");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://avyron.ro/en/cookie-policy");
-    await expect(page.locator('link[hreflang="ro"]')).toHaveAttribute("href", "https://avyron.ro/politica-cookies");
+    await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, follow");
   });
 
-  test("terms pages are complete, bilingual and indexable", async ({ page }) => {
+  test("terms pages remain public in both languages", async ({ page }) => {
     await page.goto("/termeni");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Termeni clari");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://avyron.ro/termeni");
-    await expect(page.locator('link[hreflang="en"]')).toHaveAttribute("href", "https://avyron.ro/en/terms");
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /index, follow/);
+    await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, follow");
     await expect(page.getByRole("heading", { level: 2, name: "Drepturile consumatorilor" })).toBeVisible();
     await expect(page.getByRole("link", { name: "ANPC · SAL" })).toHaveAttribute("href", "https://reclamatiisal.anpc.ro/");
     expect(await page.locator("#ld-graph").textContent()).toContain("WebPage");
 
     await page.goto("/en/terms");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://avyron.ro/en/terms");
-    await expect(page.locator('link[hreflang="ro"]')).toHaveAttribute("href", "https://avyron.ro/termeni");
+    await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, follow");
     await expect(page.getByRole("heading", { level: 2, name: "Consumer rights" })).toBeVisible();
   });
 
@@ -504,14 +535,14 @@ test.describe("public SEO routes", () => {
     expect(publicCopy).toContain("Procesatorul este afișat numai în checkout");
   });
 
-  test("complete English legal and blog variants are indexable", async ({ page }) => {
+  test("English privacy and editorial pages apply their search policies", async ({ page }) => {
     await page.goto("/en/privacy");
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /index, follow/);
     await expect(page.getByRole("heading", { level: 2, name: "Legal identity and collaboration structure" })).toBeVisible();
-    await expect(page.locator('link[hreflang="ro"]')).toHaveAttribute("href", "https://avyron.ro/gdpr");
+    await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, follow");
 
     await page.goto("/en/blog/importanta-website-afacere-2026");
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /index, follow/);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /^index, follow/);
     await expect(page.getByRole("heading", { level: 2, name: "What makes a website useful, not merely attractive" })).toBeVisible();
     await expect(page.locator('link[hreflang="ro"]')).toHaveAttribute("href", "https://avyron.ro/blog/importanta-website-afacere-2026");
   });
@@ -561,7 +592,8 @@ test.describe("public SEO routes", () => {
     await expect(menu.getByRole("link", { name: /Exemplu Gratuit.*Personalizat/ })).toBeVisible();
     await expect(menu.getByRole("link", { name: "Despre noi", exact: true })).toHaveAttribute("href", "/despre-noi");
     const menuLabels = await menu.locator("a").evaluateAll((links) => links.map((link) => link.textContent?.trim()).filter(Boolean));
-    expect(menuLabels).toEqual(expect.arrayContaining(["Blog", "Servicii", "Produse", "Despre noi", "Proces"]));
+    expect(menuLabels.slice(0, 6)).toEqual(["Servicii", "Studio Brand", "Produse", "Abonamente", "Despre noi", "Blog"]);
+    await expect(menu.getByRole("link").last()).toHaveAttribute("href", "/auth");
     expect(menuLabels).not.toContain("FAQ");
 
     await page.mouse.click(4, 700);

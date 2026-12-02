@@ -34,10 +34,6 @@
 .growth-top-actions { display: flex; align-items: center; gap: 14px; }
 .growth-wordmark { color: white; font-size: 14px; font-weight: 800; letter-spacing: .24em; white-space: nowrap; }
 .growth-wordmark span { color: var(--growth-accent); }
-.growth-breadcrumbs { margin-top: 20px; color: rgba(244,248,253,.54); }
-.growth-breadcrumbs ol { color: rgba(244,248,253,.57); }
-.growth-breadcrumbs [aria-current="page"] { color: #e9f3f7; }
-.growth-breadcrumbs a:hover { color: var(--growth-accent); }
 .growth-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(360px, .9fr); align-items: center; gap: clamp(28px, 6vw, 90px); min-height: 690px; padding-block: 65px 100px; }
 .growth-eyebrow, .growth-serial, .growth-section-head > span, .growth-statement > span, .growth-measurement span, .growth-cta span, .growth-related span { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
 .growth-eyebrow { display: flex; align-items: center; gap: 10px; color: var(--growth-accent); }
@@ -144,7 +140,6 @@
   .growth-topbar { min-height: 70px; }
   .growth-top-actions { gap: 8px; }
   .growth-wordmark { font-size: 11px; letter-spacing: .15em; }
-  .growth-breadcrumbs { margin-top: 15px; padding-left: 49px; }
   .growth-hero { min-height: 0; padding-top: 49px; padding-bottom: 45px; }
   .growth-serial { margin-top: 24px; }
   .growth-hero h1 { margin-top: 14px; font-size: clamp(37px, 10vw, 56px); }

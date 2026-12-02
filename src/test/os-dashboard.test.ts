@@ -13,11 +13,11 @@ describe("AVYRON OS dashboard", () => {
       if(other.length) expect(canOpenSection("other-hub",access)).toBe(true);
     }
     const owner=buildAccess({roles:["admin"],superadmin:true});
-    expect(additionalSectionsFor(owner).map(s=>s.id)).toEqual(["collection"]);
+    expect(additionalSectionsFor(owner).map(s=>s.id)).toEqual(["collection", "studio-pending"]);
     const activity = navigationSectionsFor(owner).filter(s => s.group === "activity").map(s => s.id);
     expect(activity[activity.indexOf("social-manager") + 1]).toBe("promotions");
     const restricted=buildAccess({roles:["staff"],capabilities:["staff.access.managed","documents.read"]});
-    expect(additionalSectionsFor(restricted).map(s=>s.id)).toEqual([]);
+    expect(additionalSectionsFor(restricted).map(s=>s.id)).toEqual(["studio-pending"]);
     expect(canOpenSection("blog-editorial", restricted)).toBe(false);
     const editor = buildAccess({roles:["staff"],capabilities:["staff.access.managed","blog.manage"]});
     expect(navigationSectionsFor(editor).find(section => section.id === "blog-editorial")?.group).toBe("platform");
@@ -116,7 +116,8 @@ describe("AVYRON OS dashboard", () => {
     const staff = buildAccess({ roles: ["staff"] });
     const sections = sectionsFor(staff).map((item) => item.id);
     expect(sections).toContain("team-staff");
-    expect(sections).toContain("clients");
+    expect(sections).not.toContain("clients");
+    expect(canOpenSection("clients",buildAccess({roles:["staff"],capabilities:["clients.read"]}))).toBe(true);
     expect(sections).toContain("careers");
     expect(sections).toContain("library");
     expect(sections).toContain("documents");

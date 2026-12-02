@@ -1,3 +1,4 @@
+import GuestDigitalPurchase from "@/components/GuestDigitalPurchase";
 import { usePricedLogoItem } from "../lib/useLogoPrice";
 import { useAuth } from "@/hooks/useAuth";
 import { logoOperationsApi } from "@/lib/logoOperationsApi";
@@ -77,6 +78,7 @@ export default function LogoPage({ lang }: { lang: Lang }) {
             {ro ? "Logo-ul tău, " : "Your logo, "}
             <span className="pa-text-grad">{ro ? "construit în spațiu" : "built in space"}</span>
           </h1>
+          <GuestDigitalPurchase item={studio.slug} lang={lang}/>
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
             {ro
               ? "Scrii numele, alegi simbolul, materialul și lumina, îl rotești cu mouse-ul și vezi exact cum arată. Previzualizarea e gratuită și nelimitată — plătești doar când vrei pachetul de fișiere."

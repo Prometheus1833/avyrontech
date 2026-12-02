@@ -208,12 +208,12 @@ export const STATS = {
 
 export const homeTitle = (lang: Lang) =>
   lang === "ro"
-    ? "Produse digitale pentru site-uri — componente React | Avyron"
-    : "Digital products for websites — React components | Avyron";
+    ? "Logo și instrumente digitale online | Avyron"
+    : "Online logo and digital tools | Avyron";
 
 export const homeDescription = (lang: Lang) =>
   lang === "ro"
-    ? `Catalog Avyron cu ${STATS.total} produse digitale: componente React, secțiuni, efecte 3D, unelte și integrări API, dintre care ${STATS.free} gratuite.`
-    : `Avyron catalogue with ${STATS.total} digital products: React components, sections, 3D effects, tools and API integrations, including ${STATS.free} free resources.`;
+    ? "Creează un logo sau un favicon, convertește imagini în WebP și generează date structurate. Deschide instrumentul pentru a vedea opțiunile și formatele de export."
+    : "Create a logo or favicon, convert images to WebP and generate structured data. Open a tool to explore its settings and available export formats.";
 
 export const homeUrl = (lang: Lang) => homePath(lang);

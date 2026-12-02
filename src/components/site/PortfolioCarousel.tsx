@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { PORTFOLIO_IMAGES } from "@/data/portfolio";
@@ -19,24 +19,30 @@ export function ExampleCarouselView({
   carouselKey,
   heading,
   preview = false,
+  swipeAutoplay = false,
 }: {
   config: CarouselConfig | null;
   lang: "ro" | "en";
   carouselKey: string;
   heading?: CarouselHeading;
   preview?: boolean;
+  swipeAutoplay?: boolean;
 }) {
   const ro = lang === "ro",
     ref = useRef<HTMLDivElement>(null),
     paused = useRef(false),
     timer = useRef(0);
+  const [manualPause, setManualPause] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (swipeAutoplay && "IntersectionObserver" in window) setManualPause(false);
+  }, [swipeAutoplay]);
   const visible = publicCarousel(config)?.items ?? [];
   const speed = config?.speed ?? 40,
     gap = config?.gap ?? 16;
-  const loop = !!config?.autoplay && visible.length > 1 && !preview;
+  const loop = (swipeAutoplay || !!config?.autoplay) && visible.length > 1 && !preview;
   useEffect(() => {
     const el = ref.current;
-    if (!el || !loop) return;
+    if (!el || !loop || manualPause || !("IntersectionObserver" in window)) return;
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     let raf = 0,
       last = 0,
@@ -75,7 +81,7 @@ export function ExampleCarouselView({
       document.removeEventListener("visibilitychange", schedule);
       media.removeEventListener("change", schedule);
     };
-  }, [loop, speed, gap, config?.cardWidth, visible.length]);
+  }, [loop, manualPause, speed, gap, config?.cardWidth, visible.length]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const resumeLater = () => {
     window.clearTimeout(timer.current);
@@ -139,6 +145,7 @@ export function ExampleCarouselView({
             paused.current = true;
           }}
           onTouchEnd={resumeLater}
+          onTouchCancel={resumeLater}
           onFocus={() => {
             paused.current = true;
           }}
@@ -213,7 +220,13 @@ export function ExampleCarouselView({
             );
           })}
         </div>
-        {config.arrows && visible.length > 1 && (
+        {swipeAutoplay && loop && manualPause !== null && (
+          <button type="button" className="mx-auto mt-3 hidden min-h-9 items-center rounded-full border border-border px-4 text-xs font-medium text-foreground motion-safe:flex"
+            onClick={() => setManualPause(value => !value)}>
+            {manualPause ? (ro ? "Reia caruselul" : "Resume carousel") : (ro ? "Pune caruselul pe pauză" : "Pause carousel")}
+          </button>
+        )}
+        {!swipeAutoplay && config.arrows && visible.length > 1 && (
           <div className="mt-4 flex justify-center gap-2">
             {([-1, 1] as const).map((dir) => (
               <button
@@ -248,10 +261,12 @@ export default function PortfolioCarousel({
   lang,
   carouselKey = "premium-website",
   heading,
+  swipeAutoplay = false,
 }: {
   lang: "ro" | "en";
   carouselKey?: string;
   heading?: CarouselHeading;
+  swipeAutoplay?: boolean;
 }) {
   const config = useExampleCarousel(carouselKey),
     fallback = heading || defaultCarouselHeading(lang);
@@ -260,6 +275,7 @@ export default function PortfolioCarousel({
       id="portofoliu"
       data-testid="portfolio-section"
       data-example-carousel={carouselKey}
+      data-example-swipe={swipeAutoplay ? "" : undefined}
       data-example-images={encodeURIComponent(JSON.stringify(PORTFOLIO_IMAGES))}
       data-example-heading={encodeURIComponent(JSON.stringify(fallback))}
     >
@@ -268,6 +284,7 @@ export default function PortfolioCarousel({
         lang={lang}
         carouselKey={carouselKey}
         heading={fallback}
+        swipeAutoplay={swipeAutoplay}
       />
     </div>
   );

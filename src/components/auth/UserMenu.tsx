@@ -45,7 +45,7 @@ type MenuItem = {
   comingSoon?: boolean;
 };
 
-const UserMenu = ({showNotificationBell=true}:{showNotificationBell?:boolean}) => {
+const UserMenu = ({ showNotificationBell = true, homepage = false }: { showNotificationBell?: boolean; homepage?: boolean }) => {
   const { user, profile, isStaff, isSuperAdmin, roles, capabilities, hasCollaborations, isAgencyPartner,refreshProfile, signOut } = useAuth();
   const { t, lang } = useLang();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -84,7 +84,7 @@ const UserMenu = ({showNotificationBell=true}:{showNotificationBell?:boolean}) =
     {label:t.auth.menu.settings,icon:Settings,to:"/profil?tab=settings"},
   ];
 
-  const items = [...(isStaff ? staffItems : userItems),...(hasCollaborations?[{label:lang==="en"?"My collaborations":"Colaborările mele",icon:UsersRound,to:"/profil?tab=my-collaborations"}]:[])];
+  const items = [{label:"AVY Studio",icon:PenTool,to:publicSiteHref(lang === "en" ? "/en/studio" : "/studio")},...(isStaff ? staffItems : userItems),...(hasCollaborations?[{label:lang==="en"?"My collaborations":"Colaborările mele",icon:UsersRound,to:"/profil?tab=my-collaborations"}]:[])];
 
   const handleSignOut = async () => {
     setMenuOpen(false);
@@ -118,9 +118,9 @@ const UserMenu = ({showNotificationBell=true}:{showNotificationBell?:boolean}) =
           collisionPadding={12}
           onPointerDownOutside={() => setMenuOpen(false)}
           onInteractOutside={() => setMenuOpen(false)}
-          className={`z-[70] max-h-[min(var(--radix-dropdown-menu-content-available-height),calc(100dvh-5rem))] max-w-[calc(100vw-1.5rem)] ${isStaff ? "w-64" : "w-72"} overflow-y-auto overscroll-contain rounded-xl p-1`}
+          className={`z-[70] max-h-[min(var(--radix-dropdown-menu-content-available-height),calc(100dvh-5rem))] max-w-[calc(100vw-1.5rem)] ${isStaff ? "w-64" : "w-72"} overflow-y-auto overscroll-contain ${homepage ? "rounded-2xl border-brand/25 p-2 shadow-xl" : "rounded-xl p-1"}`}
         >
-          <DropdownMenuLabel className="flex min-w-0 flex-col px-3 py-2">
+          <DropdownMenuLabel className={`flex min-w-0 flex-col px-3 py-2 ${homepage ? "rounded-xl bg-gradient-to-br from-brand/15 to-muted" : ""}`}>
             <span data-testid="account-menu-identity" title={accountName} className="line-clamp-2 break-words font-medium leading-5 [overflow-wrap:anywhere]">{accountName}</span>
             {isAgencyPartner&&<span className="mt-1 w-fit rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand">Avyron Partener</span>}
             {isStaff && (
@@ -168,11 +168,11 @@ const UserMenu = ({showNotificationBell=true}:{showNotificationBell?:boolean}) =
               </DropdownMenuItem>
             );
           })}</div>
-          {!isStaff && <>
+          {(!isStaff || homepage) && <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild className="min-h-9 cursor-pointer rounded-lg px-3 py-2 text-[13px]">
+            {!isStaff && <DropdownMenuItem asChild className="min-h-9 cursor-pointer rounded-lg px-3 py-2 text-[13px]">
               <Link to={publicSiteHref(lang === "en" ? "/en/library" : "/biblioteca")} onClick={() => setMenuOpen(false)}><LibraryBig className="mr-2 size-4 text-muted-foreground" aria-hidden="true" />{lang === "en" ? "Artifact Library" : "Bibliotecă Artefacte"}</Link>
-            </DropdownMenuItem>
+            </DropdownMenuItem>}
             <DropdownMenuItem asChild className="min-h-9 cursor-pointer rounded-lg px-3 py-2 text-[13px]">
               <Link to={publicSiteHref(lang === "en" ? "/en/blog" : "/blog")} onClick={() => setMenuOpen(false)}><BookOpen className="mr-2 size-4 text-muted-foreground" aria-hidden="true" />{lang === "en" ? "Avyron Blog" : "Blogul Avyron"}</Link>
             </DropdownMenuItem>

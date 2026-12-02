@@ -3,7 +3,7 @@ interface AssetFetcher {
 }
 
 const HASHED_ASSET_RE = /^\/assets\/.+-[a-z0-9_-]{6,}\.[a-z0-9]{2,5}$/i;
-const MACHINE_READABLE_NOINDEX_RE = /^(?:\/llms\.txt|\/r\/[a-z0-9-]+\.json)$/i;
+const MACHINE_READABLE_NOINDEX_RE = /^(?:\/llms\.txt|\/studio-index\.json|\/r\/[a-z0-9-]+\.json)$/i;
 
 /** Cache-bustable Vite assets can safely remain in the browser for one year. */
 export async function serveCachedAsset(fetcher: AssetFetcher, request: Request) {

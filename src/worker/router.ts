@@ -3,6 +3,7 @@
  * Kept free of Cloudflare APIs so it can be unit-tested directly.
  */
 
+import { studioDevelopmentPaths } from "../features/avyStudio/registry";
 import { redirectTarget, STATUS_PAGES, isNoindexPath, PRERENDER_ROUTES, robotsDirectiveForPath } from "../seo/publicRoutes";
 
 export type Decision =
@@ -60,6 +61,8 @@ export function decide(url: URL): Decision {
   if (path !== url.pathname && (PRERENDER_ROUTES.includes(path) || blogMatch)) {
     return { kind: "redirect", location: `${path}${url.search}`, status: 301 };
   }
+
+  if (studioDevelopmentPaths.has(path)) return { kind: "static", file: "/404.html", status: 404, noindex: true };
 
   const statusPage = STATUS_PAGES.find((p) => p.route === path);
   if (statusPage) {

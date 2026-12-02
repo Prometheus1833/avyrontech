@@ -16,7 +16,7 @@ export const produseAdminRouter = new Hono<AppBindings>();
 
 produseAdminRouter.get("/api/produse/public/plans", async (c) => {
   try {
-    const { results } = await c.env.DB.prepare("SELECT id,name,price_ron_cents,price_eur_cents,components_per_day,sections_per_day,templates_per_day FROM partnership_plans ORDER BY CASE id WHEN 'free' THEN 0 WHEN 'pro' THEN 1 ELSE 2 END").all();
+    const { results } = await c.env.DB.prepare("SELECT id,name,price_ron_cents,price_eur_cents,components_per_day,sections_per_day,templates_per_day,EXISTS(SELECT 1 FROM avy_product_plan_offers o WHERE o.id=partnership_plans.id) payable FROM partnership_plans ORDER BY CASE id WHEN 'free' THEN 0 WHEN 'pro' THEN 1 ELSE 2 END").all();
     c.header("Cache-Control", "no-store");
     return c.json({ data: results });
   } catch (error) {

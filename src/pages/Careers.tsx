@@ -119,11 +119,7 @@ const Careers = () => {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_20%,rgba(124,58,237,.25),transparent_35%),radial-gradient(circle_at_82%_30%,rgba(34,211,238,.14),transparent_32%)]" aria-hidden />
         <div className="absolute inset-x-0 top-20 mx-auto h-72 max-w-5xl opacity-30 [background-image:linear-gradient(rgba(255,255,255,.07)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.07)_1px,transparent_1px)] [background-size:38px_38px] [mask-image:linear-gradient(to_bottom,black,transparent)]" aria-hidden />
         <div className="relative mx-auto max-w-6xl">
-          <nav aria-label={ro ? "Navigare contextuală" : "Breadcrumb"} className="mb-8 flex items-center gap-2 text-xs text-white/45">
-            <Link to={ro ? "/" : "/en"} className="hover:text-white">{ro ? "Acasă" : "Home"}</Link>
-            <span aria-hidden>/</span>
-            <span className="text-violet-200">{ro ? "Cariere" : "Careers"}</span>
-          </nav>
+
           <div className="grid items-end gap-10 lg:grid-cols-[1fr_20rem]">
             <div className="max-w-4xl">
               <div className="inline-flex items-center gap-2 rounded-full border border-violet-300/25 bg-violet-300/[0.08] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-violet-200">

@@ -8,7 +8,7 @@ type SeoRecommendation = { route: string; code: string; recommendation: string }
 type SeoAudit = {
   version: number;
   generatedAt: string;
-  summary: { indexablePages: number; noindexPages: number; strategicProductPages: number; llmsPages: number };
+  summary: { indexablePages: number; noindexPages: number; strategicProductPages: number; llmsPages: number; studioPages?: number };
   recommendations: SeoRecommendation[];
 };
 
@@ -34,16 +34,26 @@ systemDiagnosticsRouter.get("/api/admin/system/seo", async (c) => {
     return c.json({ error: { code: "seo_audit_invalid" } }, 503);
   }
   const recommendations = [...report.recommendations];
-  const sitemapCount = sitemap?.match(/<url>/g)?.length ?? 0;
+  const sitemapCount = [...(sitemap ?? "").matchAll(/<loc>https:\/\/avyron\.ro\/[^<]*<\/loc>/g)].length;
   if (!sitemap || sitemapCount !== report.summary.indexablePages) {
     recommendations.unshift({ route: "/sitemap.xml", code: "sitemap_mismatch", recommendation: "Regenerază sitemap-ul și verifică rutele canonice publicate." });
   }
   if (!robots?.includes("Sitemap: https://avyron.ro/sitemap.xml")) {
     recommendations.unshift({ route: "/robots.txt", code: "robots_sitemap", recommendation: "Adaugă URL-ul canonic al sitemap-ului în robots.txt." });
   }
-  const llmsCount = llms?.match(/\]\(https:\/\/avyron\.ro\//g)?.length ?? 0;
+  const llmsCount = [...(llms ?? "").matchAll(/\]\(https:\/\/avyron\.ro\/[^)#]*\)/g)].length;
   if (!llms || llmsCount !== report.summary.llmsPages) {
     recommendations.unshift({ route: "/llms.txt", code: "llms_mismatch", recommendation: "Generează llms.txt din sitemap și paginile canonice ale aceluiași build." });
+  }
+  if (report.summary.studioPages !== undefined) {
+    const index = await readSeoAsset(c.env,"studio-index.json");
+    let matches=false;
+    try {
+      const pages=JSON.parse(index ?? "null")?.pages;
+      matches=Array.isArray(pages) && pages.length===report.summary.studioPages &&
+        pages.every(page=>typeof page?.url==="string" && sitemap?.includes("<loc>"+page.url+"</loc>"));
+    } catch { /* Missing or malformed asset is reported below. */ }
+    if (!matches) recommendations.unshift({route:"/studio-index.json",code:"studio_index_mismatch",recommendation:"Regenerează indexul AVY Studio din paginile canonice ale aceluiași build."});
   }
   c.header("Cache-Control", "private, no-store");
   return c.json({ data: {

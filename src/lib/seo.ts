@@ -1,3 +1,4 @@
+import { searchExcludedPaths } from "../seo/searchSelection";
 import { serviceSocialForPath } from "../seo/serviceSocial";
 
 // Route-scoped head management.
@@ -50,7 +51,7 @@ export function resetManagedHead() {
   if (typeof document === "undefined") return;
   document.head
     .querySelectorAll(
-      'link[rel="alternate"][hreflang], meta[property="og:locale:alternate"], meta[property^="article:"][data-seo="1"], script[type="application/ld+json"][data-seo="1"]',
+      'link[data-studio-icon], link[rel="alternate"][hreflang], meta[property="og:locale:alternate"], meta[property^="article:"][data-seo="1"], script[type="application/ld+json"][data-seo="1"]',
     )
     .forEach((el) => el.remove());
 }
@@ -61,6 +62,7 @@ export function setPageMeta({
   path,
   alternates,
   image,
+  favicon,
   imageAlt,
   imageWidth,
   imageHeight,
@@ -81,6 +83,7 @@ export function setPageMeta({
   /** Absolute or root-relative image URL (1200x630 recommended) for og:image / twitter:image. */
   image?: string;
   /** Alt text for the social image. */
+  favicon?: string;
   imageAlt?: string;
   /** Supply both dimensions for custom images; generated /og/ covers are 1200×630. */
   imageWidth?: number;
@@ -100,7 +103,17 @@ export function setPageMeta({
   /** Article topics. Multiple article:tag entries are emitted. */
   tags?: string[];
 }) {
+  if (searchExcludedPaths.has(path)) {
+    if (!robots.includes("noindex")) robots = "noindex, follow";
+    alternates = undefined;
+  }
   const url = `${BASE}${path}`;
+  document.querySelector('link[data-studio-icon]')?.remove();
+  if (favicon) {
+    const icon=document.createElement("link");
+    icon.rel="icon"; icon.type="image/svg+xml";icon.href=favicon;icon.setAttribute("sizes","any");icon.setAttribute("data-studio-icon","");
+    document.head.appendChild(icon);
+  }
   document.title = title;
   upsertMeta("name", "description", description);
   upsertMeta("name", "robots", typeof window !== "undefined" && new URLSearchParams(window.location.search).has("servicePreview") ? "noindex, nofollow" : robots);

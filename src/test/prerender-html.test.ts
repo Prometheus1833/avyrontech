@@ -85,7 +85,7 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
     expect(attr(h, /<meta name="description"[^>]*content="([^"]+)"/)!.length).toBeGreaterThan(30);
     expect(attr(h, /<link rel="canonical"[^>]*href="([^"]+)"/)).toBe(canonical);
     expect(attr(h, /<meta property="og:url"[^>]*content="([^"]+)"/)).toBe(canonical);
-    expect(h).toMatch(/<meta name="robots"[^>]*content="index, follow/);
+    expect(attr(h, /<meta name="robots"[^>]*content="([^"]+)"/)).toMatch(isNoindexPath(route) ? /^noindex, follow/ : /^index, follow/);
     // Real content, not an empty shell.
     expect(html).toMatch(/<h1[\s>]/);
     expect(html.length).toBeGreaterThan(20000);
@@ -93,12 +93,18 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
 
   it("titles and descriptions are unique per route", () => {
     const titles = new Set<string>();
-    const indexableRoutes = PRERENDER_ROUTES.filter((route) => !isNoindexPath(route));
-    for (const route of indexableRoutes) {
-      const t = attr(head(read(route)), /<title>([^<]+)<\/title>/)!;
-      titles.add(t);
+    const descriptions = new Set<string>();
+    for (const route of PRERENDER_ROUTES) {
+      const h = head(read(route));
+      const title = attr(h, /<title>([^<]+)<\/title>/);
+      const description = attr(h, /<meta name="description"[^>]*content="([^"]+)"/);
+      expect(title, route).toBeTruthy();
+      expect(description, route).toBeTruthy();
+      expect(titles.has(title!), route).toBe(false);
+      expect(descriptions.has(description!), route).toBe(false);
+      titles.add(title!);
+      descriptions.add(description!);
     }
-    expect(titles.size).toBeGreaterThan(indexableRoutes.length * 0.8);
   });
 
   it("RO/EN pairs cross-link with hreflang + x-default", () => {
@@ -231,24 +237,22 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
     expect(html).not.toContain("https://www.linkedin.com/company/avyron");
   });
 
-  it("ships complete, indexable English privacy content", () => {
+  it("keeps the complete English privacy notice available outside search", () => {
     const html = read("/en/privacy");
     const h = head(html);
-    expect(h).toContain('content="index, follow');
-    expect(h).toContain('hreflang="ro" href="https://avyron.ro/gdpr"');
-    expect(h).toContain('hreflang="en" href="https://avyron.ro/en/privacy"');
+    expect(h).toContain('content="noindex, follow');
+    expect(h).not.toContain('rel="alternate" hreflang=');
     expect(html).toContain("Legal identity and collaboration structure");
     expect(html).toContain("Your GDPR rights");
     expect(html).not.toContain("translation is being prepared");
   });
 
-  it("ships bilingual terms with legal identity, reciprocal hreflang and WebPage schema", () => {
+  it("ships bilingual terms with legal identity, no search alternates and WebPage schema", () => {
     const ro = read("/termeni");
     const en = read("/en/terms");
     for (const html of [ro, en]) {
       const h = head(html);
-      expect(h).toContain('hreflang="ro" href="https://avyron.ro/termeni"');
-      expect(h).toContain('hreflang="en" href="https://avyron.ro/en/terms"');
+      expect(h).not.toContain('rel="alternate" hreflang=');
       expect(h).toContain('"@type":"WebPage"');
       expect(html).toContain("DIGITAL ECOTECH SOLUTIONS S.R.L.");
       expect(html).toContain("FV Tech Solutions SRL");

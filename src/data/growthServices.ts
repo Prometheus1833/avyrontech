@@ -171,6 +171,7 @@ export const GROWTH_SERVICES: Record<GrowthServiceKey, {
         measurement: "Bugetul de publicitate este achitat separat de client și se stabilește distinct de serviciile AVYRON. Urmărim cheltuieli, cereri, vânzări și calitatea leadurilor când infrastructura permite. Atribuirea este imperfectă, iar rezultatele depind de ofertă, piață, buget și timp.",
         faq: [
           { q: "Bugetul reclamelor este inclus?", a: "Nu. Bugetul media se plătește separat de client. Abonamentele AVYRON încep de la 990 lei/lună, iar configurarea inițială Ads de la 590 lei." },
+          { q: "Ce include administrarea Google AdWords?", a: "Google AdWords este vechea denumire a Google Ads. Pentru campaniile în căutare, stabilim cuvintele-cheie, excludem căutările irelevante și urmărim acțiunile care contează pentru afacere, cum ar fi o cerere de ofertă sau o comandă." },
           { q: "Lucrați doar cu Google Ads sau Meta Ads?", a: "Acestea sunt puncte de pornire frecvente. Selectăm canalele după public, obiectiv, piață și resursele disponibile." },
           { q: "Garanți un număr de leaduri sau un ROAS?", a: "Nu promitem un rezultat fix înainte să avem date. Definim indicatori, verificăm măsurarea și optimizăm pe baza calității rezultatelor." },
           { q: "Cum aleg între Google Ads și Meta Ads?", a: "Google Ads poate răspunde unei căutări cu intenție explicită, iar Meta Ads poate construi interes și cerere. Alegerea depinde de ofertă, public, ciclu de decizie și buget; testăm ipotezele în loc să presupunem un canal universal." },
@@ -217,6 +218,7 @@ export const GROWTH_SERVICES: Record<GrowthServiceKey, {
         measurement: "The client pays advertising spend separately from AVYRON service fees. We track spend, enquiries, sales and lead quality when the infrastructure allows. Attribution is imperfect, and outcomes depend on the offer, market, budget and time.",
         faq: [
           { q: "Is advertising spend included?", a: "No. The client pays media spend separately. AVYRON plans start at 990 RON/month, with initial Ads setup from 590 RON." },
+          { q: "What does Google AdWords management include?", a: "Google AdWords is the former name of Google Ads. For search campaigns we select keywords, exclude irrelevant searches and track business outcomes such as quote requests or orders." },
           { q: "Do you only work with Google Ads or Meta Ads?", a: "These are common starting points. We select channels based on audience, objective, market and available resources." },
           { q: "Do you guarantee leads or ROAS?", a: "We do not promise a fixed result before we have data. We define indicators, verify measurement and optimize for outcome quality." },
           { q: "How do I choose between Google Ads and Meta Ads?", a: "Google Ads can respond to explicit search intent, while Meta Ads can build interest and demand. The right choice depends on the offer, audience, decision cycle and budget; we test hypotheses rather than assume one universal channel." },

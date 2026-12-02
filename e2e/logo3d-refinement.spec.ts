@@ -14,12 +14,13 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 768, height: 1024
     await page.setViewportSize(viewport);
     await page.goto("/#logo-studio");
     const studio = page.locator("#logo-studio");
-    await expect(studio.getByRole("heading", { name: "Un nume. Patru direcții." })).toBeVisible();
-    expect((await studio.boundingBox())!.height).toBeLessThan(viewport.width >= 1024 ? 350 : 640);
+    await expect(studio.getByRole("heading", { name: "AVY Studio" })).toBeVisible();
+    await expect(studio.getByRole("article")).toHaveCount(5);
     await expect(studio).not.toContainText("150 lei");
     await studio.scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath("compact-studio.png") });
-    await studio.getByRole("link", { name: /Dincolo de 2D/ }).click();
+    await studio.getByRole("link", { name: /Creează un logo/ }).click();
+    await page.getByRole("link", { name: "Design de logo 3D", exact: true }).click();
     await expect(page).toHaveURL(service);
     await expect(page.locator(".l3d-loader")).toHaveCount(0);
     // Keep material and selection checks deterministic on software-rendered CI GPUs.
