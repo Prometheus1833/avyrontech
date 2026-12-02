@@ -1,5 +1,5 @@
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
-import { Boxes, Menu, X, LogIn, Newspaper, ShoppingBag, UsersRound, PenTool, Repeat, UserRound } from "lucide-react";
+import { ArrowUpRight, Boxes, Menu, X, LogIn, Newspaper, ShoppingBag, UsersRound, PenTool, Repeat, UserRound } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useLang } from "@/i18n/LanguageContext";
@@ -46,6 +46,7 @@ const Nav = ({ links: customLinks, cta: customCta, homepage = false }: {
     { label: isRo ? "Produse" : "Products", to: isRo ? "/produse" : "/en/products", icon: Boxes, isRoute: true },
     { label: isRo ? "Abonamente" : "Subscriptions", to: isRo ? "/mentenanta-si-colaborari" : "/en/maintenance-and-partnerships", icon: Repeat, isRoute: true },
     { label: isRo ? "Despre noi" : "About us", to: isRo ? "/despre-noi" : "/en/about", icon: UsersRound, isRoute: true },
+    { label: "Blog", to: isRo ? "/blog" : "/en/blog", icon: Newspaper, isRoute: true },
   ];
   const defaultLinks = [
     { label: t.nav.news, to: lang === "en" ? "/en/blog" : "/blog", icon: Newspaper, isRoute: true },
@@ -65,7 +66,7 @@ const Nav = ({ links: customLinks, cta: customCta, homepage = false }: {
     <Link
       to="/auth"
       onClick={() => setOpen(false)}
-      className={`inline-flex w-full items-center justify-center rounded-full bg-brand px-4 py-2 text-sm font-medium text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${homepage ? "mt-3 min-h-11" : "h-10"}`}
+      className={`inline-flex w-full items-center justify-center bg-brand px-4 py-2 text-sm font-medium text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${homepage ? "mt-2 min-h-11 rounded-xl" : "h-10 rounded-full"}`}
     >
       <LogIn className="mr-1.5 size-4" aria-hidden="true" />
       {t.auth.loginCta}
@@ -154,7 +155,7 @@ const Nav = ({ links: customLinks, cta: customCta, homepage = false }: {
             </div>
           </div>
 
-          <ul className="hidden xl:flex min-w-0 items-center gap-1.5 2xl:gap-3 text-sm font-medium">
+          <ul className={`hidden min-w-0 items-center gap-1.5 text-sm font-medium 2xl:gap-3 ${homepage && !user ? "2xl:flex" : "xl:flex"}`}>
             {links.map((l) => (
               <li key={l.href ?? l.to} className="shrink-0">
                 {l.isRoute && l.to ? (
@@ -199,7 +200,7 @@ const Nav = ({ links: customLinks, cta: customCta, homepage = false }: {
               </span>
             </a>}
             {!loading && (user ? (
-              <Suspense fallback={<span className="size-10" aria-hidden />}><UserMenu /></Suspense>
+              <Suspense fallback={<span className="size-10" aria-hidden />}><UserMenu homepage={homepage} /></Suspense>
             ) : !homepage && (
               <Link
                 to="/auth"
@@ -218,12 +219,12 @@ const Nav = ({ links: customLinks, cta: customCta, homepage = false }: {
             <LangSwitch />
             <ThemeToggle /></div>
             {!loading && user ? (
-              <Suspense fallback={<span className="size-10" aria-hidden />}><UserMenu /></Suspense>
+              <Suspense fallback={<span className="size-10" aria-hidden />}><UserMenu homepage={homepage} /></Suspense>
             ) : (
               <button
                 ref={mobileMenuTriggerRef}
                 onClick={() => setOpen(!open)}
-                className="size-11 grid place-items-center rounded-full transition-all duration-200 ease-out hover:bg-muted active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className={`size-11 grid place-items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background ${homepage ? "border border-brand/30 bg-brand/10 text-foreground hover:bg-brand/20" : "hover:bg-muted"}`}
                 aria-label={open ? (isRo ? "Închide meniul" : "Close menu") : t.nav.menu}
                 aria-controls={open ? "visitor-navigation" : undefined}
                 aria-expanded={open}
@@ -238,31 +239,37 @@ const Nav = ({ links: customLinks, cta: customCta, homepage = false }: {
         </nav>
         {open && !user && (
           <div id="visitor-navigation" ref={mobileMenuRef} data-testid="mobile-nav-menu"
-            className={`glass shadow-soft mt-2 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-3xl p-4 ${homepage ? "xl:ml-auto xl:w-72" : "space-y-2 xl:hidden"}`}>
+            className={`mt-2 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain rounded-3xl p-3 ${homepage ? "relative ml-auto w-full max-w-[25rem] border border-brand/25 bg-background shadow-[0_24px_70px_-18px_hsl(var(--foreground)/.24)]" : "glass shadow-soft space-y-2 xl:hidden"}`}>
             {!homepage && visitorLogin}
-            {links.map((l) =>
-              l.isRoute && l.to ? (
-                <Link
-                  key={l.to}
-                  to={l.to}
-                  onClick={() => setOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors duration-200 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
-                >
-                  {l.label}
-                </Link>
-              ) : (
-                <a
-                  key={l.href}
-                  href={l.href}
-                  onClick={() => setOpen(false)}
-                  className={`block px-3 py-2 rounded-xl text-sm font-medium ${
-                    l.highlight ? "bg-brand text-brand-foreground" : "hover:bg-muted"
-                  }`}
-                >
-                  {l.label}
-                </a>
-              )
-            )}
+            <div className={homepage ? "grid grid-cols-2 gap-2" : undefined}>
+              {links.map((l) =>
+                l.isRoute && l.to ? (
+                  <Link
+                    key={l.to}
+                    to={l.to}
+                    onClick={() => setOpen(false)}
+                    className={homepage
+                      ? "group flex min-h-14 min-w-0 items-center gap-2 rounded-xl border border-border bg-muted/35 px-2.5 py-2 text-sm font-semibold hover:border-brand/50 hover:bg-brand/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+                      : "flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"}
+                  >
+                    {homepage && l.icon && <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand"><l.icon size={16} aria-hidden="true" /></span>}
+                    <span className="min-w-0 flex-1 leading-tight">{l.label}</span>
+                    {homepage && <ArrowUpRight size={14} aria-hidden="true" className="hidden shrink-0 text-muted-foreground group-hover:text-brand min-[375px]:block" />}
+                  </Link>
+                ) : (
+                  <a
+                    key={l.href}
+                    href={l.href}
+                    onClick={() => setOpen(false)}
+                    className={`block px-3 py-2 rounded-xl text-sm font-medium ${
+                      l.highlight ? "bg-brand text-brand-foreground" : "hover:bg-muted"
+                    }`}
+                  >
+                    {l.label}
+                  </a>
+                )
+              )}
+            </div>
             <a
               href={ctaHref}
               onClick={() => setOpen(false)}

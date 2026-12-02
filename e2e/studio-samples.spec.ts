@@ -8,7 +8,6 @@ test("downloads a contact sample with a registered account", async ({
   await registerStudioSession(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/studio");
-  await page.getByRole("searchbox").fill("vcf");
   await page
     .getByRole("link", { name: /Carte de Vizită & Carduri Inteligente/i })
     .last()

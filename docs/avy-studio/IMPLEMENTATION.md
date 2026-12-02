@@ -228,13 +228,14 @@ Domeniul dedicat de identitate servește numai documentele de descoperire și ch
 
 ### Vizibilitatea catalogului public
 
-Catalogul AVY Studio folosește o singură pagină pe limbă, cu căutare și filtru
-după domeniu. Vechile adrese de divizie redirecționează permanent către catalog.
+Catalogul AVY Studio folosește o singură pagină pe limbă. Cele patru categorii
+afișează serviciile principale și permit extinderea listei în aceeași pagină.
+Vechile adrese de divizie redirecționează permanent către catalog.
 Registrul consumat de site și AVYRON OS marchează serviciile în dezvoltare.
 Aceste pagini răspund cu 404 la edge și sunt excluse din prerandare, sitemap și
 navigarea publică. Catalogul intern afișează starea „În dezvoltare” pentru ele.
 Păstrăm identificatorii comerciali și înregistrările existente.
 
 Navigarea din catalog și din carusel reține poziția și controlul de origine.
-La revenire se refac și căutarea, filtrul și poziția orizontală când se aplică.
+La revenire se refac categoriile deschise și poziția orizontală a caruselului, după caz.
 Accesarea directă a unei pagini de serviciu oferă un link către catalog.

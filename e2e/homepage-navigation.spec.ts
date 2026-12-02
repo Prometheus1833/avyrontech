@@ -42,7 +42,7 @@ test("mobile English homepage keeps compact destinations and network-only social
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   const menu = page.getByTestId("mobile-nav-menu");
   const links = menu.getByRole("link");
-  for (const [index, path] of ["/en/services", "/en/studio", "/en/products", "/en/maintenance-and-partnerships", "/en/about"].entries()) {
+  for (const [index, path] of ["/en/services", "/en/studio", "/en/products", "/en/maintenance-and-partnerships", "/en/about", "/en/blog"].entries()) {
     await expect(links.nth(index)).toHaveAttribute("href", path);
   }
   await expect(links.last()).toHaveAttribute("href", "/auth");
@@ -59,4 +59,23 @@ test("mobile English homepage keeps compact destinations and network-only social
   await expect(footer.getByRole("link", { name: "Portfolio", exact: true })).toHaveAttribute("href", "/en/portfolio");
   await expect(footer.getByRole("link", { name: "Contact", exact: true })).toHaveAttribute("href", "#cta");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
+});
+
+test("the quality carousel advances on its own and lets visitors pause it", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#avyron-quality-standard");
+  const section = page.locator("#avyron-quality-standard");
+  const track = section.locator(".avy-quality-indicators");
+  await expect(section.locator(".avy-quality-viewport")).toHaveAttribute("data-carousel-ready", "true");
+  await section.scrollIntoViewIfNeeded();
+  const firstPosition = await track.evaluate(element => getComputedStyle(element).transform);
+  await expect.poll(() => track.evaluate(element => getComputedStyle(element).transform), { timeout: 8500 })
+    .not.toBe(firstPosition);
+
+  const pause = section.getByRole("button", { name: "Oprește derularea automată" });
+  await pause.click();
+  await expect(section.getByRole("button", { name: "Pornește derularea automată" })).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(section.getByRole("button", { name: "Pornește derularea automată" })).toBeHidden();
 });

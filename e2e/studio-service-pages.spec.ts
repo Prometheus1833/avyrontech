@@ -154,18 +154,16 @@ test("print briefs expose the relevant format and run before opening an enquiry"
   await expect(page.getByText(/Indică localitatea pentru montaj/)).toBeVisible();
 });
 
-test("returning restores the filtered catalogue and focuses the service card", async ({ page }) => {
+test("returning restores the open category and focuses the service link", async ({ page }) => {
   await page.goto("/studio");
   await page.getByRole("button", { name: "Doar necesare" }).click();
-  await page.getByRole("combobox", { name: "Domeniu" }).selectOption("brand");
-  const search = page.getByRole("searchbox");
-  await search.fill("ambalaje");
+  const category = page.getByRole("article", { name: "Design și identitate vizuală" });
+  await category.getByRole("button", { expanded: false }).click();
   const item = page.locator("#studio-card-ambalaje-personalizate");
   await item.click();
   await page.getByRole("link", { name: "Creează documentul" }).click();
   await page.getByRole("button", { name: "Înapoi", exact: true }).click();
-  await expect(search).toHaveValue("ambalaje");
-  await expect(page.getByRole("combobox", { name: "Domeniu" })).toHaveValue("brand");
+  await expect(category.getByRole("button", { expanded: true })).toBeVisible();
   await expect(item).toBeFocused();
   await expect(item).toBeInViewport();
   await item.click();

@@ -100,7 +100,7 @@ const Index = () => {
       <Deferred minHeight={1120} forceReady={anchorDepth >= 0}><Examples /></Deferred>
       <Deferred minHeight={520} forceReady={anchorDepth >= 1}><Problem /></Deferred>
       <div className="h-8 md:h-16" aria-hidden />
-      <Deferred minHeight={650} forceReady={anchorDepth >= 2}><AvyStudioIntro /></Deferred>
+      <Deferred minHeight={340} forceReady={anchorDepth >= 2}><AvyStudioIntro /></Deferred>
       <Deferred minHeight={500} forceReady={anchorDepth >= 3}><Process /></Deferred>
       <Deferred minHeight={360} forceReady={anchorDepth >= 4}><DomainCheck /></Deferred>
       <Deferred minHeight={440} forceReady={anchorDepth >= 5}><Benefits /></Deferred>

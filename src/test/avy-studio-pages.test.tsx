@@ -42,9 +42,13 @@ describe("AVY Studio public catalogue", () => {
     (lang) => {
       open(lang === "ro" ? "/studio" : "/en/studio");
       const main = within(screen.getByRole("main"));
-      const links = new Set(main.getAllByRole("link").map(link => link.getAttribute("href")));
       expect(main.getByRole("heading", { level: 1, name: "AVY Studio" })).toBeVisible();
+      expect(main.getAllByRole("article")).toHaveLength(4);
+      expect(main.getAllByRole("listitem")).toHaveLength(10);
+
+      for (const toggle of main.getAllByRole("button", { expanded: false })) fireEvent.click(toggle);
       expect(main.getAllByRole("listitem")).toHaveLength(17);
+      const links = new Set(main.getAllByRole("link").map(link => link.getAttribute("href")));
       for (const category of studioCategories) {
         expect(links.has(categoryPaths(category)[lang])).toBe(publicStudioCategories.some(item => item.id === category.id));
       }
@@ -58,16 +62,15 @@ describe("AVY Studio public catalogue", () => {
       for (const path of Object.values(categoryPaths(category))) expect(decide(new URL("https://avyron.ro" + path))).toEqual({ kind: "static", file: "/404.html", status: 404, noindex: true });
     }
   });
-  it("finds Romanian categories without diacritics and resets an empty result", () => {
+  it("opens and closes the services within the selected division", () => {
     open("/studio");
-    fireEvent.change(screen.getByRole("searchbox"), {
-      target: { value: "locuintei" },
-    });
-    expect(screen.getAllByRole("listitem")).toHaveLength(1);
-    fireEvent.change(screen.getByRole("combobox",{name:"Domeniu"}),{target:{value:"brand"}});
-    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "Resetează filtrele" }));
-    expect(screen.getAllByRole("listitem")).toHaveLength(17);
+    const brand = within(screen.getByRole("article", { name: "Design și identitate vizuală" }));
+    const packaging = "Studio Ambalaje & Etichete";
+    expect(brand.queryByRole("link", { name: packaging })).not.toBeInTheDocument();
+    fireEvent.click(brand.getByRole("button", { expanded: false }));
+    expect(brand.getByRole("link", { name: packaging })).toBeVisible();
+    fireEvent.click(brand.getByRole("button", { expanded: true }));
+    expect(brand.queryByRole("link", { name: packaging })).not.toBeInTheDocument();
   });
   it.each([["print", "print"], ["smart", "smart"], ["unknown", "print"]])(
     "opens the shared business-card brief with the selected %s format",

@@ -1,7 +1,9 @@
 import { useLayoutEffect } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 
-type Origin = { y: number; focus: string; trackX?: number; query?: string; group?: string };
+import type { StudioDivision } from "./registry";
+
+type Origin = { y: number; focus: string; trackX?: number; expanded?: StudioDivision[] };
 const origins = new Map<string, Origin>();
 
 export function rememberStudioOrigin(key: string, origin: Omit<Origin, "y">) {

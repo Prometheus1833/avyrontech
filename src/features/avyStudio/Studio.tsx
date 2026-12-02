@@ -17,14 +17,7 @@ import {exportGuides, publicStudioFormats} from "./exportGuides";
 import {studioExports, isStudioExport} from "@/shared/digitalExports";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import {
-  ArrowLeft, ArrowRight,
-  Brush,
-  Fingerprint,
-  Images,
-  BriefcaseBusiness,
-  Search,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import Nav from "@/components/site/Nav";
 import Footer from "@/components/site/Footer";
 import { useLang } from "@/i18n/LanguageContext";
@@ -36,17 +29,13 @@ import {
   STUDIO_PATH,
   categoryPaths,
 } from "./registry";
-import { rememberStudioOrigin, useStudioOrigin } from "./catalogNavigation";
+import { useStudioOrigin } from "./catalogNavigation";
 import StudioRelated from "./StudioRelated";
 import { briefFields } from "./briefFields";
-import { benefits, studioDivisions, normalizeSearch } from "./catalogCopy";
+import { benefits, studioDivisions } from "./catalogCopy";
+import StudioCatalogue from "./StudioCatalogue";
 
-const icons = {
-  brand: Brush,
-  passport: Fingerprint,
-  memories: Images,
-  business: BriefcaseBusiness,
-};
+const logoPath = categoryPaths(publicStudioCategories.find(service => service.id === "logo-profesional")!);
 const linkStyle =
   "inline-flex min-h-11 items-center gap-2 font-semibold text-primary underline-offset-4 hover:underline focus-visible:ring-2";
 export default function Studio() {
@@ -72,8 +61,6 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
   const { key: locationKey, hash, state } = useLocation();
   const navigate = useNavigate();
   const origin = useStudioOrigin();
-  const [query, setQuery] = useState(origin?.query ?? "");
-  const [group, setGroup] = useState(origin?.group ?? "all");
   const category = publicStudioCategories.find((c) =>
     Object.values(categoryPaths(c)).includes(path),
   );
@@ -88,8 +75,8 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
   const intro = category
     ? isStudioExport(category.id) ? exportGuides[category.id][lang] : benefits[category.id][index]
     : ro
-      ? "Pornește de la un șablon pentru logo, carte de vizită, meniu, catalog sau eveniment. Personalizează proiectul și verifică exporturile disponibile în fiecare atelier."
-      : "Start with a template for a logo, business card, menu, catalogue or event. Customise the project and see which exports each workshop offers.";
+      ? "Creează un logo sau o carte de vizită, pregătește un meniu digital ori organizează actele într-un pașaport digital. Arhiva de familie este în pregătire."
+      : "Create a logo or business card, design a digital menu or organise records in a digital passport. The family archive is in development.";
   const three = ro
     ? "/produse/logo/logo-studio-3d"
     : "/en/products/logo/logo-studio-3d";
@@ -154,22 +141,6 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
     ...(category.id === "carte-de-vizita" ? [cardFormat === "smart" ? "Smart card" : ro ? "Carte tipărită" : "Printed card"] : []),
     fields[fieldOffset], subject.trim(), "", fields[fieldOffset+1], notes.trim(),
   ].join("\n") : "";
-  const words = normalizeSearch(query).split(/\s+/);
-  const filtered = publicStudioCategories.filter(
-    (c) =>
-      (group === "all" || c.division === group) &&
-      words.every((w) =>
-        normalizeSearch(
-          [
-            c[lang],
-            ...publicStudioFormats(c.id),
-            ...(isStudioExport(c.id) ? [studioExports[c.id][lang], exportGuides[c.id][lang]] : []),
-            benefits[c.id][index],
-            divisions.find((d) => d.id === c.division)?.name,
-          ].join(" "),
-        ).includes(w),
-      ),
-  );
   const isCard = category?.id === "carte-de-vizita";
   const isMenu = category?.id === "meniu-digital";
   const theme = isCard ? cardFormat : isMenu ? "menu" : category?.division;
@@ -213,11 +184,14 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
             <div className="relative max-w-xl px-5 pb-8 pt-5 sm:px-8 md:py-12 lg:px-12 lg:py-14">
               <h1 className="font-display text-5xl font-extrabold tracking-tight sm:text-7xl">AVY Studio</h1>
               <p className="mt-4 text-2xl font-medium leading-tight text-cyan-100 sm:text-3xl">
-                {ro ? "Design pentru proiecte care prind formă" : "Design tools that bring projects to life"}
+                {ro ? "Ai nevoie de un logo?" : "Need a logo?"}
               </p>
               <p className="mt-4 max-w-md leading-relaxed text-slate-200">{intro}</p>
-              <div className="mt-7 flex flex-wrap gap-3">
-                <a href="#studio-categories" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-semibold text-slate-950 hover:bg-cyan-100">
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link to={logoPath[lang]} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-semibold text-slate-950 hover:bg-cyan-100">
+                  {ro ? "Creează un logo" : "Create a logo"} <ArrowRight size={16} aria-hidden />
+                </Link>
+                <a href="#studio-categories" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/50 px-5 font-semibold hover:bg-white/10">
                   {ro ? "Explorează serviciile" : "Explore services"} <ArrowRight size={16} aria-hidden />
                 </a>
               </div>
@@ -358,91 +332,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
               localizedName={(ro ? "Pregătire asistată · " : "Assisted preparation · ") + serviceDocuments[category.id].document[index]} preparedBrief={briefText}/>}
           </section>
         ) : (
-          <section aria-labelledby="studio-categories" className="mt-8">
-            <h2
-              id="studio-categories"
-              className="scroll-mt-24 font-display text-3xl font-bold"
-            >
-              {ro ? "Toate serviciile" : "All services"}
-            </h2>
-            <div className="mt-4 flex flex-wrap items-center gap-4 rounded-xl bg-muted p-4">
-              <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border bg-background px-3">
-                <Search size={18} />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  aria-label={ro ? "Caută servicii" : "Search services"}
-                  placeholder={
-                    ro
-                      ? "Caută logo, meniuri, etichete…"
-                      : "Search logos, menus, labels…"
-                  }
-                  className="min-w-0 w-full bg-transparent py-2"
-                />
-              </label>
-              <label className="grid gap-1 text-sm">
-                {ro ? "Domeniu" : "Category"}
-                <select value={group} onChange={event => setGroup(event.target.value)} className="min-h-11 rounded-lg border bg-background px-3">
-                  <option value="all">{ro ? "Toate domeniile" : "All categories"}</option>
-                  {divisions.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-                </select>
-              </label>
-            </div>
-            <p role="status" className="my-3 text-sm text-muted-foreground">
-              {filtered.length} {ro ? "servicii" : "services"}
-            </p>
-            {!filtered.length && (
-              <button
-                className={linkStyle}
-                onClick={() => {
-                  setQuery("");
-                  setGroup("all");
-                }}
-              >
-                {ro ? "Resetează filtrele" : "Reset filters"}
-              </button>
-            )}
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {filtered.map((c) => (
-                <li key={c.id} className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-                  <img src={"/images/avy-studio/" + (isStudioExport(c.id) ? "examples/" : "covers/") + c.id + "-" + lang + ".jpg"} width={1200} height={630} loading="lazy" decoding="async" alt="" className="aspect-[2/1] w-full object-cover"/>
-                  <div className="p-4">
-                  <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                    {(() => { const Icon = icons[c.division]; return <Icon size={15} aria-hidden />; })()}
-                    {divisions.find(d => d.id === c.division)?.name}
-                  </p>
-                  <h3>
-                    <Link id={"studio-card-" + c.id} className={linkStyle} to={categoryPaths(c)[lang]} state={{ studioOrigin: true }}
-                      onClick={event => {
-                        if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
-                          rememberStudioOrigin(locationKey, { query, group, focus: "studio-card-" + c.id });
-                      }}>
-                      {c[lang]}
-                      <ArrowRight size={15} className="shrink-0" />
-                    </Link>
-                  </h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {benefits[c.id][index]}
-                  </p>
-                  <p className="mt-3 text-xs font-medium">
-                    {c.stage === "sample" ? (ro ? "Configurator și mostre" : "Designer and samples") : c.stage === "document-editor"
-                      ? ro
-                        ? "Editor de documente · " + publicStudioFormats(c.id).join(" · ").toUpperCase()
-                        : "Document editor · " + publicStudioFormats(c.id).join(" · ").toUpperCase()
-                      : ro
-                        ? c.stage === "local-tool"
-                          ? "Instrument disponibil"
-                          : "Ateliere disponibile"
-                        : c.stage === "local-tool"
-                          ? "Tool available"
-                          : "Workshops available"}
-                  </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <StudioCatalogue lang={lang} locationKey={locationKey} initialOpen={origin?.expanded} />
         )}
         </fieldset>
       </main>

@@ -6,12 +6,16 @@ import { PRERENDER_ROUTES } from "@/seo/publicRoutes";
 
 const built = existsSync("dist/client/index.html") ? "dist/client" : "dist";
 it("validates every rendered footer destination and local anchor across the public route registry", () => {
+  const sitemap = new JSDOM(readFileSync(`${built}/sitemap.xml`, "utf8"), { contentType: "text/xml" });
+  const indexed = new Set(Array.from(sitemap.window.document.getElementsByTagNameNS("http://www.sitemaps.org/schemas/sitemap/0.9", "loc"),
+    element => new URL(element.textContent!).pathname));
   let checked = 0;
   for (const path of new Set(PRERENDER_ROUTES)) {
     const html = readFileSync(`${built}${path === "/" ? "" : path}/index.html`, "utf8");
     expect(html.match(/<html\b[^>]*>/)?.[0], `${path}: transient visibility must not be prerendered`).not.toMatch(/data-(footer-contact|device-scene)-visible/);
     const markup = html.match(/<footer\b[^>]*class="avy-footer"[\s\S]*?<\/footer>/)?.[0];
-    if (!markup) continue; // Independent examples/library have their own footer.
+    if (indexed.has(path)) expect(markup, `${path}: missing the shared footer`).toBeDefined();
+    if (!markup) continue;
     checked++;
     const document = JSDOM.fragment(markup);
     const actions = document.querySelectorAll('[data-testid="footer-contact-actions"] a');
@@ -38,6 +42,10 @@ it("validates every rendered footer destination and local anchor across the publ
       }
     }
     expect(document.querySelectorAll('[data-testid="footer-legal-row"] a, [data-testid="footer-legal-row"] button'), path).toHaveLength(3);
+    if (path !== "/" && path !== "/en") {
+      const expectedContact = path.startsWith("/en/") ? "/en#cta" : "/#cta";
+      expect(document.querySelector(`.avy-footer-pills a[href="${expectedContact}"]`)?.textContent, path).toBe("Contact");
+    }
     if (path === "/" || path === "/en") {
       expect(actions).toHaveLength(3);
       expect(html).toContain('data-home-header-hidden="false"');
