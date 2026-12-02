@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import WebsiteOfferMessages from "./WebsiteOfferMessages";
 import { Check, Code2, FileText, Globe2, LayoutGrid, MessageSquare, MonitorSmartphone, RefreshCw, ShieldCheck } from "lucide-react";
 
 const cards = [
@@ -14,7 +15,7 @@ const cards = [
 
 const clientBenefits = [
   { icon: Globe2, ro: ["Identitatea ta, la o singură adresă", "Serviciile, lucrările, programul și datele de contact sunt la îndemână, chiar și pentru cine nu are cont pe rețelele sociale."], en: ["Your business, at one address", "Services, past work, opening hours and contact details are easy to find, even for people without a social media account."] },
-  { icon: ShieldCheck, ro: ["Noi ne ocupăm de partea tehnică", "Tu ne spui ce vrei să prezinți. Noi construim site-ul și ne ocupăm de găzduire, securitate și mentenanță. Pentru o actualizare, ne scrii direct din cont."], en: ["We take care of the technical work", "Tell us what you want to showcase. We build the site and handle hosting, security and maintenance. Need an update? Send us a request from your account."] },
+  { icon: ShieldCheck, ro: ["Noi ne ocupăm de partea tehnică", "Tu ne spui ce vrei să prezinți. Noi construim site-ul și ne ocupăm de găzduire, securitate și mentenanță. Pentru o actualizare, ne scrii direct din cont, pe WhatsApp sau pe e-mail, ori ne apelezi direct."], en: ["We take care of the technical work", "Tell us what you want to showcase. We build the site and handle hosting, security and maintenance. Need an update? Message us from your account, on WhatsApp or by email, or give us a call."] },
   { icon: FileText, ro: ["Știi ce se întâmplă cu site-ul tău", "Vezi în cont stadiul cererilor și actualizările făcute. Rapoartele periodice, în ritmul stabilit în ofertă, îți arată ce am făcut și ce merită urmărit mai departe."], en: ["Know what’s happening with your website", "Track requests and completed updates in your account. Regular reports, at the intervals agreed in your quote, explain what we’ve done and what to watch next."] },
 ] as const;
 
@@ -33,7 +34,7 @@ export default function WebsiteOfferDetails({ ro }: { ro: boolean }) {
         entry.target.setAttribute("data-entered", "");
         observer.unobserve(entry.target);
       }
-    }, { threshold: 0.18 });
+    }, { threshold: 0.12 });
     Array.from(root.children).forEach(card => observer.observe(card));
     return () => observer.disconnect();
   }, [ro]);
@@ -54,6 +55,8 @@ export default function WebsiteOfferDetails({ ro }: { ro: boolean }) {
           ))}
         </div>
       </section>
+
+      <WebsiteOfferMessages ro={ro} />
 
       <section className="ws-wrap ws-section ws-client-value" id="website-client-value" aria-labelledby="ws-client-value-title">
         <div className="ws-client-value-inner">

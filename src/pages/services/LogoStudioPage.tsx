@@ -199,7 +199,6 @@ function StudioBody() {
         </div>
       </header>
       <div className="l3d-wrap">
-
       </div>
 
       {/* ---------------------------------------------------------- hero + kind */}

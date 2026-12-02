@@ -41,7 +41,7 @@ export const SERVICE_INTRO_KEYS: ServiceIntroKey[] = [
 export const SERVICE_INTRO_SPECS: Record<ServiceIntroKey, ServiceIntroSpec> = {
   "premium-website": {
     label: { ro: "Site Prezentare Profesional", en: "Professional Presentation Website" },
-    micro: { ro: "Structură, claritate, conversie.", en: "Structure, clarity, conversion." },
+    micro: { ro: "Identitate, claritate, prezență.", en: "Identity, clarity, presence." },
     sequence: { ro: ["structură", "interfață", "prezență"], en: ["structure", "interface", "presence"] },
     motif: "browser",
     primary: "56 189 248",

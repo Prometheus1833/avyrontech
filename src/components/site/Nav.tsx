@@ -239,9 +239,9 @@ const Nav = ({ links: customLinks, cta: customCta, homepage = false }: {
         </nav>
         {open && !user && (
           <div id="visitor-navigation" ref={mobileMenuRef} data-testid="mobile-nav-menu"
-            className={`mt-2 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain rounded-3xl p-3 ${homepage ? "relative ml-auto w-full max-w-[25rem] border border-brand/25 bg-background shadow-[0_24px_70px_-18px_hsl(var(--foreground)/.24)]" : "glass shadow-soft space-y-2 xl:hidden"}`}>
+            className={`mt-2 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain rounded-3xl p-3 ${homepage ? "relative ml-auto w-full max-w-[20rem] border border-brand/25 bg-background shadow-[0_24px_70px_-18px_hsl(var(--foreground)/.24)]" : "glass shadow-soft space-y-2 xl:hidden"}`}>
             {!homepage && visitorLogin}
-            <div className={homepage ? "grid grid-cols-2 gap-2" : undefined}>
+            <div className={homepage ? "grid grid-cols-1 gap-1.5" : undefined}>
               {links.map((l) =>
                 l.isRoute && l.to ? (
                   <Link
@@ -249,7 +249,7 @@ const Nav = ({ links: customLinks, cta: customCta, homepage = false }: {
                     to={l.to}
                     onClick={() => setOpen(false)}
                     className={homepage
-                      ? "group flex min-h-14 min-w-0 items-center gap-2 rounded-xl border border-border bg-muted/35 px-2.5 py-2 text-sm font-semibold hover:border-brand/50 hover:bg-brand/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+                      ? "group flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-border bg-muted/35 px-2.5 py-2 text-sm font-semibold hover:border-brand/50 hover:bg-brand/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
                       : "flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"}
                   >
                     {homepage && l.icon && <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand"><l.icon size={16} aria-hidden="true" /></span>}

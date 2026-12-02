@@ -5,6 +5,7 @@ import Footer from "@/components/site/Footer";
 import LangSwitch from "@/components/site/LangSwitch";
 import PageBackLink from "@/components/site/PageBackLink";
 import PaymentMethods from "@/components/site/PaymentMethods";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import QuickNav from "@/components/site/QuickNav";
 import ThemeToggle from "@/components/site/ThemeToggle";
 import { SERVICE_INLINE_OVERVIEW } from '@/data/managedServiceCopy/inline-overview';
@@ -126,11 +127,9 @@ const Services = () => {
   const { lang } = useLang();
   const ro = lang === "ro";
   const managedServices = useServicePageContent("overview", "services", ORDERED_SERVICES);
-  const websiteSubscription = managedServices.find(service => service.key === "website-subscription");
-  const catalogServices = managedServices.flatMap(service => {
-    if (service === websiteSubscription || service.key === "logo") return [];
-    return service.key === "apps" && websiteSubscription ? [service, websiteSubscription] : [service];
-  });
+  // Published copy is stored by array index. Apply it before reordering the public cards.
+  const catalogServices = ["website", "shop", "website-subscription", "apps", "blog", "social", "seo-ai", "marketing-ads", "ai", "qa"]
+    .flatMap(key => managedServices.filter(service => service.key === key));
   const auditInlineCopy = useServicePageContent("audit","inline",AUDIT_INLINE_COPY);
   const managedAuditCoverage = useServicePageContent("audit", "coverage", AUDIT_COVERAGE);
 
@@ -296,48 +295,73 @@ const Services = () => {
           </div>
         </section>
 
-        {/* Subscriptions — one short pointer, plans are split per service */}
         <section
           id="abonamente"
           data-testid="subscriptions-teaser"
-          className="mt-5 scroll-mt-28 overflow-hidden rounded-2xl border border-brand/25 bg-gradient-to-br from-brand/[0.10] via-card to-cyan-400/[0.06] p-5 sm:p-6"
+          aria-labelledby="subscription-preview-title"
+          className="mt-5 scroll-mt-28 rounded-2xl border border-brand/25 bg-gradient-to-br from-brand/[0.10] via-card to-cyan-400/[0.06] p-4 sm:p-6"
         >
-          <div className="relative grid gap-5 lg:grid-cols-[1fr_auto] lg:items-center">
-            <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-brand">
-                <RefreshCw className="size-3.5" aria-hidden />
-                {(ro ? serviceInlineCopy.text_60602f51b9da.ro : serviceInlineCopy.text_60602f51b9da.en)}
-              </span>
-              <h2 className="mt-3 font-display text-xl font-extrabold sm:text-2xl">
-                {(ro ? serviceInlineCopy.text_cac0e58edc4e.ro : serviceInlineCopy.text_cac0e58edc4e.en)}
-              </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-foreground/70">
-                {(ro ? serviceInlineCopy.text_1f257c6c097c.ro : serviceInlineCopy.text_1f257c6c097c.en)}
-              </p>
-              <ul className="mt-4 flex flex-wrap gap-1.5">
-                {SUBSCRIPTION_CATEGORIES.map((category) => (
-                  <li key={category.key}>
-                    <Link
-                      to={`${SUBSCRIPTION_PATH[lang]}#abonamente-${category.key}`}
-                      onClick={() => trackEvent("subscription_anchor_click", { category: category.key })}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-foreground/15 bg-foreground/[0.04] px-3 py-1.5 text-[11px] font-medium text-foreground/75 transition-colors hover:border-brand/40 hover:text-foreground"
-                    >
-                      {category.copy[lang].title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+          <Carousel
+            aria-labelledby="subscription-preview-title"
+            aria-roledescription={ro ? "carusel" : "carousel"}
+            opts={{ align: "start", breakpoints: { "(prefers-reduced-motion: reduce)": { duration: 0 } } }}
+          >
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <span className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-brand">
+                  <RefreshCw className="size-3.5" aria-hidden />
+                  {serviceInlineCopy.text_60602f51b9da[lang]}
+                </span>
+                <h2 id="subscription-preview-title" className="mt-1 font-display text-xl font-extrabold sm:text-2xl">
+                  {serviceInlineCopy.text_cac0e58edc4e[lang]}
+                </h2>
+                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-foreground/75">
+                  {serviceInlineCopy.text_1f257c6c097c[lang]}
+                </p>
+              </div>
+              <div className="flex shrink-0 gap-2">
+                <CarouselPrevious className="static size-11 translate-y-0" aria-label={ro ? "Abonamentul anterior" : "Previous plan"} />
+                <CarouselNext className="static size-11 translate-y-0" aria-label={ro ? "Abonamentul următor" : "Next plan"} />
+              </div>
             </div>
 
-            <Link
-              to={SUBSCRIPTION_PATH[lang]}
-              onClick={() => trackEvent("subscriptions_click", { location: "services" })}
-              className="group inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-bold text-background transition-opacity hover:opacity-90"
-            >
-              {(ro ? serviceInlineCopy.text_270cfedb3107.ro : serviceInlineCopy.text_270cfedb3107.en)}
-              <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
-            </Link>
-          </div>
+            <CarouselContent>
+              {SUBSCRIPTION_CATEGORIES.map(category => {
+                const plan = category.plans.find(item => item.tier === "pro");
+                if (!plan) return null;
+                const title = category.copy[lang].title;
+                return (
+                  <CarouselItem key={category.key} className="basis-[88%] sm:basis-1/2 lg:basis-1/3">
+                    <article
+                      data-plan={plan.key}
+                      className={`relative flex h-full flex-col overflow-hidden rounded-xl border bg-card p-4 ${category.theme.border}`}
+                    >
+                      <div aria-hidden className={`absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r ${category.theme.from} ${category.theme.to}`} />
+                      <p className={`text-xs font-semibold ${category.theme.text}`}>{title}</p>
+                      <h3 className="mt-1 font-display text-lg font-bold">{plan.name}</h3>
+                      <ul className="mb-4 mt-2.5 space-y-2 text-sm leading-snug text-foreground/80">
+                        {plan.copy[lang].features.map(feature => (
+                          <li key={feature} className="flex items-start gap-2">
+                            <Check className={`mt-0.5 size-4 shrink-0 ${category.theme.text}`} aria-hidden />
+                            <span>{feature}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <Link
+                        to={`${SUBSCRIPTION_PATH[lang]}#abonamente-${category.key}`}
+                        onClick={() => trackEvent("subscription_anchor_click", { category: category.key })}
+                        aria-label={`${serviceInlineCopy.text_270cfedb3107[lang]} · ${title}`}
+                        className="mt-auto inline-flex min-h-11 max-w-full items-center gap-2 self-start rounded-lg border border-foreground/15 px-3 text-sm font-semibold hover:bg-foreground/5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+                      >
+                        {serviceInlineCopy.text_270cfedb3107[lang]}
+                        <ArrowRight className="size-4 shrink-0" aria-hidden />
+                      </Link>
+                    </article>
+                  </CarouselItem>
+                );
+              })}
+            </CarouselContent>
+          </Carousel>
         </section>
 
         {/* Product handover note */}

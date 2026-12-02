@@ -68,8 +68,9 @@ export async function rewriteExampleCarousels(
         } catch {
           /* Valid built-in content always carries these attributes. */
         }
+        const view = config && e.hasAttribute("data-example-swipe") ? { ...config, arrows: false } : config;
         e.setInnerContent(
-          renderCarouselStatic(config, page.lang, images, heading),
+          renderCarouselStatic(view, page.lang, images, heading),
           { html: true },
         );
       },

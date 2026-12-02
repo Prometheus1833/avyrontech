@@ -148,6 +148,46 @@ test("website offer bar compacts at scroll and keeps anchor destinations visible
     await expect(bar).not.toHaveAttribute("data-compact");
   }
 });
+test("identity messages change pace and the portfolio loops without navigation arrows", async ({ page }) => {
+  await publicFixture(page);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(path);
+  const primary = page.getByRole("link", { name: "Alege Site-ul Potrivit", exact: true });
+  await expect(primary).toHaveAttribute("href", "#website-brief");
+  const footerCta = page.locator("footer .avy-footer-cta");
+  await expect(footerCta).toContainText("Vreau site la 0 lei prin abonament");
+  await expect(footerCta).toHaveAttribute("href", "#website-brief");
+
+  const messages = page.getByRole("region", { name: "Prezența ta online" });
+  await messages.scrollIntoViewIfNeeded();
+  await expect(messages).toContainText("Activitatea ta merită o prezență online");
+  await expect(messages).toContainText("Clienții te caută pe Google și întreabă ChatGPT");
+  await expect.poll(() => messages.evaluate(root => root.getAnimations({ subtree: true }).filter(animation => animation.playState === "running").length)).toBe(2);
+  expect(await messages.evaluate(root => {
+    window.dispatchEvent(new Event("scroll"));
+    return (root as HTMLElement).dataset.pace;
+  })).toBe("scrolling");
+  await expect(messages).toHaveAttribute("data-pace", "reading");
+
+  await messages.getByRole("button", { name: "Oprește animația textului" }).click();
+  await expect(messages).not.toHaveAttribute("data-moving");
+  await expect(messages.locator(".ws-message-track [aria-hidden=true]")).toHaveCount(2);
+  await expect(messages.locator(".ws-message-track [aria-hidden=true]").first()).toBeHidden();
+
+  const portfolio = page.getByTestId("portfolio-section");
+  const track = portfolio.getByTestId("portfolio-carousel");
+  await track.scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  await expect(portfolio.getByRole("button", { name: /Proiectul (anterior|următor)/ })).toHaveCount(0);
+  await expect.poll(() => track.evaluate(lane => lane.scrollLeft)).toBeGreaterThan(1);
+  await portfolio.getByRole("button", { name: "Pune caruselul pe pauză" }).click();
+  await expect(portfolio.getByRole("button", { name: "Reia caruselul" })).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(messages.getByRole("button")).toHaveCount(0);
+  await expect(portfolio.getByRole("button", { name: "Reia caruselul" })).toBeHidden();
+});
+
 for (const width of [390, 1440]) {
   test(`benefits reveal from both sides and the customer journey remains readable at ${width}px`, async ({ page }, info) => {
     await publicFixture(page);
@@ -375,7 +415,7 @@ test("three-step brief preserves progress, never requires login, retries one req
   await expect(form.getByRole("button", { name: /Site Start/ })).toContainText("199 lei");
   await expect(form.getByRole("button", { name: /Site Business/ })).toContainText("299 lei");
   await expect(form.getByRole("button", { name: /Site Premium/ })).toContainText("399 lei");
-  await expect(form).toContainText("imediat ce îl aprobi");
+  await expect(form).toContainText("disponibilă după ce îl aprobi");
   await expect(form.getByText("Fax", { exact: true })).toHaveCount(0);
   await expect(form.locator("[name=company_website_confirmation]")).toBeHidden();
   await form.getByRole("button", { name: /Site Business/ }).click();
