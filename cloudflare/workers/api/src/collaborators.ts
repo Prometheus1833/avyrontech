@@ -1,3 +1,4 @@
+import {partnerSettings,partnerSettingWrites} from "./partnerIntake";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import type { AppBindings } from "./types";
@@ -252,6 +253,87 @@ collaboratorsRouter.get("/api/my/collaborations", async (c) => {
     data: rows.results.map((r) => mapped(r, { read: false, manage: false })),
   });
 });
+const pipeline = admin + "/partner-intake";
+const stages = z.enum(["new", "contacted", "qualified", "won", "lost"]);
+async function intakeBody(c: Ctx) {
+  const body = await readJsonBodyUpTo(c.req.raw, 2048);
+  return body.ok ? body.value : null;
+}
+collaboratorsRouter.get(pipeline, async (c) => {
+  const access = await perm(c);
+  if (!access.read) return fail(c, "forbidden", 403);
+  const stage = stages.safeParse(c.req.query("stage") || "new");
+  const offset = Number(c.req.query("offset") || 0);
+  if (!stage.success || !Number.isSafeInteger(offset) || offset < 0)
+    return fail(c, "invalid_filter");
+  const [settings, totals, rows] = await Promise.all([
+    partnerSettings(c.env.DB),
+    c.env.DB.prepare(
+      "SELECT status,count(*) AS total FROM leads WHERE product='avy-partner' AND archived_at IS NULL AND deleted_at IS NULL GROUP BY status",
+    ).all(),
+    c.env.DB.prepare(
+      "SELECT id,name,business,email,message,status,lifecycle_stage,created_at,delivery_status FROM leads WHERE product='avy-partner' AND archived_at IS NULL AND deleted_at IS NULL AND status=? ORDER BY created_at DESC,id LIMIT 25 OFFSET ?",
+    )
+      .bind(stage.data, offset)
+      .all(),
+  ]);
+  return c.json({
+    settings,
+    totals: totals.results,
+    rows: rows.results,
+    manage: access.manage,
+  });
+});
+collaboratorsRouter.put(pipeline + "/settings", async (c) => {
+  if (!(await perm(c)).manage) return fail(c, "forbidden", 403);
+  const data = z
+    .object({
+      accepting: z.boolean(),
+      hours: z.number().int().min(1).max(720),
+      revision: z.number().int().nonnegative(),
+    })
+    .strict()
+    .safeParse(await intakeBody(c));
+  if (!data.success) return fail(c, "invalid_settings");
+  const [change] = await c.env.DB.batch(partnerSettingWrites(c.env.DB,c.get("userId"),data.data));
+  return change.meta.changes
+    ? c.json({ ok: true })
+    : fail(c, "revision_conflict", 409);
+});
+collaboratorsRouter.patch(pipeline + "/:id", async (c) => {
+  if (!(await perm(c)).manage) return fail(c, "forbidden", 403);
+  const data = z
+    .object({ from: stages, to: stages })
+    .strict()
+    .safeParse(await intakeBody(c));
+  if (!data.success || data.data.from === data.data.to)
+    return fail(c, "invalid_stage");
+  const id = c.req.param("id"),
+    now = Date.now();
+  const { from, to } = data.data;
+  const lifecycle = {
+    new: "new_lead",
+    contacted: "contacted",
+    qualified: "potential_client",
+    won: "accepted",
+    lost: "rejected",
+  }[to];
+  const [change] = await c.env.DB.batch([
+    c.env.DB.prepare(
+      "UPDATE leads SET status=?,lifecycle_stage=?,accepted_at=CASE WHEN ?='won' THEN ? ELSE accepted_at END,updated_at=max(?,coalesce(updated_at,0)+1) WHERE id=? AND product='avy-partner' AND status=? AND lifecycle_stage!='converted' AND archived_at IS NULL AND deleted_at IS NULL",
+    ).bind(to, lifecycle, to, now, now, id, from),
+    c.env.DB.prepare(
+      "INSERT INTO audit_log(user_id,action,meta_json,created_at) SELECT ?,'partner.intake.stage',?,? WHERE changes()=1",
+    ).bind(c.get("userId"), JSON.stringify({ id, ...data.data }), now),
+    c.env.DB.prepare(
+      "UPDATE lead_follow_up_drafts SET status='cancelled',approval_status='rejected',updated_at=? WHERE changes()=1 AND ? IN ('won','lost') AND lead_id=? AND status IN ('queued','generating','ready')",
+    ).bind(now, to, id),
+  ]);
+  return change.meta.changes
+    ? c.json({ ok: true })
+    : fail(c, "stage_conflict", 409);
+});
+
 collaboratorsRouter.get(admin + "/options", async (c) => {
   if (!(await perm(c)).manage) return fail(c, "forbidden", 403);
   const q = (c.req.query("q") || "").trim().slice(0, 254),

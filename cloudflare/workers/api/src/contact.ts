@@ -27,6 +27,13 @@ const ALLOWED_CT =
 
 const clean = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+import {partnerSettings} from "./partnerIntake";
+contactRouter.get("/api/public/partner-intake",async c=>{
+  const settings=await partnerSettings(c.env.DB);
+  c.header("Cache-Control","no-store");
+  return c.json({accepting:settings?.accepting===1});
+});
+
 contactRouter.post("/api/contact/demo", async (c) => {
   let form: FormData;
   try {
@@ -93,6 +100,8 @@ contactRouter.post("/api/contact/demo", async (c) => {
   if (errors.length) return c.json({ error: "Câmpuri invalide", fields: errors }, 400);
 
 
+  if (partnership && !(await partnerSettings(c.env.DB)).accepting)
+    return c.json({error:"partner_intake_paused"}, 409);
   const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
   if (files.length > MAX_FILES) return c.json({ error: `Maxim ${MAX_FILES} fișiere` }, 400);
 

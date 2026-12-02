@@ -277,9 +277,10 @@ test.describe("public SEO routes", () => {
     expect(primaryRowBox?.width).toBeLessThanOrEqual(1024);
     await expect(footer.getByRole("link", { name: /Exemplu Gratuit.*Personalizat/ })).toHaveCount(0);
     const footerNavLinks = footer.locator("nav a");
-    await expect(footerNavLinks).toHaveCount(11);
+    await expect(footerNavLinks).toHaveCount(12);
+    await expect(footer.getByRole('link',{name:'Parteneri',exact:true})).toHaveAttribute('href','/parteneri');
     await expect(footer.locator('a[href^="/exemple/"]')).toHaveCount(0);
-    expect((await footerNavLinks.allTextContents()).slice(0, 9)).toEqual(["AVY Studio", "Blog", "Produse", "Servicii", "Despre Noi", "Abonamente", "Bibliotecă", "Portofoliu", "Contact"]);
+    expect((await footerNavLinks.allTextContents()).slice(0, 10)).toEqual(["AVY Studio", "Blog", "Produse", "Servicii", "Despre Noi", "Abonamente", "Bibliotecă", "Parteneri", "Portofoliu", "Contact"]);
     const cookieButton = footer.getByRole("button", { name: "Setări cookie", exact: true });
     const termsLink = footer.getByRole("link", { name: "Termeni de utilizare", exact: true });
     await expect(termsLink).toHaveAttribute("href", "/termeni");

@@ -15,6 +15,12 @@ const routes = [["Recomand un serviciu", "Refer a service"], ["Propun un proiect
 
 export default function PartnershipForm({ lang }: { lang: "ro" | "en" }) {
   const ro = lang === "ro";
+  const [paused,setPaused]=useState(false);
+  useEffect(()=>{
+    const controller=new AbortController();
+    fetch(apiUrl("/api/public/partner-intake"),{signal:controller.signal}).then(r=>r.ok?r.json():null).then(v=>{if(!controller.signal.aborted)setPaused(!!v && typeof v==='object' && 'accepting' in v && v.accepting===false)}).catch(()=>{});
+    return ()=>controller.abort();
+  },[]);
   const l = ro ? 0 : 1;
   const [step, setStep] = useState(1);
   const [kind, setKind] = useState(0);
@@ -66,6 +72,8 @@ export default function PartnershipForm({ lang }: { lang: "ro" | "en" }) {
       const result = await publicFormRequest<ContactReceipt>(apiUrl("/api/contact/demo"), { method: "POST", body });
       if (isSavedContact(result.response, result.body)) {
         setReceipt(result.body);
+      } else if (result.response.status === 409) {
+        setPaused(true);
       } else if (result.response.status === 429) {
         setError(ro ? "Ai trimis mai multe cereri. Încearcă mai târziu." : "Several requests have been made. Try again later.");
       } else throw new Error("unconfirmed");
@@ -88,7 +96,7 @@ export default function PartnershipForm({ lang }: { lang: "ro" | "en" }) {
       <h3 ref={heading} tabIndex={-1}>{ro ? "Propunerea ta a fost înregistrată." : "Your proposal has been recorded."}</h3>
       <p>{receipt.delivered ? (ro ? "Notificarea a fost trimisă echipei prin e-mail." : "The team has been notified by email.") : (ro ? "Propunerea este salvată. Livrarea notificării prin e-mail nu a fost confirmată." : "Your proposal is saved. Email notification has not been confirmed.")}</p>
       <small>{ro ? "Referință" : "Reference"} · {receipt.leadId}</small>
-    </div> : <form onSubmit={submit}>
+    </div> : paused ? <p role="status">{ro ? "Primirea propunerilor este momentan suspendată." : "Applications are currently paused."}</p> : <form onSubmit={submit}>
       <h3 tabIndex={-1} ref={heading}><span>{step}/2</span> {step === 1 ? (ro ? "Ideea ta" : "Your idea") : (ro ? "Date de contact" : "Contact details")}</h3>
       {step === 1 ? <>
         <fieldset><legend>{ro ? "Cum vrei să colaborăm?" : "How would you like to collaborate?"}</legend>

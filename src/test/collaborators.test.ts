@@ -154,6 +154,17 @@ const detail = async (id: string) => {
   expect(r.status, await r.clone().text()).toBe(200);
   return r.json();
 };
+it("tracks partner stages and settings without exposing archived or unrelated leads",async()=>{
+ const root="/api/collaborators/partner-intake";
+ db.exec("INSERT INTO leads(id,product,status,name,created_at) VALUES('p','avy-partner','new','Ana',1),('other','studio','new','Test',1),('old','avy-partner','new','Archive',1);UPDATE leads SET archived_at=1 WHERE id='old'");
+ actor="a";expect((await req(root)).status).toBe(403);
+ actor="owner";expect(await (await req(root)).json()).toMatchObject({rows:[{id:"p"}],totals:[{status:"new",total:1}]});
+ expect((await req(root+"/p",{from:"new",to:"qualified"},"PATCH")).status).toBe(200);
+ expect((await req(root+"/p",{from:"new",to:"won"},"PATCH")).status).toBe(409);
+ expect(db.prepare("SELECT status,lifecycle_stage FROM leads WHERE id='p'").get()).toEqual({status:"qualified",lifecycle_stage:"potential_client"});
+ expect((await req(root+"/settings",{accepting:false,hours:24,revision:0},"PUT")).status).toBe(200);
+ expect((await req(root+"/settings",{accepting:true,hours:48,revision:0},"PUT")).status).toBe(409);
+});
 const upload = (
   id: string,
   bytes = "%PDF-1.7\nSynthetic fixture",

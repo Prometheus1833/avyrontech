@@ -1,3 +1,4 @@
+import PartnerIntake from "./PartnerIntake";
 import ProductionRehearsals from "./ProductionRehearsals";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -182,6 +183,7 @@ export default function CollaboratorsTab({
           )}
         </div>
       </header>
+      {!portal && <PartnerIntake/>}
       {portal && <ProductionRehearsals/>}
       {!portal && (
         <section className={panel} aria-label="Filtre colaboratori">
