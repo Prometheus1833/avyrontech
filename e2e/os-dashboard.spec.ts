@@ -481,6 +481,20 @@ test.describe("dashboard AVYRON OS în română", () => {
     await page.route('**/api/operations/integrations/stripe/credential',r=>{saved=r.request().postDataJSON();revision++;return r.fulfill({json:{ok:true}});});
     await page.goto('/profil?tab=os-centers');await page.getByRole('button',{name:'Integrări',exact:true}).click();await page.getByRole('button',{name:'Configurează cheia'}).click();await expect(page.getByLabel('Token API')).toHaveAttribute('type','password');await page.getByLabel('Token API').fill('sk_test_fixture_not_a_real_key');await page.getByRole('button',{name:'Salvează cheia'}).click();await expect(page.getByLabel('Token API')).toHaveCount(0);expect(saved).toEqual({token:'sk_test_fixture_not_a_real_key',revision:1});await expect(page.getByRole('button',{name:'Verifică',exact:true})).toBeEnabled();expect(await page.locator('body').innerText()).not.toContain('sk_test_fixture_not_a_real_key');
   });
+  for (const width of [390, 1280]) test(`arată ultima măsurare Drive la ${width}px`, async ({page}) => {
+    await page.setViewportSize({width,height:844});
+    await page.route('**/api/operations/integrations', route => route.fulfill({json:{
+      providers:{google_drive:{name:'Google Drive',documentation:'https://developers.google.com/drive'}},canEdit:false,
+      data:[{id:'drive',provider:'google_drive',label:'Drive test',environment:'live',status:'error',checked_at:now,
+        measured_at:now-86400000,storage_usage_bytes:'1024',storage_usage_drive_bytes:'0',storage_limit_bytes:null}],
+    }}));
+    await page.goto('/profil?tab=os-centers');
+    await page.getByRole('button',{name:'Integrări',exact:true}).click();
+    await expect(page.getByText(/^Ultima măsurare Google/)).toBeVisible();
+    await expect(page.getByText(/1,02 kB · Limită raportată · indisponibil/)).toBeVisible();
+    await expect(page.getByText('Spațiu utilizat în Drive · 0 B')).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth <= document.documentElement.clientWidth+1)).toBe(true);
+  });
   test('afișează evaluarea agenților și consumul necunoscut separat',async({page})=>{
     await page.route('**/api/operations/agents',r=>r.fulfill({json:{data:[{slug:'avy',name:'AVY',status:'active',current_version:1,version_status:'approved',model:'@cf/meta/fixture',max_tokens:600,stopped:0}],runs:[{id:'run',agent_slug:'avy',status:'succeeded',input_tokens:0,output_tokens:0,usage_source:'retrieval',actual_cost_micros:null,started_at:now}],evaluations:[]}}));
     await page.route('**/api/operations/agents/avy/evaluate',r=>r.fulfill({json:{score:1,checks:[{name:'approved_version',passed:true}],matches:[],reply:'Răspuns validat'}}));

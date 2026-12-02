@@ -191,3 +191,12 @@ existing client/project rows. Existing queue/quarter-hour cron runs the reminder
 no new binding or provider. Full operating, ACL, reminder and rollback details:
 [Leaduri Viitoare](leads/FUTURE_LEADS.md). Delivery/deployment state must be checked
 on GitHub and Cloudflare; this note is a source handoff, not production evidence.
+
+## Infrastructură și optimizare · 1 decembrie 2026
+
+Inventarul pe componente, deciziile privind serviciile complementare și dependențele
+de PR #203 sunt în [registrul de infrastructură](./audits/INFRASTRUCTURE_OPTIMIZATION.md).
+Contractele existente pentru stocare, conexiuni și diagnostice rămân punctele de integrare
+pentru Codex, Gemini, Claude sau Lovable atunci când operatorul autorizează utilizarea lor.
+Fiecare sesiune pornește dintr-un worktree dedicat, verifică modificările concurente și
+predă prin PR baza, efectele externe, verificările și dependențele pentru release comun.

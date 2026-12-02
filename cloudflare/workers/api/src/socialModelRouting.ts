@@ -23,13 +23,13 @@ export async function resolveSocialModelRoute(
   kind: SocialRouteJobKind,
 ): Promise<SocialModelRoute | null> {
   const routeKey = routeKeyForSocialJob(kind);
-  const route = await db.prepare(
+  return db.prepare(
     `SELECT route_key,provider,model_id,max_output_tokens,daily_unit_limit
        FROM ai_social_model_routes
       WHERE project_id=? AND route_key=? AND execution_mode='remote_api'
         AND billing_mode='free_only' AND status='available' AND storage_policy='metadata_only'
-      ORDER BY priority ASC LIMIT 1`,
+        AND provider='cloudflare_workers_ai' AND model_id GLOB '@cf/*'
+        AND modality='text' AND max_output_tokens>0 AND daily_unit_limit>0
+      ORDER BY priority ASC, model_id ASC LIMIT 1`,
   ).bind(projectId, routeKey).first<SocialModelRoute>();
-  if (!route || route.provider !== "cloudflare_workers_ai" || !route.model_id.startsWith("@cf/")) return null;
-  return route;
 }

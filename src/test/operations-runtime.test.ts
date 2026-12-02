@@ -1,6 +1,5 @@
 // @vitest-environment node
-import {createRequire} from 'node:module';
-import {readdirSync,readFileSync} from 'node:fs';
+import { migratedDatabaseFixture } from "./helpers/migratedDatabase";
 import type {DatabaseSync as SqliteDatabase,SQLInputValue} from 'node:sqlite';
 import {Hono} from 'hono';
 import {beforeEach,afterEach,describe,it,expect,vi} from 'vitest';
@@ -13,7 +12,6 @@ import {reserveAiCost} from '../../cloudflare/workers/api/src/aiCostGuard';
 import {runAiCore} from '../../cloudflare/workers/api/src/aiCore';
 import {sealCredential,openCredential,boundedProviderJson,readIntegration,googleOAuthAuthorization,completeGoogleOAuth} from '../../cloudflare/workers/api/src/integrationAdapters';
 import type {Env} from '../../cloudflare/workers/api/src/types';
-const {DatabaseSync}=createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite');
 class Statement {
  values:SQLInputValue[]=[];
  constructor(readonly db:SqliteDatabase,readonly sql:string){}
@@ -25,8 +23,9 @@ class Statement {
 describe('Operations: real handlers, migrated D1 and simulated bindings',()=>{
  let db:SqliteDatabase,env:Env,app:Hono,actor:string,kv:Map<string,string>,pending:Promise<unknown>[];
  const master='fixture-master-key-with-at-least-32-characters';
+ const openDatabase = migratedDatabaseFixture();
  beforeEach(()=>{
-  db=new DatabaseSync(':memory:');for(const f of readdirSync('cloudflare/d1/migrations').filter(f=>f.endsWith('.sql')).sort())db.exec(readFileSync(`cloudflare/d1/migrations/${f}`,'utf8'));
+  db=openDatabase();
   for(const [id,email] of [['owner','prometheus@avyron.ro'],['admin','avyrontech@gmail.com'],['delegated','delegated@example.test'],['staff','staff@example.test'],['client','client@example.test']]){
    db.prepare('INSERT INTO users(id,email,password_hash,email_verified,created_at,updated_at) VALUES (?,?,?,1,1,1)').run(id,email,'fixture');db.prepare('INSERT INTO user_roles VALUES (?,?)').run(id,['owner','admin','delegated'].includes(id)?'admin':id==='staff'?'staff':'user');
   }
@@ -76,6 +75,15 @@ describe('Operations: real handlers, migrated D1 and simulated bindings',()=>{
   await Promise.all([runOperationJobs(env),runOperationJobs(env)]);
   expect(db.prepare('SELECT status,attempts FROM operation_jobs').get()).toMatchObject({status:'succeeded',attempts:1});expect(db.prepare('SELECT COUNT(*) n FROM operation_jobs').get()!.n).toBe(1);expect(db.prepare('SELECT COUNT(*) n FROM operation_notifications WHERE deduplication_key LIKE \'job:%\'').get()!.n).toBe(3);
   const own=await (await req('notifications')).json();actor='admin';const other=await (await req('notifications')).json();expect(own.data[0].id).not.toBe(other.data[0].id);await req(`notifications/${own.data[0].id}/read`,{});expect(db.prepare('SELECT read_at FROM operation_notifications WHERE id=?').get(own.data[0].id)!.read_at).toBeNull();
+ });
+ it('measures due work separately from future jobs and expired leases', async () => {
+  const insert = db.prepare("INSERT INTO operation_jobs(id,action,deduplication_key,status,available_at,locked_until,created_at) VALUES (?,'health',?,?,?,?,1)");
+  insert.run('due','due','queued',1,null);
+  insert.run('later','later','queued',Date.now()+86400000,null);
+  insert.run('stale','stale','running',1,2);
+  const response = await req('preview',{action:'health'});
+  expect(response.status).toBe(200);
+  expect((await response.json()).capacity).toEqual({due:1,running:1,expired_leases:1,oldest_due_at:1});
  });
  it('cancels queued jobs when the automation is paused and rejects stale changes',async()=>{
   const rule={name:'Health',action:'health',interval_minutes:15,enabled:true};const {id}=await (await req('automations',rule)).json();
@@ -438,11 +446,32 @@ describe('Integration adapter boundaries',()=>{
   const oauthEnv={APP_URL:'https://avyron.ro',GOOGLE_OAUTH_CLIENT_ID:'fixture-client',GOOGLE_OAUTH_CLIENT_SECRET:'fixture-secret',KV:{get:async(key:string)=>stateStore.get(key)||null,put:async(key:string,value:string)=>{stateStore.set(key,value);},delete:async(key:string)=>{stateStore.delete(key);}}} as unknown as Env;
   const authorization=new URL(await googleOAuthAuthorization(oauthEnv,'account-1','owner-1',7));
   expect(authorization.origin).toBe('https://accounts.google.com');expect(authorization.searchParams.get('scope')).toBe('https://www.googleapis.com/auth/drive.file');expect(authorization.searchParams.get('code_challenge_method')).toBe('S256');expect(authorization.searchParams.get('login_hint')).toBe('avyrontech@gmail.com');
+  expect(authorization.searchParams.has('include_granted_scopes')).toBe(false);
   const state=authorization.searchParams.get('state')!;
   const fetcher=vi.fn(async(url:string,init?:RequestInit)=>url.includes('/token')?Response.json({access_token:'fixture-access',refresh_token:'fixture-refresh',expires_in:3600,scope:'https://www.googleapis.com/auth/drive.file'}):Response.json({user:{displayName:'AVYRON',emailAddress:'avyrontech@gmail.com'},storageQuota:{limit:'1000',usage:'100',usageInDrive:'80'}})) as unknown as typeof fetch;
   const completed=await completeGoogleOAuth(oauthEnv,state,'fixture-authorization-code',fetcher);
   expect(completed).toMatchObject({accountId:'account-1',userId:'owner-1',revision:7,summary:{account_email:'avyrontech@gmail.com',mode:'verification_only'}});expect(stateStore.size).toBe(0);expect(fetcher).toHaveBeenCalledTimes(2);
   await expect(completeGoogleOAuth(oauthEnv,state,'fixture-authorization-code',fetcher)).rejects.toThrow('google_oauth_state_invalid');
+ });
+ it.each(['google_drive','supabase'] as const)('rejects disabled %s sync before any external I/O', async provider => {
+  const fetcher = vi.fn();
+  await expect(readIntegration({} as Env, {id:'a',provider,environment:'live',secret_reference:'ref',revision:1,status:'configured'},true,fetcher))
+    .rejects.toThrow('data_operations_disabled');
+  expect(fetcher).not.toHaveBeenCalled();
+ });
+ it.each(['stored', 'refreshed'])('rejects excess permissions in the %s Drive grant', async stage => {
+  const master = 'fixture-master-key-with-at-least-32-characters';
+  const scope = 'https://www.googleapis.com/auth/drive.file';
+  const excess = scope + ' https://www.googleapis.com/auth/calendar';
+  const cipher = await sealCredential(JSON.stringify({type:'google_oauth_v1',access_token:'access',refresh_token:'refresh',
+    expires_at:0,scope:stage === 'stored' ? excess : scope}),master,'ref');
+  const put = vi.fn();
+  const env = {KV:{get:async()=>cipher,put},MFA_ENCRYPTION_KEY:master,GOOGLE_OAUTH_CLIENT_ID:'client',GOOGLE_OAUTH_CLIENT_SECRET:'fixture'} as unknown as Env;
+  const fetcher = vi.fn(async()=>Response.json({access_token:'new',expires_in:3600,scope:excess}));
+  await expect(readIntegration(env,{id:'a',provider:'google_drive',environment:'live',secret_reference:'ref',revision:1,status:'configured'},false,fetcher))
+    .rejects.toThrow('google_oauth_scope_invalid');
+  expect(fetcher).toHaveBeenCalledTimes(stage === 'stored' ? 0 : 1);
+  expect(put).not.toHaveBeenCalled();
  });
  it('binds ciphertext to its key reference and master key',async()=>{
   const master='fixture-master-key-with-at-least-32-characters',sealed=await sealCredential('fixture-token',master,'ref-a');await expect(openCredential(sealed,master,'ref-b')).rejects.toThrow();await expect(openCredential(sealed,master+'different','ref-a')).rejects.toThrow();expect(await openCredential(sealed,master,'ref-a')).toBe('fixture-token');

@@ -1,6 +1,6 @@
 // @vitest-environment node
+import { migratedDatabaseFixture } from "./helpers/migratedDatabase";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { readdirSync, readFileSync } from "node:fs";
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, it, expect } from "vitest";
 import { staffAccessRouter } from "../../cloudflare/workers/api/src/staffAccess";
@@ -56,12 +56,9 @@ describe("Agency ranks and private chat: real Hono/D1 handlers", () => {
     mfaEnabled: string | undefined,
     binding: D1Database,
     beforeBatch: (() => void) | null;
+  const openDatabase = migratedDatabaseFixture();
   beforeEach(() => {
-    db = new DatabaseSync(":memory:");
-    for (const f of readdirSync("cloudflare/d1/migrations")
-      .filter((f) => f.endsWith(".sql"))
-      .sort())
-      db.exec(readFileSync("cloudflare/d1/migrations/" + f, "utf8"));
+    db = openDatabase();
     for (const [id, email, role] of [
       ["owner", "prometheus@avyron.ro", "admin"],
       ["super", "super@example.test", "admin"],

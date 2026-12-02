@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * ImageOptimizer — Avyron Products (avyron.ro/produse)
@@ -16,29 +16,56 @@ export function ImageOptimizer({ maxWidth = 1600, quality = 0.82 }: { maxWidth?:
   const [items, setItems] = useState<Result[]>([]);
   const [busy, setBusy] = useState(false);
 
+  const batch = useRef({ generation: 0 });
+  const urls = useRef(new Set<string>());
+  useEffect(() => {
+    const currentUrls = urls.current;
+    const active = batch.current;
+    return () => {
+      active.generation++;
+      for (const url of currentUrls) URL.revokeObjectURL(url);
+      currentUrls.clear();
+    };
+  }, []);
+
   const convert = async (file: File) => {
     const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, maxWidth / bitmap.width);
-    const width = Math.round(bitmap.width * scale);
-    const height = Math.round(bitmap.height * scale);
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, width, height);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", quality));
-    bitmap.close();
-    if (!blob) return null;
-    return { name: file.name.replace(/\.[^.]+$/, ".webp"), before: file.size, after: blob.size, url: URL.createObjectURL(blob), width, height };
+    try {
+      const scale = Math.min(1, maxWidth / bitmap.width);
+      const width = Math.max(1, Math.round(bitmap.width * scale));
+      const height = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext("2d");
+      if (!context) return null;
+      context.drawImage(bitmap, 0, 0, width, height);
+      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/webp", quality));
+      if (!blob || blob.type !== "image/webp") return null;
+      return { blob, name: file.name.replace(/(\.[^.]+)?$/, ".webp"), before: file.size, after: blob.size, width, height };
+    } finally {
+      bitmap.close();
+    }
   };
 
   const handle = async (files: FileList | null) => {
     if (!files?.length) return;
+    const generation = ++batch.current.generation;
     setBusy(true);
+    setItems([]);
+    for (const url of urls.current) URL.revokeObjectURL(url);
+    urls.current.clear();
     const done: Result[] = [];
     for (const file of [...files].slice(0, 8)) {
       if (!file.type.startsWith("image/")) continue;
-      const result = await convert(file).catch(() => null);
-      if (result) done.push(result);
+      const converted = await convert(file).catch(() => null);
+      if (batch.current.generation !== generation) return;
+      if (converted) {
+        const { blob, ...metadata } = converted;
+        const url = URL.createObjectURL(blob);
+        urls.current.add(url);
+        done.push({ ...metadata, url });
+      }
     }
     setItems(done);
     setBusy(false);
@@ -71,7 +98,7 @@ export function ImageOptimizer({ maxWidth = 1600, quality = 0.82 }: { maxWidth?:
           </p>
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
             {items.map((item) => (
-              <li key={item.name} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11.5, background: "rgba(255,255,255,.05)", borderRadius: 10, padding: ".4rem .6rem" }}>
+              <li key={item.url} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11.5, background: "rgba(255,255,255,.05)", borderRadius: 10, padding: ".4rem .6rem" }}>
                 <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.name}</span>
                 <span style={{ color: "rgba(255,255,255,.5)" }}>
                   {item.width}×{item.height}
