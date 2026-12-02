@@ -140,8 +140,8 @@ export default function GuestDigitalPurchase({
             ? "Pay without an account. Our team prepares the files from your brief and emails you when they are ready."
             : "Plătești fără cont. Echipa pregătește fișierele conform brief-ului și îți trimite e-mail când sunt gata."
           : en
-            ? "Buy without an account. After payment, download here or use your private email link."
-            : "Cumpără fără cont. După plată, poți descărca fișierele imediat sau din linkul privat primit prin e-mail."}{" "}
+            ? "You can order without an account. Once payment is confirmed, use the private link in your email to download the files."
+            : "Poți comanda și fără cont. După confirmarea plății, deschide linkul privat primit prin e-mail ca să descarci fișierele."}{" "}
         <strong>{offer.formats.join(" · ").toUpperCase()}</strong>
       </p>
       {offer.assisted && (preparedBrief && preparedBrief.length <= 2000 ? (
@@ -159,7 +159,7 @@ export default function GuestDigitalPurchase({
         </label>
       ))}
       {!externalEditor && !cardFields && isStudioExport(item) && <label className="grid gap-1 text-sm">
-        {en ? "Fill from a sample project" : "Completează dintr-un proiect demonstrativ"}
+        {en ? "Start with an example" : "Pornește de la un exemplu"}
         <select className="min-h-11 rounded border bg-background px-3" defaultValue="" onChange={event => {
           const select = event.currentTarget;
           const preset = exportPresets(item, en)[Number(select.value)];

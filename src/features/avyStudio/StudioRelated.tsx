@@ -34,27 +34,24 @@ const connections = {
   },
 } as const;
 
-const serviceConnections = {
+const serviceConnections: Record<string, { studio: readonly string[]; service?: keyof typeof established }> = {
   "carte-de-vizita": { studio: ["logo-profesional"], service: "website" },
   "ambalaje-personalizate": { studio: ["studio-produse", "logo-profesional"], service: "onlineStore" },
   "materiale-publicitare": { studio: ["evenimente-digitale", "carte-de-vizita"], service: "website" },
   "meniu-digital": { studio: ["carduri-fidelitate", "carte-de-vizita"], service: "website" },
-  "colantari-auto-design": { studio: ["logo-profesional", "materiale-publicitare"], service: "logo3d" },
+  "colantari-auto-design": { studio: ["logo-profesional", "materiale-publicitare"] },
   "studio-produse": { studio: ["ambalaje-personalizate", "logo-profesional"], service: "onlineStore" },
   "evenimente-digitale": { studio: ["materiale-publicitare", "cadouri-digitale"], service: "website" },
-  "cadouri-digitale": { studio: ["evenimente-digitale"], service: "website" },
-  "pasaport-locuinta": { studio: ["pasaport-lucrare"], service: "automationAi" },
+  "cadouri-digitale": { studio: ["evenimente-digitale"] },
+  "pasaport-locuinta": { studio: ["pasaport-lucrare"] },
   "pasaport-lucrare": { studio: ["pasaport-locuinta", "manager-fluxuri"], service: "automationAi" },
-  "identificare-animale": { studio: ["card-digital-urgenta"], service: "website" },
-  "card-digital-urgenta": { studio: ["carte-de-vizita"], service: "website" },
-  "pagini-comemorative": { studio: ["cadouri-digitale"], service: "website" },
+  "identificare-animale": { studio: [] },
+  "card-digital-urgenta": { studio: [] },
+  "pagini-comemorative": { studio: [] },
   "carduri-fidelitate": { studio: ["meniu-digital", "carte-de-vizita"], service: "onlineStore" },
   "manager-fluxuri": { studio: ["pasaport-lucrare"], service: "automationAi" },
   "teste-profesionale": { studio: ["manager-fluxuri"], service: "automationAi" },
-} satisfies Record<string, {
-  studio: readonly string[];
-  service: keyof typeof established;
-}>;
+};
 
 export default function StudioRelated({
   lang,
@@ -65,25 +62,24 @@ export default function StudioRelated({
   division?: StudioDivision;
   current?: string;
 }) {
-  const ro = lang === "ro",
-    group = (current && Object.prototype.hasOwnProperty.call(serviceConnections, current)
-      ? serviceConnections[current as keyof typeof serviceConnections]
-      : connections[division ?? "brand"]);
+  const ro = lang === "ro";
+  const group = (current ? serviceConnections[current] : undefined) ?? connections[division ?? "brand"];
   const suggestions: { to: string; name: string }[] = group.studio
     .filter((id) => id !== current)
-    .map((id) => {
-      const item = publicStudioCategories.find((c) => c.id === id)!;
-      return { to: categoryPaths(item)[lang], name: item[lang] };
+    .flatMap((id) => {
+      const item = publicStudioCategories.find((c) => c.id === id);
+      return item ? [{ to: categoryPaths(item)[lang], name: item[lang] }] : [];
     });
   const services =
     current === "logo-profesional"
       ? (["logo3d", "website"] as const)
-      : [group.service];
+      : group.service ? [group.service] : [];
   for (const key of services)
     suggestions.push({
       to: SERVICE_ROUTES[key][lang],
       name: established[key][ro ? 0 : 1],
     });
+  if (suggestions.length === 0) return null;
   return (
     <nav
       aria-labelledby="studio-related-title"
@@ -94,8 +90,8 @@ export default function StudioRelated({
         className="font-display text-xl font-bold text-white"
       >
         {ro
-          ? "Servicii pentru continuarea proiectului"
-          : "Services for your next step"}
+          ? "Completează proiectul"
+          : "Add to your project"}
       </h2>
       <div className="mt-3 flex flex-wrap gap-2">
         {suggestions.map((link) => (

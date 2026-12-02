@@ -119,12 +119,12 @@ export default function StudioQuote({ item, heading, lang }: { item: StudioQuote
               <label className="grid gap-1 text-sm font-medium">{ro ? "Data dorită (opțional)" : "Preferred date (optional)"}
                 <input className={input} type="date" value={deadline} onChange={event => setDeadline(event.target.value)} />
               </label>
-              <button type="submit" className={primary + " justify-self-start"}>{ro ? "Verifică solicitarea" : "Review request"} <ArrowRight size={16} aria-hidden /></button>
+              <button type="submit" className={primary + " justify-self-start"}>{ro ? "Vezi ce trimiți" : "Review your details"} <ArrowRight size={16} aria-hidden /></button>
             </form>
           ) : (
             <div>
             <form onSubmit={submit} className="grid gap-3">
-              <h3 ref={reviewHeading} tabIndex={-1} className="text-lg font-semibold">{ro ? "Unde îți răspundem?" : "Where should we reply?"}</h3>
+              <h3 ref={reviewHeading} tabIndex={-1} className="text-lg font-semibold">{ro ? "Cum luăm legătura cu tine?" : "How can we reach you?"}</h3>
               {([
                 ["name", ro ? "Nume" : "Name", "text", "name", 2, 80],
                 ["business", ro ? "Companie sau proiect" : "Company or project", "text", "organization", 2, 80],
@@ -146,15 +146,15 @@ export default function StudioQuote({ item, heading, lang }: { item: StudioQuote
                 <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-xl border px-4" disabled={busy} onClick={() => { setReview(false); setToken(""); setError(""); }}>
                   <ArrowLeft size={16} aria-hidden />{ro ? "Editează" : "Edit"}
                 </button>
-                <button className={primary} disabled={busy}>{busy ? (ro ? "Se trimite…" : "Sending…") : (ro ? "Trimite cererea de ofertă" : "Send quote request")}</button>
+                <button className={primary} disabled={busy}>{busy ? (ro ? "Se trimite…" : "Sending…") : (ro ? "Cere oferta" : "Request a quote")}</button>
               </div>
             </form>
             <GuestDigitalPurchase item={"service-studio-assisted-" + item} lang={lang}
               localizedName={ro ? "Comandă personalizarea" : "Order customisation"} preparedBrief={summary} />
             </div>
           )}
-          <aside aria-label={ro ? "Rezumatul configurației" : "Configuration summary"} className="min-w-0 rounded-2xl border border-primary/20 bg-primary/5 p-4">
-            <h3 className="font-semibold">{ro ? "Rezumatul configurației" : "Configuration summary"}</h3>
+          <aside aria-label={ro ? "Ce ai ales" : "Your choices"} className="min-w-0 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+            <h3 className="font-semibold">{ro ? "Ce ai ales" : "Your choices"}</h3>
             <dl className="mt-3 grid gap-2 text-sm [overflow-wrap:anywhere]">
               {detail.map(([label, value]) => <div key={label} className="border-t py-2"><dt className="text-muted-foreground">{label}</dt><dd className="font-medium">{value}</dd></div>)}
             </dl>

@@ -2,9 +2,13 @@ import {registerStudioSession,confirmFile} from "./studio-account";
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { categoryPaths, publicStudioCategories, studioInDevelopment } from "../src/features/avyStudio/registry";
+import { searchExcludedPaths } from "../src/seo/searchSelection";
+import { studioSearchCopy } from "../src/features/avyStudio/searchCopy";
 import { serviceExamples } from "../src/features/avyStudio/serviceExamples";
 
 test("every service has a bilingual public page and a working primary destination in its initial HTML", async ({ request, page }) => {
+  const descriptions = new Set<string>();
+  const titles = new Set<string>();
   for (const category of publicStudioCategories) {
     for (const lang of ["ro", "en"] as const) {
       const path = categoryPaths(category)[lang];
@@ -18,14 +22,40 @@ test("every service has a bilingual public page and a working primary destinatio
         const anchor = header?.querySelector("a[href^='#']")?.getAttribute("href");
         return {
           name: header?.querySelector("h1")?.textContent,
+          mainHeadings: document.querySelectorAll("main h1").length,
+          action: header?.querySelector("a[href^='#']")?.textContent?.trim(),
+          alternates: ["ro", "en"].map(lang => document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`)?.getAttribute("href")),
           example: header?.querySelector("aside h2")?.textContent,
+          title: document.title,
+          noindex: /\bnoindex\b/.test(document.querySelector('meta[name="robots"]')?.getAttribute("content") ?? ""),
+          description: document.querySelector('meta[name="description"]')?.getAttribute("content"),
+          answer: document.querySelector("#studio-answer")?.textContent,
           canonical: document.querySelector("link[rel=canonical]")?.getAttribute("href"),
           socialImage: document.querySelector('meta[property="og:image"]')?.getAttribute("content"),
           destination: anchor !== "#studio-action" && !!anchor && !!document.getElementById(anchor.slice(1))?.querySelector("input, select, button, a"),
           linksResolve: [...header!.querySelectorAll<HTMLAnchorElement>("a[href^='#']")].every(link => document.querySelectorAll(link.hash).length === 1),
         };
       }, { html });
-      expect(rendered, path).toEqual({ name: category[lang], example: serviceExamples[category.id][lang][0], canonical: "https://avyron.ro" + path, socialImage:expect.stringMatching(/^https:\/\/avyron\.ro\/images\/avy-studio\//), destination: true, linksResolve: true });
+      const [title, description, action, question] = studioSearchCopy[category.id][lang];
+      expect(descriptions.has(description) || titles.has(title), path).toBe(false);
+      descriptions.add(description);
+      titles.add(title);
+      const noindex = searchExcludedPaths.has(path);
+      expect(rendered, path).toEqual({
+        name: title,
+        mainHeadings: 1,
+        action,
+        noindex,
+        alternates: noindex ? [undefined, undefined] : Object.values(categoryPaths(category)).map(route => "https://avyron.ro" + route),
+        title: title + " | AVY Studio",
+        description,
+        answer: question,
+        example: serviceExamples[category.id][lang][0],
+        canonical: "https://avyron.ro" + path,
+        socialImage: expect.stringMatching(/^https:\/\/avyron\.ro\/images\/avy-studio\//),
+        destination: true,
+        linksResolve: true,
+      });
     }
   }
 });
@@ -61,17 +91,17 @@ test("packaging quote reviews the selected material and submits it once to the l
   });
   await page.goto("/ambalaje-personalizate");
   await page.getByRole("button", { name: "Doar necesare" }).click();
-  await page.getByRole("link", { name: "Configurează ambalajul" }).click();
+  await page.getByRole("link", { name: "Alege ambalajul produsului" }).click();
   const configurator = page.locator("#studio-quote");
   await configurator.getByLabel("Ce pregătim?").selectOption({ label: "Etichetă" });
   await configurator.getByLabel("Produsul și recipientul").fill("Miere de tei");
   await configurator.getByLabel("Dimensiuni în mm").fill("70 × 45");
   await configurator.getByRole("combobox", { name: "Material", exact: true }).selectOption({ label: "Hârtie" });
   await configurator.getByLabel(/Tiraj estimat/).fill("29");
-  await configurator.getByRole("button", { name: "Verifică solicitarea" }).click();
+  await configurator.getByRole("button", { name: "Vezi ce trimiți" }).click();
   await expect(configurator.getByLabel("Companie sau proiect")).toHaveCount(0);
   await configurator.getByLabel(/Tiraj estimat/).fill("250");
-  await configurator.getByRole("button", { name: "Verifică solicitarea" }).click();
+  await configurator.getByRole("button", { name: "Vezi ce trimiți" }).click();
   await expect(configurator.getByRole("complementary")).toContainText("Hârtie");
   const purchase = configurator.locator("#purchase-service-studio-assisted-ambalaje-personalizate");
   await expect(purchase.getByRole("heading")).toHaveText("Comandă personalizarea");
@@ -85,7 +115,7 @@ test("packaging quote reviews the selected material and submits it once to the l
   await configurator.getByLabel("Companie sau proiect").fill("Atelier Test");
   await configurator.getByLabel("E-mail").fill("ana@example.test");
   await configurator.getByLabel("Telefon").fill("+40700000000");
-  await configurator.getByRole("button", { name: "Trimite cererea de ofertă" }).click();
+  await configurator.getByRole("button", { name: "Cere oferta" }).click();
   await expect(configurator.getByRole("status")).toContainText("quote-test");
   expect(submissions).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -195,7 +225,7 @@ test("returning restores the open category and focuses the service link", async 
   await category.getByRole("button", { expanded: false }).click();
   const item = page.locator("#studio-card-ambalaje-personalizate");
   await item.click();
-  await page.getByRole("link", { name: "Configurează ambalajul" }).click();
+  await page.getByRole("link", { name: "Alege ambalajul produsului" }).click();
   await page.getByRole("button", { name: "Înapoi", exact: true }).click();
   await expect(category.getByRole("button", { expanded: true })).toBeVisible();
   await expect(item).toBeFocused();

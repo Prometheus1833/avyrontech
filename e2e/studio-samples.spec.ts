@@ -12,9 +12,9 @@ test("downloads a contact sample with a registered account", async ({
     .getByRole("link", { name: /Carte de Vizită & Carduri Inteligente/i })
     .last()
     .click();
-  await page.getByText("Mostre de export", { exact: true }).click();
+  await page.getByText("Încearcă o carte de vizită cu cod QR", { exact: true }).click();
   const contact = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Exemplu VCF" }).click();
+  await page.getByRole("button", { name: "Descarcă datele de contact" }).click();
   await confirmFile(page);
   expect(await readFile((await (await contact).path())!, "utf8")).toContain(
     "FN:Ana Mureșan",
@@ -68,8 +68,8 @@ test("exports two renewal reminders with a registered account", async ({page}) =
 test("keeps a visitor's prepared file while they sign in", async ({page}) => {
   await page.route("**/api/auth/**", route => route.fulfill({status:401,json:{}}));
   await page.goto("/carte-de-vizita?format=smart");
-  await page.getByText("Mostre de export", { exact: true }).click();
-  await page.getByRole("button",{name:"Exemplu VCF"}).click();
+  await page.getByText("Încearcă un card pe telefon", { exact: true }).click();
+  await page.getByRole("button",{name:"Descarcă datele de contact"}).click();
   const dialog=page.getByRole("dialog");
   await expect(dialog.getByRole("link",{name:"Creează cont"})).toHaveAttribute("href","/auth?tab=register");
   await confirmFile(page);
@@ -98,9 +98,9 @@ test("the card designer carries the print selection to sample and checkout", asy
   await designer.getByLabel("Companie").fill("Test Studio");
   await designer.getByLabel("E-mail profesional").fill("ana@example.test");
   await designer.getByLabel("Telefon").fill("+40712345678");
-  await page.getByText("Mostre de export", { exact: true }).click();
+  await page.getByText("Încearcă o carte de vizită cu cod QR", { exact: true }).click();
   const pending = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Exemplu SVG" }).click();
+  await page.getByRole("button", { name: "Descarcă fața pentru tipar" }).click();
   await confirmFile(page);
   const proof = await readFile((await (await pending).path())!, "utf8");
   expect(proof).toContain('width="61mm" height="91mm"');
