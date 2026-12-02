@@ -1,0 +1,161 @@
+.presentation-website {
+  --presentation-blue: #1d5c87;
+  --presentation-ink: #143144;
+  --presentation-line: #b5cdd7;
+}
+
+.dark .presentation-website {
+  --presentation-blue: #9cddf6;
+  --presentation-ink: #d3ecf7;
+  --presentation-line: #345465;
+}
+
+.presentation-hero {
+  display: grid;
+  gap: clamp(1.25rem, 4vw, 3rem);
+  align-items: center;
+  padding: clamp(1rem, 3.5vw, 3rem);
+  border: 1px solid color-mix(in srgb, var(--presentation-line), transparent 25%);
+  border-radius: clamp(1rem, 2.8vw, 2rem);
+  background:
+    radial-gradient(ellipse at 92% 10%, color-mix(in srgb, #48a5ba, transparent 79%), transparent 62%),
+    linear-gradient(150deg, hsl(var(--card)), hsl(var(--background)));
+}
+
+.presentation-hero-copy { min-width: 0; }
+.presentation-hero-copy h1 { font-size: clamp(2.1rem, 5vw, 4rem); text-wrap: balance; }
+.presentation-hero-copy h1 span { color: var(--presentation-ink); background: none; }
+.presentation-hero-copy h1 + p {
+  color: var(--presentation-blue);
+  font-size: .95rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.4;
+}
+
+.presentation-hero-visual {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--presentation-line);
+  border-radius: 1rem;
+  background: hsl(var(--card));
+  box-shadow: 0 1.25rem 3rem -1.75rem rgb(11 61 85 / .45);
+}
+
+.presentation-hero-visual img { width: 100%; height: auto; }
+.presentation-hero-visual figcaption { padding: .25rem .8rem .25rem 1rem; color: var(--presentation-ink); }
+.presentation-hero-visual a { color: var(--presentation-blue); }
+
+.presentation-intro {
+  display: grid;
+  gap: 1.25rem 2rem;
+  padding: clamp(1rem, 4vw, 2.75rem);
+  border-inline-start: .25rem solid var(--presentation-blue);
+  border-radius: .25rem 1rem 1rem .25rem;
+  background: linear-gradient(125deg, color-mix(in srgb, #447c9c 12%, hsl(var(--card))), hsl(var(--card)) 70%);
+}
+.presentation-intro h2 { color: var(--presentation-ink); max-width: 16ch; text-wrap: balance; }
+
+.presentation-website :is(#pentru-cine, #proces, #consiliere, #faq) {
+  padding: clamp(1rem, 3.4vw, 2.5rem);
+  border: 1px solid hsl(var(--border));
+  border-radius: 1.5rem;
+}
+
+.presentation-website #pentru-cine {
+  background: radial-gradient(ellipse at top right, color-mix(in srgb, #c99f79 18%, transparent), transparent 68%), hsl(var(--card));
+}
+.presentation-website #proces {
+  background: repeating-linear-gradient(0deg, transparent 0 30px, color-mix(in srgb, #5686a3 10%, transparent) 30px 31px), hsl(var(--card));
+}
+.presentation-website #consiliere {
+  background: radial-gradient(ellipse at 0% 100%, color-mix(in srgb, #72a488 18%, transparent), transparent 72%), hsl(var(--card));
+}
+.presentation-website #faq {
+  background: linear-gradient(155deg, hsl(var(--card)), color-mix(in srgb, #9a83b5 10%, hsl(var(--background))));
+}
+
+.presentation-technology {
+  display: grid;
+  gap: .85rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.presentation-technology-card {
+  --tech-color: #347e94;
+  position: relative;
+  min-width: 0;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1rem, 2.5vw, 1.6rem);
+  border-radius: 1.15rem;
+  border: 1px solid color-mix(in srgb, var(--tech-color) 45%, hsl(var(--border)));
+  background: linear-gradient(130deg, color-mix(in srgb, var(--tech-color) 14%, hsl(var(--card))), hsl(var(--card)) 80%);
+}
+
+.presentation-technology-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto auto;
+  z-index: -1;
+  width: 55%;
+  aspect-ratio: 1.1;
+  background: var(--tech-pattern);
+  mask-image: radial-gradient(ellipse at top right, #000 0, transparent 73%);
+}
+.presentation-technology-card[data-technology="design"] {
+  --tech-pattern: repeating-linear-gradient(0deg, transparent 0 20px, #5498ac64 20px 21px), repeating-linear-gradient(90deg, transparent 0 20px, #5498ac64 20px 21px);
+}
+.presentation-technology-card[data-technology="hosting"] {
+  --tech-color: #997440;
+  --tech-pattern: repeating-radial-gradient(ellipse at top right, transparent 0 11px, #a67b5268 11px 12px);
+}
+.presentation-technology-card[data-technology="discovery"] {
+  --tech-color: #487d66;
+  --tech-pattern: radial-gradient(circle, #4f997c75 1px, transparent 1.5px) 0 0 / 12px 12px;
+}
+.presentation-technology-card[data-technology="quality"] {
+  --tech-color: #8663ac;
+  --tech-pattern: repeating-linear-gradient(-45deg, transparent 0 14px, #8b70ad60 14px 15px);
+}
+.presentation-technology-icon {
+  display: grid;
+  place-items: center;
+  width: 2.8rem;
+  height: 2.8rem;
+  margin-bottom: .65rem;
+  border-radius: .75rem;
+  background: color-mix(in srgb, var(--tech-color) 23%, hsl(var(--card)));
+}
+.presentation-technology-card ul { display: grid; gap: .55rem; margin-top: .85rem; }
+.presentation-technology-card li { display: flex; align-items: flex-start; gap: .55rem; line-height: 1.4; font-size: .875rem; }
+.presentation-technology-card li svg { flex: none; margin-top: .15rem; }
+
+@media (min-width: 680px) {
+  .presentation-technology { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 820px) {
+  .presentation-hero { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  .presentation-intro { grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr); }
+}
+
+.presentation-website #portofoliu { scroll-margin-block-start: 5rem; }
+
+.presentation-website :is(#beneficii, #pentru-cine) article > div {
+  align-items: flex-start;
+  padding: clamp(1rem, 2vw, 1.4rem);
+  border-radius: .9rem;
+  text-align: start;
+  transform: none;
+  backdrop-filter: none;
+}
+.presentation-website :is(#beneficii, #pentru-cine) article h3 { font-size: 1rem; }
+.presentation-website :is(#beneficii, #pentru-cine) article p { font-size: .875rem; }
+
+.presentation-website #pachet ul {
+  border-inline-start: .25rem solid var(--presentation-blue);
+  background: linear-gradient(110deg, color-mix(in srgb, #447c9c 8%, hsl(var(--card))), hsl(var(--background)));
+  backdrop-filter: none;
+}

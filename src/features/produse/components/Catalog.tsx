@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Filter, Search, X } from "lucide-react";
 import type { Lang } from "@/i18n/translations";
-import { ITEMS } from "../data/items";
+import { ITEMS, STOREFRONT_ITEMS } from "../data/items";
 import { ACCESS_LABEL, CATEGORIES, TECH_LABEL, TYPES } from "../data/taxonomy";
 import type { Access, CatalogItem, ItemType, Tech } from "../data/types";
 import { sortItems, type Sort } from "../lib/item";
@@ -41,6 +41,7 @@ export default function Catalog({
   initialQuery?: string;
   showTabs?: boolean;
 }) {
+  const inventory = activeType ? ITEMS : STOREFRONT_ITEMS;
   const ro = lang === "ro";
   const [query, setQuery] = useState(initialQuery);
   const [tech, setTech] = useState<Tech | null>(null);
@@ -54,12 +55,12 @@ export default function Catalog({
 
   const counts = useMemo(() => {
     const map = new Map<ItemType, number>();
-    for (const item of ITEMS) map.set(item.type, (map.get(item.type) ?? 0) + 1);
+    for (const item of inventory) map.set(item.type, (map.get(item.type) ?? 0) + 1);
     return map;
-  }, []);
+  }, [inventory]);
 
   const results = useMemo(() => {
-    let list: CatalogItem[] = query.trim() ? searchItems(query) : ITEMS;
+    let list: CatalogItem[] = query.trim() ? searchItems(query).filter(item => inventory.includes(item)) : inventory;
     if (activeType) list = list.filter((item) => item.type === activeType);
     if (tech) list = list.filter((item) => item.tech.includes(tech));
     if (access) list = list.filter((item) => item.access === access);
@@ -68,13 +69,13 @@ export default function Catalog({
     const ordered = sortItems(list, "popular");
     const favicon = ordered.find(item => item.slug === "generator-favicon");
     return favicon ? [favicon, ...ordered.filter(item => item !== favicon)] : ordered;
-  }, [query, activeType, tech, access, sort]);
+  }, [query, activeType, tech, access, sort, inventory]);
 
   const techs = useMemo(() => {
     const set = new Set<Tech>();
-    for (const item of ITEMS) item.tech.forEach((t) => set.add(t));
+    for (const item of inventory) item.tech.forEach((t) => set.add(t));
     return [...set];
-  }, []);
+  }, [inventory]);
 
   const activeFilters = (tech ? 1 : 0) + (access ? 1 : 0);
   const visibleResults = results.slice(0, visibleCount);
@@ -92,9 +93,9 @@ export default function Catalog({
                 activeType ? "text-muted-foreground hover:text-foreground" : "bg-gradient-to-br from-brand to-brand-2 text-white"
               }`}
             >
-              {ro ? "Toate" : "All"} <span className="pa-mono opacity-60">{ITEMS.length}</span>
+              {ro ? "Toate" : "All"} <span className="pa-mono opacity-60">{STOREFRONT_ITEMS.length}</span>
             </Link>
-            {TYPES.filter((t) => t.id !== "logo").map((type) => (
+            {TYPES.filter((t) => t.id !== "logo" && counts.has(t.id)).map((type) => (
               <Link
                 key={type.id}
                 to={typePath(lang, type.id)}
@@ -117,7 +118,7 @@ export default function Catalog({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onBlur={() => store.pushRecent(query)}
-            placeholder={ro ? "Caută: hero, toast, particule, CSV, login…" : "Search: hero, toast, particles, CSV, login…"}
+            placeholder={ro ? "Caută după nume sau funcție…" : "Search by name or function…"}
             aria-label={ro ? "Caută în catalog" : "Search the catalogue"}
             className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/70"
           />
@@ -243,7 +244,7 @@ export default function Catalog({
 
       {!activeType && results.length > 0 && (
         <p className="mt-4 text-center text-xs text-muted-foreground">
-          {ro ? `${results.length} produse afișate · ${ITEMS.filter((i) => i.access === "free").length} gratuite` : `${results.length} products shown · ${ITEMS.filter((i) => i.access === "free").length} free`}
+          {ro ? `${results.length} produse afișate · ${results.filter((i) => i.access === "free").length} gratuite` : `${results.length} products shown · ${results.filter((i) => i.access === "free").length} free`}
         </p>
       )}
     </div>

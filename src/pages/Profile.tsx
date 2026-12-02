@@ -81,6 +81,7 @@ const LogoOperationsTab = lazyWithRetry(() => import("@/components/dashboard/Log
 const PlatformLeadTab = lazyWithRetry(() => import("@/components/dashboard/PlatformLeadTab"));
 const SurveysTab = lazyWithRetry(() => import("@/components/dashboard/SurveysTab"));
 const CommercialCodesTab = lazyWithRetry(() => import("@/components/dashboard/CommercialCodesTab"));
+const StudioPending = lazyWithRetry(() => import("@/components/dashboard/StudioPending"));
 const OtherModulesTab = lazyWithRetry(() => import("@/components/dashboard/OtherModulesTab"));
 const InternBlog = lazyWithRetry(() => import("@/pages/intern/InternBlog"));
 const ExampleCarouselsTab = lazyWithRetry(() => import("@/components/dashboard/ExampleCarouselsTab"));
@@ -183,6 +184,7 @@ function ProfileDashboard() {
       next.set("tab", destination);
       if(destination!=="subscriptions")next.delete("recurringView");if(destination!=="tickets")next.delete("supportView");if(destination!=="payments")next.delete("billingView");if(clientTarget)for(const [key,value] of Object.entries(clientTarget.params))next.set(key,value);
       next.delete("core");
+      if(destination!=="clients")next.delete("clientView");
       if(destination!=="leads")next.delete("lead");
       if(destination!=="future-leads")next.delete("futureLead");
       if(destination!=="leads-agency"){next.delete("agencyOpportunity");next.delete("agencyView");}
@@ -202,7 +204,8 @@ function ProfileDashboard() {
     setMobileMenuOpen(false);
   };
 
-  const toggleGroup = (group: string) => setOpenGroups((current) => ({ ...current, [group]: !(current[group] ?? true) }));
+  const defaultExpanded = (group: string) => group !== "other" && group !== "relations";
+  const toggleGroup = (group: string) => setOpenGroups((current) => ({ ...current, [group]: !(current[group] ?? defaultExpanded(group)) }));
   const sectionCount = (section:SectionId) => section==="cart"&&access.isClient?cartItems.length:activityCounts[section];
   const sectionCountLabel = (section:SectionId) => section==="tickets"&&access.isClient?"mesaje necitite":"activități de văzut";
 
@@ -261,7 +264,7 @@ function ProfileDashboard() {
         <nav className="avyron-sidebar-scroll mt-5 min-h-0 flex-1 space-y-2 overflow-y-auto pb-4 pr-1" aria-label={access.isClient?"Navigare cont":"Navigare AVYRON OS"}>
           <div aria-label={access.isClient?"Secțiunile contului":"Secțiuni AVYRON OS"} onKeyDown={event=>{if(!['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;const targets=Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-os-section]')).filter(el=>el.offsetParent!==null);if(!targets.length)return;const index=targets.indexOf(document.activeElement as HTMLButtonElement);const next=event.key==='Home'?0:event.key==='End'?targets.length-1:(index+(event.key==='ArrowDown'||event.key==='ArrowRight'?1:-1)+targets.length)%targets.length;event.preventDefault();targets[next].focus()}}>
           {groups.map((group) => {
-            const expanded = access.isClient || sidebarCollapsed || (openGroups[group.id] ?? true);
+            const expanded = access.isClient || sidebarCollapsed || (openGroups[group.id] ?? defaultExpanded(group.id));
             return (
                 <div key={group.id} className="rounded-xl">
               {!sidebarCollapsed && (
@@ -391,6 +394,7 @@ function ProfileDashboard() {
             <TabsContent value="surveys" role="region" aria-labelledby={undefined} aria-label={DASHBOARD_SECTION_META["surveys"].label} className="mt-0"><SurveysTab /></TabsContent>
             <TabsContent value="configurator" role="region" aria-labelledby={undefined} aria-label={DASHBOARD_SECTION_META["configurator"].label} className="mt-0"><PlatformLeadTab kind="configurator" /></TabsContent>
             <TabsContent value="os-centers" role="region" aria-labelledby={undefined} aria-label={DASHBOARD_SECTION_META["os-centers"].label} className="mt-0"><OsCentersTab access={access} onNavigate={openSection} /></TabsContent>
+            {canOpenSection("studio-pending", access) && <TabsContent value="studio-pending" role="region" aria-label="Servicii Studio în dezvoltare" className="mt-0"><StudioPending /></TabsContent>}
             <TabsContent value="other-hub" role="region" aria-labelledby={undefined} aria-label={DASHBOARD_SECTION_META["other-hub"].label} className="mt-0"><OtherModulesTab access={access} onNavigate={openSection} /></TabsContent>
           </>
               )}
@@ -474,8 +478,8 @@ function ProfileDashboard() {
             )}
           {mobileMoreGroups.map((group) => (
               <section key={group.id}>
-            {access.isClient?<h2 className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-widest text-slate-300">{group.label}</h2>:(<button type="button" onClick={() => toggleGroup(group.id)} aria-expanded={access.isClient || (openGroups[group.id] ?? true)} className="mb-2 flex w-full items-center justify-between rounded-lg px-2 py-2 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500 hover:bg-white/[0.04]"><span>{group.label}</span><ChevronDown className={`size-3 transition-transform ${(openGroups[group.id] ?? true) ? "rotate-180" : ""}`} /></button>)}
-            <div className={`${(access.isClient || (openGroups[group.id] ?? true)) ? "grid" : "hidden"} grid-cols-2 gap-2`}>
+            {access.isClient?<h2 className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-widest text-slate-300">{group.label}</h2>:(<button type="button" onClick={() => toggleGroup(group.id)} aria-expanded={access.isClient || (openGroups[group.id] ?? defaultExpanded(group.id))} className="mb-2 flex w-full items-center justify-between rounded-lg px-2 py-2 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500 hover:bg-white/[0.04]"><span>{group.label}</span><ChevronDown className={`size-3 transition-transform ${(openGroups[group.id] ?? defaultExpanded(group.id)) ? "rotate-180" : ""}`} /></button>)}
+            <div className={`${(access.isClient || (openGroups[group.id] ?? defaultExpanded(group.id))) ? "grid" : "hidden"} grid-cols-2 gap-2`}>
               {group.items.map((section) => {
                 const sectionMeta = dashboardSectionMeta(section.id,access.isClient);
                 const Icon = sectionMeta.icon;

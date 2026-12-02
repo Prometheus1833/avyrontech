@@ -142,9 +142,9 @@ const segmentFor = (roSegment: string) => PRODUSE_TYPE_SEGMENTS.find((entry) => 
 export type ProduseRoutePair = { ro: string; en: string };
 
 /** Categorii cu o intenție de căutare proprie și produse cu utilizare distinctă. */
-const INDEXABLE_TYPES = new Set(["componente", "template-uri", "efecte-3d", "unelte"]);
+const INDEXABLE_TYPES = new Set(["unelte"]);
 export const INDEXABLE_PRODUCT_SLUGS = [
-  "logo-studio-3d", "particle-lab", "template-landing-saas",
+  "logo-studio-3d",
   "generator-favicon", "optimizator-imagini-webp", "generator-json-ld",
 ] as const;
 const indexedProducts = new Set<string>(INDEXABLE_PRODUCT_SLUGS);

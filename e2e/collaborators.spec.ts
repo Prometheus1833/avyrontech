@@ -248,7 +248,7 @@ async function setup(page: Page, portal = false, configured = false) {
     },
   };
 }
-test("new directory is the final Principal button, with compact contact cards and safe contact links", async ({
+test("directory is grouped under clients and partners, with compact contact cards and safe contact links", async ({
   page,
 }) => {
   // This case asserts desktop sidebar order; responsive cases use explicit widths.
@@ -264,7 +264,9 @@ test("new directory is the final Principal button, with compact contact cards an
   });
   const principal=nav.locator('button[aria-expanded]').filter({hasText:/^Principal$/}).locator('..');
   const order=await principal.locator('[data-os-section]').allTextContents();
-  expect(order.at(-1)?.trim()).toBe('Colaboratori/Parteneri');
+  expect(order.map(v=>v.trim())).not.toContain('Colaboratori/Parteneri');
+  const relations=nav.locator('button[aria-expanded]').filter({hasText:/^Clienți și parteneri$/}).locator('..');
+  await expect(relations.locator('[data-os-section="collaborators"]')).toHaveText('Colaboratori/Parteneri');
   expect(order.map(v=>v.trim())).toContain('Financiar');
   expect(order.map(v=>v.trim())).not.toContain('Antivirus');
   const card = page

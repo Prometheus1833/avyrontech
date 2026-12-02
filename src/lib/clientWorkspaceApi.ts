@@ -24,6 +24,10 @@ export const clientWorkspaceApi = {
       offset: number;
       metrics: { clients: number; projects: number; subscriptions: number };
     }>(`${root}?${params}`),
+  registeredAccounts: (params: URLSearchParams, signal: AbortSignal) =>
+    cfAuth.request<{ data: { id: string; name: string | null; company_name: string | null; email: string | null; email_verified: number; disabled_at: number | null; last_login_at: number | null; clients: {id:string; name:string}[] }[]; hasMore:boolean; limit:number }>(
+      `${root}/registered-accounts?${params}`, { signal },
+    ),
   options: () =>
     cfAuth.request<{ accounts: ClientAccount[]; canManageAccounts: boolean }>(
       `${root}/options`,

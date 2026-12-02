@@ -144,8 +144,8 @@ const tileBase =
 const AgencyServices = () => {
   const { lang } = useLang();
   const content = copy[lang];
-  const growthServices = content.rest.filter(({ key }) => key === "seo-ai" || key === "marketing-ads");
-  const otherServices = content.rest.filter(({ key }) => key !== "seo-ai" && key !== "marketing-ads");
+  const otherServices = content.rest.filter(({ key }) => key !== "logo");
+  const visibleCount = 3;
   const websitePrice = new Intl.NumberFormat(lang === "ro" ? "ro-RO" : "en-GB").format(WEBSITE_BASE_PRICE_RON);
   const oneTimePrice = lang === "ro"
     ? `Plată unică de la ${websitePrice} lei`
@@ -172,6 +172,7 @@ const AgencyServices = () => {
   return (
     <section id="servicii" aria-labelledby="agency-services-title" className="relative py-8 md:py-10">
       <div className="mx-auto max-w-6xl px-4">
+        <div id="home-nav-stop" aria-hidden />
         <div className="grid items-start gap-7 md:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] md:gap-10 lg:gap-14">
           <div className="max-w-xl md:sticky md:top-28">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">{content.eyebrow}</p>
@@ -257,29 +258,17 @@ const AgencyServices = () => {
               </DialogContent>
             </Dialog>
 
-            <nav className="mt-3 flex items-stretch gap-1.5" aria-label={lang === "ro" ? "SEO și publicitate digitală" : "SEO and digital advertising"}>
-              {growthServices.map(({ key, title, path }) => (
-                <Link
-                  key={key}
-                  to={path}
-                  className="inline-flex min-h-9 min-w-0 items-center gap-1 rounded-full border border-brand/20 bg-brand/[0.06] px-2.5 py-1 font-display text-[11px] font-semibold leading-tight text-foreground transition-colors hover:border-brand/50 hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand max-[359px]:gap-[3px] max-[359px]:px-[7px] sm:px-3 sm:py-1.5 sm:text-xs"
-                >
-                  <span>{title}</span>
-                  <span className="shrink-0 text-brand" aria-hidden>↗</span>
-                </Link>
-              ))}
-            </nav>
-
             <div className="mt-3 flex items-center justify-between px-1">
               <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{content.more}</span>
             </div>
             <div id={moreServicesId} className="mt-1.5 rounded-2xl border border-border/60 bg-card/50">
               <div className="py-3">
-                {otherServices.slice(0, showAllServices ? undefined : 3).map(({ key, title, text, path, Icon }, index) => (
+                {otherServices.map(({ key, title, text, path, Icon }, index) => (
                   <Link
                     key={key}
                     to={path}
-                    className={`group grid grid-cols-[2.1rem_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/60 sm:px-4 ${index > 2 ? "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-1 motion-safe:duration-300" : ""}`}
+                    hidden={!showAllServices && index >= visibleCount}
+                    className={`group ${showAllServices || index < visibleCount ? "grid" : "hidden"} grid-cols-[2.1rem_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/60 sm:px-4 ${index > 2 ? "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-1 motion-safe:duration-300" : ""}`}
                   >
                     <span className={`grid size-8 place-items-center rounded-lg bg-gradient-to-br ${tone(key)}`}>
                       <Icon className="size-4" aria-hidden />

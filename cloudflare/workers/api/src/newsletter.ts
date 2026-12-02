@@ -302,6 +302,21 @@ router.post("/api/newsletter/resend/webhook", async (c) => {
   const eventId = cleanText(c.req.header("svix-id"), 200);
   if (!eventId) return c.json({ error: { code: "missing_event_id" } }, 400);
   const data = event.data || {};
+  const tags = data.tags && typeof data.tags === "object" ? data.tags as Record<string, unknown> : {};
+  const deliveryEvent = typeof data.email_id === "string" && await c.env.DB.prepare(
+    "SELECT order_id,stage FROM guest_digital_mail WHERE provider_id=?",
+  ).bind(data.email_id).first<{order_id:string;stage:string}>();
+  if (deliveryEvent || tags.purpose === "guest_delivery") {
+    const orderId = deliveryEvent ? deliveryEvent.order_id : tags.order_id;
+    const stage = deliveryEvent ? deliveryEvent.stage : tags.stage;
+    if (typeof data.email_id === "string" && typeof orderId === "string" && typeof stage === "string" &&
+        ["email.delivered","email.bounced","email.complained","email.suppressed"].includes(event.type)) {
+      await c.env.DB.prepare(
+        "UPDATE guest_digital_mail SET state=?,provider_id=?,last_error=NULL WHERE order_id=? AND stage=? AND (provider_id IS NULL OR provider_id=?) AND state NOT IN ('bounced','complained','suppressed')",
+      ).bind(event.type.slice(6),data.email_id,orderId,stage,data.email_id).run();
+    }
+    return c.json({ok:true});
+  }
   const email = cleanText(data.email || (Array.isArray(data.to) ? data.to[0] : ""), 254).toLowerCase() || null;
   const campaign = typeof data.broadcast_id === "string"
     ? await c.env.DB.prepare("SELECT id FROM newsletter_campaigns WHERE provider_broadcast_id = ?")

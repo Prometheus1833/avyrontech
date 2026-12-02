@@ -1,32 +1,12 @@
-/**
- * Publică registrul public al produselor gratuite.
- *
- * Registrul e în formatul shadcn, deci comanda din pagină funcționează
- * întocmai:  npx shadcn@latest add https://avyron.ro/r/<slug>.json
- *
- * Reguli:
- *  - intră DOAR produsele gratuite care au fișier sursă public; codul plătit
- *    nu ajunge niciodată aici (se servește din R2, după verificarea dreptului);
- *  - se scrie implicit la build; `VITE_PRODUSE_LIVE=0` este kill switch-ul
- *    care o scoate împreună cu rutele publice;
- *  - fișierele se scriu în `dist/r/`, lângă restul site-ului.
- *
- * Rulare: node scripts/produse-registry.mjs  (după `vite build`)
- */
-
+/** Build the private shadcn registry consumed by the API Worker. */
 import { build } from "esbuild";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const dist = existsSync(join(root, "dist/client/index.html")) ? join(root, "dist/client") : join(root, "dist");
 const BASE = "https://avyron.ro";
-
-if (process.env.VITE_PRODUSE_LIVE === "0") {
-  console.log("registru Produse: sărit (pagina nu e publicată)");
-  process.exit(0);
-}
+const output = join(root, "cloudflare/workers/api/src/productRegistry.generated.json");
 
 const bundle = await build({
   entryPoints: [join(root, "scripts/produse-catalog-entry.ts")],
@@ -50,7 +30,7 @@ const REGISTRY_TYPE = { component: "registry:component", section: "registry:bloc
 
 const segmentFor = (type) => TYPES.find((entry) => entry.id === type)?.seg.ro ?? "componente";
 
-mkdirSync(join(dist, "r"), { recursive: true });
+const registry = {};
 
 const published = [];
 for (const item of ITEMS) {
@@ -72,22 +52,20 @@ for (const item of ITEMS) {
       weightKb: item.weightKb,
     },
   };
-  writeFileSync(join(dist, "r", `${item.slug}.json`), `${JSON.stringify(entry, null, 2)}\n`);
+  registry[item.slug] = entry;
   published.push(item);
 }
 
-writeFileSync(
-  join(dist, "r", "index.json"),
-  `${JSON.stringify(
-    {
-      $schema: "https://ui.shadcn.com/schema/registry.json",
-      name: "avyron",
-      homepage: `${BASE}/produse`,
-      items: published.map((item) => ({ name: item.slug, type: REGISTRY_TYPE[item.type] ?? "registry:component", title: item.name.en, description: item.short.en })),
-    },
-    null,
-    2,
-  )}\n`,
-);
-
-console.log(`registru Produse: ${published.length} produse publicate în /r`);
+registry.index = {
+  $schema: "https://ui.shadcn.com/schema/registry.json",
+  name: "avyron",
+  homepage: BASE + "/produse",
+  items: published.map(item => ({ name: item.slug, type: REGISTRY_TYPE[item.type], title: item.name.en, description: item.short.en })),
+};
+const content = JSON.stringify(registry, null, 2) + "\n";
+if (process.argv.includes("--check")) {
+  if (readFileSync(output, "utf8") !== content) throw new Error("Run node scripts/produse-registry.mjs");
+} else {
+  writeFileSync(output, content);
+}
+console.log("Private registry:", published.length, "packages");

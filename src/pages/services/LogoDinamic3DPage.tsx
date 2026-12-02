@@ -8,7 +8,6 @@ import { StageProvider,useStage } from "@/components/logo3d/StageProvider";
 import { isRealBrowser } from "@/components/logo3d/utils";
 import "@/components/logoStudio/studio.css";
 import StudioTeaser from "@/components/logoStudio/StudioTeaser";
-import Breadcrumbs from "@/components/site/Breadcrumbs";
 import FloatingWhatsApp from "@/components/site/FloatingWhatsApp";
 import Footer from "@/components/site/Footer";
 import LangSwitch from "@/components/site/LangSwitch";
@@ -161,16 +160,6 @@ function PageBody() {
             </a>
           </div>
         </header>
-        <div className="l3d-wrap">
-          <Breadcrumbs
-            className="mt-5"
-            items={[
-              { name: ro ? "Acasă" : "Home", path: ro ? "/" : "/en" },
-              { name: ro ? "Servicii AVYRON" : "AVYRON Services", path: ro ? "/servicii" : "/en/services" },
-              { name: m.name, path: LOGO3D_PATHS[lang] },
-            ]}
-          />
-        </div>
 
         <Hero onPreview={() => openPreview()} heroDelay={0} />
         <States />

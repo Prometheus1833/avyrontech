@@ -2,7 +2,6 @@ import PortfolioCarousel from "@/components/site/PortfolioCarousel";
 import ServiceContentProvider from "@/components/services/ServiceContentProvider";
 import logo from "@/assets/avyron-logo.jpg";
 import ServiceCinematicIntro from "@/components/services/ServiceCinematicIntro";
-import Breadcrumbs from "@/components/site/Breadcrumbs";
 import CurrencySwitch from "@/components/site/CurrencySwitch";
 import Footer from "@/components/site/Footer";
 import LangSwitch from "@/components/site/LangSwitch";
@@ -172,14 +171,6 @@ const QaTestingPage = () => {
           </div>
         </div>
 
-        <Breadcrumbs
-          className="mt-6"
-          items={[
-            { name: ro ? "Acasă" : "Home", path: ro ? "/" : "/en" },
-            { name: ro ? "Servicii AVYRON" : "AVYRON Services", path: ro ? "/servicii" : "/en/services" },
-            { name: "QA Testing Web/Mobile", path },
-          ]}
-        />
 
         {/* Hero */}
         <Reveal as="section" className="mt-8 sm:mt-10">

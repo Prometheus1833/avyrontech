@@ -8,7 +8,7 @@ describe("AVYRON OS SEO diagnostics", () => {
       "/seo-audit.json": JSON.stringify({
         version: 1,
         generatedAt: "2026-10-26T08:00:00Z",
-        summary: { indexablePages: 2, noindexPages: 1, strategicProductPages: 1, llmsPages: 2 },
+        summary: { indexablePages: 2, noindexPages: 1, strategicProductPages: 1, llmsPages: 2, studioPages:2 },
         recommendations: [],
       }),
       "/sitemap.xml": "<urlset><url><loc>https://avyron.ro/</loc></url></urlset>",
@@ -25,6 +25,11 @@ describe("AVYRON OS SEO diagnostics", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     const payload = await response.json() as { data: { recommendations: Array<{ code: string }> } };
-    expect(payload.data.recommendations.map((item) => item.code)).toEqual(["llms_mismatch", "sitemap_mismatch"]);
+    expect(payload.data.recommendations.map((item) => item.code)).toEqual(["studio_index_mismatch", "llms_mismatch", "sitemap_mismatch"]);
+    files["/studio-index.json"]=JSON.stringify({pages:[{url:"https://avyron.ro/"},{url:"https://avyron.ro/studio"}]});
+    files["/sitemap.xml"]=files["/sitemap.xml"].replace("</urlset>","<url><loc>https://avyron.ro/studio</loc></url><url><loc>https://surveys.avyron.ro/</loc></url></urlset>");
+    files["/llms.txt"]+="[Studio](https://avyron.ro/studio)\n[Domain tool](https://avyron.ro/#domain)";
+    const verified=await systemDiagnosticsRouter.request("http://localhost/api/admin/system/seo",{},env);
+    expect((await verified.json() as typeof payload).data.recommendations).toEqual([]);
   });
 });

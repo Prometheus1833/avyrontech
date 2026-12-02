@@ -1,5 +1,5 @@
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
-import { Boxes, Menu, X, LogIn, Newspaper, ShoppingBag, UsersRound } from "lucide-react";
+import { ArrowUpRight, Boxes, Menu, X, LogIn, Newspaper, ShoppingBag, UsersRound, PenTool, Repeat, UserRound } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useLang } from "@/i18n/LanguageContext";
@@ -8,6 +8,7 @@ import LangSwitch from "./LangSwitch";
 import ThemeToggle from "./ThemeToggle";
 import CurrencySwitch from "./CurrencySwitch";
 import NavDate from "./NavDate";
+import { STUDIO_PATH } from "@/features/avyStudio/registry";
 import logo from "@/assets/avyron-logo.webp";
 
 const UserMenu = lazyWithRetry(() => import("@/components/auth/UserMenu"));
@@ -24,9 +25,13 @@ export type NavCta = { label: string; sub: string; href: string };
  * Bara de sus a site-ului. Paginile cu navigare proprie (ex. Produse Avyron)
  * își pot trimite legăturile și CTA-ul; restul site-ului o folosește neschimbată.
  */
-const Nav = ({ links: customLinks, cta: customCta }: { links?: NavLinkDef[]; cta?: NavCta } = {}) => {
+const Nav = ({ links: customLinks, cta: customCta, homepage = false }: {
+  links?: NavLinkDef[]; cta?: NavCta; homepage?: boolean;
+} = {}) => {
   const [open, setOpen] = useState(false);
   const [scrollLift, setScrollLift] = useState(0);
+  const [pastServiceHeading, setPastServiceHeading] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
   const mobileMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const { t, lang } = useLang();
@@ -35,6 +40,14 @@ const Nav = ({ links: customLinks, cta: customCta }: { links?: NavLinkDef[]; cta
   const homePath = isRo ? "/" : "/en";
   const { pathname } = useLocation();
   const showCurrency = CURRENCY_ROUTES.test(pathname);
+  const homepageLinks: NavLinkDef[] = [
+    { label: isRo ? "Servicii" : "Services", to: isRo ? "/servicii" : "/en/services", icon: ShoppingBag, isRoute: true },
+    { label: "Studio Brand", to: STUDIO_PATH[lang], icon: PenTool, isRoute: true },
+    { label: isRo ? "Produse" : "Products", to: isRo ? "/produse" : "/en/products", icon: Boxes, isRoute: true },
+    { label: isRo ? "Abonamente" : "Subscriptions", to: isRo ? "/mentenanta-si-colaborari" : "/en/maintenance-and-partnerships", icon: Repeat, isRoute: true },
+    { label: isRo ? "Despre noi" : "About us", to: isRo ? "/despre-noi" : "/en/about", icon: UsersRound, isRoute: true },
+    { label: "Blog", to: isRo ? "/blog" : "/en/blog", icon: Newspaper, isRoute: true },
+  ];
   const defaultLinks = [
     { label: t.nav.news, to: lang === "en" ? "/en/blog" : "/blog", icon: Newspaper, isRoute: true },
     { label: isRo ? "Servicii" : "Services", to: isRo ? "/servicii" : "/en/services", icon: ShoppingBag, isRoute: true },
@@ -42,10 +55,23 @@ const Nav = ({ links: customLinks, cta: customCta }: { links?: NavLinkDef[]; cta
     { label: isRo ? "Despre noi" : "About us", to: isRo ? "/despre-noi" : "/en/about", icon: UsersRound, isRoute: true },
     { label: t.nav.process, href: `${homePath}#proces` },
   ] as NavLinkDef[];
-  const links = customLinks ?? defaultLinks;
+  const links = customLinks ?? (homepage ? homepageLinks : defaultLinks);
+  const menuLabel = homepage ? (isRo ? "Meniu utilizator" : "User menu") : t.nav.menu;
+  const hideHomeHeader = homepage && pastServiceHeading && !open;
   const ctaHref = customCta?.href ?? `${homePath}#cta`;
   const ctaLabel = customCta?.label ?? t.nav.cta;
   const ctaSub = customCta?.sub ?? t.nav.ctaSub;
+
+  const visitorLogin = (
+    <Link
+      to="/auth"
+      onClick={() => setOpen(false)}
+      className={`inline-flex w-full items-center justify-center bg-brand px-4 py-2 text-sm font-medium text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${homepage ? "mt-2 min-h-11 rounded-xl" : "h-10 rounded-full"}`}
+    >
+      <LogIn className="mr-1.5 size-4" aria-hidden="true" />
+      {t.auth.loginCta}
+    </Link>
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -58,7 +84,10 @@ const Nav = ({ links: customLinks, cta: customCta }: { links?: NavLinkDef[]; cta
     };
 
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        if (!homepage || !pastServiceHeading) mobileMenuTriggerRef.current?.focus();
+      }
     };
 
     document.addEventListener("pointerdown", closeOnOutsidePointer, true);
@@ -67,34 +96,45 @@ const Nav = ({ links: customLinks, cta: customCta }: { links?: NavLinkDef[]; cta
       document.removeEventListener("pointerdown", closeOnOutsidePointer, true);
       document.removeEventListener("keydown", closeOnEscape);
     };
-  }, [open]);
+  }, [open, homepage, pastServiceHeading]);
 
   useEffect(() => {
     let frame = 0;
+    const cutoff = homepage ? document.getElementById("home-nav-stop") : null;
     const update = () => {
       frame = 0;
       setScrollLift(Math.min(10, window.scrollY * 0.035));
+      if (cutoff) setPastServiceHeading(window.scrollY > 0 && cutoff.getBoundingClientRect().top <= 114);
     };
     const onScroll = () => {
       if (!frame) frame = window.requestAnimationFrame(update);
     };
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
     return () => {
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
       if (frame) window.cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [homepage]);
+
+  useEffect(() => {
+    if (headerRef.current) headerRef.current.inert = hideHomeHeader;
+  }, [hideHomeHeader]);
 
   if(!loading&&user&&isStaff)return <Suspense fallback={<header className="fixed inset-x-0 top-0 z-50 p-4"><span className="rounded-full bg-background px-4 py-3">INTERN OS</span></header>}><StaffHeader scrollLift={scrollLift}/></Suspense>;
 
   return (
     <header
-      className="fixed inset-x-0 top-0 z-50 transition-transform duration-300 ease-out motion-reduce:transform-none"
-      style={{ transform: `translate3d(0, ${scrollLift}px, 0)` }}
+      data-home-header={homepage || undefined}
+      data-home-header-hidden={homepage ? hideHomeHeader : undefined}
+      ref={headerRef}
+      className={`fixed inset-x-0 top-0 z-50 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${hideHomeHeader ? "pointer-events-none opacity-0" : "opacity-100"}`}
+      style={{ transform: `translate3d(0, ${hideHomeHeader ? scrollLift - 12 : scrollLift}px, 0)` }}
     >
       <div className="mx-auto max-w-7xl px-3 sm:px-4 mt-3">
-        <nav className={`flex items-center justify-between gap-2 rounded-full border pl-3 pr-2 py-2 backdrop-blur-2xl transition-[background-color,border-color,box-shadow] duration-500 ${scrollLift > 2 ? "border-white/20 bg-background/[0.72] shadow-[0_18px_55px_-25px_rgba(15,23,42,0.65),inset_0_1px_0_rgba(255,255,255,0.18)]" : "glass border-white/10 shadow-soft"}`}>
+        <nav aria-label={isRo ? "Navigație principală" : "Main navigation"} className={`flex items-center justify-between gap-2 rounded-full border pl-3 pr-2 py-2 backdrop-blur-2xl transition-[background-color,border-color,box-shadow] duration-500 ${scrollLift > 2 ? "border-white/20 bg-background/[0.72] shadow-[0_18px_55px_-25px_rgba(15,23,42,0.65),inset_0_1px_0_rgba(255,255,255,0.18)]" : "glass border-white/10 shadow-soft"}`}>
           <div className={user ? "flex shrink-0 items-center gap-1 sm:gap-2" : "flex shrink-0 items-center gap-2 sm:gap-3"}>
             <a href={`${homePath}#hero`} aria-label={user ? "Avyron Web — Acasă" : "AVYRON"} className="flex items-center gap-2">
               <img src={logo} alt="" width={22} height={22} className="size-[1.4rem] rounded-md object-cover" />
@@ -106,7 +146,7 @@ const Nav = ({ links: customLinks, cta: customCta }: { links?: NavLinkDef[]; cta
               </span>
             </a>
             {!loading && user && <Link to="/profil?tab=overview" aria-label="Deschide Avy Cont" className="inline-flex min-h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-violet-400/25 bg-violet-500/10 px-2 sm:px-3 text-xs font-semibold text-foreground transition hover:bg-violet-500/20">Avy Cont</Link>}
-            <NavDate className={user ? "hidden xl:inline-flex" : ""} />
+            <NavDate className={user ? "hidden xl:inline-flex" : "max-[359px]:hidden"} />
             {!loading&&user&&!isStaff&&<span className="hidden sm:inline-flex"><Suspense fallback={null}><ClientChatButton/></Suspense></span>}
             <div className="hidden xl:inline-flex items-center gap-1.5">
               {showCurrency && <CurrencySwitch compact showDetails={false} />}
@@ -115,7 +155,7 @@ const Nav = ({ links: customLinks, cta: customCta }: { links?: NavLinkDef[]; cta
             </div>
           </div>
 
-          <ul className="hidden xl:flex min-w-0 items-center gap-1.5 2xl:gap-3 text-sm font-medium">
+          <ul className={`hidden min-w-0 items-center gap-1.5 text-sm font-medium 2xl:gap-3 ${homepage && !user ? "2xl:flex" : "xl:flex"}`}>
             {links.map((l) => (
               <li key={l.href ?? l.to} className="shrink-0">
                 {l.isRoute && l.to ? (
@@ -149,7 +189,7 @@ const Nav = ({ links: customLinks, cta: customCta }: { links?: NavLinkDef[]; cta
             ))}
           </ul>
           <div className="hidden xl:flex shrink-0 items-center gap-2">
-            {!user && <a
+            {!user && !homepage && <a
               href={ctaHref}
               title={ctaLabel}
               className="inline-flex h-11 min-w-[9.5rem] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-foreground px-4 py-1.5 text-sm font-medium text-background transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
@@ -160,8 +200,8 @@ const Nav = ({ links: customLinks, cta: customCta }: { links?: NavLinkDef[]; cta
               </span>
             </a>}
             {!loading && (user ? (
-              <Suspense fallback={<span className="size-10" aria-hidden />}><UserMenu /></Suspense>
-            ) : (
+              <Suspense fallback={<span className="size-10" aria-hidden />}><UserMenu homepage={homepage} /></Suspense>
+            ) : !homepage && (
               <Link
                 to="/auth"
                 title={t.auth.login}
@@ -171,72 +211,76 @@ const Nav = ({ links: customLinks, cta: customCta }: { links?: NavLinkDef[]; cta
               </Link>
             ))}
           </div>
-          <div className="xl:hidden flex shrink-0 items-center gap-1.5">
-            <div className={user ? "hidden items-center gap-1.5 md:flex" : "flex items-center gap-1.5"}>{showCurrency && <CurrencySwitch compact showDetails={false} />}
+          <div className={`flex shrink-0 items-center gap-1.5 ${homepage && !user ? "" : "xl:hidden"}`}>
+            {homepage && !user && <a href={ctaHref} className="hidden min-h-9 items-center rounded-full bg-foreground px-3 text-xs font-semibold text-background hover:bg-foreground/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:inline-flex">
+              {ctaLabel}
+            </a>}
+            <div className={user ? "hidden items-center gap-1.5 md:flex xl:hidden" : "flex items-center gap-1.5 xl:hidden"}>{showCurrency && <CurrencySwitch compact showDetails={false} />}
             <LangSwitch />
             <ThemeToggle /></div>
             {!loading && user ? (
-              <Suspense fallback={<span className="size-10" aria-hidden />}><UserMenu /></Suspense>
+              <Suspense fallback={<span className="size-10" aria-hidden />}><UserMenu homepage={homepage} /></Suspense>
             ) : (
               <button
                 ref={mobileMenuTriggerRef}
                 onClick={() => setOpen(!open)}
-                className="size-11 grid place-items-center rounded-full transition-all duration-200 ease-out hover:bg-muted active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                aria-label={open ? `${t.nav.menu} — close` : t.nav.menu}
+                className={`size-11 grid place-items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background ${homepage ? "border border-brand/30 bg-brand/10 text-foreground hover:bg-brand/20" : "hover:bg-muted"}`}
+                aria-label={open ? (isRo ? "Închide meniul" : "Close menu") : t.nav.menu}
+                aria-controls={open ? "visitor-navigation" : undefined}
                 aria-expanded={open}
-                title={t.nav.menu}
+                title={menuLabel}
               >
-                {open ? <X className="size-5" aria-hidden="true" focusable="false" /> : <Menu className="size-5" aria-hidden="true" focusable="false" />}
+                {open ? <X className="size-5" aria-hidden="true" /> : homepage
+                  ? <><Menu className="size-5 xl:hidden" aria-hidden="true" /><UserRound className="hidden size-5 xl:block" aria-hidden="true" /></>
+                  : <Menu className="size-5" aria-hidden="true" />}
               </button>
-            )}
-            {!loading && !user && open === false && (
-              <></>
             )}
           </div>
         </nav>
         {open && !user && (
-          <div ref={mobileMenuRef} data-testid="mobile-nav-menu" className="xl:hidden glass shadow-soft rounded-3xl mt-2 p-4 space-y-2">
-            <Link
-              to="/auth"
-              onClick={() => setOpen(false)}
-              className="inline-flex h-10 w-full items-center justify-center rounded-full bg-brand px-4 py-2 text-sm font-medium text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            >
-                <LogIn className="size-4 mr-1.5" aria-hidden="true" focusable="false" />
-                {t.auth.loginCta}
-            </Link>
-            {links.map((l) =>
-              l.isRoute && l.to ? (
-                <Link
-                  key={l.to}
-                  to={l.to}
-                  onClick={() => setOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors duration-200 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
-                >
-                  {l.label}
-                </Link>
-              ) : (
-                <a
-                  key={l.href}
-                  href={l.href}
-                  onClick={() => setOpen(false)}
-                  className={`block px-3 py-2 rounded-xl text-sm font-medium ${
-                    l.highlight ? "bg-brand text-brand-foreground" : "hover:bg-muted"
-                  }`}
-                >
-                  {l.label}
-                </a>
-              )
-            )}
+          <div id="visitor-navigation" ref={mobileMenuRef} data-testid="mobile-nav-menu"
+            className={`mt-2 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain rounded-3xl p-3 ${homepage ? "relative ml-auto w-full max-w-[20rem] border border-brand/25 bg-background shadow-[0_24px_70px_-18px_hsl(var(--foreground)/.24)]" : "glass shadow-soft space-y-2 xl:hidden"}`}>
+            {!homepage && visitorLogin}
+            <div className={homepage ? "grid grid-cols-1 gap-1.5" : undefined}>
+              {links.map((l) =>
+                l.isRoute && l.to ? (
+                  <Link
+                    key={l.to}
+                    to={l.to}
+                    onClick={() => setOpen(false)}
+                    className={homepage
+                      ? "group flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-border bg-muted/35 px-2.5 py-2 text-sm font-semibold hover:border-brand/50 hover:bg-brand/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+                      : "flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"}
+                  >
+                    {homepage && l.icon && <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand"><l.icon size={16} aria-hidden="true" /></span>}
+                    <span className="min-w-0 flex-1 leading-tight">{l.label}</span>
+                    {homepage && <ArrowUpRight size={14} aria-hidden="true" className="hidden shrink-0 text-muted-foreground group-hover:text-brand min-[375px]:block" />}
+                  </Link>
+                ) : (
+                  <a
+                    key={l.href}
+                    href={l.href}
+                    onClick={() => setOpen(false)}
+                    className={`block px-3 py-2 rounded-xl text-sm font-medium ${
+                      l.highlight ? "bg-brand text-brand-foreground" : "hover:bg-muted"
+                    }`}
+                  >
+                    {l.label}
+                  </a>
+                )
+              )}
+            </div>
             <a
               href={ctaHref}
               onClick={() => setOpen(false)}
-              className="inline-flex h-12 w-full items-center justify-center rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background transition-colors hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className={`inline-flex items-center justify-center rounded-full bg-foreground text-background transition-colors hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${homepage ? "mt-2 min-h-9 px-3 py-1.5 text-xs font-semibold" : "h-12 w-full px-4 py-2 text-sm font-medium"}`}
             >
               <span className="flex flex-col items-center leading-tight">
                 <span className="whitespace-nowrap">{ctaLabel}</span>
                 <span className="mt-0.5 text-[9px] font-normal opacity-70">{ctaSub}</span>
               </span>
             </a>
+            {homepage && visitorLogin}
           </div>
         )}
       </div>

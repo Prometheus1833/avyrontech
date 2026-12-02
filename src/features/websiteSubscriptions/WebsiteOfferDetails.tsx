@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { ArrowUpRight, CalendarDays, Check, Code2, FileText, Globe2, LayoutGrid, MapPin, MessageSquare, MonitorSmartphone, RefreshCw, ShieldCheck } from "lucide-react";
-import { Link } from "react-router-dom";
+import WebsiteOfferMessages from "./WebsiteOfferMessages";
+import { Check, Code2, FileText, Globe2, LayoutGrid, MessageSquare, MonitorSmartphone, RefreshCw, ShieldCheck } from "lucide-react";
 
 const cards = [
   { icon: Code2, ro: ["Design cu identitatea ta", "Pornim de la oferta, imaginile și tonul afacerii tale. Organizăm paginile în jurul întrebărilor pe care clienții chiar le pun."], en: ["Design with your identity", "We start with your offer, imagery and tone. The pages follow the questions your customers actually ask."] },
@@ -13,15 +13,9 @@ const cards = [
   { icon: LayoutGrid, ro: ["Proiectul la vedere", "Ai un loc pentru stadiul proiectului, aprobări și cereri. Știi ce pregătim și unde e nevoie de feedbackul tău."], en: ["See where your project stands", "Keep project status, approvals and requests in one place. See what we are preparing and where we need your feedback."] },
 ] as const;
 
-const examples = [
-  { icon: CalendarDays, ro: ["Cabinete și studiouri", "Servicii ușor de comparat, program vizibil și calendar de rezervări, dacă folosești un furnizor compatibil."], en: ["Practices and studios", "Easy-to-compare services, visible opening hours and a booking calendar if you use a compatible provider."] },
-  { icon: LayoutGrid, ro: ["Construcții și servicii B2B", "Portofoliu cu lucrări și formular de ofertă cu localitate, tipul proiectului și termenul estimat."], en: ["Construction and B2B services", "A portfolio of completed work and a quote form asking for location, project type and expected timing."] },
-  { icon: MapPin, ro: ["Afaceri locale", "Program, hartă, apel direct și profiluri sociale, cu informații consecvente pe site și în profilurile publice."], en: ["Local businesses", "Opening hours, map, tap-to-call and social profiles, with consistent information on your site and public profiles."] },
-] as const;
-
 const clientBenefits = [
   { icon: Globe2, ro: ["Identitatea ta, la o singură adresă", "Serviciile, lucrările, programul și datele de contact sunt la îndemână, chiar și pentru cine nu are cont pe rețelele sociale."], en: ["Your business, at one address", "Services, past work, opening hours and contact details are easy to find, even for people without a social media account."] },
-  { icon: ShieldCheck, ro: ["Noi ne ocupăm de partea tehnică", "Tu ne spui ce vrei să prezinți. Noi construim site-ul și ne ocupăm de găzduire, securitate și mentenanță. Pentru o actualizare, ne scrii direct din cont."], en: ["We take care of the technical work", "Tell us what you want to showcase. We build the site and handle hosting, security and maintenance. Need an update? Send us a request from your account."] },
+  { icon: ShieldCheck, ro: ["Noi ne ocupăm de partea tehnică", "Tu ne spui ce vrei să prezinți. Noi construim site-ul și ne ocupăm de găzduire, securitate și mentenanță. Pentru o actualizare, ne scrii direct din cont, pe WhatsApp sau pe e-mail, ori ne apelezi direct."], en: ["We take care of the technical work", "Tell us what you want to showcase. We build the site and handle hosting, security and maintenance. Need an update? Message us from your account, on WhatsApp or by email, or give us a call."] },
   { icon: FileText, ro: ["Știi ce se întâmplă cu site-ul tău", "Vezi în cont stadiul cererilor și actualizările făcute. Rapoartele periodice, în ritmul stabilit în ofertă, îți arată ce am făcut și ce merită urmărit mai departe."], en: ["Know what’s happening with your website", "Track requests and completed updates in your account. Regular reports, at the intervals agreed in your quote, explain what we’ve done and what to watch next."] },
 ] as const;
 
@@ -40,7 +34,7 @@ export default function WebsiteOfferDetails({ ro }: { ro: boolean }) {
         entry.target.setAttribute("data-entered", "");
         observer.unobserve(entry.target);
       }
-    }, { threshold: 0.18 });
+    }, { threshold: 0.12 });
     Array.from(root.children).forEach(card => observer.observe(card));
     return () => observer.disconnect();
   }, [ro]);
@@ -62,6 +56,8 @@ export default function WebsiteOfferDetails({ ro }: { ro: boolean }) {
         </div>
       </section>
 
+      <WebsiteOfferMessages ro={ro} />
+
       <section className="ws-wrap ws-section ws-client-value" id="website-client-value" aria-labelledby="ws-client-value-title">
         <div className="ws-client-value-inner">
           <div className="ws-section-head">
@@ -81,27 +77,6 @@ export default function WebsiteOfferDetails({ ro }: { ro: boolean }) {
         </div>
       </section>
 
-      <section className="ws-wrap ws-section" id="website-personalisation" aria-labelledby="ws-personal-title">
-        <div className="ws-personal">
-          <div className="ws-section-head">
-            <h2 id="ws-personal-title">{ro ? "Personal, nu generic" : "Built around your business"}</h2>
-            <p>{ro ? "Designul pornește de la felul în care te aleg clienții. Îți propunem paginile, mesajele și integrările care îi ajută să treacă de la interes la o acțiune concretă." : "Design starts with how your customers choose. We propose the pages, messages and integrations that help them go from interest to a concrete next step."}</p>
-            <p>{ro ? "Stabilim integrările în ofertă, în funcție de pachet și de instrumentele pe care le folosești deja." : "We confirm the integrations in your quote, based on the plan and tools you already use."}</p>
-            <Link className="ws-text-link" to={ro ? "/servicii/seo-ai-visibility-performance" : "/en/services/seo-ai-visibility-performance"}>
-              {ro ? "Descoperă optimizarea SEO și vizibilitatea în AI" : "Explore SEO and AI visibility"}
-              <ArrowUpRight size={15} aria-hidden="true" />
-            </Link>
-          </div>
-          <dl className="ws-personal-details">
-            {examples.map(({ icon: Icon, [lang]: [title, description] }) => (
-              <div key={title}>
-                <dt><Icon size={19} aria-hidden="true" />{title}</dt>
-                <dd>{description}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
     </>
   );
 }

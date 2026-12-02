@@ -164,6 +164,7 @@ test("configurator keeps optional lists compact and carries custom activity into
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await page.goto("/en/configurator");
   await expect(page.locator("h1")).toHaveText("Plan your website or digital project");
-  await expect(page.locator('link[rel="alternate"][hreflang="ro"]')).toHaveAttribute("href", "https://avyron.ro/configurator");
+  await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, follow");
   await expect(page.getByRole("region", { name: "Talk to the AVYRON team" })).toBeVisible();
 });

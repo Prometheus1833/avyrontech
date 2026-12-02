@@ -13,6 +13,7 @@ import {
 import { InvoicesTab } from "./InvoicesTab";
 import { OrdersTab } from "./OrdersTab";
 import ClientPaymentHistory from "./ClientPaymentHistory";
+const Wallet = lazy(() => import("./ClientCreditWallet"));
 const Settings = lazy(() => import("./BillingSettingsCard"));
 export default function ClientBillingTab() {
   const {user}=useAuth();
@@ -27,6 +28,8 @@ export default function ClientBillingTab() {
     return cached.current.promise;
   }, [user?.id]);
   const [params] = useSearchParams();
+  const [showWallet,setShowWallet]=useState(false);
+  const [orderVersion,setOrderVersion]=useState(0);
   const [showInvoices, setShowInvoices] = useState(false);
   useEffect(() => {
     if (params.get("billingView") === "invoices") setShowInvoices(true);
@@ -42,7 +45,11 @@ export default function ClientBillingTab() {
       <Suspense fallback={<p role="status">Se încarcă metoda de plată…</p>}>
         <Settings key={user?.id} embedded loadAccount={loadAccount} />
       </Suspense>
-      <OrdersTab key={`orders:${user?.id}`} embedded pendingOnly loadAccount={loadAccount} />
+      <details className="rounded-xl border border-white/10 p-3" onToggle={e=>setShowWallet(e.currentTarget.open)}>
+        <summary className="min-h-10 cursor-pointer py-2 font-medium">Credite AVY</summary>
+        {showWallet && <Suspense fallback={<p role="status">Se încarcă portofelul…</p>}><Wallet key={user?.id} onOrder={()=>{cached.current=null;setOrderVersion(v=>v+1)}} /></Suspense>}
+      </details>
+      <OrdersTab key={`orders:${user?.id}:${orderVersion}`} embedded pendingOnly loadAccount={loadAccount} />
       <ClientBillingRecurring key={`recurring:${user?.id}`} />
       <details
         open={showInvoices}

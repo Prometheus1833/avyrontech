@@ -3,6 +3,7 @@ import type { L, LList } from "./types";
 export type PlanId = "free" | "pro" | "studio";
 
 export type Plan = {
+  payable?: boolean;
   id: PlanId;
   name: string;
   tagline: L;

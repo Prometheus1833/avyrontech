@@ -14,8 +14,8 @@ async function preferences(page: Page) {
 const cases = [
   ["/servicii", "#cta", "Cere ofertă personalizată"],
   ["/servicii/website-prezentare-profesional", "#contact", "Discutăm despre proiectul tău"],
-  ["/servicii/website-prin-abonament", "#website-brief", "Vreau site la 0 lei"],
-  ["/en/services/website-subscription", "#website-brief", "I want a website with no development fee"],
+  ["/servicii/website-prin-abonament", "#website-brief", "Vreau site la 0 lei prin abonament"],
+  ["/en/services/website-subscription", "#website-brief", "I want a website subscription with no development fee"],
   ["/servicii/blog-profesional", "#configurator-blog", "Configurează blogul"],
   ["/servicii/qa-testing-web-mobile", "#cta", "Discutăm despre testare"],
   ["/servicii/seo-ai-visibility-performance", "#growth-cta-title", "Discutăm despre obiective"],
@@ -77,7 +77,7 @@ for (const state of ["visitor", "client", "staff"] as const) {
       const footer = await showFooter(page);
       const actions = footer.getByTestId("footer-contact-actions").locator("a");
       const navigation = footer.locator(".avy-footer-pills");
-      await expect(navigation.getByRole("link")).toHaveText(["Blog", "Produse", "Servicii", "Despre Noi", "Abonamente", "Bibliotecă"]);
+      await expect(navigation.getByRole("link")).toHaveText(["AVY Studio", "Blog", "Produse", "Servicii", "Despre Noi", "Abonamente", "Bibliotecă", "Portofoliu", "Contact"]);
       await expect(footer.locator(".avy-footer-login")).toHaveCount(state === "visitor" ? 1 : 0);
       expect(await actions.evaluateAll(links => links.map(link => link.getAttribute("href")))).toEqual([
         "https://wa.me/40734605055", "tel:+40734605055", "mailto:contact@avyron.ro",

@@ -66,12 +66,12 @@ export type SectionId =
   | "finance" | "media" | "leads-agency" | "future-leads" | "leads" | "staff-tickets" | "demo-requests" | "intern"
   | "announcements" | "blog-editorial" | "promotions" | "ai-os" | "team-staff" | "os-centers" | "servicii-avyron" | "produse-avyron"
   | "newsletter" | "ai-projects" | "logo-simulations" | "logo-2d-simulations" | "surveys" | "configurator"
-  | "collaborators" | "my-collaborations" | "antivirus" | "example-carousels" | "commercial-codes" | "other-hub" | "social-manager" | "subscriptions-admin" | "internal-subscriptions" | "careers" | "library" | "reviews" | "avy-engine";
+  | "collaborators" | "my-collaborations" | "antivirus" | "example-carousels" | "commercial-codes" | "studio-pending" | "other-hub" | "social-manager" | "subscriptions-admin" | "internal-subscriptions" | "careers" | "library" | "reviews" | "avy-engine";
 
 export type SectionDef = {
   id: SectionId;
   group:
-    | "overview" | "account" | "projects" | "billing" | "recurring" | "documents" | "servicii" | "produse" | "activity" | "platform" | "os" | "skills" | "other";
+    | "relations" | "overview" | "account" | "projects" | "billing" | "recurring" | "documents" | "servicii" | "produse" | "activity" | "platform" | "os" | "skills" | "other";
   audience: Audience;
   /** Secțiunile false rămân accesibile din huburi și căutare, fără duplicate în sidebar. */
   navigation?: boolean;
@@ -92,7 +92,7 @@ export const SECTIONS: readonly SectionDef[] = [
   { id: "antivirus", group: "os", audience: "superadmin", keywords: ["antivirus", "bouncer", "malware", "carantina", "scanare", "cote"] },
   { id:"notifications",group:"activity",audience:"everyone",keywords:["notificari","actualizari","noutati"] },
   { id:"notification-settings",group:"os",audience:"superadmin",keywords:["notificari","mesaje","reguli","contact"] },
-  { id:"collaborators",group:"overview",audience:"staff",requiredCapability:"collaborators.read",keywords:["colaboratori","parteneri","juridic","economic","financiar"] },
+  { id:"collaborators",group:"relations",audience:"staff",requiredCapability:"collaborators.read",keywords:["colaboratori","parteneri","juridic","economic","financiar"] },
   { id:"my-collaborations",group:"account",audience:"everyone",navigation:false,keywords:["colaborarile mele","parteneriat"] },
   { id: "profile", group: "account", audience: "everyone", keywords: ["cont", "profil", "date", "account"] },
   { id: "settings", group: "account", audience: "everyone", keywords: ["setari", "preferinte", "settings", "tema", "limba"] },
@@ -136,7 +136,7 @@ export const SECTIONS: readonly SectionDef[] = [
   { id: "announcements", group: "activity", audience: "staff", keywords: ["anunturi", "noutati"] },
 
   { id: "team-staff", group: "platform", audience: "staff", keywords: ["echipa", "staff", "roluri", "permisiuni", "acces"] },
-  { id: "clients", group: "platform", audience: "staff", keywords: ["clienti", "clients", "companii"] },
+  { id: "clients", group: "relations", audience: "staff", keywords: ["clienti", "clients", "companii", "utilizatori inregistrati", "conturi", "verificare", "autentificare"] },
   { id: "ai-os", group: "platform", audience: "superadmin", keywords: ["ai", "avy", "agenti", "chatbot", "automatizare"] },
   { id: "reviews", group: "platform", audience: "admin", keywords: ["recenzii", "review", "testimoniale", "aprobari", "rating"] },
   { id: "demo-requests", group: "platform", audience: "staff", keywords: ["demo", "solicitari", "leaduri"] },
@@ -159,12 +159,15 @@ export const SECTIONS: readonly SectionDef[] = [
   { id: "skill-site-builder", group: "skills", audience: "staff", keywords: ["site builder", "mockup", "skill", "codex", "prompt", "website"] },
   { id: "skill-logo-engine", group: "skills", audience: "staff", keywords: ["logo engine", "skill", "identitate", "brand"] },
   { id: "skill-media-generate", group: "skills", audience: "staff", keywords: ["media generate", "skill", "imagini", "fundal", "prompt"] },
+  { id: "studio-pending", group: "other", audience: "staff", navigation: false, keywords: ["avy studio", "catalog", "fara pipeline", "fise de proiect"] },
   { id: "other-hub", group: "other", audience: "staff", keywords: ["altele", "module", "rapoarte", "functii", "roadmap"] },
 ];
 
 const canOpenDefinition = (section: SectionDef, access: Access): boolean => {
   if (section.id === "other-hub" && !access.isClient && SECTIONS.some(candidate => candidate.id !== "other-hub" && (candidate.navigation === false || (access.isStaff && candidate.id === "collection")) && canOpenDefinition(candidate, access))) return true;
   if(section.group==="skills") return access.isSuperAdmin || access.capabilities.some(c=>["skills.read","skills.use","skills.manage","skills.approve"].includes(c)) || (access.isOperator && access.capabilities.includes("leads.read") && access.capabilities.includes("ai_projects.read"));
+  if(section.id==="studio-pending")return access.isStaff;
+  if(section.id==="clients")return access.isSuperAdmin || (access.isStaff && access.capabilities.includes("clients.read"));
   if(section.id==="notifications")return true;
   if(section.id==="maintenance")return access.isSuperAdmin;
   if(section.id==="client-maintenance"&&access.isClient)return false;

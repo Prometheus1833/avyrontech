@@ -142,17 +142,17 @@ describe("cablajul dintre magazin și dashboardul intern", () => {
 });
 
 describe("indexarea", () => {
-  it("publică registrul implicit, fără să suprascrie sursa editorială llms.txt", () => {
+  it("include sursele gratuite în registrul privat al API-ului", () => {
     const script = read("scripts/produse-registry.mjs");
-    expect(script).toContain('process.env.VITE_PRODUSE_LIVE === "0"');
+    expect(script).toContain("cloudflare/workers/api/src/productRegistry.generated.json");
     expect(script).not.toContain('join(dist, "llms.txt")');
-    // Registrul public conține exclusiv produse gratuite.
+    // Registrul conține exclusiv produse gratuite.
     expect(script).toContain('item.access !== "free"');
   });
 
-  it("intră în build, înaintea sitemap-ului", () => {
+  it("verifică registrul la build-ul API și îl exclude din build-ul static", () => {
     const pkg = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
-    expect(pkg.scripts.build).toContain("produse-registry.mjs");
-    expect(pkg.scripts.build.indexOf("produse-registry.mjs")).toBeLessThan(pkg.scripts.build.indexOf("generate-sitemap.mjs"));
+    expect(pkg.scripts["build:api"]).toContain("produse-registry.mjs --check");
+    expect(pkg.scripts.build).not.toContain("produse-registry.mjs");
   });
 });

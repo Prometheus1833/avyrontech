@@ -606,8 +606,12 @@ for (const width of [320, 390, 1440]) test(`Avy Cont organizează proiectele și
   await expect(page.getByRole('link',{name:/Magazin finalizat/})).toBeVisible();
   await expect(page.getByRole('button',{name:/Pachet SEO achiziționat/})).toBeVisible();
   const headings = await page.locator('main h2, [role="region"] h2').allTextContents();
-  expect(headings.filter(title=>!['Principal','Secțiuni','Contul meu'].includes(title)).slice(0,6)).toEqual(['Mentenanță / Abonamente','Proiectele mele','Produsele mele','Serviciile mele','Documentele Mele','Plăți/Istoric']);
+  const sections=headings.filter(title=>!['Principal','Secțiuni','Contul meu'].includes(title));
+  const documentCenter=sections.includes('Document Center Clients') ? ['Document Center Clients'] : [];
+  const expectedSections=[...documentCenter,'Mentenanță / Abonamente','Proiectele mele','Produsele mele','Serviciile mele','Documentele Mele','Plăți/Istoric'];
+  expect(sections.slice(0,expectedSections.length)).toEqual(expectedSections);
   const logoCard=page.getByRole('link',{name:/Creează Logo/}), blogCard=page.getByRole('link',{name:/Blog Avyron/});
+  await expect(page.getByRole('link',{name:/AVY Studio.*Explorează serviciile digitale/})).toHaveAttribute('href','https://avyron.ro/studio');
   const logoBox=await logoCard.boundingBox(), blogBox=await blogCard.boundingBox();
   expect(logoBox!.y+logoBox!.height).toBeLessThanOrEqual(blogBox!.y);
   expect(Math.abs(logoBox!.x-blogBox!.x)).toBeLessThan(1);
@@ -755,4 +759,25 @@ test('factura găzduită la furnizor se deschide fără tokenul sau refererul AV
 test('comenzile în așteptare păstrează o eroare recuperabilă și actualizează disponibilitatea procesatorului',async({page})=>{
  const state=await setup(page);let available=false;await page.route('**/api/commerce/orders',r=>available?r.fulfill({json:{data:[{id:'pending',items_json:'[{"sku":"svc-site","name":"Website","quantity":1}]',total_cents:24000,currency:'RON',status:'requested',requires_manual_quote:0,created_at:1}]}}):r.fulfill({status:503,json:{error:{code:'unavailable'}}}));
  await page.goto('/profil?tab=payments');await expect(page.getByRole('alert').filter({hasText:'Comenzile nu pot fi încărcate'})).toBeVisible();available=true;await page.locator('header').filter({has:page.getByRole('heading',{name:'Comenzi în așteptare',exact:true})}).getByRole('button',{name:'Actualizează',exact:true}).click();await expect(page.getByRole('heading',{name:'Website',exact:true})).toBeVisible();await expect(page.getByRole('alert').filter({hasText:'Comenzile nu pot fi încărcate'})).toHaveCount(0);expect(state.requests.filter(path=>path==='/api/billing/account').length).toBe(2);
+});
+
+test("portofelul din Plăți/Istoric pregătește o comandă fără să modifice soldul înaintea plății",async({page})=>{
+  await setup(page);
+  let orders=0;
+  await page.route("**/api/commerce/avy-credits",route=>route.fulfill({json:{
+    available:0,history:[],codes:[],rules:[],products:[],plans:[],
+    packs:[{catalog_id:"avy-credit-100",display_name:"AVY Credits · 100",units:100,base_price_minor:1000,ready:1}],
+  }}));
+  await page.route("**/api/commerce/avy-credits/orders",route=>{
+    expect(route.request().postDataJSON()).toMatchObject({pack:"avy-credit-100",units:100,price:1000});
+    orders+=1;return route.fulfill({status:201,json:{orderId:"aaaaaaaa-1111-4111-8111-111111111111"}});
+  });
+  await page.goto("/profil?tab=payments");
+  await page.locator("summary").filter({hasText:"Credite AVY"}).click();
+  await expect(page.getByText("0 credite AVY",{exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Pregătește comanda"}).click();
+  await expect(page.getByText(/Comanda este pregătită/)).toBeVisible();
+  await expect(page.getByText("0 credite AVY",{exact:true})).toBeVisible();
+  await expect(page.getByText(/Cod de recomandare sau de partener/)).toHaveCount(0);
+  expect(orders).toBe(1);
 });

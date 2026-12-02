@@ -18,7 +18,6 @@ import { recordPaidOrder,billingRouter } from "../../cloudflare/workers/api/src/
 import { websiteOrderAuthorized } from "../../cloudflare/workers/api/src/websiteSubscriptionBilling";
 import {
   defaultWebsitePlans,
-  WEBSITE_FIRST_PAYMENT_DELAY_MS,
   type WebsitePlan,
 } from "../shared/websiteSubscriptions";
 import type { AppBindings, Env } from "../../cloudflare/workers/api/src/types";
@@ -206,7 +205,8 @@ async function allocate(
 }
 function periodStart(monthOffset = 0) {
   const n = new Date();
-  return Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + monthOffset, 1, 12);
+  // The current fixture period must already be active on the first morning of the month.
+  return Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + monthOffset, 1);
 }
 async function paid(
   projectId: string,
@@ -950,6 +950,8 @@ it("creates one native checkout with explicit buyer acceptance and blocks the sa
   const checkoutPath = "account/projects/" + p.projectId + "/checkout";
   const beforeApproval = await call(checkoutPath, "POST", request);
   expect(beforeApproval.status).toBe(409);
+  const prematureApproval = await call("account/projects/" + p.projectId + "/approve", "POST", { revision: 1, confirmed: true });
+  expect((await prematureApproval.json()).error.code).toBe("review_not_ready");
   expect((await beforeApproval.json()).error.code).toBe("first_payment_pending");
   actor = "owner";
   expect((await call("internal/projects/" + p.projectId, "PATCH", {
@@ -959,12 +961,10 @@ it("creates one native checkout with explicit buyer acceptance and blocks the sa
   expect((await call("account/projects/" + p.projectId + "/approve", "POST", {
     revision: 2, confirmed: true,
   })).status).toBe(200);
-  const notYetDue = await call(checkoutPath, "POST", request);
-  expect(notYetDue.status).toBe(409);
-  expect((await notYetDue.json()).error.code).toBe("first_payment_pending");
+  const approvedAt = db.prepare("SELECT approved_at FROM website_subscription_projects WHERE project_id=?").get(p.projectId)?.approved_at;
+  expect(approvedAt).toEqual(expect.any(Number));
+  expect(Date.now() - Number(approvedAt)).toBeLessThan(10_000);
   expect(db.prepare("SELECT count(*) n FROM commerce_orders").get()!.n).toBe(0);
-  db.prepare("UPDATE website_subscription_projects SET approved_at=? WHERE project_id=?")
-    .run(Date.now() - WEBSITE_FIRST_PAYMENT_DELAY_MS, p.projectId);
   const r = await call(
     "account/projects/" + p.projectId + "/checkout",
     "POST",
@@ -1117,7 +1117,7 @@ it("keeps subscription discovery contextual and never invents an unapproved mont
   );
   expect(monthly[0].entry.id).toBe("service:website-subscription");
   expect(monthly[0].entry.answer).toContain(
-    "prima plată devine disponibilă la 30 de zile de la aprobare",
+    "prima plată devine disponibilă imediat după aprobare",
   );
   expect(monthly[0].entry.answer).toContain("Site Start: 199 lei / lună");
   expect(monthly[0].entry.answer).toContain("Site Business: 299 lei / lună");

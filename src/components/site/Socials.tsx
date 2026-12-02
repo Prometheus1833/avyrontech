@@ -1,4 +1,4 @@
-import { Facebook, Instagram, Linkedin } from "lucide-react";
+import { ArrowUpRight, Facebook, Instagram, Linkedin } from "lucide-react";
 import { SOCIAL_PROFILES } from "@/config/socialProfiles";
 import { useLang } from "@/i18n/LanguageContext";
 
@@ -6,12 +6,12 @@ const visual = {
   instagram: {
     Icon: Instagram,
     gradient: "from-[#feda75] via-[#fa7e1e] to-[#d62976]",
-    ring: "ring-[#fa7e1e]/40",
+    tint: "hover:border-orange-400/60 hover:bg-orange-500/10",
   },
   facebook: {
     Icon: Facebook,
     gradient: "from-[#1877F2] to-[#0a4fb3]",
-    ring: "ring-[#1877F2]/40",
+    tint: "hover:border-blue-400/60 hover:bg-blue-500/10",
   },
   tiktok: {
     Icon: () => (
@@ -20,59 +20,38 @@ const visual = {
       </svg>
     ),
     gradient: "from-[#25F4EE] via-[#000] to-[#FE2C55]",
-    ring: "ring-[#FE2C55]/40",
+    tint: "hover:border-rose-400/60 hover:bg-rose-500/10",
   },
   linkedin: {
     Icon: Linkedin,
     gradient: "from-[#0A66C2] to-[#004182]",
-    ring: "ring-[#0A66C2]/40",
+    tint: "hover:border-sky-400/60 hover:bg-sky-500/10",
   },
 } as const;
 
 const Socials = () => {
   const { lang } = useLang();
   return (
-    <section id="social" className="py-8 md:py-10 bg-secondary/40">
-      <div className="mx-auto max-w-5xl px-4">
-        <div className="rounded-2xl border border-border/60 bg-card/60 backdrop-blur-sm px-4 py-4 md:px-6 md:py-5 shadow-soft">
-          <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
-            <div className="md:w-1/4">
-              <div className="inline-block text-[10px] uppercase tracking-widest font-bold bg-gradient-to-r from-[#fa7e1e] via-[#d62976] to-[#A033FF] bg-clip-text text-transparent">
-                {lang === "en" ? "Connect" : "Conectează-te"}
-              </div>
-              <h3 className="font-display font-bold text-lg md:text-xl leading-tight bg-gradient-to-r from-brand via-[#d62976] to-[#006AFF] bg-clip-text text-transparent">
-                {lang === "en" ? "Follow Avyron" : "Urmărește Avyron"}
-              </h3>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 md:gap-3 flex-1">
-              {SOCIAL_PROFILES.map(({ id, name, handle, url }) => {
-                const { Icon, gradient, ring } = visual[id];
-                return (
-                <a
-                  key={name}
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={name}
-                  className={`group relative overflow-hidden rounded-xl border border-border/60 bg-background hover:bg-background/80 px-3 py-3 flex items-center gap-3 transition-all hover:-translate-y-0.5 hover:shadow-elev ring-1 ring-transparent hover:${ring}`}
-                >
-                  <span
-                    className={`size-9 rounded-lg bg-gradient-to-br ${gradient} text-white grid place-items-center shrink-0 shadow-sm`}
-                  >
-                    <Icon className="size-5" />
+    <section id="social" aria-labelledby="home-social-heading" className="bg-secondary/40 py-5 sm:py-7">
+      <div className="mx-auto max-w-6xl px-4">
+        <div className="grid items-center gap-3 rounded-2xl border border-border/60 bg-card/80 p-3 shadow-soft sm:p-4 lg:grid-cols-[auto_1fr] lg:gap-6">
+          <h2 id="home-social-heading" className="px-1 font-display text-lg font-bold">
+            {lang === "en" ? "Follow Avyron" : "Urmărește Avyron"}
+          </h2>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {SOCIAL_PROFILES.map(({ id, name, url }) => {
+              const { Icon, gradient, tint } = visual[id];
+              return (
+                <a key={id} href={url} target="_blank" rel="noopener noreferrer"
+                  className={`group flex min-h-12 min-w-0 items-center gap-2 rounded-xl border border-border/60 bg-background px-2 py-1.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${tint}`}>
+                  <span className={`grid size-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br text-white ${gradient}`} aria-hidden>
+                    <Icon className="size-4" />
                   </span>
-                  <span className="flex-1 min-w-0">
-                    <span className="block text-sm font-display font-semibold text-foreground leading-tight">
-                      {name}
-                    </span>
-                    <span className="block text-[11px] text-muted-foreground truncate">
-                      {handle}
-                    </span>
-                  </span>
+                  <span className="min-w-0 flex-1 text-xs font-semibold">{name}</span>
+                  <ArrowUpRight size={13} aria-hidden className="shrink-0 text-muted-foreground group-hover:text-foreground" />
                 </a>
-                );
-              })}
-            </div>
+              );
+            })}
           </div>
         </div>
       </div>

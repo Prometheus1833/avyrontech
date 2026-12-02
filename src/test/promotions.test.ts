@@ -35,10 +35,11 @@ describe("server-authoritative commerce pricing", () => {
   });
 
   it("uses reviewed commercial codes for payment and keeps unverified codes at manual quote", () => {
-    const approved = { sku: "svc-qa-testing", entity_key: "qa-testing", entity_type: "service" as const, display_name: "Testare QA", accounting_code: "SVC-QA", base_price_minor: 160_000, currency: "RON", price_model: "fixed", tax_status: "verified", payment_status: "active", active: 1 };
+    const approved = { sku: "svc-qa-testing", entity_key: "qa-testing", entity_type: "service" as const, display_name: "Testare QA", accounting_code: "SVC-QA", billing_cycle:"one_time", base_price_minor: 160_000, currency: "RON", price_model: "fixed", tax_status: "verified", payment_status: "active", active: 1 };
     const paid = priceOrderItems([{ sku: approved.sku, quantity: 1, price: 1 }], 5, [approved]);
     expect(paid).toMatchObject({ subtotalCents: 160_000, requiresManualQuote: false });
     expect(paid?.items[0]).toMatchObject({ accountingCode: "SVC-QA", type: "service", lineTotalCents: 160_000 });
+    expect(priceOrderItems([{sku:approved.sku}],5,[{...approved,billing_cycle:"monthly"}])?.requiresManualQuote).toBe(true);
     const unverified = priceOrderItems([{ sku: approved.sku, quantity: 1, price: 1 }], 5, [{ ...approved, tax_status: "unverified" }]);
     expect(unverified).toMatchObject({ subtotalCents: 0, requiresManualQuote: true });
     const withoutPrice = priceOrderItems([{ sku: approved.sku, quantity: 1 }], 5, [{ ...approved, base_price_minor: null }]);
@@ -56,7 +57,7 @@ describe("server-authoritative commerce pricing", () => {
   });
 
   it("keeps growth subscriptions as subscriptions while tax review blocks direct payment", () => {
-    const commercial = { sku: "sub-seo-essential", entity_key: "sub-seo-essential", entity_type: "service" as const, display_name: "SEO Essential", accounting_code: "AVY-SEO-ESS", base_price_minor: 69_000, currency: "RON", price_model: "fixed", tax_status: "unverified", payment_status: "needs_configuration", active: 1 };
+    const commercial = { sku: "sub-seo-essential", entity_key: "sub-seo-essential", entity_type: "service" as const, display_name: "SEO Essential", accounting_code: "AVY-SEO-ESS", billing_cycle:"monthly", base_price_minor: 69_000, currency: "RON", price_model: "fixed", tax_status: "unverified", payment_status: "needs_configuration", active: 1 };
     const quote = priceOrderItems([{ sku: commercial.sku, quantity: 1, period: "monthly", serviceKey: "seo-ai" }], 5, [commercial]);
     expect(quote).toMatchObject({ subtotalCents: 0, requiresManualQuote: true });
     expect(quote?.items[0]).toMatchObject({ type: "subscription", accountingCode: "AVY-SEO-ESS", referenceUnitPriceCents: 69_000, lineTotalCents: null });
@@ -181,6 +182,7 @@ describe("commerce order retry", () => {
         let params: unknown[] = [];
         const statement = {
           bind: (...values: unknown[]) => { params = values; return statement; },
+          all: async () => ({results:[]}),
           first: async () => sql.includes("client_request_id") ? saved : null,
           params: () => params,
           sql,

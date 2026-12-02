@@ -56,6 +56,14 @@ describe("Dashboard navigation search", () => {
     expect(accountant.some((c) => c.section === "finance")).toBe(true);
     expect(accountant.some((c) => c.section === "ai-os")).toBe(false);
   });
+  it("opens existing staff workflows with their filters and respects account access", () => {
+    const reader = dashboardCommands(buildAccess({roles:["staff"],capabilities:["staff.access.managed","clients.read"]}));
+    expect(rankDashboardCommands(reader,"conturi înregistrate",[],"overview")[0]).toMatchObject({section:"clients",params:{clientView:"registered"}});
+    expect(reader.some(c=>c.params?.core==="integrations")).toBe(false);
+    expect(rankDashboardCommands(dashboardCommands(owner),"sincronizări",[],"overview")[0]).toMatchObject({section:"os-centers",params:{core:"integrations"}});
+    const client = dashboardCommands(buildAccess({roles:["user"]}));
+    expect(client.some(c=>c.key==="studio-pending" || c.key==="clients:registered")).toBe(false);
+  });
   it("recognizes only standalone social responses and Romanian follow-ups", () => {
     expect(simpleConversationReply("Bună ziua!", "ro")).toContain("Bună");
     expect(simpleConversationReply("Mulțumesc frumos!", "ro")).toContain(

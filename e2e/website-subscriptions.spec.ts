@@ -17,7 +17,7 @@ test("the subscription artifact is styled and readable before JavaScript", async
     await expect(page.getByRole('heading',{level:1})).toContainText('0 lei pentru dezvoltare.');
     await expect(page.locator('.ws-hero')).toHaveCSS('display','grid');
     await expect(page.locator('footer')).toHaveCSS('background-color','rgb(10, 6, 18)');
-    await expect(page.locator(".ws-hero-rates li")).toContainText(["199 lei/lună", "299 lei/lună", "399 lei/lună"]);
+    await expect(page.locator(".ws-hero-rates")).toHaveText("De la 199 lei/lună");
     await expect(page.getByRole("region", { name: "Un loc al tău online. Mai puține griji." })).toContainText("Rapoartele periodice");
     await expect(page.locator(".ws-hero picture img")).toHaveAttribute("alt", "");
     await expect(page.locator(".ws-plans")).toHaveCSS("scroll-snap-type", "x mandatory");
@@ -33,8 +33,9 @@ test("subscription explains the offer and presents plans in a mobile carousel", 
     await page.goto(path);
     const hero=page.locator('.ws-hero');
     await expect(hero).toContainText("Plătești doar hosting, securitate și mentenanță.");
-    await expect(hero.locator(".ws-hero-rates li")).toContainText(["199 lei/lună", "299 lei/lună", "399 lei/lună"]);
-    await expect(hero).not.toContainText(/abonament/i);
+    await expect(hero.locator(".ws-hero-rates")).toHaveCount(1);
+    await expect(hero.locator(".ws-hero-rates")).toContainText("De la 199 lei/lună");
+    await expect(hero).not.toContainText(/299 lei|399 lei/);
     const image = hero.locator("picture img");
     await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).currentSrc)).toMatch(
       width < 760 ? /glass-mobile-\d+\.webp$/ : /glass-wide-\d+\.webp$/,
@@ -46,11 +47,11 @@ test("subscription explains the offer and presents plans in a mobile carousel", 
     await expect(hero.locator(".ws-offer-extras")).not.toContainText(/încărcare|loading/i);
     await expect(hero.locator("a[href^='http']")).toHaveCount(0);
     await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveCount(0);
-    const sections = ["website-benefits", "website-client-value", "website-personalisation", "website-connections", "website-plans", "portofoliu", "website-brief"];
+    const sections = ["website-benefits", "website-client-value", "website-connections", "website-plans", "website-brief", "portofoliu", "ws-offer-social-title"];
     const top = await page.evaluate(ids => ids.map(id => document.getElementById(id)!.getBoundingClientRect().top), sections);
     expect(top.every((y, index) => index === 0 || y > top[index - 1])).toBe(true);
     await expect(page.locator("#website-benefits article p")).toHaveCount(8);
-    await expect(page.locator("#website-personalisation button")).toHaveCount(0);
+    await expect(page.locator("#website-personalisation")).toHaveCount(0);
     await expect(page.locator('[data-example-carousel="premium-website"]')).toHaveCount(1);
     const plans = page.locator(".ws-plans");
     const cards = plans.locator(".ws-plan");
@@ -89,10 +90,16 @@ test("subscription explains the offer and presents plans in a mobile carousel", 
     await expect(social.getByRole("link", { name: /Instagram/ })).toHaveAttribute("href", "https://www.instagram.com/avyrontech/");
     await expect(social.getByRole("link", { name: /Facebook/ })).toHaveAttribute("href", "https://www.facebook.com/people/Avyron-Dev/61560319432764/");
     await expect(social.getByRole("link", { name: /TikTok/ })).toHaveAttribute("href", "https://www.tiktok.com/@avyron4");
-    for (const plan of await cards.all()) {
+    for (const [planIndex, plan] of (await cards.all()).entries()) {
       await expect(plan.locator(".ws-plan-metrics>div")).toHaveCount(4);
       const features = plan.locator(".ws-plan-features summary");
+      const closedHeights = await cards.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().height));
       await features.click();
+      const openHeights = await cards.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().height));
+      expect(openHeights[planIndex]).toBeGreaterThan(closedHeights[planIndex]);
+      for (const [index, height] of openHeights.entries()) {
+        if (index !== planIndex) expect(height).toBeCloseTo(closedHeights[index], 0);
+      }
       await expect(plan.locator(".ws-plan-features li").first()).toBeVisible();
       await expect(plan.locator(".ws-plan-features")).toContainText("Google Business Profile");
       await expect(plan.locator(".ws-plan-features")).toContainText("Google Search Console");
@@ -141,6 +148,46 @@ test("website offer bar compacts at scroll and keeps anchor destinations visible
     await expect(bar).not.toHaveAttribute("data-compact");
   }
 });
+test("identity messages change pace and the portfolio loops without navigation arrows", async ({ page }) => {
+  await publicFixture(page);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(path);
+  const primary = page.getByRole("link", { name: "Alege Site-ul Potrivit", exact: true });
+  await expect(primary).toHaveAttribute("href", "#website-brief");
+  const footerCta = page.locator("footer .avy-footer-cta");
+  await expect(footerCta).toContainText("Vreau site la 0 lei prin abonament");
+  await expect(footerCta).toHaveAttribute("href", "#website-brief");
+
+  const messages = page.getByRole("region", { name: "Prezența ta online" });
+  await messages.scrollIntoViewIfNeeded();
+  await expect(messages).toContainText("Activitatea ta merită o prezență online");
+  await expect(messages).toContainText("Clienții te caută pe Google și întreabă ChatGPT");
+  await expect.poll(() => messages.evaluate(root => root.getAnimations({ subtree: true }).filter(animation => animation.playState === "running").length)).toBe(2);
+  expect(await messages.evaluate(root => {
+    window.dispatchEvent(new Event("scroll"));
+    return (root as HTMLElement).dataset.pace;
+  })).toBe("scrolling");
+  await expect(messages).toHaveAttribute("data-pace", "reading");
+
+  await messages.getByRole("button", { name: "Oprește animația textului" }).click();
+  await expect(messages).not.toHaveAttribute("data-moving");
+  await expect(messages.locator(".ws-message-track [aria-hidden=true]")).toHaveCount(2);
+  await expect(messages.locator(".ws-message-track [aria-hidden=true]").first()).toBeHidden();
+
+  const portfolio = page.getByTestId("portfolio-section");
+  const track = portfolio.getByTestId("portfolio-carousel");
+  await track.scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  await expect(portfolio.getByRole("button", { name: /Proiectul (anterior|următor)/ })).toHaveCount(0);
+  await expect.poll(() => track.evaluate(lane => lane.scrollLeft)).toBeGreaterThan(1);
+  await portfolio.getByRole("button", { name: "Pune caruselul pe pauză" }).click();
+  await expect(portfolio.getByRole("button", { name: "Reia caruselul" })).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(messages.getByRole("button")).toHaveCount(0);
+  await expect(portfolio.getByRole("button", { name: "Reia caruselul" })).toBeHidden();
+});
+
 for (const width of [390, 1440]) {
   test(`benefits reveal from both sides and the customer journey remains readable at ${width}px`, async ({ page }, info) => {
     await publicFixture(page);
@@ -368,7 +415,7 @@ test("three-step brief preserves progress, never requires login, retries one req
   await expect(form.getByRole("button", { name: /Site Start/ })).toContainText("199 lei");
   await expect(form.getByRole("button", { name: /Site Business/ })).toContainText("299 lei");
   await expect(form.getByRole("button", { name: /Site Premium/ })).toContainText("399 lei");
-  await expect(form).toContainText("30 de zile de la aprobarea ta");
+  await expect(form).toContainText("disponibilă după ce îl aprobi");
   await expect(form.getByText("Fax", { exact: true })).toHaveCount(0);
   await expect(form.locator("[name=company_website_confirmation]")).toBeHidden();
   await form.getByRole("button", { name: /Site Business/ }).click();

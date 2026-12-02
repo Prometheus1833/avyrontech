@@ -1,3 +1,4 @@
+import {registerStudioSession,confirmFile} from "./studio-account";
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import sharp from "sharp";
@@ -15,7 +16,8 @@ test("catalogue displays Favicon and several real images without hover", async (
   const catalogue = page.locator("#catalog");
   const first = catalogue.locator("article").first();
   await expect(first.getByRole("link", { name: "Generator de favicon" })).toHaveAttribute("href", "/produse/unelte/generator-favicon");
-  for (const slug of ["generator-favicon", "card-contur-luminos", "convertor-csv-json"]) {
+  await expect(catalogue.locator('[data-product-preview="card-contur-luminos"]')).toHaveCount(0);
+  for (const slug of ["generator-favicon", "generator-meta-tag", "convertor-csv-json"]) {
     const preview = catalogue.locator(`[data-product-preview="${slug}"] img`);
     await preview.scrollIntoViewIfNeeded();
     await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth === 480)).toBe(true);
@@ -25,6 +27,7 @@ test("catalogue displays Favicon and several real images without hover", async (
 });
 
 test("Favicon editor imports raster artwork, rejects unsafe files and exports valid PNG and ICO", async ({ page }) => {
+  await registerStudioSession(page);
   await page.goto("/produse/unelte/generator-favicon");
   const editor = page.getByRole("region", { name: "Editor Favicon" });
   await expect(editor.getByRole("img", { name: "Previzualizare favicon" })).toBeVisible();
@@ -67,8 +70,23 @@ test("Favicon editor imports raster artwork, rejects unsafe files and exports va
 });
 
 test("English product route keeps the Favicon controls available with reduced motion", async ({ page }) => {
+  await registerStudioSession(page);
   await page.goto("/en/products/tools/generator-favicon");
   const editor = page.getByRole("region", { name: "Favicon Editor" });
   await expect(editor.getByRole("textbox", { name: "Initials" })).toHaveValue("AV");
   await expect(editor.getByLabel("Import an image or sketch")).toBeVisible();
+});
+
+test("a registered account downloads an editable library document",async({page})=>{
+  await registerStudioSession(page);
+  await page.route("**/api/produse/account/state",route=>route.fulfill({json:{day:"2026-12-01",plan:"free",purchases:[],collection:[],recent:[],limits:{}}}));
+  await page.route("**/api/produse/account/copy",route=>route.fulfill({json:{ok:true}}));
+  await page.goto("/produse/documente/declaratie-accesibilitate");
+  await page.getByRole("button",{name:"Obține produsul"}).first().click();
+  await page.getByRole("button",{name:/Descarcă documentul editabil/}).click();
+  const saved=page.waitForEvent("download");
+  await confirmFile(page);
+  const file=await saved;
+  expect(file.suggestedFilename()).toBe("declaratie-accesibilitate-ro.md");
+  expect(await readFile((await file.path())!,"utf8")).toContain("Rezultate și limitări");
 });

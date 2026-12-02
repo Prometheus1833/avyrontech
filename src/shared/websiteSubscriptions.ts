@@ -171,9 +171,6 @@ export function websitePlanReady(p: WebsitePlan) {
     p.emailPolicy.trim().length >= 20
   );
 }
-export const WEBSITE_FIRST_PAYMENT_DAYS = 30;
-export const WEBSITE_FIRST_PAYMENT_DELAY_MS = WEBSITE_FIRST_PAYMENT_DAYS * 86_400_000;
-
 export type WebsiteSubscriptionProject = {
   project_id: string;
   name: string;
