@@ -152,7 +152,7 @@ export function SubscriptionsTab({embedded=false}:{embedded?:boolean}={}) {
       {!embedded&&<div>
         <h2 className="text-2xl font-display font-bold">{t.auth.dash.subs.title}</h2>
         <p className="text-sm text-muted-foreground">{t.auth.dash.subs.subtitle}</p>
-        <a href="/profil?tab=cart" className="mt-3 inline-flex rounded-lg border border-primary/20 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/5">Adaugă un abonament în coș</a>
+        <a href="/checkout" className="mt-3 inline-flex rounded-lg border border-primary/20 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/5">Adaugă un abonament în coș</a>
       </div>}
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

@@ -15,6 +15,7 @@ import { BrowserRouter,Navigate,Route,Routes,useLocation } from "react-router-do
 import Index from "./pages/Index.tsx";
 
 
+const Checkout = lazyWithRetry(() => import("./pages/Checkout"));
 const Gdpr = lazyWithRetry(() => import("./pages/Gdpr.tsx"));
 const Terms = lazyWithRetry(() => import("./pages/Terms.tsx"));
 const CookiePolicy = lazyWithRetry(() => import("./pages/CookiePolicy.tsx"));
@@ -65,7 +66,7 @@ const surveyHost = typeof window !== "undefined" && window.location.hostname ===
 const DeferredNewsletterPrompt = () => {
   const { pathname } = useLocation();
   const [ready, setReady] = useState(false);
-  const excluded = surveyHost || pathname === "/surveys" || pathname.startsWith("/s/") || /^\/(auth|autentificare|staff|admin|profil|intern|finance|gdpr|en\/privacy|termeni|en\/terms|politica-cookies|en\/cookie-policy|unsubscribe|403|500|offline|mentenanta|exemple|examples|demo)(\/|$)/.test(pathname);
+  const excluded = surveyHost || pathname === "/surveys" || pathname.startsWith("/s/") || /^\/(auth|autentificare|staff|admin|profil|checkout|cos|intern|finance|gdpr|en\/privacy|termeni|en\/terms|politica-cookies|en\/cookie-policy|unsubscribe|403|500|offline|mentenanta|exemple|examples|demo)(\/|$)/.test(pathname);
   useEffect(() => {
     setReady(false);
     if (excluded) return;
@@ -83,7 +84,7 @@ const AvyLauncher = () => {
   const bottomDock = websiteDock || ["/portofoliu", "/en/portfolio", "/configurator", "/en/configurator"].includes(pathname.replace(/\/$/, ""));
   const [ready, setReady] = useState(false);
   const [openOnLoad, setOpenOnLoad] = useState(false);
-  const excluded = surveyHost || pathname === "/surveys" || pathname.startsWith("/s/") || /^\/(auth|autentificare|staff|admin|profil|intern|finance|exemple|examples|demo|forgot-password|reset-password|403|500|offline|mentenanta|unsubscribe)/.test(pathname);
+  const excluded = surveyHost || pathname === "/surveys" || pathname.startsWith("/s/") || /^\/(auth|autentificare|staff|admin|profil|checkout|cos|intern|finance|exemple|examples|demo|forgot-password|reset-password|403|500|offline|mentenanta|unsubscribe)/.test(pathname);
   useEffect(() => {
     if (excluded) return;
     const timer = window.setTimeout(() => setReady(true), 1800);
@@ -178,15 +179,16 @@ const HeadManager = () => {
 };
 
 const App = () => {
+ const checkoutPath=typeof window!=="undefined"&&/^\/(checkout|cos)\/?$/.test(window.location.pathname);
  const servicePreview=typeof window!=="undefined"&&new URLSearchParams(window.location.search).has("servicePreview");
  return <LanguageProvider>
     <AuthProvider><BrowserRouter><FreeExports><AccountCartProvider>
         <PerformanceGovernor />
         <HeadManager />
         <LangRouteSync />
-        {!servicePreview&&<AnalyticsTracker />}
+        {!servicePreview&&!checkoutPath&&<AnalyticsTracker />}
         {!servicePreview&&<AvyLauncher />}
-        {!servicePreview&&<><Suspense fallback={null}><ContextualNotificationPrompt /></Suspense><DeferredNewsletterPrompt /></>}
+        {!servicePreview&&!checkoutPath&&<><Suspense fallback={null}><ContextualNotificationPrompt /></Suspense><DeferredNewsletterPrompt /></>}
 
         <AppHostGuard>
           <RouteErrorBoundary>
@@ -304,6 +306,8 @@ const App = () => {
                 <Route path="/noutati" element={<Navigate to="/blog" replace />} />
                 <Route path="/examples/:slug" element={<ExamplePage />} />
 
+                <Route path="/checkout" element={<Checkout />} />
+                <Route path="/cos" element={<Navigate to="/checkout" replace />} />
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/autentificare" element={<Auth />} />
                 <Route path="/staff" element={<Auth key="staff" staffPage />} />

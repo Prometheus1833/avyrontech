@@ -59,7 +59,7 @@ describe("Stripe account isolation", () => {
           first: async () => sql.includes("FROM commerce_orders") ? {
             id: "11111111-1111-4111-8111-111111111111", user_id: "customer-1", items_json: "[]",
             total_cents: 1000, currency: "RON", requires_manual_quote: 0, status: "requested", promotion_code: null,
-          } : sql.includes("FROM users u") ? { email: "test@example.invalid", name: "Test" } : null,
+          } : sql.includes("FROM checkout_tenders") ? {tender:"card"} : sql.includes("FROM users u") ? { email: "test@example.invalid", name: "Test" } : null,
           run: async () => ({ success: true }),
         }),
       }),

@@ -225,6 +225,9 @@ for (const width of [320, 390, 1440])
       .getByRole("button", { name: "Adaugă în coș", exact: true })
       .first()
       .click();
+    await expect(page).toHaveURL(/\/checkout$/);
+    await expect(page.getByRole("heading",{name:"Sumarul comenzii"})).toBeVisible();
+    await page.goto("/profil?tab=catalog");
     const nav = width<1024?page.getByRole("navigation",{name:"Navigare mobilă",exact:true}):page.locator("header").first();
     await expect(
       nav.getByRole("button", { name: "Coș, 1 produs în coș", exact: true }),
@@ -364,9 +367,7 @@ test("o adăugare în timpul încărcării păstrează coșul din cont și nu du
     page.getByRole("button", { name: "Se adaugă…", exact: true }),
   ).toBeDisabled();
   state.releaseLoad();
-  await expect(
-    page.getByRole("button", { name: "Adaugă în coș", exact: true }).first(),
-  ).toBeEnabled();
+  await expect(page).toHaveURL(/\/checkout$/);
   await expect.poll(() => JSON.stringify(state.saves)).toContain("remote");
   await expect.poll(() => JSON.stringify(state.saves)).toContain("svc-site");
   await page.goto("/profil?tab=cart");
@@ -660,7 +661,8 @@ for (const width of [320,390,1280]) test(`catalogul public și contul elimină f
   await page.goto('/profil?tab=catalog');
   await expect(page.getByRole('button',{name:/favorite|colecție/i})).toHaveCount(0);
   await page.getByRole('article').filter({hasText:'Site profesional'}).getByRole('button',{name:'Adaugă în coș',exact:true}).click();
-  await expect((width<1024?page.getByRole("navigation",{name:"Navigare mobilă",exact:true}):page.locator("header").first()).getByRole('button',{name:/Coș, 1 produs/})).toBeVisible();
+  await expect(page).toHaveURL(/\/checkout$/);
+  await expect(page.getByRole("heading",{name:"Site profesional"})).toBeVisible();
   await page.goto('/produse');
   await expect(page.locator('header').getByRole('link',{name:'Avyron Web — Acasă'})).toBeVisible();
   await expect(page.getByRole('link',{name:'Deschide Avy Cont'})).toBeVisible();

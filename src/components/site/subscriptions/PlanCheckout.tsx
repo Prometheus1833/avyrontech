@@ -364,7 +364,7 @@ const PlanCheckout = ({ selection, pagePath, onClose }: Props) => {
               )}
               <button type="button" onClick={() => void submitOrder()} disabled={submitting || loading} className="w-full px-4 py-2 text-xs font-semibold text-foreground/65 underline underline-offset-4 disabled:opacity-50">{ro ? "Înregistrează comanda pentru ofertă / proformă" : "Record order for quote / proforma"}</button>
               {addedToCart ? (
-                <Link to="/profil?tab=cart" className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm font-bold text-emerald-600 dark:text-emerald-300">
+                <Link to="/checkout" className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm font-bold text-emerald-600 dark:text-emerald-300">
                   <CheckCircle2 className="size-4" aria-hidden />
                   {ro ? "În coșul sincronizat · Vezi coșul" : "In your synced cart · View cart"}
                 </Link>

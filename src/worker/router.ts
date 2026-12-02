@@ -98,6 +98,8 @@ export const SPA_ONLY_PREFIXES = [
   "/admin",
   "/forgot-password",
   "/reset-password",
+  "/checkout",
+  "/cos",
   "/profil",
   "/finance",
   "/intern",

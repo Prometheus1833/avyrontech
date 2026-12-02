@@ -9,6 +9,8 @@ const PLATFORM_PATHS = [
   "/admin",
   "/forgot-password",
   "/reset-password",
+  "/checkout",
+  "/cos",
   "/profil",
   "/finance",
   "/intern",

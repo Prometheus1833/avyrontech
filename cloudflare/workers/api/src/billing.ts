@@ -1,3 +1,5 @@
+import { sendCheckoutReceipts } from "./checkoutReceipt";
+import {guestRoot} from "./checkoutGuest";
 import {settleGuest,sendGuestMail,refundGuest} from "./guestDigital";
 import {readTextUpTo} from "./metadata";
 import {clientPortalConfiguration} from "./billingPortal";
@@ -24,7 +26,7 @@ type Provider = "stripe" | "revolut";
 type OrderRow = { id:string; user_id:string; items_json:string; total_cents:number; currency:string; requires_manual_quote:number; status:string; promotion_code:string|null };
 type StoredItem = { sku?:string; type?:string; kind?:"plan"|"item"; id?:string; name?:string; quantity?:number; period?:"monthly"|"annual"; lineTotalCents?:number; unitPriceCents?:number; taxId?:string|null; accountingCode?:string|null; serviceKey?:string|null; productSlug?:string|null;invoiceProvider?:string|null;vatBasisPoints?:number;unitLabel?:string };
 
-const checkoutSchema = z.object({ orderId:z.string().uuid(), provider:z.enum(["stripe","revolut"]), savePaymentMethod:z.boolean().optional().default(false) }).strict();
+const checkoutSchema = z.object({ orderId:z.string().uuid(), provider:z.enum(["stripe","revolut"]), savePaymentMethod:z.boolean().optional().default(false),returnToCheckout:z.boolean().optional() }).strict();
 const profileSchema = z.object({
   entityType:z.enum(["individual","company"]).nullable().optional(), legalName:z.string().trim().max(160).nullable().optional(),
   taxId:z.string().trim().max(24).nullable().optional(), registrationNumber:z.string().trim().max(40).nullable().optional(),
@@ -117,14 +119,15 @@ async function ensureRevolutCustomer(env:Env,userId:string,email:string,name?:st
   return customer.id;
 }
 
-async function createStripeCheckout(env:Env,order:OrderRow,items:StoredItem[],email:string,save:boolean,appUrl:string,attemptKey:string){
+async function createStripeCheckout(env:Env,order:OrderRow,items:StoredItem[],email:string,save:boolean,appUrl:string,attemptKey:string,returnToCheckout=false){
   const recurring=subscriptionItem(items);const customer=await ensureStripeCustomer(env,order.user_id,email);
   const agreement=await recurringOrderContext(env,order.id);
   const fields:Record<string,string|number|boolean|undefined>={mode:recurring?"subscription":"payment",customer,client_reference_id:order.id,"payment_method_types[0]":"card",
-    success_url:`${appUrl}/profil?tab=payments&plata=verificare&order=${order.id}`,
-    cancel_url:`${appUrl}/profil?tab=payments&plata=anulata&order=${order.id}`,
+    success_url:returnToCheckout ? `${appUrl}/checkout?order=${order.id}&plata=verificare` : `${appUrl}/profil?tab=payments&plata=verificare&order=${order.id}`,
+    cancel_url:returnToCheckout ? `${appUrl}/checkout?order=${order.id}` : `${appUrl}/profil?tab=payments&plata=anulata&order=${order.id}`,
     "metadata[order_id]":order.id,"metadata[user_id]":order.user_id,
     ...(recurring?{"subscription_data[metadata][order_id]":order.id,"subscription_data[metadata][user_id]":order.user_id,"subscription_data[metadata][sku]":recurring.sku,"subscription_data[metadata][period]":recurring.period}:save?{"payment_intent_data[setup_future_usage]":"off_session"}:{})};
+  if(returnToCheckout && !recurring)fields["payment_intent_data[metadata][checkout_order]"]=order.id;
   if(agreement?.first_charge_at){
     if(agreement.first_charge_at>Date.now()+48*60*60*1000) fields["subscription_data[trial_end]"]=Math.floor(agreement.first_charge_at/1000);
     else { fields["subscription_data[billing_cycle_anchor]"]=Math.floor(agreement.first_charge_at/1000); fields["subscription_data[proration_behavior]"]="none"; }
@@ -180,7 +183,7 @@ async function expireCheckoutBeforeReplacement(env:Env,provider:Provider,session
   }catch{return false;}
 }
 
-export async function createCheckoutForOrder(c:Context<AppBindings>,input:{orderId:string;provider:Provider;savePaymentMethod?:boolean}){
+export async function createCheckoutForOrder(c:Context<AppBindings>,input:{orderId:string;provider:Provider;savePaymentMethod?:boolean;returnToCheckout?:boolean}){
   const userId=c.get("userId");const order=await getOrder(c.env.DB,input.orderId,userId);
   if(!order)return {status:404 as const,body:{error:{code:"unknown_order"}}};
   if(isWebsiteSubscription(order.items_json)&&input.provider!=="stripe")return {status:409 as const,body:{error:{code:"website_subscription_provider_required"}}};
@@ -217,10 +220,16 @@ export async function createCheckoutForOrder(c:Context<AppBindings>,input:{order
   if(existing)await c.env.DB.prepare("UPDATE billing_checkout_sessions SET status='expired',updated_at=? WHERE provider=? AND provider_session_id=? AND status='created'").bind(Date.now(),input.provider,existing.provider_session_id).run();
   const user=await c.env.DB.prepare("SELECT u.email,COALESCE(p.company_name,p.display_name,u.email) AS name FROM users u LEFT JOIN profiles p ON p.id=u.id WHERE u.id=?").bind(userId).first<{email:string;name:string|null}>();
   if(!user?.email)return {status:409 as const,body:{error:{code:"billing_identity_missing"}}};
-  const appUrl=(c.env.APP_URL||"https://avyron.ro").replace(/\/+$/,"");const items=orderItems(order);
+  const guest = userId.startsWith("guest-");
+  const profile = guest ? await c.env.DB.prepare("SELECT invoice_email FROM billing_profiles WHERE user_id=?").bind(userId).first<{invoice_email:string}>() : null;
+  if (guest && !profile?.invoice_email) return {status:409 as const,body:{error:{code:"billing_identity_missing"}}};
+  const origin=c.req.header("Origin");
+  const appUrl=(guest || input.returnToCheckout) && origin && ["https://avyron.ro","https://www.avyron.ro","https://app.avyron.ro"].includes(origin) ? origin : (c.env.APP_URL||"https://avyron.ro").replace(/\/+$/,"");const items=orderItems(order);
+  await c.env.DB.prepare("INSERT OR IGNORE INTO checkout_tenders(order_id,tender) VALUES(?,'card')").bind(order.id).run();
+  if (!await c.env.DB.prepare("SELECT 1 FROM checkout_tenders WHERE order_id=? AND tender='card'").bind(order.id).first()) return {status:409 as const,body:{error:{code:"order_already_paid"}}};
   let checkout:{providerId:string;url:string|null;mode:"payment"|"subscription"};
   const attemptKey=existing?`${order.id}-${existing.created_at}`:order.id;
-  try{checkout=input.provider==="stripe"?await createStripeCheckout(c.env,order,items,user.email,input.savePaymentMethod===true,appUrl,attemptKey):await createRevolutCheckout(c.env,order,items,user.email,user.name,appUrl,attemptKey);}catch(error){const code=error instanceof Error?error.message:"provider_error";const safeCode=code==="revolut_plan_unconfigured"?code:"checkout_provider_failed";return {status:(code==="revolut_plan_unconfigured"?409:502) as 409|502,body:{error:{code:safeCode,provider:input.provider}}};}
+  try{checkout=input.provider==="stripe"?await createStripeCheckout(c.env,order,items,profile?.invoice_email || user.email,input.savePaymentMethod===true,appUrl,attemptKey,guest || input.returnToCheckout):await createRevolutCheckout(c.env,order,items,user.email,user.name,appUrl,attemptKey);}catch(error){const code=error instanceof Error?error.message:"provider_error";const safeCode=code==="revolut_plan_unconfigured"?code:"checkout_provider_failed";return {status:(code==="revolut_plan_unconfigured"?409:502) as 409|502,body:{error:{code:safeCode,provider:input.provider}}};}
   if(existing?.provider_session_id===checkout.providerId)return {status:409 as const,body:{error:{code:"checkout_expired_at_provider",provider:input.provider}}};
   const timestamp=Date.now();try{await c.env.DB.batch([
     c.env.DB.prepare("INSERT INTO billing_checkout_sessions(id,user_id,order_id,provider,provider_session_id,mode,status,amount_minor,currency,checkout_url,save_payment_method,created_at,updated_at) VALUES (?,?,?,?,?,?,'created',?,?,?,?,?,?)").bind(crypto.randomUUID(),userId,order.id,input.provider,checkout.providerId,checkout.mode,order.total_cents,order.currency,checkout.url,input.savePaymentMethod===false?0:1,timestamp,timestamp),
@@ -239,6 +248,12 @@ billingRouter.get("/api/billing/config",(c)=>{
   const providers=providerCapabilities(c.env);
   return c.json({providers,preferred:providers.stripe.enabled?"stripe":providers.revolut.enabled?"revolut":null});
 });
+billingRouter.post(guestRoot + "/pay", async c=>{
+ const parsed=checkoutSchema.safeParse(await c.req.json().catch(()=>null));
+ if(!parsed.success || parsed.data.provider!=="stripe" || !c.get("userId")?.startsWith("guest-")) return c.json({error:{code:"invalid_request"}},400);
+ const result=await createCheckoutForOrder(c,{...parsed.data,savePaymentMethod:false}); return c.json(result.body,result.status);
+});
+
 billingRouter.post("/api/billing/checkout",async(c)=>{const parsed=checkoutSchema.safeParse(await c.req.json().catch(()=>null));if(!parsed.success)return c.json({error:{code:"invalid_request"}},400);const result=await createCheckoutForOrder(c,parsed.data);return c.json(result.body,result.status);});
 
 billingRouter.get("/api/billing/recurring",async c=>c.json(await listClientRecurring(c.env,c.get("userId"),providerCapabilities(c.env).stripe.enabled)));
@@ -342,7 +357,8 @@ async function syncOblioInvoiceForOrder(env:Env,order:OrderRow){
   const identity=await env.DB.prepare("SELECT COALESCE(bp.invoice_email,u.email) AS email,COALESCE(bp.legal_name,p.company_name,p.display_name,u.email) AS name,COALESCE(bp.tax_id,p.cui) AS tax_id,COALESCE(bp.address,p.address) AS address,COALESCE(bp.entity_type,p.entity_type,'individual') AS entity_type FROM users u LEFT JOIN profiles p ON p.id=u.id LEFT JOIN billing_profiles bp ON bp.user_id=u.id WHERE u.id=?").bind(order.user_id).first<{email:string;name:string;tax_id:string|null;address:string|null;entity_type:string}>();
   const websiteInvoiceContext=isWebsiteSubscription(order.items_json)?await websiteOrderContext(env,order.id):null;
   const nativeInvoiceContext=await recurringOrderContext(env,order.id);
-  const acceptedBuyer=nativeInvoiceContext?(JSON.parse(nativeInvoiceContext.snapshot_json) as {buyer:{name:string;email:string;taxId:string|null;address:string}}).buyer:websiteInvoiceContext?JSON.parse(websiteInvoiceContext.buyer_snapshot_json) as {name:string;email:string;taxId:string|null;address:string}:null;
+  const checkoutBuyer=await env.DB.prepare("SELECT name,email,tax_id AS taxId,address FROM checkout_order_contacts WHERE order_id=?").bind(order.id).first<{name:string;email:string;taxId:string|null;address:string}>();
+  const acceptedBuyer=nativeInvoiceContext?(JSON.parse(nativeInvoiceContext.snapshot_json) as {buyer:{name:string;email:string;taxId:string|null;address:string}}).buyer:websiteInvoiceContext?JSON.parse(websiteInvoiceContext.buyer_snapshot_json) as {name:string;email:string;taxId:string|null;address:string}:checkoutBuyer;
   const lines=items.map((item)=>({name:item.name||item.sku||item.id||"Serviciu AVYRON",code:item.accountingCode||item.sku||item.id,quantity:item.quantity||1,vatBasisPoints:item.vatBasisPoints,unitLabel:item.unitLabel,unitPriceMinor:Math.round((item.lineTotalCents??item.unitPriceCents??order.total_cents)/(item.quantity||1))}));
   const grossMinor=lines.reduce((sum,line)=>sum+line.unitPriceMinor*line.quantity,0);
   const invoiceInput={orderId:order.id,buyer:acceptedBuyer||{name:identity?.name||identity?.email||"Client AVYRON",email:identity?.email,taxId:identity?.tax_id,address:identity?.address},lines,discountMinor:Math.max(0,grossMinor-order.total_cents),discountLabel:order.promotion_code?`Reducere ${order.promotion_code}`:"Reducere aplicată",currency:order.currency,issuedAt:timestamp,...(fulfillment?{payment:{reference:fulfillment.provider_reference,amountMinor:order.total_cents,capturedAt:fulfillment.created_at}}:{})};
@@ -409,11 +425,13 @@ billingRouter.post("/api/billing/webhooks/stripe",async(c)=>{
     const renewalOrderId=`stripe-invoice-${invoice.id}`,renewedAt=Date.now();
     await c.env.DB.prepare("INSERT OR IGNORE INTO commerce_orders(id,user_id,items_json,subtotal_cents,promotion_id,promotion_code,discount_percent,discount_base_cents,discount_cents,total_cents,currency,requires_manual_quote,status,created_at,updated_at) VALUES (?,?,?,?,NULL,NULL,0,0,0,?,?,0,'requested',?,?)")
       .bind(renewalOrderId,local.user_id,local.items_json,amount,amount,currency,renewedAt,renewedAt).run();
+    await c.env.DB.prepare("INSERT OR IGNORE INTO checkout_order_contacts(order_id,name,email,address,tax_id) SELECT ?,name,email,address,tax_id FROM checkout_order_contacts WHERE order_id=?").bind(renewalOrderId,local.order_id).run();
     await c.env.DB.prepare("INSERT INTO avy_credit_plan_orders(order_id,units) SELECT ?,units FROM avy_credit_plan_orders WHERE order_id=? ON CONFLICT(order_id) DO NOTHING").bind(renewalOrderId,local.order_id).run();
     if(isWebsiteSubscription(local.items_json))await linkWebsiteRenewalOrder(c.env,renewalOrderId,subscriptionId);
     await linkNativeRenewal(c.env,renewalOrderId,subscriptionId,amount,currency);
     const order=await getOrder(c.env.DB,renewalOrderId);if(!order){await setWebhookStatus(c.env,"stripe",event.id,"failed","renewal_order_failed");return c.json({error:{code:"renewal_order_failed"}},500);}
     let result:Awaited<ReturnType<typeof recordPaidOrder>>;try{result=await recordPaidOrder(c.env,{provider:"stripe",providerReference:invoice.payment_intent||invoice.id,order,subscriptionId});}catch(error){await setWebhookStatus(c.env,"stripe",event.id,"failed","fulfillment_failed");throw error;}
+    if(c.env.RESEND_API_KEY)c.executionCtx.waitUntil(sendCheckoutReceipts(c.env,order.id).catch(()=>console.error("checkout_receipt_deferred")));
     await c.env.DB.prepare("UPDATE billing_subscriptions SET status='active',current_period_start=?,current_period_end=?,updated_at=? WHERE provider='stripe' AND provider_subscription_id=? AND NOT EXISTS(SELECT 1 FROM billing_recurring_agreements a WHERE a.order_id=billing_subscriptions.order_id)")
       .bind(invoice.period_start?invoice.period_start*1000:null,invoice.period_end?invoice.period_end*1000:null,Date.now(),subscriptionId).run();
     if(isWebsiteSubscription(local.items_json)){try{await recordWebsitePeriod(c.env,{subscriptionId,invoiceId:invoice.id,startsAt:(invoice.lines?.data?.[0]?.period?.start||invoice.period_start||0)*1000,endsAt:(invoice.lines?.data?.[0]?.period?.end||invoice.period_end||0)*1000,amountMinor:amount,currency});await syncWebsiteSubscriptionStatus(c.env,subscriptionId);}catch{await setWebhookStatus(c.env,"stripe",event.id,"failed","website_subscription_sync_failed");return c.json({error:{code:"website_subscription_sync_failed"}},503);}}
@@ -421,13 +439,27 @@ billingRouter.post("/api/billing/webhooks/stripe",async(c)=>{
     await advanceNativePaidPeriod(c.env,subscriptionId,(invoice.lines?.data?.[0]?.period?.end||invoice.period_end||0)*1000||null);
     await setWebhookStatus(c.env,"stripe",event.id,"processed");return c.json({ok:true,renewal:true,...result});
   }
+  if(event.type==="charge.refunded"){
+    const charge=event.data.object as {refunded?:boolean;payment_intent?:string;amount_refunded?:number;currency?:string};
+    if(charge.refunded && charge.payment_intent){
+      const reference=charge.payment_intent;
+      const settled=await c.env.DB.prepare("SELECT o.id FROM billing_order_fulfillments f JOIN commerce_orders o ON o.id=f.order_id JOIN checkout_receipts r ON r.order_id=o.id WHERE f.provider='stripe' AND f.provider_reference=? AND o.total_cents=? AND o.currency=?").bind(reference,charge.amount_refunded??0,(charge.currency||"").toUpperCase()).first<{id:string}>();
+      if(settled)await c.env.DB.batch([
+        c.env.DB.prepare("UPDATE product_entitlements SET revoked_at=coalesce(revoked_at,?) WHERE order_id=?").bind(timestamp,settled.id),
+        c.env.DB.prepare("UPDATE financial_revenues SET status='refunded',updated_at=? WHERE stripe_reference=?").bind(timestamp,reference),
+        c.env.DB.prepare("UPDATE checkout_receipts SET refunded_at=coalesce(refunded_at,?) WHERE order_id=?").bind(timestamp,settled.id)
+      ]);
+      else if(charge && (event.data.object as {metadata?:{checkout_order?:string}}).metadata?.checkout_order){await setWebhookStatus(c.env,"stripe",event.id,"failed","awaiting_settlement");return c.json({error:{code:"awaiting_settlement"}},503)}
+    }
+    await setWebhookStatus(c.env,"stripe",event.id,"processed");return c.json({ok:true});
+  }
   if(event.type==="checkout.session.async_payment_failed"||event.type==="checkout.session.expired"){
     const session=event.data.object as {id?:string};
     if(session.id)await c.env.DB.prepare("UPDATE billing_checkout_sessions SET status=?,updated_at=? WHERE provider='stripe' AND provider_session_id=? AND status IN ('created','pending')").bind(event.type==="checkout.session.expired"?"expired":"failed",Date.now(),session.id).run();
     await setWebhookStatus(c.env,"stripe",event.id,"processed");return c.json({ok:true,paymentFailed:event.type==="checkout.session.async_payment_failed"});
   }
   if(event.type!=="checkout.session.completed"&&event.type!=="checkout.session.async_payment_succeeded"){await setWebhookStatus(c.env,"stripe",event.id,"ignored");return c.json({ok:true,ignored:event.type});}
-  const session=event.data.object as {id?:string;mode?:string;setup_intent?:string;client_reference_id?:string;payment_status?:string;amount_total?:number;subscription?:string;invoice?:string;payment_intent?:string;metadata?:Record<string,string>};
+  const session=event.data.object as {id?:string;mode?:string;setup_intent?:string;client_reference_id?:string;payment_status?:string;currency?:string;amount_total?:number;subscription?:string;invoice?:string;payment_intent?:string;metadata?:Record<string,string>};
   if(session.mode==="setup"&&session.setup_intent&&session.id){
     const started=await c.env.DB.prepare("SELECT user_id,provider_customer_id,status FROM billing_method_setup_sessions WHERE provider='stripe' AND provider_session_id=?").bind(session.id).first<{user_id:string;provider_customer_id:string;status:string}>();
     if(!started||started.user_id!==session.metadata?.user_id){await setWebhookStatus(c.env,"stripe",event.id,"failed","setup_session_mismatch");return c.json({error:{code:"setup_session_mismatch"}},400);}
@@ -441,7 +473,7 @@ billingRouter.post("/api/billing/webhooks/stripe",async(c)=>{
   }
   const orderId=session.client_reference_id||session.metadata?.order_id||"",order=await getOrder(c.env.DB,orderId);
   const localSession=session.id?await c.env.DB.prepare("SELECT id,save_payment_method,status,amount_minor FROM billing_checkout_sessions WHERE provider='stripe' AND provider_session_id=? AND order_id=? AND user_id=? AND (amount_minor=? OR (amount_minor=0 AND EXISTS(SELECT 1 FROM billing_recurring_agreements a WHERE a.order_id=billing_checkout_sessions.order_id))) AND currency=? LIMIT 1").bind(session.id,orderId,order?.user_id??"",order?.total_cents??0,order?.currency??"").first<{id:string;save_payment_method:number;status:string;amount_minor:number}>():null;
-  if(!order||!localSession||session.metadata?.user_id!==order.user_id||Number(session.amount_total)!==order.total_cents&&!(session.mode==="subscription"&&Number(session.amount_total)===0&&await recurringOrderContext(c.env,orderId))){await setWebhookStatus(c.env,"stripe",event.id,"failed","order_mismatch");return c.json({error:{code:"order_mismatch"}},400);}
+  if(!order||!localSession||session.metadata?.user_id!==order.user_id||(session.currency && session.currency.toUpperCase()!==order.currency)||Number(session.amount_total)!==order.total_cents&&!(session.mode==="subscription"&&Number(session.amount_total)===0&&await recurringOrderContext(c.env,orderId))){await setWebhookStatus(c.env,"stripe",event.id,"failed","order_mismatch");return c.json({error:{code:"order_mismatch"}},400);}
   if(localSession.status==="paid"&&localSession.amount_minor===0&&session.subscription&&await c.env.DB.prepare("SELECT 1 FROM billing_subscriptions WHERE provider='stripe' AND provider_subscription_id=? AND order_id=? AND user_id=?").bind(session.subscription,orderId,order.user_id).first()){
     await setWebhookStatus(c.env,"stripe",event.id,"processed");return c.json({ok:true,replay:true,charged:false});
   }
@@ -450,6 +482,7 @@ billingRouter.post("/api/billing/webhooks/stripe",async(c)=>{
   if(nativeZeroStart){await setWebhookStatus(c.env,"stripe",event.id,"processed");return c.json({ok:true,authorized:true,charged:false});}
   if(!stripePaymentConfirmed(session.payment_status)){await c.env.DB.prepare("UPDATE billing_checkout_sessions SET status='pending',updated_at=? WHERE provider='stripe' AND provider_session_id=? AND status='created'").bind(Date.now(),session.id).run();await setWebhookStatus(c.env,"stripe",event.id,"processed","payment_pending");return c.json({ok:true,pending:true},202);}
   let result:Awaited<ReturnType<typeof recordPaidOrder>>;try{result=await recordPaidOrder(c.env,{provider:"stripe",providerReference:session.payment_intent||session.id||event.id,order,subscriptionId:session.subscription});}catch(error){await setWebhookStatus(c.env,"stripe",event.id,"failed","fulfillment_failed");throw error;}
+    if(c.env.RESEND_API_KEY)c.executionCtx.waitUntil(sendCheckoutReceipts(c.env,order.id).catch(()=>console.error("checkout_receipt_deferred")));
   try{await confirmWebsiteCheckout(c.env,order,session.subscription,session.invoice);}catch{await setWebhookStatus(c.env,"stripe",event.id,"failed","website_subscription_sync_failed");return c.json({error:{code:"website_subscription_sync_failed"}},503);}
   if(localSession.save_payment_method===1&&session.mode==="payment"&&session.payment_intent){
     try{await saveCheckoutStripeMethod(c.env,order.user_id,session.payment_intent);}catch{await setWebhookStatus(c.env,"stripe",event.id,"failed","saved_method_sync_failed");return c.json({error:{code:"saved_method_sync_failed"}},502);}
