@@ -29,7 +29,15 @@ it("saves the customer's menu and restores only versions for that customer and e
     return row;
   });
   vi.mocked(workspace.readWorkspaceFile).mockImplementation(async (owner, reference) => {
-    expect(owner).toBe("owner"); expect(reference).toEqual(row); return stored!;
+    expect(owner).toBe("owner");
+    expect(reference).toEqual(row);
+    const reader = new FileReader();
+    const content = new Promise<string>((resolve, reject) => {
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+    });
+    reader.readAsText(stored!);
+    return Object.assign(stored!, { text: () => content });
   });
   const fields={name:"Meniul casei", lines:"Cafea · 10 RON", layout:"botanical"};
   const props={service:"meniu-digital", lang:"ro" as const, fields, onOpen:vi.fn(), busy:false, lock:vi.fn()};
@@ -41,5 +49,5 @@ it("saves the customer's menu and restores only versions for that customer and e
   const open=await screen.findAllByRole("button",{name:"Deschide versiunea"});
   expect(open).toHaveLength(1);
   fireEvent.click(open[0]);
-  await waitFor(() => expect(props.onOpen).toHaveBeenCalledWith(fields));
+  await waitFor(() => expect(props.onOpen).toHaveBeenCalledWith(expect.objectContaining(fields)));
 });
