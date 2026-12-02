@@ -217,7 +217,7 @@ describe('Financial configuration and product sales — actual handlers and all 
       expect((await request(base+'/delivery',{token:id+'.'+'0'.repeat(64)})).status).toBe(403);
       const session={id:'cs_test_guest',metadata:{avy_guest:id},client_reference_id:id,mode:'payment',payment_status:'paid',currency:'ron',amount_total:2100,payment_intent:'pi_guest',customer_details:{email:'fixture@example.test',name:'Client Test'}};
       const event=async(type:string,object:unknown,valid=true)=>{
-        const payload=JSON.stringify({id:'evt_fixture',livemode:true,type,data:{object}}),t=Math.floor(Date.now()/1000);
+        const payload=JSON.stringify({id:'evt_fixture_'+type,livemode:true,type,data:{object}}),t=Math.floor(Date.now()/1000);
         const sig=createHmac('sha256','fixture').update(t+'.'+payload).digest('hex');
         const res=await app.fetch(new Request('https://api.avyron.ro/api/billing/webhooks/stripe',{method:'POST',headers:{'stripe-signature':'t='+t+',v1='+(valid?sig:'bad')},body:payload}),{}, {waitUntil:(p:Promise<unknown>)=>pending.push(p),passThroughOnException(){}} as unknown as ExecutionContext);
         await Promise.all(pending);return res;
