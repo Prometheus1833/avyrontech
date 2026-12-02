@@ -95,7 +95,7 @@ test("the service catalogue keeps the requested card order and fits both actions
     const card = services.locator('[data-service="website-subscription"]');
     await expect(card.getByRole("heading", { level: 2 })).toBeVisible();
     const keys = await services.getByTestId("service-card").evaluateAll(cards => cards.map(card => card.dataset.service));
-    expect(keys.slice(keys.indexOf("apps"), keys.indexOf("apps") + 3)).toEqual(["apps", "blog", "social"]);
+    expect(keys.slice(keys.indexOf("apps"), keys.indexOf("apps") + 4)).toEqual(["apps", "blog", "social", "website-subscription"]);
     expect(keys.slice(-2)).toEqual(["ai", "qa"]);
     await expect(card.locator('a[href="' + offer + '"]')).toHaveCount(1);
     for (const service of await services.getByTestId("service-card").all()) {

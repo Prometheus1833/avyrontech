@@ -18,7 +18,7 @@ test.describe("public SEO routes", () => {
     await page.route('**/servicii',async route=>{await new Promise(resolve=>setTimeout(resolve,40));release();await new Promise(resolve=>setTimeout(resolve,120));await route.continue().catch(()=>{});});
     await page.goto('/servicii',{waitUntil:'domcontentloaded'});
     await expect(page).toHaveURL(/\/servicii$/);
-    await expect(page.getByRole('heading',{level:1})).toHaveText('Servicii digitale construite pentru fiecare proiect');
+    await expect(page.getByRole('heading',{level:1})).toHaveText('Dă formă următorului tău proiect digital.');
     expect(oldNavigations).toBe(1);
   });
   for (const path of ["/", "/servicii", "/servicii/website-prezentare-profesional"] as const) {
@@ -71,33 +71,25 @@ test.describe("public SEO routes", () => {
     await expect(switcher.getByRole("button", { name: "Schimbă moneda (activă: EUR)" })).toBeVisible();
   });
 
-  test("the services overview shows services without prices and points to subscriptions", async ({ page }) => {
+  test("the services overview exposes the catalogue and preserves the footer navigation", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.route("**/api/public/service-pages/**", route => route.fulfill({ json: { values: {} } }));
     await page.goto("/servicii");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Servicii digitale construite pentru fiecare proiect");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dă formă următorului tău proiect digital.");
     await expect(page.getByTestId("currency-switch")).toHaveCount(0);
     await expect(page.getByTestId("services-list")).toBeVisible();
 
-    const teaser = page.getByTestId("subscriptions-teaser");
-    const slides = teaser.getByRole("article");
-    await expect(slides.getByRole("heading")).toHaveText(["Pro", "Pro", "Pro", "Pro", "Pro", "Growth", "Ads Growth"]);
-    await expect(slides).toHaveCount(7);
-    await expect(slides.first()).not.toContainText(/(?:RON|EUR|€|\blei\b)/i);
-    for (const [index, category] of ["site", "shop", "blog", "ai", "app", "seo", "ads"].entries()) {
-      await expect(slides.nth(index).getByRole("listitem").first()).toBeVisible();
-      await expect(slides.nth(index).getByRole("link")).toHaveAttribute("href", "/mentenanta-si-colaborari#abonamente-" + category);
-    }
-
-    const next = teaser.getByRole("button", { name: "Abonamentul următor" });
-    await next.click();
-    await expect(slides.nth(1)).toBeInViewport({ ratio: 0.6 });
-    await teaser.getByRole("button", { name: "Abonamentul anterior" }).click();
-    await expect(slides.first()).toBeInViewport({ ratio: 0.6 });
-    await slides.first().getByRole("link").click();
-    await expect(page).toHaveURL(/#abonamente-site$/);
-    await expect(page.getByTestId("plan-carousel-site").getByRole("button")).toHaveCount(3);
+    await expect(page.getByTestId("subscriptions-teaser")).toHaveCount(0);
+    await expect(page.locator("#abonamente")).toHaveCount(0);
+    const hero = page.locator(".services-overview-hero");
+    await expect.poll(() => hero.locator("img").evaluate((image: HTMLImageElement) => image.currentSrc))
+      .toContain("studio-mobile");
+    await hero.getByRole("link", { name: "Vezi serviciile" }).click();
+    await expect(page).toHaveURL(/#servicii-lista$/);
+    const footer = await showFooter(page);
+    await expect(footer.getByRole("link", { name: "Servicii", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(footer.getByRole("link", { name: "Abonamente", exact: true })).toHaveAttribute("href", "/mentenanta-si-colaborari");
   });
 
   test("the legacy care-plans route redirects to maintenance and partnerships", async ({ page }) => {

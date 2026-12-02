@@ -16,28 +16,12 @@ export const SERVICE_INLINE_OVERVIEW = {
     "en": "Explore AVYRON services: websites and apps, SEO/GEO/AEO, Google Ads and Meta Ads, visual identity, automation and QA testing."
   },
   "text_27ffd8864364": {
-    "ro": "Servicii digitale construite pentru fiecare proiect",
-    "en": "Digital services built for every project"
+    "ro": "Dă formă următorului tău proiect digital.",
+    "en": "Give shape to your next digital project."
   },
   "text_18abb00a157f": {
-    "ro": "Construim site-uri și aplicații în jurul afacerii tale. Te ajutăm să fii găsit în căutări și răspunsuri AI și să ajungi la publicul potrivit prin campanii plătite.",
-    "en": "We build websites and apps around your business. We help customers find you in search and AI answers and reach the right audience through paid campaigns."
-  },
-  "text_60602f51b9da": {
-    "ro": "Abonamente",
-    "en": "Subscriptions"
-  },
-  "text_cac0e58edc4e": {
-    "ro": "Fiecare serviciu are abonamentul lui",
-    "en": "Every service has its own plan"
-  },
-  "text_1f257c6c097c": {
-    "ro": "Explorează planul din mijloc pentru fiecare serviciu și compară apoi cele trei opțiuni.",
-    "en": "Explore the middle plan for each service, then compare all three options."
-  },
-  "text_270cfedb3107": {
-    "ro": "Vezi toate cele 3 abonamente",
-    "en": "See all 3 plans"
+    "ro": "De la primul site până la aplicații, automatizări și vizibilitate online. Alegem împreună ce îi trebuie afacerii tale și construim în jurul acelui obiectiv.",
+    "en": "From your first website to apps, automation and online visibility. We work out what your business needs and build around that goal."
   },
   "text_a8439fc869c7": {
     "ro": "Vrei să gestionezi intern produsul digital? Îl livrăm pregătit pentru utilizare și administrare independentă. Primești o soluție complet funcțională, optimizată pentru obiectivele proiectului și construită pentru a putea evolua. Atunci când produsul necesită găzduire sau servicii externe, folosim furnizori de încredere și comunicăm transparent, înainte de lansare, toate costurile recurente. Securitatea, viteza, stabilitatea și experiența pe dispozitivele relevante sunt verificate prin teste automate și manuale. La predare primești documentația, fișierele și accesurile convenite, precum și panoul de administrare, dacă soluția include unul.",

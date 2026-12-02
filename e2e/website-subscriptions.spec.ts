@@ -158,6 +158,7 @@ test("identity messages change pace and the portfolio loops without navigation a
   const footerCta = page.locator("footer .avy-footer-cta");
   await expect(footerCta).toContainText("Vreau site la 0 lei prin abonament");
   await expect(footerCta).toHaveAttribute("href", "#website-brief");
+  await expect(page.locator("footer").getByRole("link", { name: "Acasă", exact: true })).toHaveAttribute("href", "/");
 
   const messages = page.getByRole("region", { name: "Prezența ta online" });
   await messages.scrollIntoViewIfNeeded();

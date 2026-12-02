@@ -5,12 +5,10 @@ import Footer from "@/components/site/Footer";
 import LangSwitch from "@/components/site/LangSwitch";
 import PageBackLink from "@/components/site/PageBackLink";
 import PaymentMethods from "@/components/site/PaymentMethods";
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import QuickNav from "@/components/site/QuickNav";
 import ThemeToggle from "@/components/site/ThemeToggle";
 import { SERVICE_INLINE_OVERVIEW } from '@/data/managedServiceCopy/inline-overview';
 import { AUDIT_COVERAGE,ORDERED_SERVICES,SERVICE_SUMMARY_LIMIT,type Copy,type ServiceDef } from '@/data/managedServiceCopy/overview';
-import { SUBSCRIPTION_CATEGORIES,SUBSCRIPTION_PATH } from "@/data/subscriptionPlans";
 import { useServicePageContent } from '@/hooks/useServicePageContent';
 import { useLang } from "@/i18n/LanguageContext";
 import type { Lang } from "@/i18n/translations";
@@ -21,11 +19,12 @@ Check,
 Hourglass,
 LibraryBig,
 MessageCircle,
-RefreshCw,ScanSearch,
+ScanSearch,
 ShoppingBag
 } from "lucide-react";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import "./services-overview.css";
 
 const t = (copy: Copy, lang: Lang) => copy[lang];
 
@@ -128,7 +127,7 @@ const Services = () => {
   const ro = lang === "ro";
   const managedServices = useServicePageContent("overview", "services", ORDERED_SERVICES);
   // Published copy is stored by array index. Apply it before reordering the public cards.
-  const catalogServices = ["website", "shop", "website-subscription", "apps", "blog", "social", "seo-ai", "marketing-ads", "ai", "qa"]
+  const catalogServices = ["website", "shop", "apps", "blog", "social", "website-subscription", "seo-ai", "marketing-ads", "ai", "qa"]
     .flatMap(key => managedServices.filter(service => service.key === key));
   const auditInlineCopy = useServicePageContent("audit","inline",AUDIT_INLINE_COPY);
   const managedAuditCoverage = useServicePageContent("audit", "coverage", AUDIT_COVERAGE);
@@ -175,7 +174,6 @@ const Services = () => {
             icon: service.icon,
           })),
           { id: "audit", label: ro ? "Audit gratuit" : "Free audit", icon: ScanSearch },
-          { id: "abonamente", label: ro ? "Abonamente" : "Plans", icon: RefreshCw },
           {
             id: "biblioteca",
             label: ro ? "Bibliotecă" : "Library",
@@ -185,21 +183,6 @@ const Services = () => {
           { id: "cta", label: ro ? "Contact" : "Contact", icon: MessageCircle },
         ]}
       />
-      {/* PS-style background: starfield + grid + glow */}
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(0,112,243,0.25),transparent_55%)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,_rgba(168,85,247,0.18),transparent_50%)]" />
-        <div
-          className="absolute inset-0 opacity-[0.07]"
-          style={{
-            backgroundImage:
-              "linear-gradient(rgba(255,255,255,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.5) 1px, transparent 1px)",
-            backgroundSize: "56px 56px",
-            maskImage: "radial-gradient(ellipse at center, black 40%, transparent 80%)",
-          }}
-        />
-      </div>
-
       <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-4 sm:pb-14 sm:pt-6">
         {/* Top bar */}
         <nav
@@ -225,20 +208,26 @@ const Services = () => {
         </nav>
 
 
-        {/* Hero */}
-        <section id="prezentare" className="mx-auto mt-7 max-w-4xl scroll-mt-28 text-center sm:mt-9">
-          <h1 className="px-1 font-display text-3xl font-extrabold leading-[1.06] tracking-tight [text-wrap:balance] sm:text-4xl lg:text-6xl">
-            <span className="bg-gradient-to-r from-foreground via-cyan-500 to-blue-600 dark:from-white dark:via-cyan-200 dark:to-blue-400 bg-clip-text text-transparent">
-              {(ro ? serviceInlineCopy.text_27ffd8864364.ro : serviceInlineCopy.text_27ffd8864364.en)}
-            </span>
-          </h1>
-          <p className="mx-auto mt-3 max-w-[60ch] font-display text-lg font-medium leading-[1.4] tracking-[-0.028em] text-foreground/80 [text-wrap:pretty] sm:mt-4 sm:text-[clamp(1.2rem,2.3vw,1.6rem)]">
-            {(ro ? serviceInlineCopy.text_18abb00a157f.ro : serviceInlineCopy.text_18abb00a157f.en)}
-          </p>
+        <section id="prezentare" className="services-overview-hero" aria-labelledby="services-overview-title">
+          <picture className="services-overview-scene" aria-hidden="true">
+            <source media="(max-width: 700px)" srcSet="/images/services-overview/studio-mobile-480.webp 480w, /images/services-overview/studio-mobile-760.webp 760w" sizes="100vw" />
+            <img src="/images/services-overview/studio-1800.webp"
+              srcSet="/images/services-overview/studio-1024.webp 1024w, /images/services-overview/studio-1800.webp 1800w"
+              sizes="100vw" width={1800} height={900} alt="" fetchPriority="high" />
+          </picture>
+          <div className="services-overview-copy">
+            <h1 id="services-overview-title">{serviceInlineCopy.text_27ffd8864364[lang]}</h1>
+            <p>{serviceInlineCopy.text_18abb00a157f[lang]}</p>
+            <div className="services-overview-actions">
+              <a href="#servicii-lista">
+                {ro ? "Vezi serviciile" : "Explore services"} <ArrowRight size={17} aria-hidden />
+              </a>
+              <a href="#cta">{ro ? "Discută proiectul" : "Discuss your project"}</a>
+            </div>
+          </div>
         </section>
 
-        {/* All services — one uniform block each */}
-        <div data-testid="services-list" className="mt-6 grid gap-3.5 sm:mt-7 sm:gap-4">
+        <div id="servicii-lista" data-testid="services-list" className="mt-8 grid scroll-mt-24 gap-3.5 sm:mt-12 sm:gap-4">
           {catalogServices.map((service) => (
             <ServiceBlock
               key={service.key}
@@ -293,75 +282,6 @@ const Services = () => {
               </Link>
             </div>
           </div>
-        </section>
-
-        <section
-          id="abonamente"
-          data-testid="subscriptions-teaser"
-          aria-labelledby="subscription-preview-title"
-          className="mt-5 scroll-mt-28 rounded-2xl border border-brand/25 bg-gradient-to-br from-brand/[0.10] via-card to-cyan-400/[0.06] p-4 sm:p-6"
-        >
-          <Carousel
-            aria-labelledby="subscription-preview-title"
-            aria-roledescription={ro ? "carusel" : "carousel"}
-            opts={{ align: "start", breakpoints: { "(prefers-reduced-motion: reduce)": { duration: 0 } } }}
-          >
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <span className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-brand">
-                  <RefreshCw className="size-3.5" aria-hidden />
-                  {serviceInlineCopy.text_60602f51b9da[lang]}
-                </span>
-                <h2 id="subscription-preview-title" className="mt-1 font-display text-xl font-extrabold sm:text-2xl">
-                  {serviceInlineCopy.text_cac0e58edc4e[lang]}
-                </h2>
-                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-foreground/75">
-                  {serviceInlineCopy.text_1f257c6c097c[lang]}
-                </p>
-              </div>
-              <div className="flex shrink-0 gap-2">
-                <CarouselPrevious className="static size-11 translate-y-0" aria-label={ro ? "Abonamentul anterior" : "Previous plan"} />
-                <CarouselNext className="static size-11 translate-y-0" aria-label={ro ? "Abonamentul următor" : "Next plan"} />
-              </div>
-            </div>
-
-            <CarouselContent>
-              {SUBSCRIPTION_CATEGORIES.map(category => {
-                const plan = category.plans.find(item => item.tier === "pro");
-                if (!plan) return null;
-                const title = category.copy[lang].title;
-                return (
-                  <CarouselItem key={category.key} className="basis-[88%] sm:basis-1/2 lg:basis-1/3">
-                    <article
-                      data-plan={plan.key}
-                      className={`relative flex h-full flex-col overflow-hidden rounded-xl border bg-card p-4 ${category.theme.border}`}
-                    >
-                      <div aria-hidden className={`absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r ${category.theme.from} ${category.theme.to}`} />
-                      <p className={`text-xs font-semibold ${category.theme.text}`}>{title}</p>
-                      <h3 className="mt-1 font-display text-lg font-bold">{plan.name}</h3>
-                      <ul className="mb-4 mt-2.5 space-y-2 text-sm leading-snug text-foreground/80">
-                        {plan.copy[lang].features.map(feature => (
-                          <li key={feature} className="flex items-start gap-2">
-                            <Check className={`mt-0.5 size-4 shrink-0 ${category.theme.text}`} aria-hidden />
-                            <span>{feature}</span>
-                          </li>
-                        ))}
-                      </ul>
-                      <Link
-                        to={`${SUBSCRIPTION_PATH[lang]}#abonamente-${category.key}`}
-                        onClick={() => trackEvent("subscription_anchor_click", { category: category.key })}
-                        aria-label={`${serviceInlineCopy.text_270cfedb3107[lang]} · ${title}`}
-                        className="mt-auto inline-flex min-h-11 max-w-full items-center gap-2 self-start rounded-lg border border-foreground/15 px-3 text-sm font-semibold hover:bg-foreground/5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
-                      >
-                        {serviceInlineCopy.text_270cfedb3107[lang]}
-                        <ArrowRight className="size-4 shrink-0" aria-hidden />
-                      </Link>
-                    </article>
-                  </CarouselItem>
-                );
-              })}
-            </CarouselContent>
-          </Carousel>
         </section>
 
         {/* Product handover note */}
