@@ -703,7 +703,7 @@ test.describe("forms and authentication", () => {
     await expect(staySignedIn).not.toBeChecked();
   });
 
-  test("the client sign-in fits inside the portal on a small phone", async ({ page }) => {
+  test("the client sign-in fits on a small phone without exposing staff access", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto("/auth");
     const fields = page.locator("#li-identifier, #li-pass");
@@ -711,18 +711,18 @@ test.describe("forms and authentication", () => {
     await expect(fields.last()).toBeInViewport();
     await expect(page.getByRole("button", { name: "Conectează-te", exact: true })).toBeInViewport({ ratio: 1 });
     await expect(page.getByText(/Faci parte din echipă|Acces staff/i)).toHaveCount(0);
-    const portal = (await page.locator(".auth-portal").boundingBox())!;
+    const panel = page.locator(".auth-panel");
+    await expect(panel).toBeVisible();
+    await expect(page.locator(".auth-scene")).toHaveAttribute("aria-hidden", "true");
     for (const field of await fields.all()) {
-      const { x, y, width, height } = (await field.boundingBox())!;
-      for (const [left, top] of [[x, y], [x + width, y], [x, y + height], [x + width, y + height]]) {
-        const horizontal = (left - portal.x) / (portal.width / 2) - 1;
-        const vertical = (top - portal.y) / (portal.height / 2) - 1;
-        expect(horizontal ** 2 + vertical ** 2).toBeLessThan(1);
-      }
+      const fieldBox = (await field.boundingBox())!;
+      const panelBox = (await panel.boundingBox())!;
+      expect(fieldBox.x).toBeGreaterThan(panelBox.x);
+      expect(fieldBox.x + fieldBox.width).toBeLessThan(panelBox.x + panelBox.width);
     }
   });
 
-  test("mobile registration keeps the portal anchored and submits the chosen account category in English", async ({ page }) => {
+  test("mobile registration keeps the form anchored and submits the chosen account category in English", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.addInitScript(() => localStorage.setItem("avyron-cookie-consent-v2", JSON.stringify({
       necessary: true, analytics: false, marketing: false, savedAt: new Date().toISOString(), policyVersion: "2026-09-12",
@@ -735,19 +735,16 @@ test.describe("forms and authentication", () => {
     await page.goto("/auth");
     await page.evaluate(() => document.fonts.ready);
     await expect.poll(() => page.locator(".auth-topbar").evaluate((element) => element.getBoundingClientRect().top)).toBe(0);
-    const ringOffset = () => page.locator(".auth-portal").evaluate((element) => {
-      const ring = element.getBoundingClientRect();
-      const panel = element.parentElement!.getBoundingClientRect();
-      return Math.abs((ring.top + ring.height / 2) - (panel.top + panel.height / 2));
-    });
-    await expect.poll(ringOffset).toBeLessThan(2);
+    const top = () => page.locator(".auth-panel").evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
+    const originalTop = await top();
     await page.getByRole("tab", { name: "Înregistrează-te" }).click();
     await expect(page.locator("#rg-entity")).toBeVisible();
-    await expect.poll(ringOffset).toBeLessThan(2);
+    await expect(page).toHaveURL(/\/auth\?tab=register$/);
+    expect(await top()).toBeCloseTo(originalTop, 0);
 
     await page.getByRole("button", { name: /^RO\b.*Schimbă limba/ }).click();
     await page.getByRole("option", { name: "en" }).click();
-    await expect(page.getByRole("heading", { name: "Start here" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await page.locator("#rg-entity").click();
     await page.getByRole("option", { name: "Avyron Partner" }).click();
@@ -759,10 +756,14 @@ test.describe("forms and authentication", () => {
     await expect(page.getByLabel("Tax ID / registration number")).toBeVisible();
     await page.getByLabel("Contact person").fill("Ana Popescu");
     await page.getByLabel("Registered company name").fill("Atelier Nord SRL");
-    await page.getByLabel("Tax ID / registration number").fill("RO12345678");
+    const taxId = page.getByLabel("Tax ID / registration number");
+    await taxId.fill("RO12345678");
+    await expect(taxId).toHaveValue("RO12345678");
     await page.locator("#rg-email").fill("ana@example.com");
-    await page.locator("#rg-pass").fill("SecurePass123!");
-    await page.getByRole("button", { name: "Sign up" }).click();
+    const password = page.locator("#rg-pass");
+    await password.fill("SecurePass123!");
+    await expect(taxId).toHaveValue("RO12345678");
+    await password.press("Enter");
     await expect.poll(() => submitted?.entityType).toBe("srl");
     expect(submitted).toMatchObject({ organizationName: "Atelier Nord SRL", taxId: "RO12345678", language: "en" });
     await page.locator(".auth-page-footnote").scrollIntoViewIfNeeded();
