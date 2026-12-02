@@ -30,18 +30,64 @@ test("every service has a bilingual public page and a working primary destinatio
   }
 });
 
-test("mobile project example can be edited and exported from the service page", async ({ page }) => {
-  await registerStudioSession(page);
+test("packaging quote reviews the selected material and submits it once to the lead pipeline", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
+  await page.addInitScript(() => {
+    window.turnstile = {
+      render: (_element, options) => {
+        expectAction(options.action);
+        queueMicrotask(() => (options.callback as (value: string) => void)("playwright-quote"));
+        return "quote-widget";
+      },
+      remove: () => undefined,
+      reset: () => undefined,
+    };
+    function expectAction(action: unknown) {
+      if (action !== "contact-demo") throw new Error("Unexpected test widget action");
+    }
+  });
+  let submissions = 0;
+  await page.route("**/api/public/digital/offers/service-studio-assisted-ambalaje-personalizate", route => route.fulfill({ json: {
+    offer: { name: "Personalizare etichetă", amount: 8000, terms: "", revision: "a".repeat(64), formats: ["svg"], assisted: true, whatsapp: false }
+  }}));
+  await page.route("**/api/public/digital/checkout", route => route.fulfill({ status: 409, json: { error: "offer_changed" } }));
+  await page.route("**/api/contact/demo", async route => {
+    submissions++;
+    const body = route.request().postData() ?? "";
+    expect(body).toContain("studio-quote-ambalaje-personalizate");
+    expect(body).toContain("Miere de tei");
+    expect(body).toContain("playwright-quote");
+    await route.fulfill({ status: 502, json: { saved: true, delivered: false, leadId: "quote-test" } });
+  });
   await page.goto("/ambalaje-personalizate");
-  await page.getByRole("link", { name: "Pregătește fișa proiectului" }).click();
-  await page.getByRole("button", { name: "Folosește exemplul de proiect" }).click();
-  await expect(page.getByLabel("Produs și recipient")).toHaveValue("Etichetă pentru un borcan de miere");
-  await page.getByLabel("Produs și recipient").fill("Miere de tei");
-  const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Descarcă fișa (.txt)" }).click();
-  await confirmFile(page);
-  expect(await readFile((await (await download).path())!, "utf8")).toContain("Miere de tei");
+  await page.getByRole("button", { name: "Doar necesare" }).click();
+  await page.getByRole("link", { name: "Configurează ambalajul" }).click();
+  const configurator = page.locator("#studio-quote");
+  await configurator.getByLabel("Ce pregătim?").selectOption({ label: "Etichetă" });
+  await configurator.getByLabel("Produsul și recipientul").fill("Miere de tei");
+  await configurator.getByLabel("Dimensiuni în mm").fill("70 × 45");
+  await configurator.getByRole("combobox", { name: "Material", exact: true }).selectOption({ label: "Hârtie" });
+  await configurator.getByLabel(/Tiraj estimat/).fill("29");
+  await configurator.getByRole("button", { name: "Verifică solicitarea" }).click();
+  await expect(configurator.getByLabel("Companie sau proiect")).toHaveCount(0);
+  await configurator.getByLabel(/Tiraj estimat/).fill("250");
+  await configurator.getByRole("button", { name: "Verifică solicitarea" }).click();
+  await expect(configurator.getByRole("complementary")).toContainText("Hârtie");
+  const purchase = configurator.locator("#purchase-service-studio-assisted-ambalaje-personalizate");
+  await expect(purchase.getByRole("heading")).toHaveText("Comandă personalizarea");
+  await expect(purchase.locator("textarea")).toHaveCount(0);
+  await purchase.getByRole("checkbox").check();
+  const checkout = page.waitForRequest(request => request.url().endsWith("/digital/checkout"));
+  await purchase.getByRole("button", { name: /Plătește cu cardul/ }).click();
+  expect((await checkout).postDataJSON().fields.brief).toContain("Miere de tei");
+
+  await configurator.getByLabel("Nume", { exact: true }).fill("Ana Test");
+  await configurator.getByLabel("Companie sau proiect").fill("Atelier Test");
+  await configurator.getByLabel("E-mail").fill("ana@example.test");
+  await configurator.getByLabel("Telefon").fill("+40700000000");
+  await configurator.getByRole("button", { name: "Trimite cererea de ofertă" }).click();
+  await expect(configurator.getByRole("status")).toContainText("quote-test");
+  expect(submissions).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -69,7 +115,7 @@ test("a home record round trips through an editable backup and printable HTML", 
   await editor.getByRole("button",{name:"Pornește de la un model"}).click();
   await expect(editor.getByLabel("Echipament și amplasare").first()).toHaveValue("Sistem de încălzire");
   await editor.getByLabel("Machetă pentru documentul imprimabil").selectOption("register");
-  await editor.getByLabel("Titlul documentului").fill("Istoric apartament");
+  await editor.getByLabel("Numele dosarului").fill("Istoric apartament");
   await editor.getByLabel("Echipament și amplasare").first().fill("Centrală & boiler");
 
   await editor.getByRole("button",{name:"Adaugă · Instalație sau echipament"}).click();
@@ -100,12 +146,14 @@ test("menu preview and guest checkout use the same edited project", async ({ pag
   const editor = page.locator("#digital-designer");
   await editor.getByLabel("Pornește de la un șablon").selectOption({label:"Cafenea"});
   await editor.getByLabel("Numele localului").fill("Cafenea pe lac");
+  await editor.getByLabel("Preț 1", { exact: true }).fill("13 RON");
   await expect(editor.getByRole("complementary")).toContainText("Cafenea pe lac");
+  await expect(editor.getByRole("complementary")).toContainText("13 RON");
   const order = page.locator("#purchase-meniu-digital");
   await order.getByRole("checkbox").check();
   const request = page.waitForRequest(req => req.url().endsWith("/digital/checkout"));
   await order.getByRole("button", {name:/Plătește cu cardul/}).click();
-  expect((await request).postDataJSON().fields).toEqual({ name:"Cafenea pe lac", lines:"Espresso · 12 RON\nFlat white · 18 RON\nCold brew · 20 RON" });
+  expect((await request).postDataJSON().fields).toEqual({ name:"Cafenea pe lac", lines:"Espresso · 13 RON\nFlat white · 18 RON\nCold brew · 20 RON" });
 });
 
 test("visitors can customise each digital product before an offer is available", async ({ page }) => {
@@ -125,33 +173,19 @@ test("visitors can customise each digital product before an offer is available",
   }
 });
 
-test("packaging enquiry prepares the quantity and material in the visitor's email draft", async ({ page }) => {
-  await page.goto("/ambalaje-personalizate");
-  await page.locator("summary").filter({hasText: /^Solicită o ofertă$/}).click();
-  await page.getByLabel("Tiraj estimat").fill("29");
-  await expect(page.getByRole("link", {name:"Pregătește cererea prin e-mail"})).toHaveCount(0);
-  await page.getByLabel("Tiraj estimat").fill("250");
-  await page.getByLabel("Material, dimensiuni și termen").fill("Carton 300 g, 9 × 6 cm");
-  const href = await page.getByRole("link", {name:"Pregătește cererea prin e-mail"}).getAttribute("href");
-  const draft = new URL(href!);
-  expect(draft.protocol + draft.pathname).toBe("mailto:contact@avyron.ro");
-  expect(draft.searchParams.get("body")).toContain("250\nCarton 300 g, 9 × 6 cm");
-});
-
 test("print briefs expose the relevant format and run before opening an enquiry", async ({ page }) => {
   for (const [slug, format, minimum] of [
     ["carte-de-vizita", "90 × 50 mm", 100],
-    ["materiale-publicitare", "105 × 148 mm", 50],
     ["meniu-digital", "210 × 297 mm", 25],
   ] as const) {
     await page.goto("/" + slug);
     const brief = page.locator("section").filter({has: page.locator("summary").filter({hasText: /^Solicită o ofertă$/})}).last();
     await expect(brief).toContainText(format);
     await expect(brief).toContainText("de la " + minimum + " de exemplare pe model");
-    await expect(brief).toContainText("costul transportului");
+    await expect(brief).toContainText("termenul de livrare de la aprobarea probei");
   }
   await page.goto("/colantari-auto-design");
-  await expect(page.getByText(/Indică localitatea pentru montaj/)).toBeVisible();
+  await expect(page.getByLabel("Localitatea pentru măsurători și montaj")).toBeVisible();
 });
 
 test("returning restores the open category and focuses the service link", async ({ page }) => {
@@ -161,7 +195,7 @@ test("returning restores the open category and focuses the service link", async 
   await category.getByRole("button", { expanded: false }).click();
   const item = page.locator("#studio-card-ambalaje-personalizate");
   await item.click();
-  await page.getByRole("link", { name: "Creează documentul" }).click();
+  await page.getByRole("link", { name: "Configurează ambalajul" }).click();
   await page.getByRole("button", { name: "Înapoi", exact: true }).click();
   await expect(category.getByRole("button", { expanded: true })).toBeVisible();
   await expect(item).toBeFocused();

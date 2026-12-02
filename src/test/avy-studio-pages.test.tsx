@@ -73,14 +73,14 @@ describe("AVY Studio public catalogue", () => {
     expect(brand.queryByRole("link", { name: packaging })).not.toBeInTheDocument();
   });
   it.each([["print", "print"], ["smart", "smart"], ["unknown", "print"]])(
-    "opens the shared business-card brief with the selected %s format",
+    "opens the card configurator with the selected %s format",
     (format, expected) => {
       open("/carte-de-vizita?format=" + format);
-      expect(screen.getByLabelText("Formatul cardului")).toHaveValue(expected);
+      expect(screen.getByRole("button", { name: expected === "smart" ? "Smart Card" : "Pentru tipar", exact: true })).toHaveAttribute("aria-pressed", "true");
       expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute("href", "https://avyron.ro/carte-de-vizita");
     },
   );
-  it("requires an account before downloading a completed brief", async () => {
+  it("requires an account before exporting a home passport", async () => {
     open("/pasaport-locuinta");
     const create = vi.fn(() => "blob:brief");
     vi.stubGlobal(
@@ -93,13 +93,9 @@ describe("AVY Studio public catalogue", () => {
     const click = vi
       .spyOn(HTMLAnchorElement.prototype, "click")
       .mockImplementation(() => {});
-    fireEvent.change(screen.getByLabelText("Spațiu sau instalație"), {
-      target: { value: "Centrală" },
-    });
-    fireEvent.change(screen.getByLabelText("Lucrări și garanții"), {
-      target: { value: "Revizie anuală" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Descarcă fișa/ }));
+    fireEvent.change(screen.getByLabelText("Numele dosarului"), { target: { value: "Istoric locuință" } });
+    fireEvent.change(screen.getByLabelText(/Echipament și amplasare/), { target: { value: "Centrală" } });
+    fireEvent.click(screen.getByRole("button", { name: "Descarcă documentul HTML" }));
     expect(await screen.findByRole("dialog")).toHaveTextContent("Export gratuit cu un cont AVYRON");
     expect(create).not.toHaveBeenCalled();
     expect(click).not.toHaveBeenCalled();

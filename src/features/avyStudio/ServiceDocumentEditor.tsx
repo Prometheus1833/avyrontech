@@ -12,6 +12,16 @@ import {
   type ServiceDocument,
 } from "./serviceDocuments";
 
+const artifactLabels: Partial<Record<DocumentService, readonly [string, string, string, string]>> = {
+  "pasaport-locuinta": ["Numele dosarului", "Home record name", "Adaugă echipamentele în dosar, apoi completează garanția și reviziile acolo unde le ai.", "Add equipment to the record, then fill in warranty and maintenance details where available."],
+  "pasaport-lucrare": ["Numele lucrării", "Project name", "Grupează etapele și materialele pentru predare, în ordinea în care vor fi verificate.", "Organise stages and materials in the order they will be checked at handover."],
+  "identificare-animale": ["Titlul profilului", "Profile title", "Alege semne distinctive și datele de contact pe care vrei să le faci publice dacă animalul se pierde.", "Choose distinguishing marks and the contact information you are willing to share if the pet goes missing."],
+  "card-digital-urgenta": ["Titlul cardului", "Card title", "Adaugă persoanele desemnate în ordinea în care pot fi contactate.", "Add designated contacts in the order they should be contacted."],
+  "cadouri-digitale": ["Numele cadoului", "Gift name", "Adaugă câte o dedicație pentru fiecare persoană care contribuie și verifică ordinea mesajelor.", "Add one dedication for each contributor and review the order of the messages."],
+  "pagini-comemorative": ["Titlul albumului", "Album title", "Adaugă amintirile în ordinea lecturii. Verifică numele, datele și acordul familiei înainte de distribuire.", "Arrange memories in reading order. Check names, dates, and the family's permission before sharing."],
+  "carduri-fidelitate": ["Numele programului", "Programme name", "Definește recompensa și condițiile prin care clienții o pot obține.", "Define the reward and what customers need to do to earn it."],
+};
+
 export default function ServiceDocumentEditor({
   service,
   ro,
@@ -42,6 +52,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
   const complete = !!title.trim() && entries.every((row) => row[0].trim());
   const state: ServiceDocument = { version: 1, service, title, entries, ...(documentLayout !== "classic" && {layout: documentLayout}) };
   const documentName = layout.document[lang];
+  const labels = artifactLabels[service];
 
   function documentHtml() {
     const doc = document.implementation.createHTMLDocument(title.trim() || documentName);
@@ -135,15 +146,12 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
     >
       <h2 className="font-display text-3xl font-bold">{documentName}</h2>
       <p className="my-3 text-muted-foreground">
-        {t(
-          "Completează documentul și descarcă versiunea HTML pentru tipărire sau trimitere. Copia JSON îți permite să continui editarea mai târziu.",
-          "Fill in the document and download an HTML copy to print or send. Keep a JSON backup to continue editing later.",
-        )}
+        {labels?.[lang + 2] ?? t("Adaugă informațiile pe care vrei să le incluzi și verifică rezultatul în previzualizare.", "Add the details you want to include and check the result in the preview.")}
       </p>
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <button type="button" className={button} aria-expanded={showPreview} aria-controls="studio-document-preview"
           onClick={() => setShowPreview(open => !open)}>
-          {showPreview ? t("Închide previzualizarea", "Close preview") : t("Previzualizează documentul", "Preview document")}
+          {showPreview ? t("Închide previzualizarea", "Close preview") : t("Vezi previzualizarea", "Preview")}
         </button>
       </div>
       <div id="studio-document-preview" hidden={!showPreview} className="mb-5">
@@ -157,7 +165,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
           setNotice(t("Model încărcat. Poți edita fiecare rubrică.", "Outline loaded. You can edit each entry."));
         }}>{t("Pornește de la un model", "Start from an outline")}</button>}
         <label className="grid min-w-0 grid-cols-1 gap-1">
-          {t("Titlul documentului", "Document title")}
+          {labels?.[lang] ?? t("Titlul documentului", "Document title")}
           <input
             className="rounded-lg border bg-background p-3"
             value={title}
@@ -185,22 +193,23 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
               <label key={j} className="grid min-w-0 grid-cols-1 gap-1 text-sm">
                 {label[lang]}
                 {j === 0 && " *"}
-                <textarea
-                  rows={j === 0 ? 1 : 2}
-                  required={j === 0}
-                  maxLength={2000}
-                  value={row[j]}
-                  className="rounded-lg border bg-background p-2"
-                  onChange={(e) =>
-                    setEntries(
-                      entries.map((r, n) =>
-                        n === i
-                          ? r.map((v, k) => (k === j ? e.target.value : v))
-                          : r,
-                      ),
-                    )
-                  }
-                />
+                {j === 0 || label[1] === "Phone" ? (
+                  <input
+                    type={label[1] === "Phone" ? "tel" : "text"}
+                    required={j === 0}
+                    maxLength={j === 0 ? 180 : 30}
+                    value={row[j]}
+                    placeholder={j === 0 ? documentStarters[service][lang][0] : undefined}
+                    className="min-h-11 rounded-lg border bg-background px-3"
+                    onChange={event => setEntries(current => current.map((entry, n) =>
+                      n === i ? entry.map((value, k) => k === j ? event.target.value : value) : entry))}
+                  />
+                ) : (
+                  <textarea rows={2} maxLength={2000} value={row[j]} className="rounded-lg border bg-background p-2"
+                    onChange={event => setEntries(current => current.map((entry, n) =>
+                      n === i ? entry.map((value, k) => k === j ? event.target.value : value) : entry))}
+                  />
+                )}
               </label>
             ))}
             {entries.length > 1 && (
@@ -222,7 +231,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
         >
           {t("Adaugă", "Add")} · {layout.entry[lang]}
         </button>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2" aria-label={t("Salvare și export", "Save and export")}>
           <button
             type="button"
             disabled={!complete}

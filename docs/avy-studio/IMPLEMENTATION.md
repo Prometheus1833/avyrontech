@@ -157,7 +157,9 @@ Solicitarea explicită transmite numai datele și denumirile celor 2–12 etape 
 
 ### Pagini publice pentru cele 29 de servicii
 
-Fiecare serviciu are în RO și EN un exemplu propriu și o acțiune principală către atelier, instrument, export demonstrativ sau fișă de proiect. Exemplele din formulare se pot prelua și edita înainte de descărcare. Landing page-ul prezintă selecția din carusel, iar catalogul complet rămâne în Studio.
+Fiecare serviciu public are în RO și EN un exemplu propriu și o acțiune către atelierul sau configuratorul relevant. Cardurile, meniurile, cataloagele și invitațiile folosesc datele din configurator pentru checkout, când oferta este activă. Mostrele de export se deschid separat.
+
+Ambalajele, materialele publicitare, colantările, fluxurile și evaluările folosesc opțiuni specifice. Vizitatorul verifică rezumatul și trimite cererea în fluxul de leaduri AVYRON. Răspunsul conține referința cererii. Prețul, termenul și acceptarea ofertei se stabilesc cu echipa. Dacă există o ofertă activă de personalizare plătită, checkoutul preia configurația verificată. Pașapoartele, cardurile de urgență și fidelitate, cadourile și albumele comemorative păstrează previzualizarea și exporturile proprii.
 
 Pașaportul digital de produs oferă un editor local pentru model, lot, producător, proveniență, materiale și îngrijire. Fișa HTML se poate deschide offline și tipări. Registrul are acum 10 categorii cu instrument, atelier sau exemplu descărcabil și 19 categorii cu fișă pregătitoare. Publicarea la URL persistent, QR-ul găzduit și administrarea comercială a pașapoartelor rămân de integrat.
 

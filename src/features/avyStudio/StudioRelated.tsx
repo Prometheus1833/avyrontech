@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { SERVICE_ROUTES } from "@/data/serviceRoutes";
 import {
-  categoryPaths, STUDIO_PATH,
+  categoryPaths,
   publicStudioCategories,
   type StudioDivision,
 } from "./registry";
@@ -98,10 +98,6 @@ export default function StudioRelated({
           : "Services for your next step"}
       </h2>
       <div className="mt-3 flex flex-wrap gap-2">
-        {current && <Link className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 px-4 text-sm text-white hover:bg-white/10"
-          to={STUDIO_PATH[lang] + "#studio-categories"}>
-          {ro ? "Toate serviciile AVY Studio" : "All AVY Studio services"}
-        </Link>}
         {suggestions.map((link) => (
           <Link
             className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 px-4 text-sm text-white hover:bg-white/10"

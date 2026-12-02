@@ -25,9 +25,8 @@ for (const lang of ["ro", "en"] as const) {
       for (const category of publicStudioCategories) {
         const path = categoryPaths(category)[lang];
         await page.goto(path, { waitUntil: "domcontentloaded" });
-        const guide = page.locator('[data-studio-delivery="enquiry"]');
-        await expect(guide.getByRole("heading"), path).toBeVisible();
-        await expect(guide.locator("summary"), path).toHaveText(lang === "ro" ? "Solicită o ofertă" : "Request a quote");
+        await expect(page.locator("#studio-brief"), path).toHaveCount(0);
+        await expect(page.locator('a[href="#studio-brief"]'), path).toHaveCount(0);
         const hero = page.locator(".studio-artwork-image");
         await expect(hero, path).toBeVisible();
         await expect

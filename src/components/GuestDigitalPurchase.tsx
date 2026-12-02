@@ -29,7 +29,6 @@ export default function GuestDigitalPurchase({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [sendWhatsApp, setSendWhatsApp] = useState(false);
-  const briefInput = useRef<HTMLTextAreaElement>(null);
   const attempt = useRef({ key: "", fingerprint: "" });
   useEffect(() => {
     const abort = new AbortController();
@@ -145,22 +144,20 @@ export default function GuestDigitalPurchase({
             : "Cumpără fără cont. După plată, poți descărca fișierele imediat sau din linkul privat primit prin e-mail."}{" "}
         <strong>{offer.formats.join(" · ").toUpperCase()}</strong>
       </p>
-      {offer.assisted && (
+      {offer.assisted && (preparedBrief && preparedBrief.length <= 2000 ? (
+        <input type="hidden" name="brief" value={preparedBrief} />
+      ) : (
         <label className="grid gap-1">
           {en ? "Your brief" : "Brief-ul tău"}
           <textarea
             required
-            ref={briefInput}
             name="brief"
             maxLength={2000}
             rows={3}
             className="rounded border bg-background p-2"
           />
         </label>
-      )}
-      {offer.assisted && preparedBrief && preparedBrief.length <= 2000 && <button type="button" className="min-h-11 justify-self-start underline" onClick={()=>{
-        if (briefInput.current) { briefInput.current.value=preparedBrief; briefInput.current.focus(); }
-      }}>{en ? "Use my project brief" : "Preia fișa proiectului meu"}</button>}
+      ))}
       {!externalEditor && !cardFields && isStudioExport(item) && <label className="grid gap-1 text-sm">
         {en ? "Fill from a sample project" : "Completează dintr-un proiect demonstrativ"}
         <select className="min-h-11 rounded border bg-background px-3" defaultValue="" onChange={event => {

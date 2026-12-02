@@ -60,6 +60,21 @@ describe("public free-example forms", () => {
       .toMatchObject({ source: "website:cta-demo", email: "ana@example.ro", delivery_status: "failed" });
   });
 
+  it("stores the studio quote and selected configuration in the existing lead pipeline", async () => {
+    const form = new FormData();
+    const config = JSON.stringify({ service: "ambalaje-personalizate", options: { product: "Miere de tei" }, quantity: 250 });
+    for (const [field, value] of Object.entries({
+      name: "Ana Test", business: "Atelier Test", phone: "0712345678", email: "studio@example.test",
+      product: "studio-quote-ambalaje-personalizate", config, description: "Etichetă pentru miere. Cantitate 250.",
+    })) form.set(field, value);
+    const response = await app.request("https://avyron.test/api/contact/demo", { method: "POST", body: form }, env, executionCtx);
+    const result = await response.json() as { leadId: string; saved: boolean; delivered: boolean };
+    expect(result).toMatchObject({ saved: true, delivered: false });
+    expect(db.prepare("SELECT source,product,config_json FROM leads WHERE id=?").get(result.leadId)).toEqual({
+      source: "website:studio-quote-ambalaje-personalizate", product: "studio-quote-ambalaje-personalizate", config_json: config,
+    });
+  });
+
   it("persists compact example requests in the staff inbox even when email is unavailable", async () => {
     const response = await app.request("https://avyron.test/api/contact/example", {
       method: "POST",

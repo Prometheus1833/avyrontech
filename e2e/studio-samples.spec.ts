@@ -12,6 +12,7 @@ test("downloads a contact sample with a registered account", async ({
     .getByRole("link", { name: /Carte de Vizită & Carduri Inteligente/i })
     .last()
     .click();
+  await page.getByText("Mostre de export", { exact: true }).click();
   const contact = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exemplu VCF" }).click();
   await confirmFile(page);
@@ -67,6 +68,7 @@ test("exports two renewal reminders with a registered account", async ({page}) =
 test("keeps a visitor's prepared file while they sign in", async ({page}) => {
   await page.route("**/api/auth/**", route => route.fulfill({status:401,json:{}}));
   await page.goto("/carte-de-vizita?format=smart");
+  await page.getByText("Mostre de export", { exact: true }).click();
   await page.getByRole("button",{name:"Exemplu VCF"}).click();
   const dialog=page.getByRole("dialog");
   await expect(dialog.getByRole("link",{name:"Creează cont"})).toHaveAttribute("href","/auth?tab=register");
@@ -96,6 +98,7 @@ test("the card designer carries the print selection to sample and checkout", asy
   await designer.getByLabel("Companie").fill("Test Studio");
   await designer.getByLabel("E-mail profesional").fill("ana@example.test");
   await designer.getByLabel("Telefon").fill("+40712345678");
+  await page.getByText("Mostre de export", { exact: true }).click();
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exemplu SVG" }).click();
   await confirmFile(page);

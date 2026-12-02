@@ -1,3 +1,4 @@
+import { isStudioQuoteService } from "@/shared/studioQuoteServices";
 import {describe,it,expect} from "vitest";
 import {studioCategories} from "@/features/avyStudio/registry";
 import {serviceDocuments,parseServiceDocument,documentFormat,type DocumentService} from "@/features/avyStudio/serviceDocuments";
@@ -13,7 +14,7 @@ describe("service documents",()=>{
       expect(layout.fields.every(pair=>pair.length===2 && pair.every(Boolean))).toBe(true);
       const value={version:1,service:id,title:"Fișă",entries:[layout.fields.map((_,n)=>String(n))]};
       expect(parseServiceDocument(JSON.stringify(value),id)).toEqual(value);
-      expect(publicStudioFormats(id)).toEqual(["html","json",documentFormat(id)]);
+      expect(publicStudioFormats(id)).toEqual(isStudioQuoteService(id) ? [] : ["html","json",documentFormat(id)]);
       expect(()=>parseServiceDocument(JSON.stringify({...value,entries:[["wrong shape"]]}),id)).toThrow();
       expect(()=>parseServiceDocument(JSON.stringify({...value,service:"other"}),id)).toThrow();
     }
