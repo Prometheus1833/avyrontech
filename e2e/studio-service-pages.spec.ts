@@ -37,17 +37,19 @@ test("every service has a bilingual public page and a working primary destinatio
         };
       }, { html });
       const [title, description, action, question] = studioSearchCopy[category.id][lang];
-      expect(descriptions.has(description) || titles.has(title), path).toBe(false);
+      expect(descriptions.has(description) || titles.has(rendered.title), path).toBe(false);
       descriptions.add(description);
-      titles.add(title);
+      titles.add(rendered.title);
       const noindex = searchExcludedPaths.has(path);
       expect(rendered, path).toEqual({
         name: title,
         mainHeadings: 1,
-        action,
+        action: category.id === "card-digital-urgenta"
+          ? (lang === "ro" ? "Configurează Smart Card" : "Set up your smart card") : action,
         noindex,
         alternates: noindex ? [undefined, undefined] : Object.values(categoryPaths(category)).map(route => "https://avyron.ro" + route),
-        title: title + " | AVY Studio",
+        title: category.id === "pasaport-locuinta" || category.id === "identificare-animale"
+          ? expect.stringMatching(/^Passport (?:Home|Pet) – .+ \| AVY Studio$/) : title + " | AVY Studio",
         description,
         answer: question,
         example: serviceExamples[category.id][lang][0],

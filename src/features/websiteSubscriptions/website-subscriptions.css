@@ -540,39 +540,40 @@ html[data-cookie-panel-open] :is(.ws-avy-launcher, .ws-avy-prompt, .ws-avy-panel
 }
 
 .ws-messages {
-  margin: clamp(36px, 6vw, 88px) auto;
-  max-width: 1440px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: clamp(1.4rem, 4vw, 3rem);
+  margin: clamp(20px, 5vw, 68px) auto;
+  max-width: 1420px;
   overflow: clip;
-  border-block: 1px solid var(--ws-line);
-  background: linear-gradient(110deg, #1d132d, #100e1a 56%, #211432);
+  padding: clamp(3rem, 9vw, 8rem) clamp(22px, 8vw, 120px);
 }
-.ws-message-row + .ws-message-row { border-top: 1px solid var(--ws-line); }
-.ws-message-track > p {
+.ws-messages::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 18% 44%, #7752ac4f, transparent 53%),
+    radial-gradient(ellipse at 79% 63%, #473a794d, transparent 61%);
+  mask-image: radial-gradient(ellipse at center, #000 40%, transparent 77%);
+}
+.ws-message-track {
+  position: relative;
+  max-width: 30ch;
   margin: 0;
-  padding: clamp(13px, 2.5vw, 25px) clamp(18px, 4vw, 48px);
-  color: #f0e2ff;
-  font: 600 clamp(17px, 2.55vw, 34px)/1.35 var(--font-display, system-ui);
-  letter-spacing: -.025em;
+  color: #f1e8fc;
+  font: 580 clamp(1.45rem, 4.25vw, 3.8rem)/1.13 var(--font-display, system-ui);
+  letter-spacing: -.055em;
+  text-wrap: pretty;
+  text-shadow: 0 8px 40px #1a1328;
 }
-.ws-message-row:nth-child(2) p { color: #d7bbff; }
-.ws-message-track > [aria-hidden] { display: none; }
-.ws-messages[data-moving] .ws-message-track {
-  display: flex;
-  width: max-content;
+.ws-message-row:nth-child(2) .ws-message-track {
+  margin-inline-start: auto;
+  max-width: 34ch;
+  color: #dbcaee;
+  font-size: clamp(1.15rem, 2.8vw, 2.55rem);
+  text-align: end;
 }
-.ws-messages[data-moving] .ws-message-track > p {
-  display: block;
-  min-width: 100vw;
-  white-space: nowrap;
-}
-.ws-message-toggle {
-  display: block;
-  min-height: 36px;
-  margin-left: auto;
-  padding: 4px 16px;
-  color: #e6d6f7;
-  font-size: 13px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.ws-message-toggle:focus-visible { outline: 2px solid #d5bbff; outline-offset: -3px; }

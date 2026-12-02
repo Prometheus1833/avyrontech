@@ -3,7 +3,7 @@
  * Kept free of Cloudflare APIs so it can be unit-tested directly.
  */
 
-import { studioDevelopmentPaths } from "../features/avyStudio/registry";
+import { legacySmartCardDestination, studioDevelopmentPaths } from "../features/avyStudio/registry";
 import { redirectTarget, STATUS_PAGES, isNoindexPath, PRERENDER_ROUTES, robotsDirectiveForPath } from "../seo/publicRoutes";
 
 export type Decision =
@@ -38,6 +38,9 @@ export function decide(url: URL): Decision {
     clean.searchParams.delete("q");
     return { kind: "redirect", location: `${path}${clean.search}${clean.hash}`, status: 301 };
   }
+
+  const smartCard = legacySmartCardDestination(path, url.searchParams);
+  if (smartCard) return { kind: "redirect", location: smartCard, status: 301 };
 
   // Legacy URLs -> canonical URLs, query string preserved, no loops.
   const target = redirectTarget(path);

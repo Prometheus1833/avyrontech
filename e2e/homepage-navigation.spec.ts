@@ -22,6 +22,8 @@ test("home navigation ends at the services heading and the contact shortcuts cle
   }));
   expect(menuRows.slice(0, 6).every(row => row.x === menuRows[0].x && row.width === menuRows[0].width)).toBe(true);
   expect(menuRows.slice(1).every((row, i) => row.y >= menuRows[i].y + menuRows[i].height)).toBe(true);
+  const example = menuRows.at(-2)!;
+  expect(example.x + example.width / 2).toBeCloseTo(menuRows[0].x + menuRows[0].width / 2, 0);
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
   await expect(rail.getByRole("link")).toHaveCount(3);

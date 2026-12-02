@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 
 const pages = [
-  ["ro", "/servicii/website-prezentare-profesional", "Un site care poartă semnătura ta.", "Apel", "/biblioteca"],
-  ["en", "/en/services/professional-presentation-website", "A website with your signature.", "Call", "/en/library"],
+  ["ro", "/servicii/website-prezentare-profesional", "Un site care poartă semnătura ta.", "Apel", "/biblioteca", "Site de prezentare pe măsura afacerii tale.", "Tehnologia următoare"],
+  ["en", "/en/services/professional-presentation-website", "A website with your signature.", "Call", "/en/library", "A bespoke website for your business.", "Next technology"],
 ] as const;
 
-for (const [lang, path, title, call, library] of pages) {
+for (const [lang, path, title, call, library, hero, next] of pages) {
   test(`presentation website uses readable content and direct contact in ${lang}`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -21,7 +21,13 @@ for (const [lang, path, title, call, library] of pages) {
     await expect(page.locator('a[href^="' + library + '"]:not(footer a)').filter({ visible: true })).toHaveCount(0);
     await expect(page.locator('footer a[href="' + library + '"]')).toBeVisible();
     await expect(page.locator("[data-technology]")).toHaveCount(4);
-    await expect(page.locator(".presentation-hero-visual img")).toBeVisible();
+    await expect(page.getByRole("heading", { name: hero })).toBeVisible();
+    const scene = page.locator(".presentation-hero-scene img");
+    await expect(scene).toBeVisible();
+    expect(await scene.evaluate((img: HTMLImageElement) => img.currentSrc)).toContain("atelier-mobile");
+    const technology = page.locator(".presentation-technology");
+    await page.getByRole("button", { name: next }).click();
+    await expect.poll(() => technology.evaluate(lane => lane.scrollLeft)).toBeGreaterThan(100);
     const rail = page.getByTestId("floating-contact-bar");
     await expect(rail.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", "https://wa.me/40734605055");
     await expect(rail.getByRole("link", { name: call })).toHaveAttribute("href", "tel:+40734605055");

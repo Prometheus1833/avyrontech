@@ -43,13 +43,12 @@ const serviceConnections: Record<string, { studio: readonly string[]; service?: 
   "studio-produse": { studio: ["ambalaje-personalizate", "logo-profesional"], service: "onlineStore" },
   "evenimente-digitale": { studio: ["materiale-publicitare", "cadouri-digitale"], service: "website" },
   "cadouri-digitale": { studio: ["evenimente-digitale"] },
-  "pasaport-locuinta": { studio: ["pasaport-lucrare"] },
-  "pasaport-lucrare": { studio: ["pasaport-locuinta", "manager-fluxuri"], service: "automationAi" },
+  "pasaport-locuinta": { studio: ["card-digital-urgenta", "identificare-animale"] },
   "identificare-animale": { studio: [] },
-  "card-digital-urgenta": { studio: [] },
+  "card-digital-urgenta": { studio: ["carte-de-vizita", "identificare-animale"] },
   "pagini-comemorative": { studio: [] },
   "carduri-fidelitate": { studio: ["meniu-digital", "carte-de-vizita"], service: "onlineStore" },
-  "manager-fluxuri": { studio: ["pasaport-lucrare"], service: "automationAi" },
+  "manager-fluxuri": { studio: ["pasaport-locuinta"], service: "automationAi" },
   "teste-profesionale": { studio: ["manager-fluxuri"], service: "automationAi" },
 };
 

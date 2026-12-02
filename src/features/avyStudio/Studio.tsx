@@ -13,7 +13,7 @@ import ExportExample from "./ExportExample";
 import { publicStudioFormats } from "./exportGuides";
 import {studioExports, isStudioExport} from "@/shared/digitalExports";
 import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import Nav from "@/components/site/Nav";
 import Footer from "@/components/site/Footer";
@@ -23,7 +23,7 @@ import { setPageMeta, setJsonLd } from "@/lib/seo";
 import { breadcrumbLd } from "@/lib/structuredData";
 import {
   publicStudioCategories, isShareService,
-  STUDIO_PATH,
+  STUDIO_PATH, DIGITAL_CARD_PATH, legacySmartCardDestination,
   categoryPaths,
 } from "./registry";
 import { useStudioOrigin } from "./catalogNavigation";
@@ -31,20 +31,30 @@ import StudioRelated from "./StudioRelated";
 import { studioDivisions } from "./catalogCopy";
 import StudioCatalogue from "./StudioCatalogue";
 import StudioQuote from "./StudioQuote";
+import StudioWorkflow from "./StudioWorkflow";
 import { isStudioQuoteService } from "@/shared/studioQuoteServices";
 
 const logoPath = categoryPaths(publicStudioCategories.find(service => service.id === "logo-profesional")!);
+const passportSeoTitles = {
+  "pasaport-locuinta": { ro: "Passport Home – garanții și revizii ale locuinței", en: "Passport Home – warranties and maintenance records" },
+  "identificare-animale": { ro: "Passport Pet – identificarea animalului de companie", en: "Passport Pet – pet identification and finder contact" },
+} as const;
 const linkStyle =
   "inline-flex min-h-11 items-center gap-2 font-semibold text-primary underline-offset-4 hover:underline focus-visible:ring-2";
 export default function Studio() {
-  const { pathname, search, hash } = useLocation();
+  const { pathname, search, hash, state } = useLocation();
   const { lang } = useLang();
+  const path = pathname.replace(/\/$/, "");
+  const params = new URLSearchParams(search);
   if (hash.startsWith("#avy-link=")) {
-    const shared = publicStudioCategories.find(c=>isShareService(c.id) && Object.values(categoryPaths(c)).includes(pathname.replace(/\/$/,"")));
-    if(shared && isShareService(shared.id)) return <SharedPage key={pathname+hash} service={shared.id} id={hash.slice(10)} ro={lang==="ro"}/>;
+    const shared = Object.values(DIGITAL_CARD_PATH).some(url => url === path)
+      ? "carte-de-vizita"
+      : publicStudioCategories.find(c => isShareService(c.id) && Object.values(categoryPaths(c)).includes(path))?.id;
+    if (shared && isShareService(shared)) return <SharedPage key={path + hash} service={shared} id={hash.slice(10)} ro={lang === "ro"} />;
   }
-  const cardFormat = new URLSearchParams(search).get("format");
-  return <StudioPage key={JSON.stringify([pathname,cardFormat])} initialFormat={cardFormat} path={pathname.replace(/\/$/, "")} />;
+  const redirect = legacySmartCardDestination(path, params);
+  if (redirect) return <Navigate to={redirect + hash} state={state} replace />;
+  return <StudioPage key={path} initialFormat={params.get("format")} path={path} />;
 }
 function StudioPage({ path, initialFormat }: { path: string; initialFormat: string | null }) {
   const { lang } = useLang();
@@ -52,7 +62,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
   const ro = lang === "ro";
   const [cardFields, setCardFields] = useState<CardFields>({ name: "", company: "", email: "", phone: "", template: "midnight", size: "standard", orientation: "landscape", bleed: "0" });
   const [digitalFields, setDigitalFields] = useState<Record<string, string>>({});
-  const { key: locationKey, hash, state } = useLocation();
+  const { key: locationKey, search, hash, state } = useLocation();
   const navigate = useNavigate();
   const origin = useStudioOrigin();
   const category = publicStudioCategories.find((c) =>
@@ -74,7 +84,9 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
     : "/en/products/logo/logo-studio-3d";
   useEffect(() => {
     const pair = category ? categoryPaths(category) : STUDIO_PATH;
-    const title = category ? heading + " | AVY Studio" : ro
+    const serviceTitle = category?.id === "pasaport-locuinta" || category?.id === "identificare-animale"
+      ? passportSeoTitles[category.id][lang] : heading;
+    const title = category ? serviceTitle + " | AVY Studio" : ro
       ? "AVY Studio | Logo, cărți de vizită, meniuri și cataloage"
       : "AVY Studio | Logos, business cards, menus and catalogues";
     setPageMeta({
@@ -120,19 +132,28 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
       }),
     });
   }, [category, division, divisions, heading, intro, lang, ro]);
-  const [cardFormat, setCardFormat] = useState<"smart" | "print">(initialFormat === "smart" ? "smart" : "print");
+  const cardType = initialFormat === "emergency" ? "emergency" : "smart";
+  const [emergencyOpened, setEmergencyOpened] = useState(initialFormat === "emergency");
+  const isDigitalCard = category?.id === "card-digital-urgenta";
+  const isBusinessCard = category?.id === "carte-de-vizita";
+  const smartCard = isDigitalCard && cardType === "smart";
+  const isCard = isBusinessCard || smartCard;
+  const cardFormat = smartCard ? "smart" : "print";
   const quoteService = category && isStudioQuoteService(category.id) ? category.id : undefined;
   const artifact = category && !quoteService && isDocumentService(category.id) ? category.id : undefined;
-  const isCard = category?.id === "carte-de-vizita";
   const isMenu = category?.id === "meniu-digital";
   const theme = isCard ? cardFormat : isMenu ? "menu" : category?.division;
-  const artwork = isCard ? "/images/avy-studio/"+(cardFormat==="smart"?"smart-card":"business-card")+".webp"
+  const artwork = isCard ? "/images/avy-studio/" + (smartCard ? "smart-card" : "business-card") + ".webp"
     : isMenu ? "/images/avy-studio/bistro-menu.webp"
-    : category?.id==="logo-profesional" ? "/images/avy-studio/logo.webp"
-    : category?.id==="evenimente-digitale" ? "/images/avy-studio/scenes/evenimente-digitale.webp"
-    : category && isStudioExport(category.id) ? "/images/avy-studio/examples/"+category.id+"-"+lang+".jpg" : category ? "/images/avy-studio/scenes/"+category.id+".webp" : undefined;
-  const example = category ? serviceExamples[category.id][lang] : undefined;
-  const digitalItem = category && isStudioExport(category.id) && category.id !== "logo-profesional" && category.id !== "carte-de-vizita" ? category.id : undefined;
+    : category?.id === "logo-profesional" ? "/images/avy-studio/logo.webp"
+    : category?.id === "evenimente-digitale" ? "/images/avy-studio/scenes/evenimente-digitale.webp"
+    : category && isStudioExport(category.id) ? "/images/avy-studio/examples/" + category.id + "-" + lang + ".jpg" : category ? "/images/avy-studio/scenes/" + category.id + ".webp" : undefined;
+  const example = isDigitalCard && cardType === "emergency" ? (ro
+    ? ["Contact desemnat pentru o excursie", "Precizează limba de comunicare și ordinea în care pot fi contactate cele două persoane desemnate."]
+    : ["Designated contact for a trip", "Specify the language to use and the order in which the two designated contacts should be called."])
+    : category ? serviceExamples[category.id][lang] : undefined;
+  const exportItem = smartCard ? "carte-de-vizita" : category && isStudioExport(category.id) ? category.id : undefined;
+  const digitalItem = exportItem && exportItem !== "logo-profesional" && exportItem !== "carte-de-vizita" ? exportItem : undefined;
   const isLogo = category?.id === "logo-profesional";
   const primaryId = isCard ? "card-designer" : digitalItem ? "digital-designer" : isLogo ? "logo-workshops" : quoteService ? "studio-quote" : "service-editor";
   return (
@@ -177,19 +198,31 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
           <header data-theme={theme} data-service={category.id} className="studio-service-hero my-4 grid overflow-hidden rounded-3xl text-white md:grid-cols-[1.15fr_1fr]">
             <div className="self-center p-6 sm:p-9">
               <img src={"/images/avy-studio/icons/" + category.id + ".svg"} width={48} height={48} alt="" className="mb-4 rounded-xl"/>
-              <h1 className="font-display text-[clamp(1.875rem,7.7vw,2.25rem)] font-extrabold leading-[1.08] tracking-tight [text-wrap:balance] sm:text-5xl">{isCard && cardFormat==="smart" ? (ro?"Smart Card digital":"Digital smart card") : heading}</h1>
-              <p className="mt-4 max-w-xl leading-relaxed text-slate-200">
-                {isCard && cardFormat === "smart"
-                  ? (ro ? "Trimite datele tale de contact într-un card pe care oamenii îl pot deschide pe telefon și salva în agendă." : "Share your contact details in a card people can open on their phone and save to their address book.")
-                  : intro}
-              </p>
-              {isCard && <div className="mt-4 flex flex-wrap gap-2" aria-label={ro?"Tipul cardului":"Card type"}>{(["print","smart"] as const).map(mode=><button type="button" key={mode} aria-pressed={mode===cardFormat} onClick={()=>setCardFormat(mode)} className={"min-h-11 rounded-full border px-4 text-sm "+(mode===cardFormat?"border-white bg-white text-slate-950":"border-white/45")}>{mode==="smart"?"Smart Card":ro?"Pentru tipar":"For print"}</button>)}</div>}
+              <h1 className="font-display text-[clamp(1.875rem,7.7vw,2.25rem)] font-extrabold leading-[1.08] tracking-tight [text-wrap:balance] sm:text-5xl">{heading}</h1>
+              <p className="mt-4 max-w-xl leading-relaxed text-slate-200">{intro}</p>
+              {isDigitalCard && <fieldset className="mt-5">
+                <legend className="mb-2 text-sm font-medium text-slate-200">{ro ? "Ce card vrei să creezi?" : "Which card do you want to create?"}</legend>
+                <div className="flex flex-wrap gap-2">
+                  {(["smart", "emergency"] as const).map(mode => (
+                    <button type="button" key={mode} aria-pressed={mode === cardType} onClick={() => {
+                        if (mode === "emergency" || cardType === "emergency") setEmergencyOpened(true);
+                        const params = new URLSearchParams(search);
+                        if (mode === "emergency") params.set("format", "emergency");
+                        else params.delete("format");
+                        navigate({ search: params.toString(), hash }, { replace: true, state });
+                      }}
+                      className={"min-h-11 rounded-full border px-4 text-sm " + (mode === cardType ? "border-white bg-white font-semibold text-slate-950" : "border-white/45")}>
+                      {mode === "smart" ? "Smart Card" : ro ? "Card de urgență" : "Emergency card"}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>}
               <a href={"#" + primaryId} onClick={event => {
                 if (!state?.studioOrigin) return;
                 event.preventDefault();
                 document.getElementById(primaryId)?.scrollIntoView();
               }} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-semibold text-slate-950 hover:bg-cyan-100">
-                {isCard && cardFormat === "smart" ? (ro ? "Creează cardul pentru telefon" : "Create your card for phones") : pageCopy?.[2]} <ArrowRight size={16} aria-hidden/>
+                {isDigitalCard ? smartCard ? (ro ? "Configurează Smart Card" : "Set up your smart card") : (ro ? "Adaugă contactele de urgență" : "Add emergency contacts") : pageCopy?.[2]} <ArrowRight size={16} aria-hidden/>
               </a>
 
             </div>
@@ -200,17 +233,18 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
                 brand: "border-l-fuchsia-400", passport: "border-l-cyan-400", memories: "border-l-orange-300", business: "border-l-emerald-400"
               }[category.division])}>
                 <h2 className="font-display text-xl font-bold">{example[0]}</h2>
-                <p className="mt-2 leading-relaxed text-slate-200">{isCard && cardFormat==="smart" ? (ro?"Deschide cardul Anei la un eveniment, salvează-i datele în agendă și trimite-le unui coleg.":"Open Ana’s card at an event, save her contact details and share them with a colleague.") : example[1]}</p>
+                <p className="mt-2 leading-relaxed text-slate-200">{example[1]}</p>
               </aside>
             </div>
           </header>
         )}
         {category ? (
           <>
+            <StudioWorkflow service={category.id} lang={lang} cardType={cardType} />
             {quoteService && <StudioQuote item={quoteService} heading={heading} lang={lang} />}
-            {artifact && <ServiceDocumentEditor service={artifact} ro={ro} />}
+            {artifact && (!smartCard || emergencyOpened) && <div hidden={smartCard}><ServiceDocumentEditor service={artifact} ro={ro} /></div>}
             {isCard && <CardDesigner fields={cardFields} onChange={setCardFields} lang={lang} mode={cardFormat} />}
-            {isCard && cardFormat === "smart" && <SmartLink service="carte-de-vizita" ro={ro} source={{
+            {smartCard && <SmartLink service="carte-de-vizita" ro={ro} source={{
               title: cardFields.name, content: [cardFields.company, cardFields.email, cardFields.phone].filter(Boolean).join("\n"),
             }} />}
             {digitalItem && <DigitalDesigner item={digitalItem} en={!ro} fields={digitalFields} onChange={setDigitalFields} />}
@@ -228,17 +262,20 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
                 </div>
               </section>
             )}
-            {isStudioExport(category.id) && (
+            {exportItem && (
               <>
-                <GuestDigitalPurchase key={category.id} item={category.id} lang={lang} externalEditor={Boolean(digitalItem)} cardFields={isCard ? cardFields : undefined} />
-                <ExportExample item={category.id} lang={lang} cardMode={isCard ? cardFormat : undefined} cardOptions={isCard ? { template: cardFields.template, size: cardFields.size, orientation: cardFields.orientation, bleed: cardFields.bleed, ...(cardFields.accent && {accent: cardFields.accent}), ...(cardFields.font && {font: cardFields.font}) } : undefined} />
+                <GuestDigitalPurchase key={exportItem} item={exportItem} lang={lang} localizedName={smartCard ? (ro ? "Fișiere pentru Smart Card" : "Smart Card files") : undefined} externalEditor={Boolean(digitalItem)} cardFields={isCard ? cardFields : undefined} />
+                <ExportExample item={exportItem} lang={lang} cardMode={isCard ? cardFormat : undefined} cardOptions={isCard ? { template: cardFields.template, size: cardFields.size, orientation: cardFields.orientation, bleed: cardFields.bleed, ...(cardFields.accent && {accent: cardFields.accent}), ...(cardFields.font && {font: cardFields.font}) } : undefined} />
               </>
             )}
-            {(!isCard || cardFormat === "print") && <ProductionEnquiry item={category.id} en={!ro} />}
+            {!smartCard && <ProductionEnquiry item={category.id} en={!ro} />}
             {pageCopy && (
               <section aria-labelledby="studio-answer" className="my-6 rounded-2xl border bg-muted/40 p-5 sm:p-7">
                 <h2 id="studio-answer" className="font-display text-xl font-bold">{pageCopy[3]}</h2>
                 <p className="mt-2 max-w-3xl leading-relaxed text-muted-foreground">{pageCopy[4]}</p>
+                {isBusinessCard && <Link className={linkStyle + " mt-2"} to={DIGITAL_CARD_PATH[lang]}>
+                  {ro ? "Configurează Card Digital" : "Set up a Digital Card"} <ArrowRight size={16} aria-hidden />
+                </Link>}
               </section>
             )}
             <StudioExampleIdea service={category.id} lang={lang} />

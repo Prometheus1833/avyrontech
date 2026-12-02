@@ -192,7 +192,7 @@ const CATALOG: Service[] = [
         metaTitle: "Creare site de prezentare profesional pentru firme | AVYRON",
         metaDescription:
           "Creare site de prezentare pentru firme și profesioniști. Design personalizat, pagini de servicii, portofoliu, contact și administrare simplă. Vezi proiectele AVYRON.",
-        heroTitle: "Site Prezentare Profesional",
+        heroTitle: "Site de prezentare pe măsura afacerii tale.",
         heroLead:
           "Un site de prezentare care explică limpede cine ești, ce faci și cum poți fi contactat. Design, texte și imagini construite în jurul identității tale.",
         intro: [
@@ -388,7 +388,7 @@ const CATALOG: Service[] = [
         metaTitle: "Professional Presentation Website — design, SEO and performance | Avyron",
         metaDescription:
           "Custom presentation websites for businesses and professionals, with service pages, portfolio, contact and simple editing. Explore AVYRON’s work.",
-        heroTitle: "Premium Presentation Website",
+        heroTitle: "A bespoke website for your business.",
         heroLead:
           "A presentation website that makes it clear who you are, what you do and how to reach you. Design, copy and imagery shaped around your identity.",
         intro: [

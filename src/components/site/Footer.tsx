@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ArrowRight, LogIn, Mail, MessageCircle, Phone } from "lucide-react";
 import { getLangFromPath } from "@/i18n/routes";
+import { SERVICE_ROUTES } from "@/data/serviceRoutes";
 import { translations } from "@/i18n/translations";
 import { useAuth } from "@/hooks/useAuth";
 import { COOKIE_SETTINGS_EVENT } from "@/components/site/CookieBanner";
@@ -23,13 +24,15 @@ export default function Footer({ children, registrationLabel }: { children?: Rea
   const t = translations[lang];
   const path = pathname.replace(/\/+$/, "") || "/";
   const home = path === "/" || path === "/en";
+  const services = path === SERVICE_ROUTES.home[lang];
+  const websiteSubscription = path === SERVICE_ROUTES.websiteSubscription[lang];
   const privacy = en ? "/en/privacy" : "/gdpr";
   const cta = footerAction(path, lang);
   const portfolio = en ? "/en/portfolio" : "/portofoliu";
   const contact = en ? "/en#cta" : "/#cta";
   const navigation = t.footer.navItems.flatMap(item => {
     if (item.h === privacy || item.h === cta?.to) return [];
-    if (item.h !== path) return [item];
+    if (item.h !== path || services) return [item];
     // About is where visitors can discover the careers page; don't repeat the current page.
     return cta?.page === "about"
       ? [{ h: en ? "/en/careers" : "/cariere", l: en ? "Careers" : "Cariere" }]
@@ -81,7 +84,8 @@ export default function Footer({ children, registrationLabel }: { children?: Rea
         <nav className="avy-footer-navigation" aria-label={t.footer.nav}>
           <div className="avy-footer-pills">
             {path !== (en ? "/en/studio" : "/studio") && <Link to={en ? "/en/studio" : "/studio"}>AVY Studio</Link>}
-            {navigation.map(({ h, l }) => <Link key={h} to={h}>{l}</Link>)}
+            {websiteSubscription && <Link to={en ? "/en" : "/"}>{en ? "Home" : "Acasă"}</Link>}
+            {navigation.map(({ h, l }) => <Link key={h} to={h} aria-current={h === path ? "page" : undefined}>{l}</Link>)}
             {path !== portfolio && cta?.to !== portfolio && <Link to={portfolio}>{en ? "Portfolio" : "Portofoliu"}</Link>}
             {home ? <a href="#cta">Contact</a> : <Link to={contact}>Contact</Link>}
           </div>

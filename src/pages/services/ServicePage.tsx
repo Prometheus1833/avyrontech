@@ -4,7 +4,7 @@ import logo from "@/assets/avyron-logo.webp";
 import ServiceCinematicIntro from "@/components/services/ServiceCinematicIntro";
 import ServiceReviews from "@/components/services/ServiceReviews";
 import TechnologyPartnersCarousel from "@/components/services/TechnologyPartnersCarousel";
-import portfolioWebsite from "@/assets/portfolio-showcase/flawlesstudio-640.webp";
+import PresentationTechnologyRail from "@/components/services/PresentationTechnologyRail";
 import ContactBar from "@/components/site/ContactBar";
 import "./presentation-website.css";
 import CurrencySwitch from "@/components/site/CurrencySwitch";
@@ -154,6 +154,7 @@ const ServicePage = () => {
   const c = product.copy[lang];
   const a = product.accent;
   const presentation = product.key === "premium-website";
+  const sectionAccent = presentation ? "presentation-accent-text" : a.text;
   const HeroIcon = ICONS[product.icon];
   // The audit is intentionally available only from the complete services overview,
   // where its protected request flow has the necessary context and anti-spam checks.
@@ -205,8 +206,8 @@ const ServicePage = () => {
         const oc = p.copy[lang];
         return <Reveal key={p.key} delay={i * 50}><Link to={p.path[lang]} className="group grid min-h-16 grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-foreground/10 bg-foreground/[0.03] px-3 py-2.5 transition-all duration-300 hover:-translate-y-0.5 hover:border-foreground/25 hover:bg-foreground/[0.06]">
           <div className={`grid size-9 place-items-center rounded-lg bg-gradient-to-br ${p.accent.from} ${p.accent.to} text-white`}><Icon className="size-4.5" aria-hidden /></div>
-          <div className="min-w-0 text-left"><h3 className="truncate font-display text-sm font-bold">{oc.name}</h3><p className="mt-0.5 truncate text-[11px] text-foreground/55">{oc.tagline}</p></div>
-          <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${p.accent.text}`}><span className="hidden min-[370px]:inline">{(ro ? serviceInlineCopy.text_757b697da745.ro : serviceInlineCopy.text_757b697da745.en)}</span><ArrowRight className="size-3.5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden /></span>
+          <div className="min-w-0 text-left"><h3 className="truncate font-display text-sm font-bold">{oc.name}</h3><p className={`mt-0.5 truncate text-[11px] ${presentation ? "text-foreground/75" : "text-foreground/55"}`}>{oc.tagline}</p></div>
+          <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${presentation ? sectionAccent : p.accent.text}`}><span className="hidden min-[370px]:inline">{(ro ? serviceInlineCopy.text_757b697da745.ro : serviceInlineCopy.text_757b697da745.en)}</span><ArrowRight className="size-3.5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden /></span>
         </Link></Reveal>;
       })}
     </div>
@@ -259,6 +260,12 @@ const ServicePage = () => {
 
         {/* Hero */}
         <section id="prezentare" className={`mt-8 scroll-mt-28 sm:mt-10 ${presentation ? "presentation-hero" : "text-center"}`}>
+          {presentation && <picture className="presentation-hero-scene" aria-hidden="true">
+            <source media="(max-width: 700px)" srcSet="/images/website-presentation/atelier-mobile-480.webp 480w, /images/website-presentation/atelier-mobile-840.webp 840w" sizes="100vw" />
+            <img src="/images/website-presentation/atelier-1920.webp"
+              srcSet="/images/website-presentation/atelier-1024.webp 1024w, /images/website-presentation/atelier-1920.webp 1920w, /images/website-presentation/atelier-3840.webp 3840w"
+              sizes="100vw" width={1920} height={960} fetchPriority="high" alt="" />
+          </picture>}
           <div className={presentation ? "presentation-hero-copy" : undefined}>
           {!presentation && <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[10px] uppercase tracking-[0.25em] ${a.chipBg} ${a.chipText}`}>
             <HeroIcon className="size-3.5" aria-hidden />
@@ -284,7 +291,7 @@ const ServicePage = () => {
               <ArrowRight className="size-3.5 shrink-0 transition-transform duration-300 group-hover:translate-x-1 sm:size-4" aria-hidden />
             </a>
             <Link
-              to={ro ? "/servicii#cta" : "/en/services#cta"}
+              to={presentation ? "#contact" : ro ? "/servicii#cta" : "/en/services#cta"}
               className="inline-flex min-h-12 min-w-0 items-center justify-center rounded-2xl border border-foreground/20 bg-foreground/[0.05] px-2.5 py-2.5 text-center text-xs font-semibold leading-tight transition-colors hover:bg-foreground/[0.1] sm:rounded-full sm:px-5 sm:text-sm"
             >
               {(ro ? serviceInlineCopy.text_b16a46159d55.ro : serviceInlineCopy.text_b16a46159d55.en)}
@@ -359,18 +366,6 @@ const ServicePage = () => {
             </dl>
           )}
           </div>
-          {presentation && (
-            <figure className="presentation-hero-visual">
-              <img src={portfolioWebsite} width={640} height={400} fetchPriority="high"
-                alt={ro ? "Pagina de prezentare Flawless Studio, cu o fotografie de ambient și navigare către servicii și programări" : "Flawless Studio website, with an ambient photograph and navigation for services and appointments"} />
-              <figcaption className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span>Flawless Studio</span>
-                <a href="#portofoliu" className="inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-4">
-                  {ro ? "Vezi portofoliul" : "View portfolio"} <ArrowUpRight size={15} aria-hidden />
-                </a>
-              </figcaption>
-            </figure>
-          )}
         </section>
 
         <section className={presentation ? "presentation-intro mt-12" : "mt-14 border-t border-foreground/10 pt-10"} aria-labelledby="service-intro-title">
@@ -442,7 +437,7 @@ const ServicePage = () => {
                 {c.tech.lead}
               </p>
             </Reveal>
-            <div className="presentation-technology mt-6">
+            <PresentationTechnologyRail ro={ro}>
               {c.tech.groups.map((group, index) => {
                 const { key, Icon } = technologyDesigns[index] ?? technologyDesigns[0];
                 return (
@@ -457,7 +452,7 @@ const ServicePage = () => {
                   </article>
                 );
               })}
-            </div>
+            </PresentationTechnologyRail>
           </section>
         )}
 
@@ -517,7 +512,7 @@ const ServicePage = () => {
               {c.advice.items.map((it, i) => (
                 <Reveal key={it.title} delay={i * 50} as="article">
                   <div className="h-full rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-5 md:backdrop-blur transition-all duration-300 hover:-translate-y-1 hover:border-foreground/25">
-                    <div className={`text-[10px] font-mono uppercase tracking-[0.25em] ${a.text}`}>
+                    <div className={`text-[10px] font-mono uppercase tracking-[0.25em] ${sectionAccent}`}>
                       {String(i + 1).padStart(2, "0")}
                     </div>
                     <h3 className="mt-2 font-display font-bold text-sm">{it.title}</h3>
@@ -545,7 +540,7 @@ const ServicePage = () => {
         {planCategory && (
           <PlanTeaser
             category={planCategory}
-            accent={{ from: a.from, to: a.to, text: a.text, border: a.border }}
+            accent={{ from: a.from, to: a.to, text: sectionAccent, border: a.border }}
             productName={c.name}
             productKey={product.key}
             hideAskButton={product.key === "premium-website"}

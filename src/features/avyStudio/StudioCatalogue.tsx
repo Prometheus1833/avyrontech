@@ -7,9 +7,9 @@ import { rememberStudioOrigin } from "./catalogNavigation";
 
 const appearance = {
   brand: { icon: Brush, image: "business-card", featured: ["logo-profesional", "carte-de-vizita", "meniu-digital"], accent: "bg-violet-950" },
-  passport: { icon: Fingerprint, image: "scenes/pasaport-locuinta", featured: ["pasaport-locuinta", "pasaport-lucrare", "identificare-animale"], accent: "bg-cyan-950" },
-  memories: { icon: Images, image: "scenes/evenimente-digitale", featured: ["evenimente-digitale", "cadouri-digitale"], accent: "bg-rose-950" },
-  business: { icon: BriefcaseBusiness, image: "scenes/carduri-fidelitate", featured: ["carduri-fidelitate", "manager-fluxuri"], accent: "bg-emerald-950" },
+  passport: { icon: Fingerprint, image: "scenes/pasaport-locuinta", featured: ["card-digital-urgenta", "pasaport-locuinta", "identificare-animale"], accent: "bg-cyan-950" },
+  memories: { icon: Images, image: "scenes/evenimente-digitale", featured: ["evenimente-digitale", "cadouri-digitale", "pagini-comemorative"], accent: "bg-rose-950" },
+  business: { icon: BriefcaseBusiness, image: "scenes/carduri-fidelitate", featured: ["carduri-fidelitate", "manager-fluxuri", "teste-profesionale"], accent: "bg-emerald-950" },
 } satisfies Record<StudioDivision, { icon: typeof Brush; image: string; featured: readonly string[]; accent: string }>;
 
 type Service = (typeof publicStudioCategories)[number];

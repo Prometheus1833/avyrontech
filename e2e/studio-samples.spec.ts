@@ -8,8 +8,9 @@ test("downloads a contact sample with a registered account", async ({
   await registerStudioSession(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/studio");
+  await page.getByRole("button", { name: "Doar necesare" }).click();
   await page
-    .getByRole("link", { name: /Carte de Vizită & Carduri Inteligente/i })
+    .getByRole("link", { name: "Carte de vizită", exact: true })
     .last()
     .click();
   await page.getByText("Încearcă o carte de vizită cu cod QR", { exact: true }).click();
@@ -67,7 +68,7 @@ test("exports two renewal reminders with a registered account", async ({page}) =
 
 test("keeps a visitor's prepared file while they sign in", async ({page}) => {
   await page.route("**/api/auth/**", route => route.fulfill({status:401,json:{}}));
-  await page.goto("/carte-de-vizita?format=smart");
+  await page.goto("/card-digital");
   await page.getByText("Încearcă un card pe telefon", { exact: true }).click();
   await page.getByRole("button",{name:"Descarcă datele de contact"}).click();
   const dialog=page.getByRole("dialog");
@@ -113,6 +114,7 @@ test("the card designer carries the print selection to sample and checkout", asy
 
 test("Smart Card shows a phone profile and a dynamic contact QR without print settings", async ({ page }) => {
   await page.goto("/carte-de-vizita?format=smart");
+  await expect(page).toHaveURL(/\/card-digital$/);
   const designer = page.locator("#card-designer");
   await expect(designer.getByRole("heading")).toHaveText("Configurează profilul Smart Card");
   await expect(designer.getByLabel("Dimensiune finită")).toHaveCount(0);
@@ -120,4 +122,51 @@ test("Smart Card shows a phone profile and a dynamic contact QR without print se
   const original = await qr.getAttribute("d");
   await designer.getByLabel("Nume", { exact: true }).fill("Ana Test");
   await expect(qr).not.toHaveAttribute("d", original!);
+});
+
+test("Passport shows its three services and Digital Card preserves both configurations and exports emergency contacts", async ({ page }) => {
+  await registerStudioSession(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/studio");
+  await expect(page.getByRole("link", { name: "Deschide Avy Cont" })).toBeVisible();
+  await page.getByRole("button", { name: "Doar necesare" }).click();
+  const catalogue = page.locator("section[aria-labelledby=studio-categories]");
+  const passport = catalogue.locator("article[aria-labelledby=studio-division-passport]");
+  await expect(passport.getByRole("link")).toHaveText(["Card Digital", "Passport Home", "Passport Pet"]);
+  await expect(catalogue.getByRole("link", { name: /pașaport.*lucrăr/i })).toHaveCount(0);
+  await passport.getByRole("link", { name: "Card Digital", exact: true }).click();
+  const card = page.locator("#card-designer");
+  await card.getByLabel("Nume", { exact: true }).fill("Ana Test");
+  await page.getByRole("button", { name: "Card de urgență", exact: true }).click();
+  await expect(page).toHaveURL(/\/card-digital\?format=emergency$/);
+  const editor = page.locator("#service-editor");
+  await editor.getByLabel("Model de pornire").selectOption({ label: "Un singur contact" });
+  await editor.getByRole("button", { name: "Pornește de la un model" }).click();
+  const vcf = editor.getByRole("button", { name: "Descarcă VCF" });
+  await expect(vcf).toBeDisabled();
+  await editor.getByLabel("Telefon").fill("+40712345678");
+  await expect(vcf).toBeEnabled();
+  await page.getByRole("button", { name: "Smart Card", exact: true }).click();
+  await expect(card.getByLabel("Nume", { exact: true })).toHaveValue("Ana Test");
+  await page.getByRole("button", { name: "Card de urgență", exact: true }).click();
+  await expect(editor.getByLabel("Telefon")).toHaveValue("+40712345678");
+  const download = page.waitForEvent("download");
+  await vcf.click();
+  await confirmFile(page);
+  expect(await readFile((await (await download).path())!, "utf8")).toContain("TEL:+40712345678");
+});
+
+test("Passport Home and Passport Pet load outlines specific to their purpose", async ({ page }) => {
+  for (const [path, name, model, entry] of [
+    ["/pasaport-locuinta", "Passport Home", "Predarea locuinței", "Instalații și revizii"],
+    ["/identificare-animale", "Passport Pet", "Persoana care îl îngrijește", "Animalul în îngrijire temporară"],
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+    const editor = page.locator("#service-editor");
+    await editor.getByLabel("Model de pornire").selectOption({ label: model });
+    await editor.getByRole("button", { name: "Pornește de la un model" }).click();
+    await expect(editor.getByRole("textbox").nth(1)).toHaveValue(entry);
+    await expect(editor.getByRole("textbox").nth(2)).toHaveValue("");
+  }
 });

@@ -11,20 +11,20 @@ type StudioCategory = {
 
 export const studioCategories = [
   { id: "logo-profesional", division: "brand", ro: "Logo Profesional", en: "Professional logo", stage: "existing-workshops" },
-  { id: "carte-de-vizita", division: "brand", ro: "Carte de Vizită & Carduri Inteligente", en: "Business cards and smart cards", stage: "sample" },
-  { id: "ambalaje-personalizate", division: "brand", ro: "Studio Ambalaje & Etichete", en: "Packaging and labels", stage: "document-editor" },
-  { id: "materiale-publicitare", division: "brand", ro: "Studio Marketing & Branding pentru Evenimente", en: "Promotional and event materials", stage: "document-editor" },
-  { id: "meniu-digital", division: "brand", ro: "Meniuri Digitale & HoReCa", en: "Digital menus", stage: "sample" },
+  { id: "carte-de-vizita", division: "brand", ro: "Carte de vizită", en: "Business cards", stage: "sample" },
+  { id: "meniu-digital", division: "brand", ro: "Meniuri digitale", en: "Digital menus", stage: "sample" },
+  { id: "materiale-publicitare", division: "brand", ro: "Marketing & Branding Evenimente", en: "Event marketing and branding", stage: "document-editor" },
   { id: "colantari-auto-design", division: "brand", ro: "Branding Auto & Flote", en: "Vehicle and fleet branding", stage: "document-editor" },
+  { id: "ambalaje-personalizate", division: "brand", ro: "Studio Ambalaje & Etichete", en: "Packaging and labels", stage: "document-editor" },
   { id: "studio-produse", division: "brand", ro: "Studio Produse & Cataloage Digitale", en: "Product images and digital catalogues", stage: "sample" },
   { id: "identitate-documentara", division: "brand", ro: "Identitate Documentară Digitală", en: "Digital stationery", stage: "sample" },
+  { id: "card-digital-urgenta", division: "passport", ro: "Card Digital", en: "Digital Card", stage: "document-editor" },
+  { id: "pasaport-locuinta", division: "passport", ro: "Passport Home", en: "Passport Home", stage: "document-editor" },
+  { id: "identificare-animale", division: "passport", ro: "Passport Pet", en: "Passport Pet", stage: "document-editor" },
   { id: "pasaport-produs", division: "passport", ro: "Pașaport Digital de Produs", en: "Product passport", stage: "local-tool" },
-  { id: "pasaport-locuinta", division: "passport", ro: "Pașaport Digital al Locuinței", en: "Home passport", stage: "document-editor" },
   { id: "pasaport-auto", division: "passport", ro: "Pașaport Digital Auto", en: "Vehicle passport", stage: "document-editor" },
   { id: "pasaport-lucrare", division: "passport", ro: "Pașaport Digital al Lucrărilor", en: "Work passport", stage: "document-editor" },
-  { id: "identificare-animale", division: "passport", ro: "Identitate Digitală pentru Animale", en: "Pet identification", stage: "document-editor" },
   { id: "identificare-plante", division: "passport", ro: "Identitate Digitală pentru Plante", en: "Plant identification", stage: "document-editor" },
-  { id: "card-digital-urgenta", division: "passport", ro: "Card Digital de Urgență", en: "Emergency card", stage: "document-editor" },
   { id: "arhiva-familiei", division: "memories", ro: "Arhiva Digitală a Familiei", en: "Family archive", stage: "document-editor" },
   { id: "carti-personalizate-copii", division: "memories", ro: "Povești, Cărți & Activități pentru Familie", en: "Personalised books and family activities", stage: "document-editor" },
   { id: "evenimente-digitale", division: "memories", ro: "Evenimente Digitale", en: "Digital events", stage: "sample" },
@@ -45,9 +45,30 @@ export function divisionPaths(id: StudioDivision) {
   return { ro: "/studio/" + id, en: "/en/studio/" + id };
 }
 
-export function categoryPaths(category: (typeof studioCategories)[number]) {
-  const slug = category.en.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-$/, "");
+export const DIGITAL_CARD_PATH = { ro: "/card-digital", en: "/en/studio/passport/digital-card" } as const;
+
+const stableEnglishSlugs: Partial<Record<(typeof studioCategories)[number]["id"], string>> = {
+  "carte-de-vizita": "business-cards-and-smart-cards",
+  "materiale-publicitare": "promotional-and-event-materials",
+  "pasaport-locuinta": "home-passport",
+  "identificare-animale": "pet-identification",
+};
+
+export function categoryPaths(category: (typeof studioCategories)[number]): { ro: string; en: string } {
+  if (category.id === "card-digital-urgenta") return DIGITAL_CARD_PATH;
+  const slug = stableEnglishSlugs[category.id] ?? category.en.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-$/, "");
   return { ro: "/" + category.id, en: "/en/studio/" + category.division + "/" + slug };
+}
+
+export function legacySmartCardDestination(path: string, search: URLSearchParams) {
+  if (search.get("format") !== "smart") return undefined;
+  const lang = path === "/carte-de-vizita" ? "ro"
+    : path === "/en/studio/brand/business-cards-and-smart-cards" ? "en" : undefined;
+  if (!lang) return undefined;
+  const query = new URLSearchParams(search);
+  query.delete("format");
+  const rest = query.toString();
+  return DIGITAL_CARD_PATH[lang] + (rest ? "?" + rest : "");
 }
 
 export const divisionIds = ["brand", "passport", "memories", "business"] as const;
@@ -55,7 +76,7 @@ const developmentIds = [
   "identitate-documentara", "jurnal-calatorie", "pasaport-auto", "pasaport-produs",
   "identificare-plante", "arhiva-familiei", "carti-personalizate-copii",
   "monitorizare-expirari", "manager-rezervari", "obiecte-pierdute-gasite",
-  "colectare-documente", "calculator-costuri",
+  "colectare-documente", "calculator-costuri", "pasaport-lucrare",
 ] as const;
 export const studioInDevelopment: ReadonlySet<string> = new Set(developmentIds);
 type PublicStudioCategory = Exclude<(typeof studioCategories)[number], { id: (typeof developmentIds)[number] }>;
@@ -71,6 +92,12 @@ export const studioDivisionRedirects = divisionIds.flatMap(id => {
   const paths = divisionPaths(id);
   return [[paths.ro, STUDIO_PATH.ro], [paths.en, STUDIO_PATH.en]] as const;
 });
+export const studioLegacyRedirects = [
+  ...studioDivisionRedirects,
+  ["/card-digital-urgenta", DIGITAL_CARD_PATH.ro + "?format=emergency"],
+  ["/en/studio/passport/emergency-card", DIGITAL_CARD_PATH.en + "?format=emergency"],
+] as const;
+
 
 export type ShareService =
   "meniu-digital" | "carte-de-vizita" | "pasaport-produs";
