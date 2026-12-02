@@ -21,5 +21,9 @@
   // The existing API Worker (cloudflare/workers/api, name "avyrontech").
   // /api/* is forwarded to it so same-origin calls keep working.
   "services": [{ "binding": "API", "service": "avyrontech" }],
-  "observability": { "enabled": true }
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "head_sampling_rate": 0.1
+  }
 }
