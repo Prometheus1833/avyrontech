@@ -3,15 +3,17 @@ import ProductionEnquiry from "./ProductionEnquiry";
 import DigitalDesigner from "./DigitalDesigner";
 import CardDesigner, { type CardFields } from "./CardDesigner";
 import { studioSearchCopy } from "./searchCopy";
+import { serviceImage } from "./serviceImage";
 import ServiceArtwork from "./ServiceArtwork";
 import { SharedPage, SmartLink } from "./SmartLink";
 import ServiceDocumentEditor from "./ServiceDocumentEditor";
 import { isDocumentService } from "./serviceDocuments";
 import GuestDigitalPurchase from "@/components/GuestDigitalPurchase";
-import { serviceExamples } from "./serviceExamples";
-import ExportExample from "./ExportExample";
+import { initialCardFields } from "./designDraft";
+import DesignWorkspace from "./DesignWorkspace";
+import { useAuth } from "@/hooks/useAuth";
 import { publicStudioFormats } from "./exportGuides";
-import {studioExports, isStudioExport} from "@/shared/digitalExports";
+import { isStudioExport } from "@/shared/digitalExports";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -54,13 +56,18 @@ export default function Studio() {
   }
   const redirect = legacySmartCardDestination(path, params);
   if (redirect) return <Navigate to={redirect + hash} state={state} replace />;
-  return <StudioPage key={path} initialFormat={params.get("format")} path={path} />;
+  return <StudioSurface path={path} initialFormat={params.get("format")} />;
+}
+function StudioSurface(props: { path: string; initialFormat: string | null }) {
+  const { user } = useAuth();
+  return <StudioPage key={props.path + (user?.id ?? "guest")} {...props} />;
 }
 function StudioPage({ path, initialFormat }: { path: string; initialFormat: string | null }) {
   const { lang } = useLang();
   const divisions = studioDivisions[lang];
   const ro = lang === "ro";
-  const [cardFields, setCardFields] = useState<CardFields>({ name: "", company: "", email: "", phone: "", template: "midnight", size: "standard", orientation: "landscape", bleed: "0" });
+  const [cardFields, setCardFields] = useState<CardFields>(initialCardFields);
+  const [workspaceBusy, setWorkspaceBusy] = useState(false);
   const [digitalFields, setDigitalFields] = useState<Record<string, string>>({});
   const { key: locationKey, search, hash, state } = useLocation();
   const navigate = useNavigate();
@@ -92,12 +99,11 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
     setPageMeta({
       title,
       description: intro,
-      ...(category && !isStudioExport(category.id) && {
+      ...(category && {
         image: "/images/avy-studio/covers/" + category.id + "-" + lang + ".jpg",
         imageWidth: 1200, imageHeight: 630, imageAlt: heading,
       }),
       favicon: category && "/images/avy-studio/icons/"+category.id+".svg",
-      ...(category && isStudioExport(category.id) && {image:"/images/avy-studio/examples/"+category.id+"-"+lang+".jpg", imageWidth:1200,imageHeight:630,imageAlt:studioExports[category.id][lang]}),
       ...(!division && {
         image: "/images/avy-studio/atelier-social.jpg",
         imageWidth: 1200, imageHeight: 630,
@@ -143,15 +149,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
   const artifact = category && !quoteService && isDocumentService(category.id) ? category.id : undefined;
   const isMenu = category?.id === "meniu-digital";
   const theme = isCard ? cardFormat : isMenu ? "menu" : category?.division;
-  const artwork = isCard ? "/images/avy-studio/" + (smartCard ? "smart-card" : "business-card") + ".webp"
-    : isMenu ? "/images/avy-studio/bistro-menu.webp"
-    : category?.id === "logo-profesional" ? "/images/avy-studio/logo.webp"
-    : category?.id === "evenimente-digitale" ? "/images/avy-studio/scenes/evenimente-digitale.webp"
-    : category && isStudioExport(category.id) ? "/images/avy-studio/examples/" + category.id + "-" + lang + ".jpg" : category ? "/images/avy-studio/scenes/" + category.id + ".webp" : undefined;
-  const example = isDigitalCard && cardType === "emergency" ? (ro
-    ? ["Contact desemnat pentru o excursie", "Precizează limba de comunicare și ordinea în care pot fi contactate cele două persoane desemnate."]
-    : ["Designated contact for a trip", "Specify the language to use and the order in which the two designated contacts should be called."])
-    : category ? serviceExamples[category.id][lang] : undefined;
+  const artwork = category ? serviceImage(category.id, smartCard) : undefined;
   const exportItem = smartCard ? "carte-de-vizita" : category && isStudioExport(category.id) ? category.id : undefined;
   const digitalItem = exportItem && exportItem !== "logo-profesional" && exportItem !== "carte-de-vizita" ? exportItem : undefined;
   const isLogo = category?.id === "logo-profesional";
@@ -194,7 +192,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
               </div>
             </div>
           </header>
-        ) : example && (
+        ) : (
           <header data-theme={theme} data-service={category.id} className="studio-service-hero my-4 grid overflow-hidden rounded-3xl text-white md:grid-cols-[1.15fr_1fr]">
             <div className="self-center p-6 sm:p-9">
               <img src={"/images/avy-studio/icons/" + category.id + ".svg"} width={48} height={48} alt="" className="mb-4 rounded-xl"/>
@@ -204,7 +202,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
                 <legend className="mb-2 text-sm font-medium text-slate-200">{ro ? "Ce card vrei să creezi?" : "Which card do you want to create?"}</legend>
                 <div className="flex flex-wrap gap-2">
                   {(["smart", "emergency"] as const).map(mode => (
-                    <button type="button" key={mode} aria-pressed={mode === cardType} onClick={() => {
+                    <button type="button" key={mode} disabled={workspaceBusy} aria-pressed={mode === cardType} onClick={() => {
                         if (mode === "emergency" || cardType === "emergency") setEmergencyOpened(true);
                         const params = new URLSearchParams(search);
                         if (mode === "emergency") params.set("format", "emergency");
@@ -226,15 +224,10 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
               </a>
 
             </div>
-            <div className="studio-project-panel relative isolate flex min-h-80 min-w-0 items-end overflow-hidden p-6 sm:p-8">
+            <div className="studio-project-panel relative isolate min-h-48 min-w-0 overflow-hidden sm:min-h-64">
               {artwork ? <ServiceArtwork key={artwork} src={artwork} icon={"/images/avy-studio/icons/"+category.id+".svg"} ro={ro}/> :
                 <img alt="" width={144} height={144} loading="lazy" src={"/images/avy-studio/icons/"+category.id+".svg"} className="pointer-events-none absolute -right-4 -top-6 -z-10 rotate-12 opacity-30"/>}
-              <aside className={"w-full rounded-xl border border-white/20 border-l-4 bg-slate-950/90 p-5 " + ({
-                brand: "border-l-fuchsia-400", passport: "border-l-cyan-400", memories: "border-l-orange-300", business: "border-l-emerald-400"
-              }[category.division])}>
-                <h2 className="font-display text-xl font-bold">{example[0]}</h2>
-                <p className="mt-2 leading-relaxed text-slate-200">{example[1]}</p>
-              </aside>
+
             </div>
           </header>
         )}
@@ -243,11 +236,11 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
             <StudioWorkflow service={category.id} lang={lang} cardType={cardType} />
             {quoteService && <StudioQuote item={quoteService} heading={heading} lang={lang} />}
             {artifact && (!smartCard || emergencyOpened) && <div hidden={smartCard}><ServiceDocumentEditor service={artifact} ro={ro} /></div>}
-            {isCard && <CardDesigner fields={cardFields} onChange={setCardFields} lang={lang} mode={cardFormat} />}
+            {isCard && <fieldset disabled={workspaceBusy} className="min-w-0"><CardDesigner fields={cardFields} onChange={setCardFields} lang={lang} mode={cardFormat} /></fieldset>}
             {smartCard && <SmartLink service="carte-de-vizita" ro={ro} source={{
               title: cardFields.name, content: [cardFields.company, cardFields.email, cardFields.phone].filter(Boolean).join("\n"),
             }} />}
-            {digitalItem && <DigitalDesigner item={digitalItem} en={!ro} fields={digitalFields} onChange={setDigitalFields} />}
+            {digitalItem && <fieldset disabled={workspaceBusy} className="min-w-0"><DigitalDesigner item={digitalItem} en={!ro} fields={digitalFields} onChange={setDigitalFields} /></fieldset>}
             {isMenu && <SmartLink service="meniu-digital" ro={ro} source={{ title: digitalFields.name || "", content: digitalFields.lines || "" }} />}
             {isLogo && (
               <section id="logo-workshops" className="my-8 scroll-mt-24 rounded-2xl border bg-card p-5 sm:p-8">
@@ -262,13 +255,24 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
                 </div>
               </section>
             )}
-            {exportItem && (
-              <>
-                <GuestDigitalPurchase key={exportItem} item={exportItem} lang={lang} localizedName={smartCard ? (ro ? "Fișiere pentru Smart Card" : "Smart Card files") : undefined} externalEditor={Boolean(digitalItem)} cardFields={isCard ? cardFields : undefined} />
-                <ExportExample item={exportItem} lang={lang} cardMode={isCard ? cardFormat : undefined} cardOptions={isCard ? { template: cardFields.template, size: cardFields.size, orientation: cardFields.orientation, bleed: cardFields.bleed, ...(cardFields.accent && {accent: cardFields.accent}), ...(cardFields.font && {font: cardFields.font}) } : undefined} />
-              </>
-            )}
-            {!smartCard && <ProductionEnquiry item={category.id} en={!ro} />}
+            {(isCard || digitalItem) && <DesignWorkspace
+              service={category.id}
+              fields={isCard ? cardFields : digitalFields} onOpen={isCard ? setCardFields : setDigitalFields}
+              lang={lang} busy={workspaceBusy} lock={setWorkspaceBusy} />}
+            {exportItem && <div className="studio-delivery">
+              {isLogo && <fieldset className="studio-wordmark my-4 grid max-w-xl gap-3">
+                <legend className="font-semibold">{ro ? "Logotip tipografic în SVG" : "SVG wordmark"}</legend>
+                <label>{ro ? "Nume de marcă" : "Brand name"}<input name="name" form={"purchase-" + exportItem} required maxLength={100} className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3" /></label>
+                <label>{ro ? "Culoarea literelor" : "Letter colour"}<input name="color" form={"purchase-" + exportItem} type="color" defaultValue="#16283c" className="ml-3 h-11 w-16 align-middle" /></label>
+              </fieldset>}
+              <GuestDigitalPurchase key={exportItem} item={exportItem} lang={lang} localizedName={smartCard ? (ro ? "Fișiere pentru Smart Card" : "Smart Card files") : undefined} externalEditor cardFields={isCard ? cardFields : undefined} />
+              {!isLogo && <p className="studio-enquire my-5 text-sm leading-6">
+                {ro ? "Pentru preț și livrarea fișierelor, " : "For pricing and file delivery, "}
+                <a className="font-semibold text-primary underline" href={"mailto:contact@avyron.ro?subject=" + encodeURIComponent("AVY Studio · " + heading)}>
+                  {ro ? "cere o ofertă pentru " : "request a quote for "}{heading}</a>.
+              </p>}
+            </div>}
+            {!smartCard && <ProductionEnquiry item={category.id} en={!ro} cardFields={isBusinessCard ? cardFields : undefined} />}
             {pageCopy && (
               <section aria-labelledby="studio-answer" className="my-6 rounded-2xl border bg-muted/40 p-5 sm:p-7">
                 <h2 id="studio-answer" className="font-display text-xl font-bold">{pageCopy[3]}</h2>
@@ -278,7 +282,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
                 </Link>}
               </section>
             )}
-            <StudioExampleIdea service={category.id} lang={lang} />
+            <StudioExampleIdea service={category.id} division={category.division} lang={lang} />
 
           </>
         ) : <StudioCatalogue lang={lang} locationKey={locationKey} initialOpen={origin?.expanded} />}

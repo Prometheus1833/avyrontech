@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { studioDirections } from "@/shared/studioCreativeDirection";
+import { useFreeExport } from "./freeExportContext";
+import type { StudioDivision } from "./registry";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { cfAuth } from "@/lib/cfAuth";
@@ -8,14 +11,18 @@ import {
 } from "@/shared/studioIdeaLimits";
 
 export default function StudioExampleIdea({
-  service,
+  service, division,
   lang,
 }: {
   service: string;
+  division: StudioDivision;
   lang: "ro" | "en";
 }) {
   const { user, loading } = useAuth();
   const ro = lang === "ro";
+  const choices = Object.entries(studioDirections[division]);
+  const [direction, setDirection] = useState(choices[0][0]);
+  const exportFile = useFreeExport();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [image, setImage] = useState("");
@@ -27,31 +34,31 @@ export default function StudioExampleIdea({
     try {
       const result = await cfAuth.request<{ idea?: string; image?: string }>(
         "/api/studio/example-idea",
-        { method: "POST", body: JSON.stringify({ service, lang, format }) },
+        { method: "POST", body: JSON.stringify({ service, lang, format, direction }) },
       );
       if (result.image) setImage(result.image);
       setMessage(
         result.idea ??
-          (ro ? "Exemplu vizual generat cu AI" : "AI-generated visual example"),
+          (ro ? "Imaginea ta este gata." : "Your image is ready."),
       );
     } catch (error) {
       const status = (error as { status?: number })?.status;
       setMessage(
         status === 402
           ? ro
-            ? "Exemplele vizuale sunt disponibile cu planurile Pro și Studio."
-            : "Visual examples are available on Pro and Studio plans."
+            ? "Poți genera imagini cu planul Pro sau Studio."
+            : "Image generation is available on Pro and Studio plans."
           : status === 429
             ? ro
               ? "Bugetul zilnic disponibil a fost atins. Revino după 00:00 UTC."
               : "The available daily budget has been reached. Try again after 00:00 UTC."
             : status === 403
               ? ro
-                ? "Confirmă adresa de e-mail pentru a crea exemple."
-                : "Verify your email address to create examples."
+                ? "Confirmă adresa de e-mail pentru a folosi asistentul."
+                : "Verify your email address to use the assistant."
               : ro
-                ? "Generatorul este momentan indisponibil. Poți folosi exemplul de proiect de mai sus."
-                : "The generator is currently unavailable. You can use the project example above.",
+                ? "Generatorul este momentan indisponibil. Poți continua să lucrezi în configurator."
+                : "The generator is currently unavailable. You can keep working on your design.",
       );
     } finally {
       setBusy(false);
@@ -72,6 +79,14 @@ export default function StudioExampleIdea({
         <p>{ro ? "Idei pe zi" : "Ideas per day"} · Free {caps.free} · Pro {caps.pro} · Studio {caps.studio}</p>
         <p>{ro ? "Imagini pe zi" : "Images per day"} · Pro {images.pro} · Studio {images.studio}</p>
       </details>
+      {user && <label className="mb-3 grid max-w-sm gap-1 text-sm">
+        {ro ? "Ce vrei să rafinezi?" : "What would you like to refine?"}
+        <select disabled={busy} value={direction} onChange={event => {
+          setDirection(event.target.value); setImage(""); setMessage("");
+        }} className="min-h-11 rounded-lg border bg-background px-3">
+          {choices.map(([key, title]) => <option key={key} value={key}>{title[ro ? 0 : 1]}</option>)}
+        </select>
+      </label>}
       {!loading &&
         (user ? (
           <div className="flex flex-wrap gap-3">
@@ -123,6 +138,15 @@ export default function StudioExampleIdea({
           className="mb-3 h-auto max-w-full rounded-xl"
         />
       )}
+      {image && <button type="button" className="mb-3 min-h-11 underline" onClick={async () => {
+        try {
+          const [header, encoded] = image.split(",");
+          const mime = /^data:(image\/(?:png|jpeg|webp));base64$/.exec(header)?.[1];
+          if (!mime || !encoded) throw Error();
+          const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
+          exportFile(service + "." + mime.split("/")[1], new Blob([bytes], {type:mime}));
+        } catch { setMessage(ro ? "Imaginea nu a putut fi salvată." : "The image could not be saved."); }
+      }}>{ro ? "Salvează imaginea" : "Save the image"}</button>}
       <p role="status" className="mb-3 max-w-2xl whitespace-pre-line">
         {message}
       </p>

@@ -4,7 +4,7 @@ import BrandKit from "./BrandKit";
 import { cardContactQr } from "@/shared/digitalExportFiles";
 import { configuredCardDesign, cardGeometry, cardTextLines, cardOrnament, cardSizes, cardTemplates } from "@/shared/cardTemplates";
 import { studioExports } from "@/shared/digitalExports";
-import { exportGuides } from "./exportGuides";
+
 
 export type CardFields = Record<string, string>;
 export default function CardDesigner({ fields, onChange, lang, mode }: {
@@ -16,14 +16,13 @@ export default function CardDesigner({ fields, onChange, lang, mode }: {
   const ro = lang === "ro";
   const { user, isStaff } = useAuth();
   const design = configuredCardDesign(fields);
-  const example = exportGuides["carte-de-vizita"].example(!ro);
   const geometry = cardGeometry(fields);
   const { w, h, stacked, qrX, qrY, qrSize } = geometry;
   const [reverse, setReverse] = useState(false);
   const [scene, setScene] = useState(true);
-  const proof = Object.fromEntries(Object.keys(example).map(key => [key, fields[key] || example[key]]));
-  const { name, company, phone, email } = proof;
-  const qr = useMemo(() => cardContactQr({ name, company, phone, email }), [name, company, phone, email]);
+  const { name = "", company = "", phone = "", email = "" } = fields;
+  const qr = useMemo(() => name.trim() && (phone.trim() || email.trim())
+    ? cardContactQr({ name, company, phone, email }) : null, [name, company, phone, email]);
   const change = (key: string, value: string) => onChange({ ...fields, [key]: value });
   return (
     <section id="card-designer" aria-labelledby="card-design-heading" className="my-8 scroll-mt-24 rounded-2xl border bg-card p-4 sm:p-8">
@@ -36,9 +35,9 @@ export default function CardDesigner({ fields, onChange, lang, mode }: {
               <p className="text-sm">{ro ? "Profil de contact" : "Contact profile"}</p>
               <p className="mt-4 text-2xl font-bold">{name}</p>
               <p>{company}</p>
-              <svg role="img" aria-label={ro ? "Cod QR pentru contact" : "Contact QR code"} viewBox={`-4 -4 ${qr.modules + 8} ${qr.modules + 8}`} shapeRendering="crispEdges" className="mx-auto my-4 w-36 bg-white">
+              {qr && <svg role="img" aria-label={ro ? "Cod QR pentru contact" : "Contact QR code"} viewBox={`-4 -4 ${qr.modules + 8} ${qr.modules + 8}`} shapeRendering="crispEdges" className="mx-auto my-4 w-36 bg-white">
                 <path d={qr.dots} fill="black" />
-              </svg>
+              </svg>}
               <p className="text-sm">{email}</p>
               <p className="text-sm">{phone}</p>
             </div> : <svg role="img" aria-label={(ro ? "Simulare de tipar · " : "Print preview · ") + design[lang]} viewBox={`0 0 ${w} ${h}`} className={"mx-auto block w-full rounded-sm shadow-xl " + (stacked ? "max-w-64" : "")}>
@@ -47,15 +46,15 @@ export default function CardDesigner({ fields, onChange, lang, mode }: {
                 <path d={cardOrnament(design)} stroke={design.accent} strokeWidth="4" fill="none"/>
               </svg>
               {reverse ? <>
-                <text x={w / 2} y={h / 2} textAnchor="middle" fill={design.ink} fontFamily={design.serif ? "Georgia,serif" : "sans-serif"} fontSize={54} textLength={proof.company.length * 38 > w - 96 ? w - 96 : undefined} lengthAdjust="spacingAndGlyphs">{proof.company}</text>
+                <text x={w / 2} y={h / 2} textAnchor="middle" fill={design.ink} fontFamily={design.serif ? "Georgia,serif" : "sans-serif"} fontSize={54} textLength={company.length * 38 > w - 96 ? w - 96 : undefined} lengthAdjust="spacingAndGlyphs">{company}</text>
                 <path d={`M${w*.4} ${h*.58}h${w*.2}`} stroke={design.accent} strokeWidth={5}/>
               </> : <><g fill={design.ink} fontFamily={design.serif ? "Georgia,serif" : "sans-serif"}>
-                {cardTextLines(proof, geometry).map(line => <text key={line.field} x={44} y={line.y} fontSize={line.size} textLength={line.fit} lengthAdjust="spacingAndGlyphs">{line.value}</text>)}
+                {cardTextLines(fields, geometry).map(line => <text key={line.field} x={44} y={line.y} fontSize={line.size} textLength={line.fit} lengthAdjust="spacingAndGlyphs">{line.value}</text>)}
               </g>
-              <svg x={qrX} y={qrY} width={qrSize} height={qrSize} viewBox={`-4 -4 ${qr.modules + 8} ${qr.modules + 8}`} shapeRendering="crispEdges">
+              {qr && <svg x={qrX} y={qrY} width={qrSize} height={qrSize} viewBox={`-4 -4 ${qr.modules + 8} ${qr.modules + 8}`} shapeRendering="crispEdges">
                 <rect x="-4" y="-4" width={qr.modules + 8} height={qr.modules + 8} fill="white"/>
                 <path d={qr.dots}/>
-              </svg></>}
+              </svg>}</>}
             </svg>}
           </div>
           {mode === "print" && <button type="button" className="mr-2 mt-2 min-h-11 rounded-lg border px-3 text-sm" aria-pressed={reverse} onClick={() => setReverse(!reverse)}>
@@ -66,7 +65,7 @@ export default function CardDesigner({ fields, onChange, lang, mode }: {
           </button>
           <figcaption className="mt-2 text-sm text-muted-foreground">
             {mode === "print" && <>{w / 10} × {h / 10} mm{geometry.bleed > 0 ? (ro ? " · 3 mm pentru tăiere" : " · 3 mm bleed") : ""} · </>}
-            {ro ? "Codul QR conține datele afișate în previzualizare. Câmpurile goale afișează date demonstrative." : "The QR code contains the data shown in the preview. Empty fields display sample data."}
+            {ro ? "Adaugă numele și un telefon sau e-mail pentru codul QR. Îl poți scana ca să verifici contactul." : "Add your name and a phone number or email to create the QR code. Scan it to check the contact."}
           </figcaption>
         </figure>
         <div className="grid gap-3">
@@ -119,7 +118,7 @@ export default function CardDesigner({ fields, onChange, lang, mode }: {
               <input className="min-h-11 min-w-0 rounded-lg border bg-background px-3 text-base" value={fields[key] ?? ""}
                 autoComplete={({ name: "name", company: "organization", email: "email", phone: "tel" })[key]}
                 type={key === "email" ? "email" : key === "phone" ? "tel" : "text"} maxLength={key === "phone" ? 30 : 100}
-                placeholder={example[key]} onChange={event => change(key, event.target.value)} />
+                onChange={event => change(key, event.target.value)} />
             </label>)}
         </div>
       </div>

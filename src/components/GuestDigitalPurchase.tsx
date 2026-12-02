@@ -1,4 +1,5 @@
 import { exportPresets } from "@/features/avyStudio/exportPresets";
+import { designOptionKeys } from "@/shared/studioDesignOptions";
 import { validCardContact } from "@/shared/cardTemplates";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { apiUrl } from "@/lib/apiBase";
@@ -61,6 +62,10 @@ export default function GuestDigitalPurchase({
           ([id]) => [id, String(data.get(id) ?? "").trim()],
         ),
       );
+    for (const key of designOptionKeys(item)) {
+      const value = data.get(key);
+      if (typeof value === "string" && value) fields[key] = value;
+    }
     if (cardFields && item === "carte-de-vizita") {
       for (const [id] of studioExports["carte-de-vizita"].fields) fields[id] = (cardFields[id] ?? "").trim();
       for (const id of ["template", "size", "orientation", "bleed", "accent", "font"]) {

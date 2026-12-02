@@ -1,9 +1,40 @@
 import { useState } from "react";
 
+import { cardGeometry } from "@/shared/cardTemplates";
 import { minimumPrintRun } from "@/shared/studioPrintBriefs";
 
 type ProductionNotes = [string, string, string, string];
 const production = {
+  "logo-profesional": [
+    "Planșă de prezentare a logo-ului", "Printed brand presentation",
+    "Indică suportul și dimensiunea la care vei prezenta identitatea. Pregătește versiunea vectorială după aprobarea logo-ului.",
+    "Tell us the material and presentation size. Prepare the vector master once the logo is approved.",
+  ],
+  "pasaport-locuinta": [
+    "Copertă pentru dosarul locuinței", "Property record cover",
+    "Precizează dimensiunea dosarului și sistemul de prindere. Pentru identificare folosește o referință neutră. Adresa, garanțiile și actele pot rămâne în dosarul privat.",
+    "Specify the folder size and binding. Use a neutral reference on the cover and keep the address, warranties and records private.",
+  ],
+  "identificare-animale": [
+    "Medalion de identificare", "Pet identification tag",
+    "Indică dimensiunea potrivită zgărzii și tipul de prindere. Materialul, greutatea și rezistența la apă se confirmă pe o probă înaintea lotului.",
+    "Specify the size that fits the collar and the attachment type. Material, weight and water resistance require a sample before a batch is approved.",
+  ],
+  "card-digital-urgenta": [
+    "Suport pentru cardul de urgență", "Emergency wallet card",
+    "Pentru un tiraj, precizează dimensiunea și suportul dorit. Păstrează numerele personale și informațiile medicale în afara cererii de preț.",
+    "For a print run, specify the size and material. Keep personal numbers and medical details out of the price enquiry.",
+  ],
+  "cadouri-digitale": [
+    "Album de dedicații tipărit", "Printed dedication album",
+    "Alege formatul închis, numărul de pagini și tipul copertei. La ofertare sunt suficiente aceste detalii. Dedicațiile se verifică abia la aprobarea machetei.",
+    "Choose the closed book size, page count and cover. Those details are enough for a quote. Review the dedications when approving the proof.",
+  ],
+  "pagini-comemorative": [
+    "Album de amintiri pentru familie", "Family remembrance book",
+    "Indică numărul de pagini, tipul copertei și câte albume dorește familia. Fotografiile și mărturiile rămân private în etapa de ofertare.",
+    "Specify the page count, cover and number of family copies. Photographs and tributes stay private during the quote request.",
+  ],
   "studio-produse": [
     "Catalog de prezentare A5",
     "A5 product catalogue",
@@ -40,11 +71,11 @@ function isPrintEnquiryService(id: string): id is Service {
   return Object.prototype.hasOwnProperty.call(production, id);
 }
 
-export default function ProductionEnquiry({ item, en }: { item: string; en: boolean }) {
-  return isPrintEnquiryService(item) ? <PrintEnquiry key={item} item={item} en={en} /> : null;
+export default function ProductionEnquiry({ item, en, cardFields }: { item: string; en: boolean; cardFields?: Record<string, string> }) {
+  return isPrintEnquiryService(item) ? <PrintEnquiry key={item} item={item} en={en} cardFields={cardFields} /> : null;
 }
 
-function PrintEnquiry({ item, en }: { item: Service; en: boolean }) {
+function PrintEnquiry({ item, en, cardFields }: { item: Service; en: boolean; cardFields?: Record<string, string> }) {
   const [quantity, setQuantity] = useState(String(minimumPrintRun(item) ?? 1));
   const [destination, setDestination] = useState("");
   const [details, setDetails] = useState("");
@@ -52,11 +83,16 @@ function PrintEnquiry({ item, en }: { item: Service; en: boolean }) {
   const title = notes[en ? 1 : 0];
   const minimum = minimumPrintRun(item) ?? 1;
   const valid = /^\d+$/.test(quantity) && Number.isSafeInteger(Number(quantity)) && Number(quantity) >= minimum && Number(quantity) <= 100000;
-  const body = [title, (en ? "Quantity" : "Cantitate") + " · " + quantity, details, destination.trim()].filter(Boolean).join("\n");
+  const card = item === "carte-de-vizita" && cardFields ? cardGeometry(cardFields) : null;
+  const format = card ? (card.w / 10) + " × " + (card.h / 10) + " mm" : "";
+  const cardNote = card && (en
+    ? "Your trim size is " + format + ". Allow 3 mm bleed on each edge and keep text 5 mm inside the trim. We will confirm stock, size and delivery in your quote."
+    : "Formatul ales este " + format + ". Lasă 3 mm pentru tăiere pe fiecare latură și păstrează textul la 5 mm de marginea finită. Îți confirmăm cartonul, formatul și livrarea în ofertă.");
+  const body = [title, format, (en ? "Quantity" : "Cantitate") + " · " + quantity, details, destination.trim()].filter(Boolean).join("\n");
   const input = "mt-1 min-h-11 w-full rounded border bg-background p-2";
   return <section data-studio-delivery="enquiry" className="my-5 max-w-2xl rounded-xl border bg-card p-5">
     <h2 className="font-display text-xl font-semibold">{title}</h2>
-    <p className="my-2">{notes[en ? 3 : 2]}</p>
+    <p className="my-2">{cardNote || notes[en ? 3 : 2]}</p>
     {minimumPrintRun(item) && <p>{en ? "Enquiries from " : "Cereri de ofertă de la "}{minimum}{en ? " copies per design." : " de exemplare pe model."}</p>}
     <p className="my-2 text-sm">{en ? "The quote confirms the print run and delivery window after proof approval." : "Oferta confirmă tirajul și termenul de livrare de la aprobarea probei."}</p>
     <details className="my-4 max-w-2xl rounded-xl border bg-card px-5">

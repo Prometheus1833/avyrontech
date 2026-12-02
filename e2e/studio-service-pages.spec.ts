@@ -4,7 +4,6 @@ import { readFile } from "node:fs/promises";
 import { categoryPaths, publicStudioCategories, studioInDevelopment } from "../src/features/avyStudio/registry";
 import { searchExcludedPaths } from "../src/seo/searchSelection";
 import { studioSearchCopy } from "../src/features/avyStudio/searchCopy";
-import { serviceExamples } from "../src/features/avyStudio/serviceExamples";
 
 test("every service has a bilingual public page and a working primary destination in its initial HTML", async ({ request, page }) => {
   const descriptions = new Set<string>();
@@ -52,7 +51,7 @@ test("every service has a bilingual public page and a working primary destinatio
           ? expect.stringMatching(/^Passport (?:Home|Pet) – .+ \| AVY Studio$/) : title + " | AVY Studio",
         description,
         answer: question,
-        example: serviceExamples[category.id][lang][0],
+        example: undefined,
         canonical: "https://avyron.ro" + path,
         socialImage: expect.stringMatching(/^https:\/\/avyron\.ro\/images\/avy-studio\//),
         destination: true,
@@ -162,7 +161,7 @@ test("a home record round trips through an editable backup and printable HTML", 
   await expect(editor.getByLabel("Echipament și amplasare").last()).toHaveValue("Radiator");
   await expect(editor.getByLabel("Machetă pentru documentul imprimabil")).toHaveValue("register");
   const html=page.waitForEvent("download");
-  await editor.getByRole("button",{name:"Descarcă documentul HTML"}).click();
+  await editor.getByRole("button",{name:"Descarcă dosarul pentru tipărire"}).click();
   await confirmFile(page);
   expect(await readFile((await (await html).path())!,"utf8")).toContain("Centrală &amp; boiler");
 });
@@ -176,8 +175,9 @@ test("menu preview and guest checkout use the same edited project", async ({ pag
   await page.goto("/meniu-digital");
   await page.getByRole("button", {name:"Doar necesare"}).click();
   const editor = page.locator("#digital-designer");
-  await editor.getByLabel("Pornește de la un șablon").selectOption({label:"Cafenea"});
+  await editor.getByLabel("Preparat 1", {exact:true}).fill("Espresso");
   await editor.getByLabel("Numele localului").fill("Cafenea pe lac");
+  await editor.getByLabel("Stilul paginii").selectOption("botanical");
   await editor.getByLabel("Preț 1", { exact: true }).fill("13 RON");
   await expect(editor.getByRole("complementary")).toContainText("Cafenea pe lac");
   await expect(editor.getByRole("complementary")).toContainText("13 RON");
@@ -185,7 +185,7 @@ test("menu preview and guest checkout use the same edited project", async ({ pag
   await order.getByRole("checkbox").check();
   const request = page.waitForRequest(req => req.url().endsWith("/digital/checkout"));
   await order.getByRole("button", {name:/Plătește cu cardul/}).click();
-  expect((await request).postDataJSON().fields).toEqual({ name:"Cafenea pe lac", lines:"Espresso · 13 RON\nFlat white · 18 RON\nCold brew · 20 RON" });
+  expect((await request).postDataJSON().fields).toEqual({ name:"Cafenea pe lac", lines:"Espresso · 13 RON", layout:"botanical" });
 });
 
 test("visitors can customise each digital product before an offer is available", async ({ page }) => {
@@ -194,11 +194,8 @@ test("visitors can customise each digital product before an offer is available",
     const category = publicStudioCategories.find(category => category.id === id)!;
     await page.goto(categoryPaths(category).en);
     const editor = page.locator("#digital-designer");
-    const templates = editor.getByLabel("Start from a template");
-    await templates.selectOption("1");
-    await expect(templates).toHaveValue("1");
+    await expect(editor.locator("input[name=name]")).toHaveValue("");
     await editor.locator("input[name=name]").fill("North & South");
-    await expect(templates.locator("option:checked")).toHaveText("Custom project");
     await expect(editor.getByRole("complementary").getByRole("heading")).toHaveText("North & South");
     await expect(page.locator("#purchase-" + id)).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -248,4 +245,31 @@ test("returning to the home carousel restores its horizontal position", async ({
   await expect(slide).toBeFocused();
   await expect(slide).toBeInViewport();
   await expect.poll(() => page.locator("#studio-showcase").evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+});
+
+test("staff use the same Studio inventory for public offers and development services", async ({ page }) => {
+  const { staffFixture } = await import("./staff-fixtures");
+  await staffFixture(page);
+  await page.route("**/api/public/digital/offers/carte-de-vizita", route => route.fulfill({ json:{offer:null} }));
+  await page.goto("/profil?tab=studio-pending");
+  const registry = page.getByRole("region", {name:"Catalog AVY Studio", exact:true});
+  await registry.getByLabel("Caută un serviciu").fill("carte de vizita");
+  await registry.getByRole("button", {name:"Verifică oferta"}).click();
+  await expect(registry.getByRole("status")).toHaveText("Fără ofertă publică de plată");
+  await registry.getByLabel("Caută un serviciu").fill("calculator");
+  await expect(registry.getByText("În dezvoltare", {exact:true})).toBeVisible();
+  await expect(registry.getByRole("link")).toHaveCount(0);
+});
+
+test("loyalty totals follow the customer's card codes and signed entries", async ({page}) => {
+  await page.goto("/carduri-fidelitate");
+  const editor = page.locator("#service-editor");
+  await editor.getByLabel("Codul cardului").fill("AVY-44");
+  await editor.getByLabel("Puncte acordate sau utilizate").fill("35");
+  await editor.getByRole("button",{name:"Adaugă · Operațiune"}).click();
+  await editor.getByLabel("Codul cardului").last().fill("AVY-44");
+  await editor.getByLabel("Puncte acordate sau utilizate").last().fill("-12");
+  await expect(editor.getByRole("region",{name:"Solduri pe card"})).toContainText("23 puncte");
+  await editor.getByLabel("Puncte acordate sau utilizate").last().fill("de verificat");
+  await expect(editor.getByRole("region",{name:"Solduri pe card"})).not.toContainText("23 puncte");
 });

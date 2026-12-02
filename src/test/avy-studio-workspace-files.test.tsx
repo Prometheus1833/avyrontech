@@ -98,3 +98,19 @@ it("keeps the Studio identity on the configured project", async () => {
   await expect(studioFetch("https://example.test", { signal: new AbortController().signal })).rejects.toThrow("Unexpected Studio destination");
   expect(identity).not.toHaveBeenCalled();
 });
+
+it("opens digital card workspace versions in the matching editor and skips retired routes", async () => {
+  const fixtures = [
+    ["avy-design--card-digital-urgenta--date--Smart.json", "/card-digital#design-workspace"],
+    ["avy-document--card-digital-urgenta--date--Urgent.json", "/card-digital?format=emergency#document-workspace"],
+    ["avy-design--meniu-digital--date--Meniu.json", "/meniu-digital#design-workspace"],
+    ["avy-document--pasaport-lucrare--date--Lucrare.json", null],
+  ] as const;
+  vi.spyOn(cfAuth,"request").mockResolvedValue({access_token:"test"});
+  vi.stubGlobal("fetch",vi.fn(async () => Response.json(fixtures.map(([name],i) => ({
+    request_id:String(i),original_name:name,state:"ready",expected_bytes:30,
+  })))));
+  render(<WorkspaceFiles owner="owner" ro maxBytes={10000} onChange={() => {}} />);
+  const links = await screen.findAllByRole("link",{name:"Deschide editorul documentului"});
+  expect(links.map(a => a.getAttribute("href"))).toEqual(fixtures.flatMap(([,path]) => path ? ["https://avyron.ro" + path] : []));
+});

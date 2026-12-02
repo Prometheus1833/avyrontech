@@ -106,7 +106,7 @@ export default function StudioQuote({ item, heading, lang }: { item: StudioQuote
                       {field.options.map((option, index) => <option key={option[0]} value={index}>{option[l]}</option>)}
                     </select>
                   ) : <input className={input} required={!field.optional} maxLength={160} pattern={".*\\S.*"}
-                    placeholder={field.placeholder?.[l]} value={values[field.key] ?? ""} onChange={event => set(field.key, event.target.value)} />}
+                    value={values[field.key] ?? ""} onChange={event => set(field.key, event.target.value)} />}
                 </label>
               ))}
               {(minimum || item === "colantari-auto-design") && <label className="grid gap-1 text-sm font-medium">
