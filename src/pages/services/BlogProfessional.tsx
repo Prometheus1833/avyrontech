@@ -30,7 +30,6 @@ import ScrollNudges from "@/components/blogpro/ScrollNudges";
 import ScrollProgress from "@/components/blogpro/ScrollProgress";
 import { ContentArchitecture,SeoEngine } from "@/components/blogpro/SeoSection";
 import { BlogAudiences,ContentJourney } from "@/components/blogpro/Story";
-import Breadcrumbs from "@/components/site/Breadcrumbs";
 import FloatingWhatsApp from "@/components/site/FloatingWhatsApp";
 import Footer from "@/components/site/Footer";
 import LangSwitch from "@/components/site/LangSwitch";
@@ -170,14 +169,6 @@ const BlogProfessional = () => {
           </div>
         </div>
 
-        <Breadcrumbs
-          className="mt-6"
-          items={[
-            { name: ro ? "Acasă" : "Home", path: ro ? "/" : "/en" },
-            { name: ro ? "Servicii AVYRON" : "AVYRON Services", path: ro ? "/servicii" : "/en/services" },
-            { name: ro ? "Blog Profesional" : "Professional Blog", path: PATHS[lang] },
-          ]}
-        />
       </div>
 
       <BlogProHero />

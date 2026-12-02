@@ -7,7 +7,6 @@ import {
   Server, Shield, ShoppingBag, Smartphone, Sparkles, Wallet, TrendingUp, Gauge, Waypoints, Bug,
 } from "lucide-react";
 import Nav from "@/components/site/Nav";
-import Breadcrumbs from "@/components/site/Breadcrumbs";
 import PageBackLink from "@/components/site/PageBackLink";
 import HomeIntro from "@/components/site/HomeIntro";
 import CurrencySwitch from "@/components/site/CurrencySwitch";
@@ -286,13 +285,7 @@ const MaintenancePartnerships = () => {
               title={ro ? "Înapoi la servicii și costuri" : "Back to services and pricing"}
               className="mb-4"
             />
-            <Breadcrumbs
-              items={[
-                { name: ro ? "Acasă" : "Home", path: ro ? "/" : "/en" },
-                { name: ro ? "Servicii AVYRON" : "AVYRON Services", path: ro ? "/servicii" : "/en/services" },
-                { name: ro ? "Mentenanță & Colaborări" : "Maintenance & Partnerships", path },
-              ]}
-            />
+
 
             <div className="mt-7 text-center">
               <div className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-[10px] uppercase tracking-[0.25em] text-brand">

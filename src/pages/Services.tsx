@@ -1,7 +1,6 @@
 import ServiceContentProvider from "@/components/services/ServiceContentProvider";
 import {AUDIT_INLINE_COPY} from "@/data/managedServiceCopy/inline-audit";
 import logo from "@/assets/avyron-logo.jpg";
-import Breadcrumbs from "@/components/site/Breadcrumbs";
 import Footer from "@/components/site/Footer";
 import LangSwitch from "@/components/site/LangSwitch";
 import PageBackLink from "@/components/site/PageBackLink";
@@ -226,16 +225,6 @@ const Services = () => {
           </div>
         </nav>
 
-        <Breadcrumbs
-          className="mt-3 sm:mt-4"
-          items={[
-            { name: ro ? "Acasă" : "Home", path: ro ? "/" : "/en" },
-            {
-              name: ro ? "Servicii AVYRON" : "AVYRON Services",
-              path: ro ? "/servicii" : "/en/services",
-            },
-          ]}
-        />
 
         {/* Hero */}
         <section id="prezentare" className="mx-auto mt-7 max-w-4xl scroll-mt-28 text-center sm:mt-9">

@@ -6,7 +6,6 @@ import ServiceReviews from "@/components/services/ServiceReviews";
 import TechnologyPartnersCarousel from "@/components/services/TechnologyPartnersCarousel";
 import WebsiteIntroScrollScene from "@/components/services/WebsiteIntroScrollScene";
 import WebsitePriceCalculator from "@/components/services/WebsitePriceCalculator";
-import Breadcrumbs from "@/components/site/Breadcrumbs";
 import CurrencySwitch from "@/components/site/CurrencySwitch";
 import Footer from "@/components/site/Footer";
 import LangSwitch from "@/components/site/LangSwitch";
@@ -251,17 +250,6 @@ const ServicePage = () => {
           </div>
         </div>
 
-        <Breadcrumbs
-          className="mt-6"
-          items={[
-            { name: ro ? "Acasă" : "Home", path: ro ? "/" : "/en" },
-            {
-              name: ro ? "Servicii AVYRON" : "AVYRON Services",
-              path: ro ? "/servicii" : "/en/services",
-            },
-            { name: c.name, path: product.path[lang] },
-          ]}
-        />
 
         {/* Hero */}
         <section id="prezentare" className="mt-8 scroll-mt-28 text-center sm:mt-10">
