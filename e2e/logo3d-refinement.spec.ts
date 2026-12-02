@@ -19,7 +19,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 768, height: 1024
     await expect(studio).not.toContainText("150 lei");
     await studio.scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath("compact-studio.png") });
-    await studio.getByRole("link", { name: /Alege atelierul/ }).click();
+    await studio.getByRole("link", { name: /Creează un logo/ }).click();
     await page.getByRole("link", { name: "Design de logo 3D", exact: true }).click();
     await expect(page).toHaveURL(service);
     await expect(page.locator(".l3d-loader")).toHaveCount(0);

@@ -29,7 +29,6 @@ export default function GuestDigitalPurchase({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [sendWhatsApp, setSendWhatsApp] = useState(false);
-  const briefInput = useRef<HTMLTextAreaElement>(null);
   const attempt = useRef({ key: "", fingerprint: "" });
   useEffect(() => {
     const abort = new AbortController();
@@ -141,28 +140,26 @@ export default function GuestDigitalPurchase({
             ? "Pay without an account. Our team prepares the files from your brief and emails you when they are ready."
             : "Plătești fără cont. Echipa pregătește fișierele conform brief-ului și îți trimite e-mail când sunt gata."
           : en
-            ? "Buy without an account. After payment, download here or use your private email link."
-            : "Cumpără fără cont. După plată, poți descărca fișierele imediat sau din linkul privat primit prin e-mail."}{" "}
+            ? "You can order without an account. Once payment is confirmed, use the private link in your email to download the files."
+            : "Poți comanda și fără cont. După confirmarea plății, deschide linkul privat primit prin e-mail ca să descarci fișierele."}{" "}
         <strong>{offer.formats.join(" · ").toUpperCase()}</strong>
       </p>
-      {offer.assisted && (
+      {offer.assisted && (preparedBrief && preparedBrief.length <= 2000 ? (
+        <input type="hidden" name="brief" value={preparedBrief} />
+      ) : (
         <label className="grid gap-1">
           {en ? "Your brief" : "Brief-ul tău"}
           <textarea
             required
-            ref={briefInput}
             name="brief"
             maxLength={2000}
             rows={3}
             className="rounded border bg-background p-2"
           />
         </label>
-      )}
-      {offer.assisted && preparedBrief && preparedBrief.length <= 2000 && <button type="button" className="min-h-11 justify-self-start underline" onClick={()=>{
-        if (briefInput.current) { briefInput.current.value=preparedBrief; briefInput.current.focus(); }
-      }}>{en ? "Use my project brief" : "Preia fișa proiectului meu"}</button>}
+      ))}
       {!externalEditor && !cardFields && isStudioExport(item) && <label className="grid gap-1 text-sm">
-        {en ? "Fill from a sample project" : "Completează dintr-un proiect demonstrativ"}
+        {en ? "Start with an example" : "Pornește de la un exemplu"}
         <select className="min-h-11 rounded border bg-background px-3" defaultValue="" onChange={event => {
           const select = event.currentTarget;
           const preset = exportPresets(item, en)[Number(select.value)];

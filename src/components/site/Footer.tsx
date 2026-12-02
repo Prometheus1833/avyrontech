@@ -25,6 +25,8 @@ export default function Footer({ children, registrationLabel }: { children?: Rea
   const home = path === "/" || path === "/en";
   const privacy = en ? "/en/privacy" : "/gdpr";
   const cta = footerAction(path, lang);
+  const portfolio = en ? "/en/portfolio" : "/portofoliu";
+  const contact = en ? "/en#cta" : "/#cta";
   const navigation = t.footer.navItems.flatMap(item => {
     if (item.h === privacy || item.h === cta?.to) return [];
     if (item.h !== path) return [item];
@@ -80,10 +82,8 @@ export default function Footer({ children, registrationLabel }: { children?: Rea
           <div className="avy-footer-pills">
             {path !== (en ? "/en/studio" : "/studio") && <Link to={en ? "/en/studio" : "/studio"}>AVY Studio</Link>}
             {navigation.map(({ h, l }) => <Link key={h} to={h}>{l}</Link>)}
-            {home && <>
-              <Link to={en ? "/en/portfolio" : "/portofoliu"}>{en ? "Portfolio" : "Portofoliu"}</Link>
-              <a href="#cta">Contact</a>
-            </>}
+            {path !== portfolio && cta?.to !== portfolio && <Link to={portfolio}>{en ? "Portfolio" : "Portofoliu"}</Link>}
+            {home ? <a href="#cta">Contact</a> : <Link to={contact}>Contact</Link>}
           </div>
           <div data-testid="footer-legal-row" className="avy-footer-legal">
             <Link to={privacy}>{en ? "Privacy & GDPR" : "Confidențialitate & GDPR"}</Link>

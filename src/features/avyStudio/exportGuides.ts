@@ -1,3 +1,4 @@
+import { isStudioQuoteService } from "@/shared/studioQuoteServices";
 import { documentFormat, isDocumentService } from "./serviceDocuments";
 import { studioExports, isStudioExport, type StudioExportKey } from "@/shared/digitalExports";
 
@@ -8,8 +9,8 @@ type Guide = {
 };
 export const exportGuides: Record<StudioExportKey, Guide> = {
   "carte-de-vizita": {
-    ro: "Scanează codul QR de pe cartea de vizită pentru a salva contactul fără internet. Încearcă fișierul VCF în agenda telefonului sau deschide fișierele SVG pentru față și verso la dimensiunea aleasă. Fișierul HTML este o fișă de contact cu telefon și e-mail.",
-    en: "Scan the printed QR code to save a contact offline. Try the VCF in your phone’s contacts or open the front and back SVG files at your selected print size. The HTML contact sheet includes phone and email links.",
+    ro: "Încearcă să adaugi contactul în telefon. Dacă pregătești cardul pentru tipar, poți verifica fața și versoul la dimensiunea aleasă.",
+    en: "Try adding the contact to your phone. If you are preparing the card for print, check the front and back at the size you selected.",
     example: () => ({
       name: "Ana Mureșan",
       company: "Atelier Nord",
@@ -18,13 +19,13 @@ export const exportGuides: Record<StudioExportKey, Guide> = {
     }),
   },
   "logo-profesional": {
-    ro: "Vezi cum arată un nume de marcă într-un logotip vectorial. Deschide exemplul SVG în browser și mărește-l pentru a verifica literele înainte de a alege atelierul 2D sau 3D.",
-    en: "See how a brand name works as a vector wordmark. Open the sample SVG in your browser and zoom in on the lettering before choosing a 2D or 3D workshop.",
+    ro: "Deschide logo-ul în browser și mărește-l ca să vezi cum rămân contururile literelor la orice dimensiune.",
+    en: "Open the logo in a browser and zoom in to see how the letter outlines scale.",
     example: () => ({ name: "Nord", color: "#514392" }),
   },
   "meniu-digital": {
-    ro: "Testează un meniu cu preparate și prețuri. Deschide fișierul HTML pe telefon sau alege Imprimare în browser pentru meniul de pe masă. Trimite meniul zilei ca text cu fișierul TXT.",
-    en: "Try a menu with dishes and prices. Open the HTML on your phone or use Print in your browser to prepare a copy for the table. Use TXT to send the daily menu in a message.",
+    ro: "Deschide exemplul pe telefon și vezi dacă preparatele și prețurile se citesc ușor. Poți încerca și versiunea pentru un mesaj.",
+    en: "Open the example on your phone and see how easily you can read dishes and prices. You can also try the version for a message.",
     example: (en) => ({
       name: en ? "Lunch at Nord" : "Prânz la Nord",
       lines: en
@@ -33,8 +34,8 @@ export const exportGuides: Record<StudioExportKey, Guide> = {
     }),
   },
   "studio-produse": {
-    ro: "Deschide catalogul HTML ca să vezi lista de produse așa cum o va citi clientul. Descarcă și versiunea CSV pentru a prelucra denumirile și prețurile într-o foaie de calcul sau JSON pentru importul într-o aplicație.",
-    en: "Open the HTML catalogue to see the product list as a customer would. Download the CSV to work with product names and prices in a spreadsheet, or JSON to import the list into an app.",
+    ro: "Privește catalogul așa cum îl vede clientul. Poți descărca aceeași listă și pentru Excel sau pentru import într-o aplicație.",
+    en: "See the catalogue as a customer would. You can download the same list for a spreadsheet or to import into an app.",
     example: (en) => ({
       name: "Atelier Nord",
       lines: en
@@ -52,8 +53,8 @@ export const exportGuides: Record<StudioExportKey, Guide> = {
     }),
   },
   "evenimente-digitale": {
-    ro: "Încearcă o invitație pentru un eveniment de o zi. Importă fișierul ICS în calendar ca să verifici data, denumirea și locul înainte de a-l trimite invitaților. Alege TXT pentru invitația prin mesaj.",
-    en: "Try a calendar invitation for an all-day event. Import the ICS file into your calendar to check the date, title and venue before sharing it with guests. Choose TXT for a message invitation.",
+    ro: "Adaugă invitația demonstrativă în calendar și verifică numele, data și locul. Pentru invitația prin mesaj, alege versiunea text.",
+    en: "Add the example invitation to your calendar and check its name, date and venue. To send an invitation in a message, choose the text version.",
     example: (en) => ({
       name: en ? "Open studio" : "Atelier deschis",
       location: "Atelier Nord",
@@ -63,6 +64,7 @@ export const exportGuides: Record<StudioExportKey, Guide> = {
 };
 
 export function publicStudioFormats(id:string):readonly string[] {
+  if(isStudioQuoteService(id)) return [];
   if(isDocumentService(id)) return ["html","json",documentFormat(id)];
   if(isStudioExport(id))return studioExports[id].formats;
   if(id==="pasaport-produs") return ["html","jsonld"];

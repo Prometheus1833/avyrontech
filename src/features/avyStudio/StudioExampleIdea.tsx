@@ -61,20 +61,17 @@ export default function StudioExampleIdea({
     <details className="my-4 rounded-xl border bg-card px-5">
       <summary className="cursor-pointer py-3 font-semibold">
         {ro
-          ? "Explorează o idee de proiect cu AI"
-          : "Explore a project idea with AI"}
+          ? "Ai nevoie de o idee?"
+          : "Need an idea?"}
       </summary>
       <p className="mb-3 max-w-2xl text-sm text-muted-foreground">
-        {ro
-          ? "Primești un exemplu scris pentru acest serviciu. Generatorul folosește doar categoria aleasă."
-          : "Get a written example for this service. The generator uses only the selected category."}{" "}
-        {ro
-          ? "Exemple scrise pe zi, împărțite între servicii"
-          : "Daily written examples shared across services"}{" "}
-        · Free {caps.free} · Pro {caps.pro} · Studio {caps.studio}.{" "}
-        {ro ? "Imagini AI pe zi" : "AI images per day"} · Pro {images.pro} ·
-        Studio {images.studio}.
+        {ro ? "AI îți sugerează de unde să începi, în funcție de serviciul ales." : "AI suggests a starting point based on the service you chose."}
       </p>
+      <details className="mb-3 text-sm text-muted-foreground">
+        <summary className="cursor-pointer py-2">{ro ? "Ce poți genera cu planul tău" : "What you can generate on your plan"}</summary>
+        <p>{ro ? "Idei pe zi" : "Ideas per day"} · Free {caps.free} · Pro {caps.pro} · Studio {caps.studio}</p>
+        <p>{ro ? "Imagini pe zi" : "Images per day"} · Pro {images.pro} · Studio {images.studio}</p>
+      </details>
       {!loading &&
         (user ? (
           <div className="flex flex-wrap gap-3">
@@ -89,8 +86,8 @@ export default function StudioExampleIdea({
                   ? "Se generează…"
                   : "Generating…"
                 : ro
-                  ? "Creează un exemplu cu AI"
-                  : "Generate an example with AI"}
+                  ? "Sugerează-mi o idee"
+                  : "Suggest an idea"}
             </button>
             <button
               type="button"
@@ -109,8 +106,8 @@ export default function StudioExampleIdea({
             to="/auth"
           >
             {ro
-              ? "Autentifică-te pentru un exemplu AI"
-              : "Sign in to generate an AI example"}
+              ? "Intră în cont pentru o sugestie"
+              : "Sign in to get a suggestion"}
           </Link>
         ))}
       {image && (

@@ -14,8 +14,6 @@ import { normalizeExternalLink } from "../../../../src/shared/externalUrl";
 import {
   publicWebsitePlanRate,
   websitePlanReady,
-  WEBSITE_FIRST_PAYMENT_DAYS,
-  WEBSITE_FIRST_PAYMENT_DELAY_MS,
   WEBSITE_WORKFLOW,
   type WebsitePlan,
   type WebsiteSubscriptionProject,
@@ -46,7 +44,7 @@ const fail = (
               client_approval_required:
                 "Trimite proiectul în testare și solicită aprobarea clientului înainte de lansare.",
               first_payment_pending:
-                `Prima plată devine disponibilă la ${WEBSITE_FIRST_PAYMENT_DAYS} de zile după aprobarea site-ului final.`,
+                "Prima plată devine disponibilă după ce testezi și aprobi site-ul final.",
               revision_conflict:
                 "Datele s-au schimbat. Reîncarcă și verifică înainte de a continua.",
             } as Record<string, string>
@@ -575,7 +573,7 @@ function presentation(
     ...safe,
     plan,
     checkoutAvailableAt: row.approved_at && row.approved_revision === row.content_revision
-      ? row.approved_at + WEBSITE_FIRST_PAYMENT_DELAY_MS
+      ? row.approved_at
       : null,
     period: period_json
       ? (JSON.parse(period_json) as WebsiteSubscriptionProject["period"])
@@ -894,7 +892,7 @@ websiteSubscriptionsRouter.post(
           ).bind(order, p.project_id, order),
           c.env.DB.prepare(
             "UPDATE website_subscription_projects SET current_order_id=?,checkout_claim=CASE WHEN current_order_id IS NULL AND provider_subscription_id IS NULL AND plan_revision=? AND approved_revision=content_revision AND approved_at<=? THEN ? ELSE NULL END WHERE project_id=?",
-          ).bind(order, p.plan_revision, t - WEBSITE_FIRST_PAYMENT_DELAY_MS, order, p.project_id),
+          ).bind(order, p.plan_revision, t, order, p.project_id),
           audit(c, "website.terms.accepted", p.project_id),
         ]);
       } catch {

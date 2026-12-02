@@ -51,7 +51,26 @@ export function categoryPaths(category: (typeof studioCategories)[number]) {
 }
 
 export const divisionIds = ["brand", "passport", "memories", "business"] as const;
-export const studioDetailPaths = [...divisionIds.map(divisionPaths), ...studioCategories.map(categoryPaths)];
+const developmentIds = [
+  "identitate-documentara", "jurnal-calatorie", "pasaport-auto", "pasaport-produs",
+  "identificare-plante", "arhiva-familiei", "carti-personalizate-copii",
+  "monitorizare-expirari", "manager-rezervari", "obiecte-pierdute-gasite",
+  "colectare-documente", "calculator-costuri",
+] as const;
+export const studioInDevelopment: ReadonlySet<string> = new Set(developmentIds);
+type PublicStudioCategory = Exclude<(typeof studioCategories)[number], { id: (typeof developmentIds)[number] }>;
+export type PublicStudioService = PublicStudioCategory["id"];
+export const publicStudioCategories = studioCategories.filter(
+  (category): category is PublicStudioCategory => !studioInDevelopment.has(category.id),
+);
+export const studioDevelopmentPaths = new Set(studioCategories
+  .filter(category => studioInDevelopment.has(category.id))
+  .flatMap(category => Object.values(categoryPaths(category))));
+export const studioDetailPaths = publicStudioCategories.map(categoryPaths);
+export const studioDivisionRedirects = divisionIds.flatMap(id => {
+  const paths = divisionPaths(id);
+  return [[paths.ro, STUDIO_PATH.ro], [paths.en, STUDIO_PATH.en]] as const;
+});
 
 export type ShareService =
   "meniu-digital" | "carte-de-vizita" | "pasaport-produs";

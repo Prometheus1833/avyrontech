@@ -1,9 +1,11 @@
 import {registerStudioSession,confirmFile} from "./studio-account";
 import { test, expect } from "@playwright/test";
+import { studioInDevelopment } from "../src/features/avyStudio/registry";
 import { readFile } from "node:fs/promises";
 test("reopens a travel journal and shares only explicitly selected details", async ({
   page,
 }) => {
+  test.skip(studioInDevelopment.has("jurnal-calatorie"), "Public travel journal is in development");
   await registerStudioSession(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/jurnal-calatorie");

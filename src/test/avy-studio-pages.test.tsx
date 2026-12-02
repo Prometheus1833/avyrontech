@@ -12,10 +12,10 @@ import { LanguageProvider } from "@/i18n/LanguageContext";
 import Studio from "@/features/avyStudio/Studio";
 import {
   categoryPaths,
-  divisionPaths,
+  publicStudioCategories,
   studioCategories,
 } from "@/features/avyStudio/registry";
-import { studioDivisions } from "@/features/avyStudio/catalogCopy";
+import { decide } from "@/worker/router";
 
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({user:null,isStaff:false}) }));
 vi.mock("@/components/site/Nav", () => ({ default: () => null }));
@@ -42,60 +42,45 @@ describe("AVY Studio public catalogue", () => {
     (lang) => {
       open(lang === "ro" ? "/studio" : "/en/studio");
       const main = within(screen.getByRole("main"));
-      expect(main.getAllByRole("article")).toHaveLength(4);
-      const links = new Map(
-        main
-          .getAllByRole("link")
-          .map((link) => [link.textContent?.trim(), link.getAttribute("href")]),
-      );
       expect(main.getByRole("heading", { level: 1, name: "AVY Studio" })).toBeVisible();
-      expect(main.getByRole("heading", { level: 2, name: lang === "ro" ? "Design și identitate vizuală" : "Design and visual identity" })).toBeVisible();
-      const hero = within(main.getByRole("heading", { level: 1 }).closest("header")!);
-      expect(hero.getByRole("link", { name: lang === "ro" ? "Calculează costurile" : "Calculate costs" })).toHaveAttribute(
-        "href", categoryPaths(studioCategories.find(c => c.id === "calculator-costuri")!)[lang],
-      );
-      expect(document.head.querySelector('meta[property="og:image"]')).toHaveAttribute(
-        "content", "https://avyron.ro/images/avy-studio/atelier-social.jpg",
-      );
-      for (const card of main.getAllByRole("article")) {
-        const links = within(card).getAllByRole("link");
-        const division = studioDivisions[lang].find(d => card.querySelector("h2")?.textContent === d.name)!;
-        const categories = studioCategories.filter(c => c.division === division.id);
-        const featured = links.filter(link => categories.some(c => categoryPaths(c)[lang] === link.getAttribute("href")));
-        expect(featured).toHaveLength(3);
-      }
-      for (const division of studioDivisions[lang]) {
-        expect(
-          links.get(
-            (lang === "ro" ? "Explorează " : "Explore ") + division.name,
-          ),
-        ).toBe(divisionPaths(division.id)[lang]);
-      }
+      expect(main.getAllByRole("article")).toHaveLength(4);
+      expect(main.getAllByRole("listitem")).toHaveLength(10);
+
+      for (const toggle of main.getAllByRole("button", { expanded: false })) fireEvent.click(toggle);
+      expect(main.getAllByRole("listitem")).toHaveLength(17);
+      const links = new Set(main.getAllByRole("link").map(link => link.getAttribute("href")));
       for (const category of studioCategories) {
-        expect(links.get(category[lang])).toBe(categoryPaths(category)[lang]);
+        expect(links.has(categoryPaths(category)[lang])).toBe(publicStudioCategories.some(item => item.id === category.id));
       }
+      expect(links.has("#studio-categories")).toBe(true);
     },
   );
-  it("finds Romanian categories without diacritics and resets an empty result", () => {
+  it("retires division URLs and removes development services from routable pages", () => {
+    expect(decide(new URL("https://avyron.ro/studio/business?utm_source=old"))).toEqual({ kind: "redirect", status: 301, location: "/studio?utm_source=old" });
+    expect(decide(new URL("https://avyron.ro/en/studio/memories"))).toEqual({ kind: "redirect", status: 301, location: "/en/studio" });
+    for (const category of studioCategories.filter(category => !publicStudioCategories.some(item => item.id === category.id))) {
+      for (const path of Object.values(categoryPaths(category))) expect(decide(new URL("https://avyron.ro" + path))).toEqual({ kind: "static", file: "/404.html", status: 404, noindex: true });
+    }
+  });
+  it("opens and closes the services within the selected division", () => {
     open("/studio");
-    fireEvent.change(screen.getByRole("searchbox"), {
-      target: { value: "locuintei" },
-    });
-    expect(screen.getAllByRole("listitem")).toHaveLength(1);
-    fireEvent.change(screen.getByRole("combobox",{name:"Tip de instrument"}),{target:{value:"sample"}});
-    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "Resetează filtrele" }));
-    expect(screen.getAllByRole("listitem")).toHaveLength(29);
+    const brand = within(screen.getByRole("article", { name: "Design și identitate vizuală" }));
+    const packaging = "Studio Ambalaje & Etichete";
+    expect(brand.queryByRole("link", { name: packaging })).not.toBeInTheDocument();
+    fireEvent.click(brand.getByRole("button", { expanded: false }));
+    expect(brand.getByRole("link", { name: packaging })).toBeVisible();
+    fireEvent.click(brand.getByRole("button", { expanded: true }));
+    expect(brand.queryByRole("link", { name: packaging })).not.toBeInTheDocument();
   });
   it.each([["print", "print"], ["smart", "smart"], ["unknown", "print"]])(
-    "opens the shared business-card brief with the selected %s format",
+    "opens the card configurator with the selected %s format",
     (format, expected) => {
       open("/carte-de-vizita?format=" + format);
-      expect(screen.getByLabelText("Formatul cardului")).toHaveValue(expected);
+      expect(screen.getByRole("button", { name: expected === "smart" ? "Smart Card" : "Pentru tipar", exact: true })).toHaveAttribute("aria-pressed", "true");
       expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute("href", "https://avyron.ro/carte-de-vizita");
     },
   );
-  it("requires an account before downloading a completed brief", async () => {
+  it("requires an account before exporting a home passport", async () => {
     open("/pasaport-locuinta");
     const create = vi.fn(() => "blob:brief");
     vi.stubGlobal(
@@ -108,13 +93,9 @@ describe("AVY Studio public catalogue", () => {
     const click = vi
       .spyOn(HTMLAnchorElement.prototype, "click")
       .mockImplementation(() => {});
-    fireEvent.change(screen.getByLabelText("Spațiu sau instalație"), {
-      target: { value: "Centrală" },
-    });
-    fireEvent.change(screen.getByLabelText("Lucrări și garanții"), {
-      target: { value: "Revizie anuală" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Descarcă fișa/ }));
+    fireEvent.change(screen.getByLabelText("Numele dosarului"), { target: { value: "Istoric locuință" } });
+    fireEvent.change(screen.getByLabelText(/Echipament și amplasare/), { target: { value: "Centrală" } });
+    fireEvent.click(screen.getByRole("button", { name: "Descarcă documentul HTML" }));
     expect(await screen.findByRole("dialog")).toHaveTextContent("Export gratuit cu un cont AVYRON");
     expect(create).not.toHaveBeenCalled();
     expect(click).not.toHaveBeenCalled();

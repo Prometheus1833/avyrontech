@@ -1,3 +1,4 @@
+import Footer from "@/components/site/Footer";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { Suspense, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
@@ -240,15 +241,7 @@ export default function InternationalHome({ lang }: { lang: InternationalProduct
         </section>
       </main>
 
-      <footer className="relative border-t border-foreground/8 px-4 py-8">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 text-center text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:text-left">
-          <p>© {new Date().getFullYear()} AVYRON · {copy.footerNote}</p>
-          <div className="flex flex-wrap justify-center gap-4 sm:justify-end">
-            <Link to="/en/products">{copy.openCatalog}</Link>
-            <Link to="/en#cta">{copy.partnerships}</Link>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

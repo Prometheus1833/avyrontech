@@ -3,7 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import { SERVICE_ROUTES } from "@/data/serviceRoutes";
 import {
   categoryPaths,
-  studioCategories,
+  publicStudioCategories,
   type StudioDivision,
 } from "./registry";
 import type { Lang } from "@/i18n/translations";
@@ -21,18 +21,37 @@ const connections = {
     service: "website",
   },
   passport: {
-    studio: ["ambalaje-personalizate", "pasaport-produs"],
+    studio: ["ambalaje-personalizate", "pasaport-lucrare"],
     service: "onlineStore",
   },
   memories: {
-    studio: ["jurnal-calatorie", "arhiva-familiei"],
+    studio: ["evenimente-digitale", "cadouri-digitale"],
     service: "professionalBlog",
   },
   business: {
-    studio: ["calculator-costuri", "manager-rezervari"],
+    studio: ["carduri-fidelitate", "manager-fluxuri"],
     service: "automationAi",
   },
 } as const;
+
+const serviceConnections: Record<string, { studio: readonly string[]; service?: keyof typeof established }> = {
+  "carte-de-vizita": { studio: ["logo-profesional"], service: "website" },
+  "ambalaje-personalizate": { studio: ["studio-produse", "logo-profesional"], service: "onlineStore" },
+  "materiale-publicitare": { studio: ["evenimente-digitale", "carte-de-vizita"], service: "website" },
+  "meniu-digital": { studio: ["carduri-fidelitate", "carte-de-vizita"], service: "website" },
+  "colantari-auto-design": { studio: ["logo-profesional", "materiale-publicitare"] },
+  "studio-produse": { studio: ["ambalaje-personalizate", "logo-profesional"], service: "onlineStore" },
+  "evenimente-digitale": { studio: ["materiale-publicitare", "cadouri-digitale"], service: "website" },
+  "cadouri-digitale": { studio: ["evenimente-digitale"] },
+  "pasaport-locuinta": { studio: ["pasaport-lucrare"] },
+  "pasaport-lucrare": { studio: ["pasaport-locuinta", "manager-fluxuri"], service: "automationAi" },
+  "identificare-animale": { studio: [] },
+  "card-digital-urgenta": { studio: [] },
+  "pagini-comemorative": { studio: [] },
+  "carduri-fidelitate": { studio: ["meniu-digital", "carte-de-vizita"], service: "onlineStore" },
+  "manager-fluxuri": { studio: ["pasaport-lucrare"], service: "automationAi" },
+  "teste-profesionale": { studio: ["manager-fluxuri"], service: "automationAi" },
+};
 
 export default function StudioRelated({
   lang,
@@ -43,23 +62,24 @@ export default function StudioRelated({
   division?: StudioDivision;
   current?: string;
 }) {
-  const ro = lang === "ro",
-    group = connections[division ?? "brand"];
+  const ro = lang === "ro";
+  const group = (current ? serviceConnections[current] : undefined) ?? connections[division ?? "brand"];
   const suggestions: { to: string; name: string }[] = group.studio
     .filter((id) => id !== current)
-    .map((id) => {
-      const item = studioCategories.find((c) => c.id === id)!;
-      return { to: categoryPaths(item)[lang], name: item[lang] };
+    .flatMap((id) => {
+      const item = publicStudioCategories.find((c) => c.id === id);
+      return item ? [{ to: categoryPaths(item)[lang], name: item[lang] }] : [];
     });
   const services =
     current === "logo-profesional"
       ? (["logo3d", "website"] as const)
-      : [group.service];
+      : group.service ? [group.service] : [];
   for (const key of services)
     suggestions.push({
       to: SERVICE_ROUTES[key][lang],
       name: established[key][ro ? 0 : 1],
     });
+  if (suggestions.length === 0) return null;
   return (
     <nav
       aria-labelledby="studio-related-title"
@@ -70,8 +90,8 @@ export default function StudioRelated({
         className="font-display text-xl font-bold text-white"
       >
         {ro
-          ? "Servicii pentru continuarea proiectului"
-          : "Services for your next step"}
+          ? "Completează proiectul"
+          : "Add to your project"}
       </h2>
       <div className="mt-3 flex flex-wrap gap-2">
         {suggestions.map((link) => (

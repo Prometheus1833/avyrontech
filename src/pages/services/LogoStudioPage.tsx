@@ -10,7 +10,6 @@ import { cfAuth } from "@/lib/cfAuth";
 import { trackEvent } from "@/lib/analytics";
 import { trackFunnel } from "@/lib/siteAnalytics";
 import LangSwitch from "@/components/site/LangSwitch";
-import Breadcrumbs from "@/components/site/Breadcrumbs";
 import PageBackLink from "@/components/site/PageBackLink";
 import Footer from "@/components/site/Footer";
 import FloatingWhatsApp from "@/components/site/FloatingWhatsApp";
@@ -200,14 +199,7 @@ function StudioBody() {
         </div>
       </header>
       <div className="l3d-wrap">
-        <Breadcrumbs
-          className="mt-5"
-          items={[
-            { name: ro ? "Acasă" : "Home", path: ro ? "/" : "/en" },
-            { name: ro ? "Logo Profesional 3D" : "Professional 3D Logo", path: LOGO3D_PATHS[lang] },
-            { name: ro ? "Creează-ți logo-ul" : "Create your logo", path: STUDIO_PATHS[lang] },
-          ]}
-        />
+
       </div>
 
       {/* ---------------------------------------------------------- hero + kind */}

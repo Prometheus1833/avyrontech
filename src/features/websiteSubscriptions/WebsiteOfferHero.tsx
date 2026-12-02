@@ -14,7 +14,7 @@ const benefits = {
 
 export default function WebsiteOfferHero({ ro, plans }: { ro: boolean; plans: WebsitePlan[] }) {
   const { included, extras } = benefits[ro ? "ro" : "en"];
-  const rates = plans.filter(plan => plan.priceMinor !== null);
+  const start = plans.find(plan => plan.id === "start");
 
   return (
     <section className="ws-hero ws-wrap" aria-labelledby="ws-hero-title">
@@ -34,13 +34,13 @@ export default function WebsiteOfferHero({ ro, plans }: { ro: boolean; plans: We
       </picture>
       <div className="ws-hero-copy">
         <h1 id="ws-hero-title">
-          {ro ? "Un site de prezentare cu identitatea afacerii tale." : "A website shaped around your business."}{" "}
+          {ro ? "Site de prezentare făcut pentru afacerea ta." : "A website built for your business."}{" "}
           <em>{ro ? "0 lei pentru dezvoltare." : "No development fee."}</em>
         </h1>
         <p className="ws-lead">
           {ro
-            ? "Arată clar ce oferi, câștigă încrederea clienților și oferă-le o cale simplă de a te contacta."
-            : "Show customers what you offer, earn their trust and give them a simple way to reach you."}
+            ? "Îți construim site-ul de la zero, cu designul afacerii tale. Îl testezi și îl aprobi înainte să faci prima plată."
+            : "We build a custom website around your brand. Test it and approve it before making your first payment."}
         </p>
         <div className="ws-actions">
           <a className="ws-button" href="#website-brief">
@@ -58,21 +58,19 @@ export default function WebsiteOfferHero({ ro, plans }: { ro: boolean; plans: We
           <span id="ws-offer-title">{ro ? "Cost de dezvoltare" : "Development fee"}</span>
           <strong>0 <small>{ro ? "lei" : "RON"}</small></strong>
           <p>{ro
-            ? "O ocazie de a lansa un site făcut pe măsura afacerii tale, cu design personalizat, cod scris de la zero și o identitate online care îți aparține."
-            : "A chance to launch a site tailored to your business, with a custom design, code written from scratch and an online identity of your own."}</p>
+            ? "Designul și construcția site-ului sunt incluse în abonament."
+            : "Your subscription includes the design and development of your website."}</p>
         </div>
         <div className="ws-offer-monthly">
           <Server size={19} aria-hidden="true" />
           <div>
             <p>{ro ? "Plătești doar hosting, securitate și mentenanță." : "You only pay for hosting, security and maintenance."}</p>
-            <ul className="ws-hero-rates" aria-label={ro ? "Tarife lunare" : "Monthly rates"}>
-              {rates.map(plan => (
-                <li key={plan.id}>
-                  <span>{plan.name}</span>
-                  <b>{formatWebsitePrice(plan.priceMinor!, plan.currency, ro)}<small>/{ro ? "lună" : "month"}</small></b>
-                </li>
-              ))}
-            </ul>
+            {start && start.priceMinor !== null && (
+              <div className="ws-hero-rates" aria-label={ro ? "Tarif lunar de pornire" : "Starting monthly rate"}>
+                <span>{ro ? "De la" : "From"}</span>{" "}
+                <b>{formatWebsitePrice(start.priceMinor, start.currency, ro)}<small>/{ro ? "lună" : "month"}</small></b>
+              </div>
+            )}
           </div>
         </div>
         <div className="ws-offer-benefits">

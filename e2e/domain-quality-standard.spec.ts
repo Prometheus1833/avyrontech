@@ -129,8 +129,10 @@ test("quality carousel is separate from the description and responds to drag and
   const [header, track] = await Promise.all([intro.boundingBox(), lane.boundingBox()]);
   expect(track!.y).toBeGreaterThan(header!.y + header!.height);
   expect(track!.x + track!.width).toBeLessThanOrEqual(390);
-  await expect(section.getByRole("button")).toHaveCount(0);
+  await expect(lane.getByRole("button")).toHaveCount(0);
   await expect(lane).toHaveAttribute("data-carousel-ready", "true");
+  await section.getByRole("button", { name: "Oprește derularea automată" }).click();
+  await expect(section.getByRole("button", { name: "Pornește derularea automată" })).toBeVisible();
   await lane.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
   const cards = lane.getByRole("article");
   const horizontal = (index: number) => cards.nth(index).evaluate(card => card.getBoundingClientRect().left);

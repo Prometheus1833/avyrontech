@@ -157,7 +157,9 @@ Solicitarea explicită transmite numai datele și denumirile celor 2–12 etape 
 
 ### Pagini publice pentru cele 29 de servicii
 
-Fiecare serviciu are în RO și EN un exemplu propriu și o acțiune principală către atelier, instrument, export demonstrativ sau fișă de proiect. Exemplele din formulare se pot prelua și edita înainte de descărcare. Landing page-ul prezintă selecția din carusel, iar catalogul complet rămâne în Studio.
+Fiecare serviciu public are în RO și EN un exemplu propriu și o acțiune către atelierul sau configuratorul relevant. Cardurile, meniurile, cataloagele și invitațiile folosesc datele din configurator pentru checkout, când oferta este activă. Mostrele de export se deschid separat.
+
+Ambalajele, materialele publicitare, colantările, fluxurile și evaluările folosesc opțiuni specifice. Vizitatorul verifică rezumatul și trimite cererea în fluxul de leaduri AVYRON. Răspunsul conține referința cererii. Prețul, termenul și acceptarea ofertei se stabilesc cu echipa. Dacă există o ofertă activă de personalizare plătită, checkoutul preia configurația verificată. Pașapoartele, cardurile de urgență și fidelitate, cadourile și albumele comemorative păstrează previzualizarea și exporturile proprii.
 
 Pașaportul digital de produs oferă un editor local pentru model, lot, producător, proveniență, materiale și îngrijire. Fișa HTML se poate deschide offline și tipări. Registrul are acum 10 categorii cu instrument, atelier sau exemplu descărcabil și 19 categorii cu fișă pregătitoare. Publicarea la URL persistent, QR-ul găzduit și administrarea comercială a pașapoartelor rămân de integrat.
 
@@ -225,3 +227,17 @@ Generatorul de exemple scrise trimite numai serviciul din registru și limba. Se
 Pentru imagini, planurile Pro și Studio primesc separat 1 și 2 încercări zilnice. Plafonul platformei este de 12 imagini/zi. Instrucțiunile fixe trimit exclusiv categoria publică. Se rezervă bugetul pentru 512 × 512 px, se verifică tipul binar și dimensiunile, iar rezultatul rămâne în memoria paginii. Planul Free păstrează accesul la toate exemplele editoriale.
 
 Domeniul dedicat de identitate servește numai documentele de descoperire și cheia publică. Pentru o cheie ES256 importată, identificatorul din secretul Worker trebuie să coincidă cu cel înregistrat la Supabase. Configurarea și rotația trebuie verificate pe proiectul AVY Studio. [Documentația Supabase pentru chei de semnare](https://supabase.com/docs/guides/auth/signing-keys).
+
+### Vizibilitatea catalogului public
+
+Catalogul AVY Studio folosește o singură pagină pe limbă. Cele patru categorii
+afișează serviciile principale și permit extinderea listei în aceeași pagină.
+Vechile adrese de divizie redirecționează permanent către catalog.
+Registrul consumat de site și AVYRON OS marchează serviciile în dezvoltare.
+Aceste pagini răspund cu 404 la edge și sunt excluse din prerandare, sitemap și
+navigarea publică. Catalogul intern afișează starea „În dezvoltare” pentru ele.
+Păstrăm identificatorii comerciali și înregistrările existente.
+
+Navigarea din catalog și din carusel reține poziția și controlul de origine.
+La revenire se refac categoriile deschise și poziția orizontală a caruselului, după caz.
+Accesarea directă a unei pagini de serviciu oferă un link către catalog.

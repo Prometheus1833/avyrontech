@@ -1,19 +1,17 @@
-import { studioCategories, categoryPaths } from "@/features/avyStudio/registry";
+import { studioCategories, studioInDevelopment } from "@/features/avyStudio/registry";
 import { studioDivisions } from "@/features/avyStudio/catalogCopy";
-import { publicSiteHref } from "@/lib/appHost";
 
 export default function StudioPending() {
-  // Logo already has dedicated 2D and 3D operations. Keep its controls there.
   const pending = studioCategories.filter(
-    (category) => category.id !== "logo-profesional",
+    (category) => studioInDevelopment.has(category.id),
   );
   return (
     <section className="space-y-4">
       <h1 className="font-display text-2xl font-bold">
-        AVY Studio · fără flux intern
+        AVY Studio · în dezvoltare
       </h1>
       <p className="text-sm text-slate-400">
-        Alege o divizie pentru a consulta instrumentele publice. Comenzile de pregătire asistată se gestionează în Financiar, la Încasări și plăți.
+        Aceste servicii sunt vizibile intern până la finalizarea lor.
       </p>
       {studioDivisions.ro.map((division) => {
         const categories = pending.filter(
@@ -30,20 +28,15 @@ export default function StudioPending() {
             </summary>
             <div className="mt-2 divide-y divide-white/10">
               {categories.map((category) => (
-                <a
+                <div
                   key={category.id}
-                  href={publicSiteHref(categoryPaths(category).ro)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-2 text-sm hover:underline"
+                  className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-2 text-sm"
                 >
                   <span>{category.ro}</span>
                   <span className="text-xs text-slate-400">
-                    {category.stage === "local-tool" || category.stage === "document-editor"
-                      ? "Deschide instrumentul"
-                      : "Consultă fișa"}
+                    În dezvoltare
                   </span>
-                </a>
+                </div>
               ))}
             </div>
           </details>

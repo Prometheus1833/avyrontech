@@ -1,5 +1,6 @@
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Footer from "@/components/site/Footer";
 import PageBackLink from "@/components/site/PageBackLink";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowDown } from "lucide-react";
@@ -312,18 +313,15 @@ const Biblioteca = () => {
 
       <ClosingCta codes={codes} lang={lang} origin={origin} />
 
-      <footer className="mx-auto max-w-6xl px-4 pb-40 text-sm text-white/55 sm:px-6">
-        <p className="max-w-[70ch]">
-          {lang === "ro"
-            ? "Fiecare efect de aici a fost construit de noi, cu tehnici publice și biblioteci open-source. Nu copiem lucrări ale altor studiouri — le studiem tehnicile și le implementăm pe identitatea clientului."
-            : "Every effect here was built by us, using public techniques and open-source libraries. We do not copy other studios' work — we study the techniques and implement them on the client's identity."}
-        </p>
-        <p className="mt-4">
-          <Link className="underline underline-offset-4 hover:text-white" to={lang === "ro" ? "/" : "/en"}>
-            {lang === "ro" ? "Înapoi la site" : "Back to the site"}
-          </Link>
-        </p>
-      </footer>
+      <div className={codes.length ? "pb-32" : undefined}>
+        <Footer>
+          <p className="mx-auto mb-4 max-w-[70ch] text-center text-sm text-white/75">
+            {lang === "ro"
+              ? "Construim efectele din bibliotecă folosind tehnici publice și biblioteci open-source, apoi le adaptăm identității fiecărui proiect."
+              : "We build these effects using public techniques and open-source libraries, then adapt them to each project's visual identity."}
+          </p>
+        </Footer>
+      </div>
 
       <BriefBar codes={codes} lang={lang} origin={origin} onRemove={remove} />
     </div>

@@ -110,7 +110,7 @@ test.describe("public SEO routes", () => {
 
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     const desktopNav = page.locator("header[data-home-header] nav ul");
-    await expect(desktopNav.locator("li")).toHaveText(["Servicii", "Studio Brand", "Produse", "Abonamente", "Despre noi"]);
+    await expect(desktopNav.locator("li")).toHaveText(["Servicii", "Studio Brand", "Produse", "Abonamente", "Despre noi", "Blog"]);
     await expect(page.locator("header").getByRole("link", { name: "Exemplu Gratuit", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Messenger Facebook" })).toHaveCount(0);
 
@@ -121,7 +121,7 @@ test.describe("public SEO routes", () => {
     await expect(hero.getByTestId("local-date-time")).toHaveCount(0);
     await expect(hero.getByRole("link", { name: /Solicită ofertă.*Personalizată/ })).toHaveAttribute("href", "/configurator");
     await expect(hero.getByTestId("hero-quick-links").getByRole("link", { name: "Servicii", exact: true })).toHaveAttribute("href", "/servicii");
-    await expect(hero.getByTestId("hero-quick-links").getByRole("link", { name: "Blog", exact: true })).toHaveAttribute("href", "/blog");
+    await expect(hero.getByTestId("hero-quick-links").getByRole("link", { name: "Blog", exact: true })).toHaveCount(0);
     await expect(hero.getByTestId("hero-quick-links").getByRole("link", { name: "Produse", exact: true })).toHaveCount(0);
 
     const servicesCard = page.getByTestId("services-examples-card");
@@ -207,14 +207,14 @@ test.describe("public SEO routes", () => {
     const studio = page.locator("#avy-studio");
     await expect(studio.getByRole("heading", { name: "AVY Studio", exact: true })).toBeVisible();
     await expect(studio.getByRole("link", { name: "Explorează AVY Studio" })).toHaveAttribute("href", "/studio");
-    const logo = studio.getByRole("link", {name: "Alege atelierul · Logo profesional"});
+    const logo = studio.getByRole("link", {name: "Creează un logo · Logo profesional"});
     await expect(logo).toHaveAttribute("href", "/logo-profesional");
     await logo.click();
     await expect(page.locator("#logo-workshops").getByRole("link", {name:"Logo 2D"})).toBeVisible();
     await expect(page.locator("#logo-workshops").getByRole("link", {name:"Logo 3D"})).toHaveAttribute("href", "/produse/logo/logo-studio-3d");
-    await page.getByText("Explorează o idee de proiect cu AI",{exact:true}).click();
-    await expect(page.getByRole("link",{name:"Autentifică-te pentru un exemplu AI"})).toHaveAttribute("href","/auth");
-    await expect(page.getByRole("button",{name:"Creează un exemplu cu AI"})).toHaveCount(0);
+    await page.getByText("Ai nevoie de o idee?",{exact:true}).click();
+    await expect(page.getByRole("link",{name:"Intră în cont pentru o sugestie"})).toHaveAttribute("href","/auth");
+    await expect(page.getByRole("button",{name:"Sugerează-mi o idee"})).toHaveCount(0);
   });
 
   test("About stays indexable and the portfolio has its own canonical page", async ({ page }) => {
@@ -567,7 +567,7 @@ test.describe("public SEO routes", () => {
     await expect(menu.getByRole("link", { name: /Exemplu Gratuit.*Personalizat/ })).toBeVisible();
     await expect(menu.getByRole("link", { name: "Despre noi", exact: true })).toHaveAttribute("href", "/despre-noi");
     const menuLabels = await menu.locator("a").evaluateAll((links) => links.map((link) => link.textContent?.trim()).filter(Boolean));
-    expect(menuLabels.slice(0, 5)).toEqual(["Servicii", "Studio Brand", "Produse", "Abonamente", "Despre noi"]);
+    expect(menuLabels.slice(0, 6)).toEqual(["Servicii", "Studio Brand", "Produse", "Abonamente", "Despre noi", "Blog"]);
     await expect(menu.getByRole("link").last()).toHaveAttribute("href", "/auth");
     expect(menuLabels).not.toContain("FAQ");
 

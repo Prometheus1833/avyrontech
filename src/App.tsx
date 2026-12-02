@@ -1,5 +1,5 @@
 import FreeExports from "./features/avyStudio/FreeExports";
-import { studioDetailPaths } from "./features/avyStudio/registry";
+import { studioDetailPaths, studioDivisionRedirects } from "./features/avyStudio/registry";
 import { AccountCartProvider } from "@/hooks/AccountCartProvider";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import LangRouteSync from "@/components/site/LangRouteSync";
@@ -203,6 +203,7 @@ const App = () => {
                 <Route path="/en/terms" element={<Terms />} />
                 <Route path="/politica-cookies" element={<CookiePolicy />} />
                 <Route path="/en/cookie-policy" element={<CookiePolicy />} />
+                {studioDivisionRedirects.map(([from, to]) => <Route key={from} path={from} element={<Navigate to={to} replace />} />)}
                 {studioDetailPaths.flatMap(pair => [pair.ro, pair.en]).map(path => <Route key={path} path={path} element={<AvyStudio />} />)}
                 <Route path="/studio" element={<AvyStudio />} />
                 <Route path="/en/studio" element={<AvyStudio />} />

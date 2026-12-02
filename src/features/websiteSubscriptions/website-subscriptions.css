@@ -96,7 +96,8 @@ html:has(.ws-page) { scrollbar-color: #9f7fbc #120e1c; }
   grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
   align-items: center;
   gap: clamp(24px, 5vw, 72px);
-  padding-block: clamp(40px, 6vw, 86px);
+  min-height: min(680px, calc(100svh - 76px));
+  padding-block: clamp(48px, 7vw, 105px);
   isolation: isolate;
 }
 .ws-hero-art {
@@ -117,7 +118,7 @@ html:has(.ws-page) { scrollbar-color: #9f7fbc #120e1c; }
     linear-gradient(0deg, #0b0913, transparent 26%, transparent 85%, #0b0913c0);
 }
 .ws-hero-copy { min-width: 0; }
-.ws-hero h1 { max-width: 17ch; font: 620 clamp(38px, 4.6vw, 68px)/1.04 var(--font-display, system-ui); letter-spacing: -.052em; text-wrap: balance; }
+.ws-hero h1 { max-width: 17ch; font: 620 clamp(44px, 5.25vw, 80px)/1.02 var(--font-display, system-ui); letter-spacing: -.052em; text-wrap: balance; }
 .ws-hero h1 em { display: block; margin-top: 10px; color: var(--ws-accent); font-style: normal; }
 .ws-lead { margin-top: 24px; max-width: 51ch; color: #d8d0e5; font-size: clamp(15px, 1.5vw, 18px); line-height: 1.65; }
 .ws-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 25px; }
@@ -185,10 +186,9 @@ html:has(.ws-page) { scrollbar-color: #9f7fbc #120e1c; }
 }
 .ws-offer-monthly svg { flex-shrink: 0; color: var(--ws-accent); margin-top: 2px; }
 .ws-offer-monthly p { color: #eadcf9; font-size: 13px; }
-.ws-hero-rates { display: flex; flex-wrap: wrap; gap: 7px 15px; margin-top: 8px; padding: 0; list-style: none; }
-.ws-hero-rates li { display: grid; gap: 2px; font-size: 11px; color: var(--ws-muted); }
-.ws-hero-rates b { white-space: nowrap; font-size: 13px; color: #f3e6ff; }
-.ws-hero-rates small { font-size: 10px; font-weight: 500; }
+.ws-hero-rates { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: 8px; color: var(--ws-muted); font-size: 13px; }
+.ws-hero-rates b { white-space: nowrap; font-size: 20px; color: #f3e6ff; }
+.ws-hero-rates small { font-size: 12px; font-weight: 500; }
 .ws-offer-benefits { display: grid; grid-template-columns: 1fr 1.15fr; gap: 16px; padding: 18px clamp(18px, 2.35vw, 30px) 12px; }
 .ws-offer-benefits > div { min-width: 0; }
 .ws-offer-benefits h2 { margin-bottom: 9px; color: var(--ws-benefit); font: 700 12px/1.3 var(--font-body, system-ui); }
@@ -229,8 +229,8 @@ html:has(.ws-page) { scrollbar-color: #9f7fbc #120e1c; }
   from { opacity: .4; transform: translateX(var(--ws-card-entry)); }
   to { opacity: 1; transform: translateX(0); }
 }
-.ws-benefits h3, .ws-personal-details dt, .ws-journey-card h3 { font-size: 15px; font-weight: 650; line-height: 1.35; }
-.ws-benefits p, .ws-personal-details dd, .ws-journey-card p { margin-top: 5px; color: var(--ws-muted); font-size: 13px; line-height: 1.55; }
+.ws-benefits h3, .ws-journey-card h3 { font-size: 15px; font-weight: 650; line-height: 1.35; }
+.ws-benefits p, .ws-journey-card p { margin-top: 5px; color: var(--ws-muted); font-size: 13px; line-height: 1.55; }
 
 .ws-client-value { padding-block: clamp(18px, 3vw, 34px); }
 .ws-client-value-inner {
@@ -253,23 +253,6 @@ html:has(.ws-page) { scrollbar-color: #9f7fbc #120e1c; }
 .ws-client-value-list .ws-icon { width: 35px; height: 35px; color: #ffe0c7; background: #db9c6930; border-color: #db9c6949; }
 .ws-client-value-list h3 { color: #fff4ff; font-size: 15px; line-height: 1.35; font-weight: 650; }
 .ws-client-value-list p { margin-top: 4px; color: #ddcfe8; font-size: 14px; line-height: 1.55; }
-
-.ws-personal {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 30px 52px;
-  padding: clamp(20px, 4vw, 46px);
-  border: 1px solid var(--ws-line);
-  border-radius: 24px;
-  background: radial-gradient(ellipse at 0 100%, #693e9a37, transparent 62%), #120e1d55;
-}
-.ws-personal .ws-section-head { margin-bottom: 0; }
-.ws-personal-details { display: grid; gap: 10px; }
-.ws-personal-details > div { padding: 13px 14px; border: 1px solid var(--ws-line); border-radius: 13px; background: #ffffff06; }
-.ws-personal-details dt { display: flex; align-items: center; gap: 12px; }
-.ws-personal-details dd { padding-inline-start: 31px; }
-.ws-personal-details svg { flex: none; color: #d7b2ff; }
 
 .ws-connections .ws-section-head { margin-inline: auto; text-align: center; }
 .ws-journey-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; list-style: none; }
@@ -410,11 +393,11 @@ html:has(.ws-page) { scrollbar-color: #9f7fbc #120e1c; }
   .ws-wordmark { font-size: 14px; }
   .ws-wordmark span { display: none; }
   .ws-top-quote span { display: none; }
-  .ws-hero { grid-template-columns: 1fr; padding-block: 34px 40px; gap: 25px; }
+  .ws-hero { grid-template-columns: 1fr; min-height: 0; padding-block: 42px 44px; gap: 25px; }
   .ws-hero-art { bottom: auto; height: min(100%, 550px); }
   .ws-hero-art img { object-position: center 42%; }
   .ws-hero-art::after { background: linear-gradient(0deg, #0b0913 0%, #0b091350 68%, #0b09139e), linear-gradient(90deg, #0b0913c8, #0b091345 82%); }
-  .ws-hero h1 { max-width: 19ch; font-size: clamp(35px, 8vw, 52px); }
+  .ws-hero h1 { max-width: 19ch; font-size: clamp(38px, 8.8vw, 55px); }
   .ws-lead { margin-top: 16px; }
   .ws-actions { margin-top: 18px; }
   .ws-hero .ws-button { padding-inline: 10px; font-size: 12px; }
@@ -425,7 +408,7 @@ html:has(.ws-page) { scrollbar-color: #9f7fbc #120e1c; }
   .ws-benefits h3 { font-size: 13px; }
   .ws-benefits p { font-size: 12px; }
   .ws-client-value-inner { grid-template-columns: minmax(0, 1fr); }
-  .ws-personal, .ws-brief-section { grid-template-columns: 1fr; gap: 22px; }
+  .ws-brief-section { grid-template-columns: 1fr; gap: 22px; }
 
   .ws-connections .ws-section-head { text-align: left; }
   .ws-journey-list { grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -492,7 +475,6 @@ html[data-cookie-panel-open] :is(.ws-avy-launcher, .ws-avy-prompt, .ws-avy-panel
 }
 
 .ws-plan-comparison .ws-section-head { margin-inline: auto; text-align: center; }
-.ws-plan-comparison .ws-plans { align-items: stretch; }
 .ws-plan-comparison .ws-plan, .ws-plan-comparison .ws-note { text-align: center; }
 .ws-plan-comparison .ws-price { justify-content: center; }
 .ws-plan-comparison .ws-plan li { justify-content: center; }

@@ -1,11 +1,12 @@
+import { rememberStudioOrigin, useStudioOrigin } from "@/features/avyStudio/catalogNavigation";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { useLang } from "@/i18n/LanguageContext";
 import RegistrationBenefit from "@/features/avyStudio/RegistrationBenefit";
 import {
   categoryPaths,
-  studioCategories,
+  publicStudioCategories,
   STUDIO_PATH,
 } from "@/features/avyStudio/registry";
 
@@ -15,10 +16,10 @@ const slides = [
     id: "logo-profesional",
     title: ["Logo profesional", "Professional logo"],
     copy: [
-      "Pornește de la inițialele mărcii și alege o direcție în 2D sau 3D.",
-      "Start with your brand’s initials and explore a 2D or 3D direction.",
+      "Explorează forme, culori și litere pentru marca ta.",
+      "Explore shapes, colours and lettering for your brand.",
     ],
-    action: ["Alege atelierul", "Choose a workshop"],
+    action: ["Creează un logo", "Create a logo"],
   },
   {
     image: "business-card",
@@ -62,6 +63,8 @@ export default function AvyStudioIntro() {
   const { lang } = useLang();
   const ro = lang === "ro",
     i = ro ? 0 : 1;
+  const { key: locationKey } = useLocation();
+  useStudioOrigin("studio-showcase");
   const track = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
   useEffect(() => {
@@ -101,21 +104,21 @@ export default function AvyStudioIntro() {
       <section
         id="avy-studio"
         aria-labelledby="home-studio-title"
-        className="scroll-mt-24 bg-[#07111e] py-10 text-white sm:py-16"
+        className="scroll-mt-24 bg-[#07111e] py-5 text-white sm:py-7"
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-7">
-          <header className="flex flex-wrap items-end justify-between gap-5">
+          <header className="flex flex-wrap items-center justify-between gap-3">
             <div className="max-w-2xl">
               <h2
                 id="home-studio-title"
-                className="font-display text-4xl font-extrabold tracking-tight sm:text-6xl"
+                className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl"
               >
                 AVY Studio
               </h2>
-              <p className="mt-3 max-w-xl text-base leading-relaxed text-slate-300">
+              <p className="mt-1 max-w-xl text-sm leading-snug text-slate-300">
                 {ro
-                  ? "De la semnul de pe o carte de vizită la povestea unui produs. Alege un atelier, încearcă un instrument sau pregătește fișa următorului proiect."
-                  : "From the mark on a business card to the story behind a product. Choose a workshop, try a tool or prepare a brief for your next project."}
+                  ? "Logo, cărți de vizită, meniuri și kituri de prezentare. Pornește de la un model."
+                  : "Logos, business cards, menus and presentation kits. Start with a template."}
               </p>
             </div>
             <Link
@@ -132,17 +135,17 @@ export default function AvyStudioIntro() {
             aria-label={ro ? "Servicii AVY Studio" : "AVY Studio services"}
             role="region"
             aria-roledescription={ro ? "carusel" : "carousel"}
-            className="mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2"
+            className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2"
           >
             {slides.map((slide) => {
-              const category = studioCategories.find((c) => c.id === slide.id)!;
+              const category = publicStudioCategories.find((c) => c.id === slide.id)!;
               const url =
                 categoryPaths(category)[lang] +
                 ("format" in slide ? "?format=" + slide.format : "");
               return (
                 <article
                   key={slide.image}
-                  className="flex w-[86%] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#101e30] sm:w-[47%] lg:w-[calc((100%-2rem)/3)]"
+                  className="flex w-[86%] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#101e30] sm:w-[47%] lg:w-[calc((100%-2.25rem)/4)]"
                 >
                   <img
                     width="720"
@@ -151,19 +154,25 @@ export default function AvyStudioIntro() {
                     decoding="async"
                     src={"/images/avy-studio/" + slide.image + ".webp"}
                     alt=""
-                    className="aspect-[3/2] w-full object-cover"
+                    className="h-24 w-full object-cover sm:h-28"
                   />
-                  <div className="flex flex-1 flex-col items-start p-5">
-                    <h3 className="font-display text-xl font-bold">
+                  <div className="flex flex-1 flex-col items-start px-3 pt-2 pb-1">
+                    <h3 className="font-display text-base font-bold">
                       {slide.title[i]}
                     </h3>
-                    <p className="mb-3 mt-2 text-sm leading-relaxed text-slate-300">
+                    <p className="mb-1 mt-1 text-xs leading-snug text-slate-300">
                       {slide.copy[i]}
                     </p>
                     <Link
                       to={url}
+                      id={"studio-showcase-" + slide.image}
+                      state={{ studioOrigin: true }}
+                      onClick={event => {
+                        if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
+                          rememberStudioOrigin(locationKey, { trackX: track.current?.scrollLeft, focus: "studio-showcase-" + slide.image });
+                      }}
                       aria-label={slide.action[i] + " · " + slide.title[i]}
-                      className="mt-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 px-4 text-sm font-semibold text-cyan-100 hover:bg-white/10"
+                      className="mt-auto inline-flex min-h-11 items-center gap-2 rounded-lg text-xs font-semibold text-cyan-100 hover:bg-white/10"
                     >
                       {slide.action[i]} <ArrowRight size={15} />
                     </Link>
@@ -172,7 +181,7 @@ export default function AvyStudioIntro() {
               );
             })}
           </div>
-          <div className="mt-3 flex flex-wrap-reverse items-center justify-between gap-3">
+          <div className="mt-1 flex flex-wrap-reverse items-center justify-between gap-3">
             <RegistrationBenefit ro={ro} />
             <div className="ml-auto flex gap-2">
               {[-1, 1].map((d) => (

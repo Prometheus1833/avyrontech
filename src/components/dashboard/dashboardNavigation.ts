@@ -89,7 +89,7 @@ export const DASHBOARD_SECTION_META: Record<SectionId, DashboardSectionMeta> = {
   "skill-site-builder": {label:"Site Builder",commandLabel:"Deschide Site Builder",hint:"Mockupuri, efecte vizuale pe nișe, surse gratuite și briefuri Codex",icon:Globe},
   "skill-logo-engine": {label:"Logo Engine",commandLabel:"Deschide Logo Engine",hint:"Brief de identitate și direcții pentru Logo Studio",icon:Sparkles},
   "skill-media-generate": {label:"Media Generate",commandLabel:"Deschide Media Generate",hint:"Direcție vizuală, prompturi și resurse aprobate",icon:Image},
-  "studio-pending": {label:"AVY Studio · fără flux intern",commandLabel:"Deschide serviciile Studio fără flux intern",hint:"Fișe de proiect și instrumente fără pipeline staff dedicat",icon:BookOpen},
+  "studio-pending": {label:"AVY Studio · în dezvoltare",commandLabel:"Deschide serviciile Studio în dezvoltare",hint:"Servicii vizibile doar intern",icon:BookOpen},
   collaborators:{label:"Colaboratori/Parteneri",commandLabel:"Deschide Colaboratori/Parteneri",hint:"Relații profesionale, fișe și documente de colaborare",icon:Users},
   "my-collaborations":{label:"Colaborările mele",commandLabel:"Deschide colaborările mele",hint:"Detaliile și documentele colaborărilor proprii cu AVYRON",icon:BriefcaseBusiness},
   antivirus: {label:"Antivirus",commandLabel:"Deschide Antivirus",hint:"Bouncer Free, carantină, cote, conformitate și istoricul scanărilor",icon:ShieldCheck},

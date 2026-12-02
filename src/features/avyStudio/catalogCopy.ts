@@ -154,6 +154,3 @@ export const benefits = {
     "Organise questions and results into an assessment.",
   ],
 } satisfies Record<(typeof studioCategories)[number]["id"], [string, string]>;
-
-export const normalizeSearch = (value: string) =>
-  value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();

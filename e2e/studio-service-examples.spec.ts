@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   categoryPaths,
-  studioCategories,
+  publicStudioCategories,
 } from "../src/features/avyStudio/registry";
 
 for (const lang of ["ro", "en"] as const) {
@@ -22,18 +22,11 @@ for (const lang of ["ro", "en"] as const) {
         ),
       );
       await page.setViewportSize({ width: 390, height: 844 });
-      for (const category of studioCategories) {
+      for (const category of publicStudioCategories) {
         const path = categoryPaths(category)[lang];
         await page.goto(path, { waitUntil: "domcontentloaded" });
-        const digital = category.id === "calculator-costuri";
-        const guide = page.locator('[data-studio-delivery="' + (digital ? "digital" : "enquiry") + '"]');
-        await expect(guide.getByRole("heading"), path).toBeVisible();
-        if (digital) {
-          await expect(guide).toContainText("CSV");
-          await expect(page.locator('[data-studio-delivery="enquiry"]')).toHaveCount(0);
-        } else {
-          await expect(guide.locator("summary"), path).toHaveText(lang === "ro" ? "Solicită o ofertă" : "Request a quote");
-        }
+        await expect(page.locator("#studio-brief"), path).toHaveCount(0);
+        await expect(page.locator('a[href="#studio-brief"]'), path).toHaveCount(0);
         const hero = page.locator(".studio-artwork-image");
         await expect(hero, path).toBeVisible();
         await expect
@@ -44,8 +37,8 @@ for (const lang of ["ro", "en"] as const) {
           .toBeGreaterThan(0);
         const idea = page.getByText(
           lang === "ro"
-            ? "Explorează o idee de proiect cu AI"
-            : "Explore a project idea with AI",
+            ? "Ai nevoie de o idee?"
+            : "Need an idea?",
           { exact: true },
         );
         await idea.click();
@@ -53,8 +46,8 @@ for (const lang of ["ro", "en"] as const) {
           page.getByRole("link", {
             name:
               lang === "ro"
-                ? "Autentifică-te pentru un exemplu AI"
-                : "Sign in to generate an AI example",
+                ? "Intră în cont pentru o sugestie"
+                : "Sign in to get a suggestion",
           }),
           path,
         ).toBeVisible();

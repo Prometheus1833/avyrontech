@@ -11,7 +11,13 @@ it("validates every rendered footer destination and local anchor across the publ
     const html = readFileSync(`${built}${path === "/" ? "" : path}/index.html`, "utf8");
     expect(html.match(/<html\b[^>]*>/)?.[0], `${path}: transient visibility must not be prerendered`).not.toMatch(/data-(footer-contact|device-scene)-visible/);
     const markup = html.match(/<footer\b[^>]*class="avy-footer"[\s\S]*?<\/footer>/)?.[0];
-    if (!markup) continue; // Independent examples/library have their own footer.
+    const standalone = path === "/surveys" || /^\/(?:exemple|examples)\//.test(path);
+    if (standalone) expect(html, `${path}: missing the dedicated footer`).toMatch(/<footer\b/i);
+    if (!standalone) {
+      expect(markup, `${path}: missing the shared footer`).toBeDefined();
+      expect(html, `${path}: visible breadcrumb navigation`).not.toMatch(/<nav\b[^>]*aria-label="(?:Breadcrumb|Navigare contextuală)"/i);
+    }
+    if (!markup) continue;
     checked++;
     const document = JSDOM.fragment(markup);
     const actions = document.querySelectorAll('[data-testid="footer-contact-actions"] a');
@@ -38,6 +44,10 @@ it("validates every rendered footer destination and local anchor across the publ
       }
     }
     expect(document.querySelectorAll('[data-testid="footer-legal-row"] a, [data-testid="footer-legal-row"] button'), path).toHaveLength(3);
+    if (path !== "/" && path !== "/en") {
+      const expectedContact = path.startsWith("/en/") ? "/en#cta" : "/#cta";
+      expect(document.querySelector(`.avy-footer-pills a[href="${expectedContact}"]`)?.textContent, path).toBe("Contact");
+    }
     if (path === "/" || path === "/en") {
       expect(actions).toHaveLength(3);
       expect(html).toContain('data-home-header-hidden="false"');

@@ -34,7 +34,7 @@ Clients see the service in the existing Mentenanță/Abonamente account area onl
 
 Public requests are saved in Leads and appear in the authorized Website subscriptions view. For each new request, the existing transactional mail provider sends an alert to the configured lead mailbox. The dashboard reports provider acceptance or failure. Replaying a saved request returns its reference and does not send a second email.
 
-The first checkout for a new payment agreement opens 30 days after approval of the current site revision. The payer sees the availability date in the project. Existing orders and active recurring payments continue under their accepted terms.
+The first checkout for a new payment agreement opens as soon as the client approves the current site revision after testing. The payer initiates it explicitly from the project. Existing orders and active recurring payments continue under their accepted terms.
 
 The module supplies a searchable project register, plan filter, request allocation, versioned plan editor, project stage/domain controls, native task list, client approval, monthly change request/triage/consumption, subscription/terms/buyer view, provider portal, optional maintenance transition, and actual project statistics/links/activity. Search is server-side with a 200-row response bound and a visible refinement notice. Existing project tools manage files, preview/staging links, work assignment and delivery.
 
