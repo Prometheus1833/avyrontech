@@ -249,3 +249,7 @@ Accesarea directă a unei pagini de serviciu oferă un link către catalog.
 ### Pașaport de produs · identificare în editorul local
 
 Fișa de produs RO/EN aflată în dezvoltare acceptă SKU, EAN/GTIN, model, lot și importator. Exporturile HTML și JSON-LD cer numele produsului și verifică lungimea și cifra de control dacă se introduce GTIN. Codurile păstrează zerourile inițiale. Verificarea locală acoperă cele patru lungimi, cifre de control modificate și șiruri nevalide. Publicarea serviciului, garanțiile și transferul de proprietate rămân deschise.
+
+### Smart Warranty · certificatul local al beneficiarului
+
+În editorul pașaportului de produs, formularul de garanție RO/EN generează un document HTML imprimabil cu produs și model, serie opțională, emitent, beneficiar, data achiziției, durată și condiții. Datele formularului se păstrează în memoria componentei. Descărcarea folosește fluxul comun de export. Fișa publică, JSON-LD și sursa linkului QR primesc exclusiv datele editorului de produs. Ruta rămâne în dezvoltare. Verificarea certificatului prin QR, solicitările de service, istoricul și notificările rămân deschise.
