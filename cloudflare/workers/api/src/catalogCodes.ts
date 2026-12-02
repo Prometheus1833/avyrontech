@@ -1,3 +1,4 @@
+import {verifiedSaleProvider} from "./verifiedSaleProvider";
 import { nextCommercialIdentity, type Identity } from "../../../../src/shared/commercialIdentity";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -157,7 +158,7 @@ catalogCodesRouter.put("/api/finance/commercial-codes/:entityType/:entityKey", a
     billingCycle: value.billingCycle ?? String(before?.billing_cycle ?? "unreviewed"),
     taxStatus: value.taxStatus ?? String(before?.tax_status ?? "unverified"),
   };
-  if(entityType==='product'&&before&&['sku','accounting_code','base_price_minor','currency','vat_basis_points','price_model','billing_cycle','tax_status','preferred_payment_provider','invoice_provider','unit_label','active'].some(key=>String(before[key]??'')!==String(({sku:value.sku,accounting_code:value.accountingCode,base_price_minor:value.basePriceMinor,currency:value.currency,vat_basis_points:value.vatBasisPoints,price_model:after.priceModel,billing_cycle:after.billingCycle,tax_status:after.taxStatus,preferred_payment_provider:value.preferredPaymentProvider,invoice_provider:value.invoiceProvider,unit_label:after.unitLabel,active:value.active?1:0} as Record<string,unknown>)[key]??'')))after.paymentStatus='needs_configuration';
+  if(before&&['sku','accounting_code','base_price_minor','currency','vat_basis_points','price_model','billing_cycle','tax_status','preferred_payment_provider','invoice_provider','unit_label','active'].some(key=>String(before[key]??'')!==String(({sku:value.sku,accounting_code:value.accountingCode,base_price_minor:value.basePriceMinor,currency:value.currency,vat_basis_points:value.vatBasisPoints,price_model:after.priceModel,billing_cycle:after.billingCycle,tax_status:after.taxStatus,preferred_payment_provider:value.preferredPaymentProvider,invoice_provider:value.invoiceProvider,unit_label:after.unitLabel,active:value.active?1:0} as Record<string,unknown>)[key]??'')))after.paymentStatus='needs_configuration';
   const taxVerifiedAt = after.taxStatus === "verified" ? (before?.tax_status === "verified" ? Number(before?.tax_verified_at || timestamp) : timestamp) : null;
   const taxVerifiedBy = after.taxStatus === "verified" ? (before?.tax_status === "verified" ? String(before?.tax_verified_by || c.get("userId")) : c.get("userId")) : null;
   try {
@@ -247,4 +248,25 @@ catalogCodesRouter.delete("/api/finance/commercial-codes/:entityType/:entityKey/
       .bind(`catalog_ref_audit_${crypto.randomUUID().replace(/-/g, "")}`, before.catalog_id, c.get("userId"), JSON.stringify(before), Date.now()),
   ]);
   return c.json({ ok: true });
+});
+
+catalogCodesRouter.post("/api/finance/commercial-codes/:id/activate",async c=>{
+  if(!await platformRoleForUser(c.env.DB,c.get("userId")))return c.json({error:{code:"forbidden"}},403);
+  const input=z.object({updatedAt:z.number().int()}).strict().safeParse(await c.req.json().catch(()=>null));
+  if(!input.success)return c.json({error:{code:"revision_required"}},400);
+  const id=c.req.param("id"),version=input.data.updatedAt;
+  const row=await c.env.DB.prepare(`SELECT c.preferred_payment_provider,c.invoice_provider,c.vat_basis_points,c.payment_status FROM commercial_catalog_codes c
+    WHERE c.id=? AND c.updated_at=? AND c.active=1 AND c.price_model='fixed' AND c.currency IN ('RON','EUR') AND c.base_price_minor>0 AND c.tax_status='verified'
+    AND length(c.sku)>0 AND length(c.accounting_code)>0 AND c.invoice_provider IN ('manual','oblio')
+    AND ((c.entity_type='service' AND c.billing_cycle IN ('monthly','one_time') AND c.entity_key NOT LIKE 'studio-plan-%') OR (c.currency='RON' AND c.billing_cycle='one_time' AND EXISTS(SELECT 1 FROM avy_credit_packs p WHERE p.catalog_id=c.id))
+      OR (c.currency='RON' AND c.entity_type='service' AND c.billing_cycle='annual' AND EXISTS(SELECT 1 FROM partnership_plans p WHERE c.entity_key='studio-plan-'||p.id AND c.base_price_minor=p.price_ron_cents)))`).bind(id,version).first<{preferred_payment_provider:string|null;invoice_provider:string;vat_basis_points:number;payment_status:string}>();
+  if(!row)return c.json({error:{code:"catalog_not_ready",message:"Verifică prețul, TVA, perioada și facturarea în registrul comercial."}},409);
+  const verified=await verifiedSaleProvider(c.env,row);
+  if(!verified.ok)return c.json({error:verified},409);
+  const timestamp=Math.max(Date.now(),version+1);
+  const [write]=await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE commercial_catalog_codes SET payment_status='active',updated_at=?,updated_by=? WHERE id=? AND updated_at=?").bind(timestamp,c.get("userId"),id,version),
+    c.env.DB.prepare("INSERT INTO commercial_catalog_audit(id,catalog_id,actor_user_id,before_json,after_json,created_at) SELECT ?,?,?,?,?,? WHERE changes()>0").bind(crypto.randomUUID(),id,c.get("userId"),JSON.stringify({paymentStatus:row.payment_status}),JSON.stringify({paymentStatus:"active",provider:verified.provider,verifiedAt:verified.verifiedAt}),timestamp)
+  ]);
+  return write.meta.changes?c.json({ok:true}):c.json({error:{code:"revision_conflict"}},409);
 });

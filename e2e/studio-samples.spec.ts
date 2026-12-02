@@ -1,0 +1,123 @@
+import {registerStudioSession,confirmFile} from "./studio-account";
+import { test, expect } from "@playwright/test";
+import { studioInDevelopment } from "../src/features/avyStudio/registry";
+import { readFile } from "node:fs/promises";
+test("downloads a contact sample with a registered account", async ({
+  page,
+}) => {
+  await registerStudioSession(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/studio");
+  await page
+    .getByRole("link", { name: /Carte de Vizită & Carduri Inteligente/i })
+    .last()
+    .click();
+  await page.getByText("Încearcă o carte de vizită cu cod QR", { exact: true }).click();
+  const contact = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Descarcă datele de contact" }).click();
+  await confirmFile(page);
+  expect(await readFile((await (await contact).path())!, "utf8")).toContain(
+    "FN:Ana Mureșan",
+  );
+});
+
+test("exports two renewal reminders with a registered account", async ({page}) => {
+  test.skip(studioInDevelopment.has("monitorizare-expirari"), "Public expiry tracker is in development");
+  await registerStudioSession(page);
+  await page.goto("/monitorizare-expirari");
+  for (const [title, date] of [
+    ["Contract", "2028-04-04"],
+    ["Garanție", "2027-01-02"],
+  ]) {
+    await page.getByLabel("Document sau contract").fill(title);
+    await page.getByLabel("Data expirării").fill(date);
+    await page.getByRole("button", { name: "Adaugă termenul" }).click();
+  }
+  const calendar = page.waitForEvent("download");
+  await page.getByRole("button", { name: /Descarcă termenele/ }).click();
+  await confirmFile(page);
+  const file = await readFile((await (await calendar).path())!, "utf8");
+  expect(file.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+  expect(file.indexOf("SUMMARY:Garanție")).toBeLessThan(
+    file.indexOf("SUMMARY:Contract"),
+  );
+  expect(file.match(/TRIGGER:-P7D/g)).toHaveLength(2);
+  await page.getByText("Salvează sau redeschide lista").click();
+  const backup = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Salvează copia JSON" }).click();
+  await confirmFile(page);
+  const archived = await (await backup).path();
+  await page.reload();
+  await expect(page.getByRole("link",{name:"Deschide Avy Cont"})).toBeVisible();
+  await page.getByText("Salvează sau redeschide lista").click();
+  await page.getByLabel("Deschide copia JSON").setInputFiles(archived!);
+  await expect(
+    page.getByRole("button", { name: "Elimină Contract" }),
+  ).toHaveCount(1);
+  await page.getByLabel("Deschide copia JSON").setInputFiles(archived!);
+  await expect(
+    page.getByRole("button", { name: "Elimină Contract" }),
+  ).toHaveCount(1);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
+
+test("keeps a visitor's prepared file while they sign in", async ({page}) => {
+  await page.route("**/api/auth/**", route => route.fulfill({status:401,json:{}}));
+  await page.goto("/carte-de-vizita?format=smart");
+  await page.getByText("Încearcă un card pe telefon", { exact: true }).click();
+  await page.getByRole("button",{name:"Descarcă datele de contact"}).click();
+  const dialog=page.getByRole("dialog");
+  await expect(dialog.getByRole("link",{name:"Creează cont"})).toHaveAttribute("href","/auth?tab=register");
+  await confirmFile(page);
+  await expect(dialog.getByRole("status")).toContainText("Autentifică-te");
+  await registerStudioSession(page);
+  const download=page.waitForEvent("download");
+  await confirmFile(page);
+  expect(await readFile((await (await download).path())!,"utf8")).toContain("BEGIN:VCARD");
+});
+
+test("the card designer carries the print selection to sample and checkout", async ({ page }) => {
+  await page.route("**/api/**", route => route.fulfill({ json: { data: [], total: 0 } }));
+  await registerStudioSession(page);
+  await page.route("**/api/public/digital/offers/carte-de-vizita", route => route.fulfill({ json: {
+    offer: { revision: "a".repeat(64), name: "Card", assisted: false, whatsapp: false, amount: 1000, formats: ["svg", "html", "vcf"], terms: "" }
+  }}));
+  await page.route("**/api/public/digital/checkout", route => route.fulfill({ status: 409, json: { error: "offer_changed" } }));
+  await page.goto("/carte-de-vizita");
+  await page.getByRole("button", { name: "Doar necesare" }).click();
+  const designer = page.locator("#card-designer");
+  await designer.getByRole("button", { name: "Alamă gravată" }).click();
+  await designer.getByLabel("Dimensiune finită").selectOption("compact");
+  await designer.getByLabel("Orientare").selectOption("portrait");
+  await designer.getByRole("checkbox").check();
+  await designer.getByLabel("Nume", { exact: true }).fill("Ana Test");
+  await designer.getByLabel("Companie").fill("Test Studio");
+  await designer.getByLabel("E-mail profesional").fill("ana@example.test");
+  await designer.getByLabel("Telefon").fill("+40712345678");
+  await page.getByText("Încearcă o carte de vizită cu cod QR", { exact: true }).click();
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Descarcă fața pentru tipar" }).click();
+  await confirmFile(page);
+  const proof = await readFile((await (await pending).path())!, "utf8");
+  expect(proof).toContain('width="61mm" height="91mm"');
+  expect(proof).not.toContain("ana@example.test");
+  await page.getByLabel(/Am verificat comanda/).check();
+  const request = page.waitForRequest(req => req.url().endsWith("/digital/checkout"));
+  await page.getByRole("button", { name: /Plătește cu cardul/ }).click();
+  expect((await request).postDataJSON().fields).toEqual({ name: "Ana Test", company: "Test Studio", email: "ana@example.test", phone: "+40712345678", template: "brass", size: "compact", orientation: "portrait", bleed: "3" });
+});
+
+test("Smart Card shows a phone profile and a dynamic contact QR without print settings", async ({ page }) => {
+  await page.goto("/carte-de-vizita?format=smart");
+  const designer = page.locator("#card-designer");
+  await expect(designer.getByRole("heading")).toHaveText("Configurează profilul Smart Card");
+  await expect(designer.getByLabel("Dimensiune finită")).toHaveCount(0);
+  const qr = designer.getByRole("img", { name: "Cod QR pentru contact" }).locator("path");
+  const original = await qr.getAttribute("d");
+  await designer.getByLabel("Nume", { exact: true }).fill("Ana Test");
+  await expect(qr).not.toHaveAttribute("d", original!);
+});

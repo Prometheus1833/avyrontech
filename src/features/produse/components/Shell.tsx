@@ -1,12 +1,12 @@
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Blocks, BookOpen, Boxes, Handshake, Layers, Search, Sparkles } from "lucide-react";
+import { BookOpen, Handshake, Search, Wrench } from "lucide-react";
 import Nav, { type NavLinkDef } from "@/components/site/Nav";
 import Footer from "@/components/site/Footer";
 import type { Lang } from "@/i18n/translations";
 import { detectTier, finePointer, reducedMotion } from "../lib/capability";
-import { collectionsPath, faqPath, guidePath, homePath, typePath } from "../lib/paths";
+import { faqPath, guidePath, homePath, typePath } from "../lib/paths";
 import CartDrawer from "./CartDrawer";
 import PageBackLink from "@/components/site/PageBackLink";
 import ProductLocaleSwitcher from "./ProductLocaleSwitcher";
@@ -32,11 +32,7 @@ export default function Shell({ lang, children }: { lang: Lang; children: ReactN
   const [searchOpen, setSearchOpen] = useState(false);
   const [tier] = useState(() => detectTier());
   const links: NavLinkDef[] = [
-    { label: ro ? "Componente" : "Components", to: typePath(lang, "component"), icon: Blocks, isRoute: true },
-    { label: ro ? "Secțiuni" : "Sections", to: typePath(lang, "section"), icon: Layers, isRoute: true },
-    { label: ro ? "Template-uri" : "Templates", to: typePath(lang, "template"), icon: Boxes, isRoute: true },
-    { label: ro ? "Efecte 3D" : "3D effects", to: typePath(lang, "effect"), icon: Sparkles, isRoute: true },
-    { label: ro ? "Colecții" : "Collections", to: collectionsPath(lang), icon: Layers, isRoute: true },
+    { label: ro ? "Unelte" : "Tools", to: typePath(lang, "tool"), icon: Wrench, isRoute: true },
     { label: ro ? "Parteneriate" : "Partnerships", href: `${homePath(lang)}#parteneriate` },
     { label: ro ? "Ghid" : "Guide", to: guidePath(lang), icon: BookOpen, isRoute: true },
   ];

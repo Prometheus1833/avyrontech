@@ -1,6 +1,7 @@
 .avy-quality { padding: 8px 16px 24px; scroll-margin-top: 100px; }
 .avy-quality-shell { max-width: 1120px; margin: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .avy-quality-intro {
+  position: relative;
   min-width: 0;
   padding: clamp(14px, 2vw, 22px);
   border: 1px solid #c4b5fd33;
@@ -30,7 +31,7 @@
 .avy-quality-viewport[data-carousel-ready] .avy-quality-indicators { touch-action: pan-y pinch-zoom; }
 .avy-quality-indicator {
   display: grid;
-  flex: 0 0 clamp(218px, 24%, 275px);
+  flex: 0 0 clamp(218px, 25%, 290px);
   grid-template-columns: auto minmax(0, 1fr);
   align-content: start;
   align-items: center;
@@ -63,3 +64,19 @@
 @media (max-width: 600px) {
   .avy-quality-indicator { flex-basis: clamp(218px, calc(100% - 38px), 292px); }
 }
+
+.avy-quality-intro:has(.avy-quality-motion) { padding-inline-end: 62px; }
+.avy-quality-motion {
+  position: absolute;
+  inset: auto 10px 10px auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #c4b5fd66;
+  border-radius: 12px;
+  color: #e8defe;
+}
+.avy-quality-motion:hover { background: #c4b5fd26; }
+.avy-quality-motion:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .avy-quality-motion { display: none; } }

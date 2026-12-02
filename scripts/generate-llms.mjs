@@ -12,8 +12,10 @@ if (!existsSync(sitemapFile)) throw new Error("llms.txt: generate sitemap.xml fi
 const sitemap = new JSDOM(readFileSync(sitemapFile, "utf8"), { contentType: "application/xml" }).window.document;
 if (sitemap.querySelector("parsererror")) throw new Error("llms.txt: invalid sitemap.xml");
 
+const studioIndex = [];
 const sections = new Map([
   ["Pagini principale / Main pages", []],
+  ["AVY Studio", []],
   ["Servicii / Services", []],
   ["Produse / Products", []],
   ["Articole / Articles", []],
@@ -49,7 +51,12 @@ for (const node of sitemap.querySelectorAll("url")) {
   const title = clean(page.title || "");
   const description = clean(page.querySelector('meta[name="description"]')?.getAttribute("content") || "");
   if (!title || !description) throw new Error(`llms.txt: missing title or description at ${path}`);
-  sections.get(sectionFor(path)).push(`- [${title}](${loc}): ${description}`);
+  const studio = page.querySelector("main[data-studio-section]");
+  if (studio) {
+    const alternates = Object.fromEntries([...page.querySelectorAll('link[rel="alternate"][hreflang]')].map(link => [link.hreflang, link.href]));
+    studioIndex.push({url:loc, language:page.documentElement.lang, title, description, section:studio.dataset.studioSection, formats:(studio.dataset.studioFormats || "").split(" ").filter(Boolean), alternates});
+  }
+  sections.get(studio ? "AVY Studio" : sectionFor(path)).push(`- [${title}](${loc}): ${description}`);
 }
 
 const home = new JSDOM(readFileSync(join(dist, "index.html"), "utf8")).window.document;
@@ -68,5 +75,6 @@ const output = [
   "- [AVYRON Smart Surveys](https://surveys.avyron.ro/): Briefuri publice pentru proiecte digitale; răspunsurile individuale sunt private.",
   "",
 ].join("\n");
-writeFileSync(join(dist, "llms.txt"), output);
+writeFileSync(join(dist, "studio-index.json"), JSON.stringify({pages:studioIndex},null,2)+"\n");
+writeFileSync(join(dist, "llms.txt"), output + "\nAVY Studio · JSON: https://avyron.ro/studio-index.json\n");
 console.log(`llms.txt: ${[...sections.values()].reduce((count, entries) => count + entries.length, 0)} canonical pages generated`);

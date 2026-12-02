@@ -156,11 +156,7 @@ const AboutUs = () => {
         <div className="absolute inset-0 bg-gradient-to-t from-[#050914] via-transparent to-[#050914]/35" aria-hidden />
 
         <motion.div className="relative mx-auto w-full max-w-6xl px-4 pb-20 pt-16" style={{ y: reduceMotion ? 0 : copyY }}>
-          <nav aria-label={ro ? "Navigare contextuală" : "Breadcrumb"} className="mb-8 flex items-center gap-2 text-xs text-white/45">
-            <a href={homeHref} className="transition-colors hover:text-white">{ro ? "Acasă" : "Home"}</a>
-            <span aria-hidden>/</span>
-            <span className="text-cyan-200">{ro ? "Despre noi" : "About us"}</span>
-          </nav>
+
           <motion.div initial={reduceMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55 }} className="max-w-3xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/25 bg-cyan-300/[0.08] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-cyan-200">
               <UsersRound className="size-3.5" aria-hidden />

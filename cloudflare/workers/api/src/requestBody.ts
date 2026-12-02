@@ -3,7 +3,7 @@ export type BoundedJsonResult =
   | { ok: false; error: "payload_too_large" | "invalid_json" };
 
 /** Count actual request bytes before JSON parsing; Content-Length is only an early rejection hint. */
-export async function readJsonBodyUpTo(request: Request, maxBytes: number): Promise<BoundedJsonResult> {
+export async function readJsonBodyUpTo(request: Pick<Request, "headers" | "body">, maxBytes: number): Promise<BoundedJsonResult> {
   const declared = Number(request.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > maxBytes) return { ok: false, error: "payload_too_large" };
   if (!request.body) return { ok: false, error: "invalid_json" };

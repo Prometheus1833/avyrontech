@@ -10,7 +10,7 @@ type DiagnosticPayload = { data: { run: { id: string; status: string; completed_
 type WorkItem = { id: string; title: string; affected_module: string; priority: string; risk: string; status: string; acceptance_criteria: string };
 type SeoAudit = {
   generatedAt: string;
-  summary: { indexablePages: number; noindexPages: number; strategicProductPages: number; llmsPages: number };
+  summary: { indexablePages: number; noindexPages: number; strategicProductPages: number; llmsPages: number; studioPages?: number };
   checkedAssets: { sitemap: boolean; robots: boolean; llms: boolean };
   recommendations: Array<{ route: string; code: string; recommendation: string }>;
   indexingEvidence: string;
@@ -93,7 +93,7 @@ export const StaffMaintenanceTab = () => {
         </div>
         {seo ? <>
           <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-            {[["URL-uri canonice în build", seo.summary.indexablePages], ["Pagini excluse intenționat", seo.summary.noindexPages], ["Pagini strategice Produse", seo.summary.strategicProductPages], ["Linkuri llms.txt în build", seo.summary.llmsPages]].map(([label, value]) => <div key={label} className="rounded-xl border border-white/[0.07] bg-black/15 p-3"><p className="text-[11px] text-slate-400">{label}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p></div>)}
+            {[["URL-uri canonice în build", seo.summary.indexablePages], ["Pagini excluse intenționat", seo.summary.noindexPages], ...(seo.summary.studioPages === undefined ? [] : [["Pagini AVY Studio", seo.summary.studioPages]]), ["Pagini strategice Produse", seo.summary.strategicProductPages], ["Linkuri llms.txt în build", seo.summary.llmsPages]].map(([label, value]) => <div key={label} className="rounded-xl border border-white/[0.07] bg-black/15 p-3"><p className="text-[11px] text-slate-400">{label}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p></div>)}
           </div>
           <p className="mt-3 text-xs text-slate-400">Generat: {new Date(seo.generatedAt).toLocaleString("ro-RO")} · Sitemap: {seo.checkedAssets.sitemap ? "prezent" : "lipsă"} · Robots: {seo.checkedAssets.robots ? "prezent" : "lipsă"} · llms.txt: {seo.checkedAssets.llms ? "prezent" : "lipsă"}.</p>
           <p className="mt-2 text-xs text-slate-400">{seo.indexingEvidence}</p>

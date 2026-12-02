@@ -76,8 +76,8 @@ export const SERVICE_INLINE_GENERIC = {
     "en": "Websites we've built"
   },
   "text_af843ee5535c": {
-    "ro": "Website-uri din industrii diferite, construite pentru obiective comerciale reale. Apasă pe oricare pentru a vedea experiența completă.",
-    "en": "Websites across different industries, built for real commercial goals. Open any project to explore the complete experience."
+    "ro": "Site-uri de prezentare din domenii diferite. Explorează proiectele și observă cum sunt prezentate serviciile, echipa și datele de contact.",
+    "en": "Presentation websites across different fields. Explore how each project introduces its services, team and contact details."
   },
   "text_ef6b02f3cb05": {
     "ro": "Vezi toate prețurile",

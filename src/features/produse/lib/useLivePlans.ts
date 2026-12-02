@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { PLANS, type Plan, type PlanId } from "../data/plans";
 
 export type LivePlan = {
+  payable?:number;
   id: PlanId; name: string; price_ron_cents: number; price_eur_cents: number;
   components_per_day: number; sections_per_day: number; templates_per_day: number;
 };
@@ -13,6 +14,7 @@ export function mergeLivePlans(source: Plan[], livePlans: LivePlan[]): Plan[] {
     if (!live || !Number.isSafeInteger(live.price_ron_cents) || live.price_ron_cents < 0 || !Number.isSafeInteger(live.price_eur_cents) || live.price_eur_cents < 0) return plan;
     return {
       ...plan,
+      payable:live.payable===1,
       name: live.name,
       priceRon: live.price_ron_cents / 100,
       priceEur: live.price_eur_cents / 100,

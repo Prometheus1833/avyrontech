@@ -66,19 +66,23 @@ async function session(
 
 for (const role of [null, "user", "staff", "admin"] as const) {
   test(`OS respects the ${role ?? "anonymous"} session`, async ({ page }) => {
-    if (!role) await page.setViewportSize({width:1440,height:960});
+    if (!role) await page.setViewportSize({ width: 1440, height: 960 });
     await session(page, role);
     await page.goto("/");
-    await expect(
-      page
-        .locator("header")
-        .getByRole(role ? "button" : "link", {
-          name: role ? "Profil" : /Conect|Autentific/i,
-        })
-        .first(),
-    ).toBeVisible();
+    const header = page.locator("header");
     const dashboard = page.getByRole("link", { name: "Deschide INTERN OS" });
-    if (!role || role === "user") return expect(dashboard).toHaveCount(0);
+
+    if (!role) {
+      await header.getByRole("button", { name: "Meniu" }).click();
+      const menu = page.getByTestId("mobile-nav-menu");
+      const signIn = menu.getByRole("link", { name: /Conect|Autentific/i });
+      await expect(signIn).toBeVisible();
+      await expect(signIn).toHaveAttribute("href", "/auth");
+      return expect(dashboard).toHaveCount(0);
+    }
+
+    await expect(header.getByRole("button", { name: "Profil" })).toBeVisible();
+    if (role === "user") return expect(dashboard).toHaveCount(0);
     await expect(dashboard).toHaveAttribute("href", "/profil?tab=overview");
     await dashboard.click();
     await expect(page).toHaveURL(/\/profil\?tab=overview$/);

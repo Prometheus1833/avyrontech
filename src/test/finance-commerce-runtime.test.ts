@@ -1,16 +1,23 @@
+import { serviceDocuments } from "../features/avyStudio/serviceDocuments";
 // @vitest-environment node
 import type { DatabaseSync as SqliteDatabase, SQLInputValue } from 'node:sqlite';
 import { createRequire } from 'node:module';
 import { readdirSync, readFileSync } from 'node:fs';
 import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it,vi } from 'vitest';
+import { createHmac } from 'node:crypto';
+import {unzipSync,strFromU8} from "fflate";
+import {sendGuestWhatsApp} from "../../cloudflare/workers/api/src/guestWhatsApp";
+import {travelChaptersRouter} from "../../cloudflare/workers/api/src/travelChapters";
+import {guestDigitalRouter,sendGuestMail} from '../../cloudflare/workers/api/src/guestDigital';
+import { avyCreditsRouter } from '../../cloudflare/workers/api/src/avyCredits';
 import { financeRouter } from '../../cloudflare/workers/api/src/finance';
 import { catalogCodesRouter } from '../../cloudflare/workers/api/src/catalogCodes';
 import { productSalesRouter } from '../../cloudflare/workers/api/src/productSales';
 import { produseShopRouter } from '../../cloudflare/workers/api/src/produseShop';
 import { produseCheckoutRouter } from '../../cloudflare/workers/api/src/produseCheckoutV2';
 import { nextCommercialIdentity } from '@/shared/commercialIdentity';
-import { billingConfiguration, billingRouter } from '../../cloudflare/workers/api/src/billing';
+import { billingConfiguration, billingRouter, recordPaidOrder } from '../../cloudflare/workers/api/src/billing';
 import { promotionsRouter } from '../../cloudflare/workers/api/src/promotions';
 import type { Env } from '../../cloudflare/workers/api/src/types';
 import {bouncerFixture,fixtureScannerSettings,malwareBucket} from './helpers/bouncerFixture';
@@ -25,6 +32,7 @@ class Statement {
 }
 describe('Financial configuration and product sales — actual handlers and all migrations', () => {
     let db: SqliteDatabase, app: Hono, actor: string, mfa: boolean, stamp: number;
+    let creditSettlementEnv:Env;
     let mfaPolicy: string | undefined;
     let bucket:ReturnType<typeof malwareBucket>,scannerConfig:Record<string,string>;
     beforeEach(() => {
@@ -44,7 +52,7 @@ describe('Financial configuration and product sales — actual handlers and all 
         const binding = { prepare: (sql: string) => new Statement(db, sql), batch: async (statements: Statement[]) => { db.exec('BEGIN'); try {
                 const result = [];
                 for (const s of statements)
-                    result.push(await s.run());
+                    result.push(/^SELECT/i.test(s.sql.trim()) ? await s.all() : await s.run());
                 db.exec('COMMIT');
                 return result;
             }
@@ -52,9 +60,13 @@ describe('Financial configuration and product sales — actual handlers and all 
                 db.exec('ROLLBACK');
                 throw e;
             } } };
+        creditSettlementEnv={DB:binding} as unknown as Env;
         app = new Hono();
-        app.use('*', async (c, next) => { Object.assign(c.env, { DB: binding, FILES: bucket, ...scannerConfig, STRIPE_SECRET_KEY: 'sk_live_fixture', STRIPE_WEBHOOK_SECRET: 'fixture', STRIPE_ACCOUNT_ID: 'acct_fixture', APP_ENV: 'production', MFA_AUTH_ENABLED: mfaPolicy }); c.set('userId', actor); c.set('roles', actor === 'client' ? ['user'] : actor === 'staff' ? ['staff'] : ['admin']); c.set('mfaVerified', mfa); await next(); });
+        app.use('*', async (c, next) => { Object.assign(c.env, { DB: binding, FILES: bucket, ...scannerConfig, STRIPE_SECRET_KEY: 'sk_live_fixture', STRIPE_WEBHOOK_SECRET: 'fixture', STRIPE_ACCOUNT_ID: 'acct_fixture', APP_ENV: 'production', MFA_AUTH_ENABLED: mfaPolicy }); c.set('userId', actor); c.set('sessionId', 'registry-fixture'); c.set('roles', actor === 'client' ? ['user'] : actor === 'staff' ? ['staff'] : ['admin']); c.set('mfaVerified', mfa); await next(); });
         app.onError(e => { throw e; });
+        app.route('/', travelChaptersRouter);
+        app.route('/', guestDigitalRouter);
+        app.route('/', avyCreditsRouter);
         app.route('/', financeRouter);
         app.route('/', catalogCodesRouter);
         app.route('/', productSalesRouter);
@@ -65,11 +77,215 @@ describe('Financial configuration and product sales — actual handlers and all 
     });
     afterEach(() => {db.close();vi.unstubAllGlobals()});
     const request = (path: string, body: unknown, method = 'POST') => app.request(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }, {});
+    it("delivers registry files only for a valid CLI token and active session", async () => {
+      actor = "client";
+      const keys = new Map<string,string>();
+      const kv = {put:(key:string,value:string)=>keys.set(key,value),get:(key:string)=>keys.get(key)};
+      const env = {KV:kv};
+      db.prepare("INSERT INTO sessions(id,user_id,created_at,last_seen_at,expires_at) VALUES('registry-fixture','client',?,?,?)").run(stamp,stamp,stamp+3600000);
+      const issued = await app.request("/api/produse/account/registry-token",{method:"POST"},env);
+      expect(issued.status).toBe(200);
+      const {token} = await issued.json() as {token:string};
+      const url="/api/produse/registry/buton-unda-refractie.json";
+      const read=(credential:string)=>app.request(url,{headers:{Authorization:"Bearer "+credential}},env);
+      expect((await read("")).status).toBe(401);
+      expect((await read("a".repeat(64))).status).toBe(401);
+      const file=await read(token);
+      expect(file.status).toBe(200);
+      expect(file.headers.get("Cache-Control")).toContain("no-store");
+      expect(await file.json()).toMatchObject({name:"buton-unda-refractie",files:[{content:expect.any(String)}]});
+      expect((await read(token)).status).toBe(200);
+      expect(db.prepare("SELECT COUNT(*) AS n FROM product_copy_events WHERE user_id='client'").get()?.n).toBe(1);
+      db.prepare("UPDATE sessions SET revoked_at=? WHERE id='registry-fixture'").run(stamp);
+      expect((await read(token)).status).toBe(401);
+    });
     const account = () => ({ name: 'Cont RON', institution: 'Bancă', internalAlias: 'Operațional', currency: 'RON', accountType: 'bank', ibanLast4: 'AB12', purpose: 'Operațiuni', status: 'active', expectedUpdatedAt: stamp, confirmed: true });
     const seedAccount = () => db.prepare("INSERT INTO financial_accounts(id,name,institution,currency,account_type,internal_alias,status,source,created_at,updated_at) VALUES('fixture','Nume','Bancă','RON','bank','Alias','needs_configuration','manual',?,?)").run(stamp, stamp);
     const sync = () => request('/api/finance/commercial-codes/sync', {});
     async function seedSale() { await sync(); const slug = 'logo-studio-3d'; db.prepare("UPDATE commercial_catalog_codes SET active=1,base_price_minor=7500,currency='RON',tax_status='verified',price_model='fixed',billing_cycle='one_time',invoice_provider='manual',updated_at=? WHERE entity_type='product' AND entity_key=?").run(stamp, slug); db.prepare("INSERT INTO product_sales_profiles VALUES(?,'Licență','Condiții licență confirmate pentru produsul de test.',1,'assisted','Livrare în fluxul dedicat Logo Studio 3D.','owner',?)").run(slug, stamp); return slug; }
     const activate = (slug: string) => request(`/api/produse/admin/sales/${slug}/activate`, { confirmed: true, expectedProductAt: db.prepare('SELECT updated_at FROM product_items WHERE slug=?').get(slug)!.updated_at, expectedCodeAt: db.prepare("SELECT updated_at FROM commercial_catalog_codes WHERE entity_type='product' AND entity_key=?").get(slug)!.updated_at, expectedProfileAt: stamp });
+    it('reserves the registered travel agent budget only after activation and keeps journal text out of financial events',async()=>{
+      actor="client";
+      const run=vi.fn(async()=>({response:JSON.stringify({chapters:[{start:1,title:"Orașe"}]})}));
+      const body={lang:"ro",consent:true,includeNotes:true,stops:[{place:"Iași",date:"2027-01-01",note:"private-journal-fixture"},{place:"Brașov",date:"2027-01-02"}]};
+      const ask=()=>app.request("/api/studio/travel/chapters",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)},{AI:{run}});
+      expect(db.prepare("SELECT status FROM financial_agent_provider_policies WHERE agent_slug='travel-chapters'").get()?.status).toBe("needs_configuration");
+      expect((await ask()).status).toBe(503);expect(run).not.toHaveBeenCalled();
+      db.exec("UPDATE financial_agent_provider_policies SET status='active',max_request_cost_minor=0,daily_budget_minor=0,monthly_budget_minor=0 WHERE agent_slug='travel-chapters'; UPDATE financial_provider_quotas SET quota_total=5000,quota_used=0,status='active',hard_stop_before_paid=1 WHERE vendor_id='fin_vendor_cloudflare_ai'");
+      expect((await ask()).status).toBe(200);expect(run).toHaveBeenCalledTimes(1);
+      const events=db.prepare("SELECT * FROM financial_usage_events WHERE agent_slug='travel-chapters'").all();
+      expect(events.some(row=>row.decision==="allowed")).toBe(true);
+      expect(JSON.stringify(events)).not.toContain("private-journal-fixture");
+    });
+    it("keeps all assisted Studio offers gated until an individual service passes commercial review", async () => {
+      scannerConfig={RESEND_API_KEY:"test",GUEST_DIGITAL_SALES_ENABLED:"true",GUEST_DELIVERY_SECRET:"synthetic-guest-secret-for-a-local-fixture"};
+      const rows=db.prepare("SELECT entity_key,base_price_minor,payment_status,tax_status FROM commercial_catalog_codes WHERE category='studio-assisted'").all();
+      expect(rows.map(r=>r.entity_key).sort()).toEqual(Object.keys(serviceDocuments).map(key=>"studio-assisted-"+key).sort());
+      expect(rows.every(r=>r.payment_status==="needs_configuration" && r.tax_status==="unverified" && !r.base_price_minor)).toBe(true);
+      const key="studio-assisted-pasaport-auto";
+      const route="/api/public/digital/offers/service-"+key;
+      expect((await (await app.request(route,{},{})).json()).offer).toBeNull();
+      db.prepare("UPDATE commercial_catalog_codes SET payment_status='active',tax_status='verified',invoice_provider='manual',base_price_minor=4500 WHERE entity_key=?").run(key);
+      expect((await (await app.request(route,{},{})).json()).offer).toMatchObject({assisted:true,amount:4500,formats:["zip"]});
+    });
+    it('delivers guest files only after a signed matched payment, sends once within quota and revokes on refund',async()=>{
+      scannerConfig={RESEND_API_KEY:'test',GUEST_DIGITAL_SALES_ENABLED:'true',GUEST_DELIVERY_SECRET:'synthetic-guest-secret-for-a-local-fixture'};
+      const item='carte-de-vizita',id=crypto.randomUUID(),base='/api/public/digital',sent:Array<{from:string;text:string}>=[],pending:Promise<unknown>[]=[];
+      let link='',sessions=0;
+      vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>{
+        if(url.endsWith('/v1/account'))return Response.json({id:'acct_fixture',charges_enabled:true});
+        if(url.endsWith('/checkout/sessions')){sessions++;link=new URLSearchParams(String(init?.body)).get('success_url')!;return Response.json({id:'cs_test_guest',url:'https://checkout.stripe.com/c/pay/synthetic'})}
+        if(url==='https://api.resend.com/emails'){sent.push(JSON.parse(String(init?.body)));return Response.json({id:'mail-'+sent.length})}
+        throw Error('Unexpected provider');
+      }));
+      const offer=async()=>(await app.request(base+'/offers/'+item,{},{})).json();
+      expect((await offer()).offer).toBeNull();
+      db.prepare("UPDATE commercial_catalog_codes SET payment_status='active',tax_status='verified',invoice_provider='manual',base_price_minor=2100 WHERE id=?").run('export-'+item);
+      expect((await offer()).offer).toMatchObject({amount:2100,formats:['vcf','svg','html','back.svg']});
+      const buy={key:id,item,revision:(await offer()).offer.revision,amount:2100,lang:'ro',terms:true,fields:{name:'Client Test',company:'Atelier & Co',email:'fixture@example.test',phone:'+40700000000'}};
+      expect((await request(base+'/checkout',{...buy,amount:1})).status).toBe(409);
+      expect((await request(base+'/checkout',buy)).status).toBe(200);
+      expect((await request(base+'/checkout',buy)).status).toBe(200);expect(sessions).toBe(1);
+      const token=new URL(link).hash.slice(1);
+      expect((await request(base+'/delivery',{token,format:'vcf'})).status).toBe(202);
+      expect((await request(base+'/delivery',{token:id+'.'+'0'.repeat(64)})).status).toBe(403);
+      const session={id:'cs_test_guest',metadata:{avy_guest:id},client_reference_id:id,mode:'payment',payment_status:'paid',currency:'ron',amount_total:2100,payment_intent:'pi_guest',customer_details:{email:'fixture@example.test',name:'Client Test'}};
+      const event=async(type:string,object:unknown,valid=true)=>{
+        const payload=JSON.stringify({id:'evt_fixture',livemode:true,type,data:{object}}),t=Math.floor(Date.now()/1000);
+        const sig=createHmac('sha256','fixture').update(t+'.'+payload).digest('hex');
+        const res=await app.fetch(new Request('https://api.avyron.ro/api/billing/webhooks/stripe',{method:'POST',headers:{'stripe-signature':'t='+t+',v1='+(valid?sig:'bad')},body:payload}),{}, {waitUntil:(p:Promise<unknown>)=>pending.push(p),passThroughOnException(){}} as unknown as ExecutionContext);
+        await Promise.all(pending);return res;
+      };
+      expect((await event('checkout.session.completed',session,false)).status).toBe(400);
+      expect(sent).toHaveLength(0);
+      expect((await event('checkout.session.completed',session)).status).toBe(200);
+      expect((await event('checkout.session.completed',session)).status).toBe(200);
+      expect(sent).toHaveLength(1);expect(sent[0]).toMatchObject({from:'AVYRON <contact@avyron.ro>'});expect(sent[0].text).toContain(link);
+      const att=sent[0] as unknown as {attachments:{filename:string;content:string}[]};
+      expect(strFromU8(unzipSync(Buffer.from(att.attachments[0].content,'base64'))['carte-de-vizita.vcf'])).toContain('Client Test');
+      expect(await (await request(base+'/delivery',{token,format:'vcf'})).text()).toContain('BEGIN:VCARD');
+      expect(await (await request(base+'/delivery',{token,format:'svg'})).text()).toContain('Atelier &amp; Co');
+      expect(await (await request(base+'/delivery',{token,format:'back.svg'})).text()).toContain('Atelier &amp; Co');
+      expect(db.prepare("SELECT count(*) n FROM financial_revenues WHERE stripe_reference='pi_guest'").get()!.n).toBe(1);
+      db.exec("WITH RECURSIVE seq(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM seq WHERE x<99) INSERT INTO guest_digital_mail_attempts(stamp) SELECT unixepoch()*1000 FROM seq");
+      expect((await event('charge.refunded',{metadata:{avy_guest:id},payment_intent:'pi_guest',currency:'ron',refunded:true,amount_refunded:2100})).status).toBe(200);
+      expect((await request(base+'/delivery',{token})).status).toBe(410);
+      expect(sent).toHaveLength(1);
+      db.exec("DELETE FROM guest_digital_mail_attempts; UPDATE guest_digital_mail SET next_at=0 WHERE stage='refund'");
+      await sendGuestMail({...creditSettlementEnv,...scannerConfig,STRIPE_SECRET_KEY:'test',STRIPE_WEBHOOK_SECRET:'test',STRIPE_ACCOUNT_ID:'acct_fixture'} as Env);
+      expect(sent).toHaveLength(2);expect(sent[1].text).toContain('Rambursarea');
+    });
+    it('keeps assisted deliveries private until staff supply a clean final ZIP, and queues WhatsApp only on consent',async()=>{
+      const id=crypto.randomUUID(),id2=crypto.randomUUID();
+      for(const [key,phone] of [[id,'+40700000000'],[id2,null]]){
+        db.prepare("INSERT INTO guest_digital_orders(id,request_hash,item_key,product_name,sku,amount,lang,fields_json,license_terms,paid_at,email,created_at,invoice_provider,accounting_code,vat_basis_points,assisted,whatsapp,whatsapp_opted_at) VALUES(?,'fixture','service-logo-3d','Test','sku',1000,'ro',?,'',?,'fixture@example.test',?,'manual','SKU',0,1,?,?)").run(key,JSON.stringify({brief:'Brief de test'}),stamp,stamp,phone,phone?stamp:null);
+        db.prepare("INSERT INTO guest_digital_mail(order_id,stage,next_at) VALUES(?,'received',0)").run(key);
+      }
+      expect(db.prepare('SELECT count(*) n FROM guest_digital_chat').get()!.n).toBe(1);
+      const env={...creditSettlementEnv,GUEST_WHATSAPP_ENABLED:'true',GUEST_WHATSAPP_TOKEN:'fixture',GUEST_WHATSAPP_PHONE_ID:'123',GUEST_WHATSAPP_GRAPH_VERSION:'v23.0'} as Env;
+      const meta=vi.fn(async()=>Response.json({messages:[{id:'wamid.test'}]}));vi.stubGlobal('fetch',meta);
+      await sendGuestWhatsApp(env,async()=>'https://example.test/receipt');await sendGuestWhatsApp(env,async()=>'https://example.test/receipt');expect(meta).toHaveBeenCalledTimes(1);
+      actor='client';expect((await app.request('/api/finance/guest-deliveries',{},{})).status).toBe(403);
+      actor='owner';const response=await app.request('/api/finance/guest-deliveries',{},{});expect((await response.json()).rows).toHaveLength(2);
+      db.prepare("UPDATE guest_digital_orders SET item_key='service-studio-assisted-pasaport-auto' WHERE id=?").run(id);
+      for(const studio of ['all','pasaport-auto']){
+        const filtered=await app.request('/api/finance/guest-deliveries?studio='+studio,{},{});
+        expect((await filtered.json()).rows.map((r:{id:string})=>r.id)).toEqual([id]);
+      }
+      expect((await (await app.request('/api/finance/guest-deliveries?studio=colectare-documente',{},{})).json()).rows).toHaveLength(0);
+      scannerConfig={...fixtureScannerSettings};bouncerFixture();
+      const upload=async()=>{
+        const form=new FormData();form.set('file',new File([new Uint8Array([0x50,0x4b,3,4,0,1])],'finish.zip',{type:'application/zip'}));
+        return app.fetch(new Request('https://api.avyron.ro/api/finance/guest-deliveries/'+id+'/file',{method:'POST',body:form}),{}, {waitUntil(){},passThroughOnException(){}} as unknown as ExecutionContext);
+      };
+      expect((await upload()).status).toBe(200);expect((await upload()).status).toBe(409);
+      expect(db.prepare("SELECT count(*) n FROM guest_digital_chat WHERE order_id=? AND stage='ready'").get(id)!.n).toBe(1);
+      expect(db.prepare("SELECT delivered_by FROM guest_digital_orders WHERE id=?").get(id)!.delivered_by).toBe('owner');
+    });
+    it('keeps credit rewards off until configured, isolates wallets, and settles only once per confirmed payment',async()=>{
+      const wallet='/api/commerce/avy-credits',admin='/api/finance/avy-credits';
+      const get=async(path:string)=>(await app.request(path,{},{})).json();
+      const initial=await get(wallet);
+      expect(initial.rules).toEqual([]);expect(initial.packs.map((p:{units:number})=>p.units)).toEqual([100,525,1100,2875,6000,12500]);
+      expect(initial.packs.every((p:{ready:number})=>!p.ready)).toBe(true);
+      const rule={channel:'referral',enabled:true,sponsor:10,buyer:5,minimum:1000,limit:1,revision:1};
+      const order={pack:'avy-credit-100',units:100,price:1000,code:'',key:crypto.randomUUID()};
+      expect((await request(wallet+'/orders',order)).status).toBe(409);
+      expect((await request(admin,rule,'PUT')).status).toBe(200);
+      expect((await request(admin,rule,'PUT')).status).toBe(409);
+      const {code}=await (await request(wallet+'/code',{})).json();
+      actor='client';expect((await request(admin,rule,'PUT')).status).toBe(403);
+      db.exec("UPDATE commercial_catalog_codes SET payment_status='active',tax_status='verified' WHERE id='avy-credit-100'");
+      const purchase=await request(wallet+'/orders',{...order,code});
+      expect(purchase.status).toBe(201);const {orderId}=await purchase.json();
+      expect((await request('/api/billing/checkout',{orderId,provider:'revolut'})).status).toBe(503);
+      expect((await request(wallet+'/orders',{...order,code})).status).toBe(200);
+      expect((await get(wallet)).available).toBe(0);
+      const orderRow=db.prepare('SELECT * FROM commerce_orders WHERE id=?').get(orderId) as unknown as Parameters<typeof recordPaidOrder>[1]['order'];
+      const settlement={provider:'stripe' as const,providerReference:'fixture-charge',order:orderRow};
+      expect((await recordPaidOrder(creditSettlementEnv,settlement)).replay).toBe(false);
+      expect((await recordPaidOrder(creditSettlementEnv,settlement)).replay).toBe(true);
+      expect(db.prepare("SELECT count(*) n FROM financial_revenues WHERE stripe_reference='fixture-charge'").get()!.n).toBe(1);
+      expect(db.prepare("SELECT count(*) n FROM billing_invoices WHERE order_id=?").get(orderId)!.n).toBe(1);
+      expect((await get(wallet)).available).toBe(105);
+      expect((await request(wallet+'/orders',{...order,code,key:crypto.randomUUID()})).status).toBe(409);
+      const lookup='/api/finance/credit-activity?reference='+orderId;
+      expect((await app.request(lookup,{},{})).status).toBe(403);
+      actor='owner';expect(await get(lookup)).toMatchObject({account:'client',available:105});
+      actor='owner';expect((await get(wallet)).available).toBe(10);
+      expect((await request(wallet+'/orders',{...order,code,key:crypto.randomUUID()})).status).toBe(409);
+      expect((await get(admin)).totals).toHaveLength(2);
+    });
+    it('rewards an active linked partner only on the configured pack and within the sponsor limit',async()=>{
+      const wallet='/api/commerce/avy-credits';
+      db.prepare("INSERT INTO documents(id,number,scope,created_by,created_at,updated_at) VALUES('contract','TEST-1','internal','owner',?,?)").run(stamp,stamp);
+      db.prepare("INSERT INTO agency_collaborators(id,code,name,category,relationship,status,account_user_id,document_id,created_by,created_at,updated_at) VALUES('partner','PARTNER1','Fixture','other','partner','paused','staff','contract','owner',?,?)").run(stamp,stamp);
+      db.exec("UPDATE commercial_catalog_codes SET payment_status='active',tax_status='verified' WHERE id IN ('avy-credit-100','avy-credit-525')");
+      expect((await request('/api/finance/avy-credits',{channel:'partner',enabled:true,sponsor:15,buyer:0,minimum:0,limit:1,pack:'avy-credit-525',revision:1},'PUT')).status).toBe(200);
+      actor='client';
+      const pack={pack:'avy-credit-525',units:525,price:5000,key:crypto.randomUUID(),code:'PARTNER1'};
+      expect((await request(wallet+'/orders',pack)).status).toBe(409);
+      db.exec("UPDATE agency_collaborators SET status='active' WHERE id='partner'");
+      expect((await request(wallet+'/orders',{...pack,pack:'avy-credit-100',units:100,price:1000})).status).toBe(409);
+      const response=await request(wallet+'/orders',pack);expect(response.status).toBe(201);
+      const {orderId}=await response.json();
+      db.prepare("INSERT INTO billing_order_fulfillments VALUES(?,'stripe','partner-charge',?)").run(orderId,stamp);
+      db.prepare("UPDATE commerce_orders SET status='paid' WHERE id=?").run(orderId);
+      expect(db.prepare("SELECT delta FROM avy_credit_ledger WHERE user_id='staff' AND kind='partner'").get()!.delta).toBe(15);
+      actor='super';expect((await request(wallet+'/orders',{...pack,key:crypto.randomUUID()})).status).toBe(409);
+    });
+    it('deducts credits and grants product access together, including on retries',async()=>{
+      const wallet='/api/commerce/avy-credits',admin='/api/finance/avy-credits';
+      const slug=await seedSale();
+      db.prepare("UPDATE product_items SET status='live',price_ron_cents=7500 WHERE slug=?").run(slug);
+      db.prepare("UPDATE commercial_catalog_codes SET payment_status='active' WHERE entity_key=?").run(slug);
+      expect((await request(admin,{kind:'product',id:slug,previous:0,units:50},'PUT')).status).toBe(200);
+      actor='client';const body={slug,units:50,key:crypto.randomUUID()};
+      expect((await request(wallet+'/redeem',body)).status).toBe(409);
+      expect(db.prepare('SELECT count(*) n FROM avy_credit_redemptions').get()!.n).toBe(0);
+      db.prepare("INSERT INTO avy_credit_ledger(user_id,kind,delta,reference,created_at) VALUES('client','plan',80,'fixture-plan',?)").run(stamp);
+      expect((await request(wallet+'/redeem',body)).status).toBe(201);
+      expect((await request(wallet+'/redeem',body)).status).toBe(200);
+      expect((await request(wallet+'/redeem',{...body,key:crypto.randomUUID()})).status).toBe(409);
+      expect(db.prepare("SELECT sum(delta) available FROM avy_credit_ledger WHERE user_id='client'").get()!.available).toBe(30);
+      expect(db.prepare("SELECT count(*) n FROM product_entitlements WHERE user_id='client' AND slug=?").get(slug)!.n).toBe(1);
+    });
+    it('uses the same approved annual plan for checkout and its configured credit benefit',async()=>{
+      await sync(); const id=String(db.prepare("SELECT id FROM commercial_catalog_codes WHERE entity_key='studio-plan-pro'").get()!.id);
+      expect((await request('/api/produse/account/checkout',{kind:'plan',id:'pro'})).status).toBe(404);
+      db.prepare("UPDATE commercial_catalog_codes SET tax_status='verified',invoice_provider='manual',updated_at=? WHERE id=?").run(stamp,id);
+      const route='/api/finance/commercial-codes/'+id+'/activate';
+      expect((await request(route,{updatedAt:stamp})).status).toBe(409);
+      db.prepare("INSERT INTO financial_provider_connections(id,provider,status,capabilities_json,created_at,updated_at) VALUES('connection','stripe','connected','[]',?,?)").run(stamp,stamp);
+      expect((await request(route,{updatedAt:stamp})).status).toBe(200);
+      expect((await request('/api/finance/avy-credits',{kind:'plan',id,previous:0,units:25},'PUT')).status).toBe(200);
+      const plan=db.prepare("SELECT * FROM avy_product_plan_offers WHERE id='pro'").get()!;
+      db.prepare("INSERT INTO commerce_orders(id,user_id,items_json,subtotal_cents,total_cents,created_at,updated_at) VALUES('annual','client',?,?,?,?,?)").run(JSON.stringify([{kind:'plan',sku:plan.sku}]),plan.price_ron_cents,plan.price_ron_cents,stamp,stamp);
+      expect((await request('/api/finance/avy-credits',{kind:'plan',id,previous:25,units:40},'PUT')).status).toBe(200);
+      db.prepare("INSERT INTO billing_order_fulfillments VALUES('annual','stripe','annual-charge',?)").run(stamp);
+      db.exec("UPDATE commerce_orders SET status='paid' WHERE id='annual'");
+      expect(db.prepare("SELECT delta FROM avy_credit_ledger WHERE reference='annual' AND kind='plan'").get()!.delta).toBe(25);
+    });
     it('allows a platform Super Admin to configure and activate an internal account', async () => { seedAccount(); actor = 'super'; const res = await request('/api/finance/accounts/fixture', account(), 'PATCH'); expect(res.status).toBe(200); expect(db.prepare("SELECT status FROM financial_accounts WHERE id='fixture'").get()!.status).toBe('active'); expect(db.prepare("SELECT count(*) n FROM financial_audit_events WHERE action='finance.accounts.update'").get()!.n).toBe(1); });
     it.each(['staff', 'client'])('denies account and product mutations to %s', async (who) => { seedAccount(); actor = who; expect((await request('/api/finance/accounts/fixture', account(), 'PATCH')).status).toBe(403); expect((await request('/api/produse/admin/sales/logo-studio-3d', {}, 'PUT')).status).toBe(403); });
     it('keeps MFA required for financial and sales writes', async () => { seedAccount(); mfa = false; expect((await request('/api/finance/accounts/fixture', account(), 'PATCH')).status).toBe(403); expect((await request('/api/produse/admin/sales/logo-studio-3d', {}, 'PUT')).status).toBe(403); });

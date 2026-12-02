@@ -501,7 +501,8 @@ html[data-motion-tier="usor"] .avy-route-transition {
 }
 
 /* A consent decision takes precedence over optional floating contact controls. */
-html[data-cookie-panel-open] .public-contact-rail {
+html[data-cookie-panel-open] .public-contact-rail,
+html[data-device-scene-visible] .public-contact-shortcut {
   visibility: hidden;
   pointer-events: none;
 }

@@ -1,5 +1,6 @@
 import {nativeBillingDue} from "./billingRecurring";
 import { securityReportsRouter } from "./securityReports";
+import { studioDiscovery, issueStudioToken } from "./studioIdentity";
 import { signSessionJwt, verifySessionJwt } from "./sessionJwt";
 import { websiteSubscriptionsRouter } from "./websiteSubscriptions";
 import { notificationsRouter } from "./notifications";
@@ -75,6 +76,8 @@ const app = new Hono<AppBindings>();
 // Hostname routing runs before API/auth middleware. Demo hosts therefore cannot
 // fall through to the production API, D1, KV or private assets.
 app.use("*", async (c, next) => {
+  const metadata = await studioDiscovery(c.req.raw, c.env);
+  if (metadata) return metadata;
   const surveyResponse = await serveSurveyHost(c.req.raw, c.env.ASSETS);
   if (surveyResponse) return surveyResponse;
   const mapped = await handleMappedHostname(c.req.raw, c.env.ASSETS);
@@ -106,7 +109,8 @@ app.use("*", async (c, next) => {
   const origin = c.req.header("origin");
   const unsafeMethod = !["GET", "HEAD", "OPTIONS"].includes(c.req.method);
 
-  if (unsafeMethod && ((origin && !allowedOrigin(c.env, origin)) ||
+  const privateDeliveryOrigin=c.req.path==="/api/public/digital/delivery" && origin==="https://api.avyron.ro";
+  if (unsafeMethod && ((origin && !privateDeliveryOrigin && !allowedOrigin(c.env, origin)) ||
     (!origin && c.req.header("sec-fetch-site") === "cross-site" && c.req.header("cookie")))) {
     c.res = c.json({ error: { code: "forbidden_origin", message: "Originea nu este permisă", requestId } }, 403);
   } else {
@@ -121,7 +125,7 @@ app.use("*", async (c, next) => {
   c.header("X-Frame-Options", "DENY");
   c.header("Referrer-Policy", "no-referrer");
   c.header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
-  c.header("Content-Security-Policy", "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+  if(c.req.path!=="/api/public/digital/receipt" || !c.res.headers.has("content-security-policy")) c.header("Content-Security-Policy", "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
   if (!c.res.headers.has("cache-control")) c.header("Cache-Control", "private, no-store");
   if (origin) c.header("Vary", appendVary(c.res.headers.get("vary"), "Origin"));
   return c.res;
@@ -581,6 +585,10 @@ app.post("/api/auth/login", async (c) => {
   }
   const roles = await rolesFor(c.env.DB, row.id);
   const resolvedRoles = roles.length ? roles : ["user"] as Role[];
+  const staffLogin = resolvedRoles.includes("staff") || resolvedRoles.includes("admin");
+  if ((body.portal === "staff" && !staffLogin) || (body.portal === "customer" && staffLogin)) {
+    return c.json({ error: { code: "login_portal_mismatch" } }, 403);
+  }
   const privileged = await privilegedAccount(c.env.DB, row.id, resolvedRoles);
   if (!row.email_verified && !privileged) {
     await recordSecurityEvent(c, row.id, "auth.login", "denied", "info", { reason: "verification_required" });
@@ -906,6 +914,13 @@ app.get("/api/auth/providers", async (c) => {
       { provider: "turnstile", status: turnstileAuthEnabled(c.env) ? "ACTIVE" : "DISABLED", enabled: turnstileAuthEnabled(c.env) },
     ],
   });
+});
+
+app.post("/api/auth/studio-token", requireAuth, async (c) => {
+  c.header("Cache-Control", "private, no-store");
+  const token = await issueStudioToken(c.get("userId"), c.env);
+  if (!token) return c.json({ error: { code: "studio_identity_unconfigured" } }, 503);
+  return c.json({ access_token: token, token_type: "Bearer", expires_in: 120 });
 });
 
 app.get("/api/auth/me", requireAuth, async (c) => {
@@ -1752,6 +1767,8 @@ import { shouldQueueSurveyDelivery } from "./surveys/deliverySchedule";
 import { consumeAsyncJobs,enqueueAsyncJobs } from "./asyncJobs";
 import { billingRouter } from "./billing";
 import { blogRouter,getBlogSitemapEntries,getPublishedBlogPost } from "./blog";
+import {guestDigitalRouter,sendGuestMail} from "./guestDigital";
+import { avyCreditsRouter } from "./avyCredits";
 import { catalogCodesRouter } from "./catalogCodes";
 import { contactRouter } from "./contact";
 import { financeRouter } from "./finance";
@@ -1760,6 +1777,8 @@ import { futureLeadHasAssignment } from "./futureLeadPolicy";
 import { futureLeadsRouter } from "./futureLeads";
 import { leadsAgencyRouter } from "./leadsAgency";
 import { logoOperationsRouter } from "./logoOperations";
+import { studioIdeaRouter } from "./studioExampleIdea";
+import { travelChaptersRouter } from "./travelChapters";
 import { cleanupLogoSimulations, logoStudioRouter } from "./logoStudio";
 import { mediaRouter } from "./media";
 import { operationsOAuthRouter,operationsRouter } from "./operations";
@@ -1767,6 +1786,8 @@ import { organizationsRouter } from "./organizations";
 import { dashboardRouter } from "./osDashboard";
 import { produseRouter } from "./produse";
 import { productSalesRouter } from "./productSales";
+import { productionPartner } from "./fulfillment/partner";
+import { physicalRouter } from "./fulfillment/router";
 import { produseAdminRouter } from "./produseAdmin";
 import { produseCheckoutRouter } from "./produseCheckoutV2";
 import { produseShopRouter } from "./produseShop";
@@ -1785,6 +1806,8 @@ app.use("/api/metadata/*", requireAuth);
 app.use("/api/media/*", requireAuth);
 app.use("/api/commerce/*", requireAuth);
 app.use("/api/logo-studio/generate", requireAuth);
+app.use("/api/studio/example-idea", requireAuth);
+app.use("/api/studio/travel/chapters", requireAuth);
 app.use("/api/logo-studio/simulations", requireAuth);
 app.use("/api/logo-studio/product-interest", requireAuth);
 app.use("/api/logo-studio/admin/*", requireAuth, requirePrivilegedMfa);
@@ -1854,6 +1877,8 @@ app.use("/api/collaborations*",requireAuth);
 app.use("/api/my/collaborations",requireAuth);
 app.route("/",collaboratorsRouter);
 app.route("/", exampleCarouselsRouter);
+app.route("/",guestDigitalRouter);
+app.route("/", avyCreditsRouter);
 app.route("/", catalogCodesRouter);
 app.use("/api/documents", requireAuth);
 app.use("/api/notifications", async(c,next)=>{c.header("Cache-Control","private, no-store");c.header("X-Robots-Tag","noindex, nofollow");return requireAuth(c,next);});
@@ -1894,6 +1919,8 @@ app.route("/", securityReportsRouter);
 app.route("/", promotionsRouter);
 // Formularul public (fără auth)
 app.route("/", contactRouter);
+app.route("/", studioIdeaRouter);
+app.route("/", travelChaptersRouter);
 app.route("/", logoStudioRouter);
 app.route("/", logoOperationsRouter);
 app.route("/", produseRouter);
@@ -1919,6 +1946,8 @@ app.use("/api/billing/admin/*", requireAuth, requireRole("staff", "admin"), requ
 app.route("/", produseShopRouter);
 app.route("/", produseCheckoutRouter);
 app.route("/", produseAdminRouter);
+app.route("/", physicalRouter);
+app.route("/", productionPartner);
 app.route("/", productSalesRouter);
 app.route("/", billingRouter);
 app.route("/", websiteSubscriptionsRouter);
@@ -2091,6 +2120,7 @@ export default {
   },
   scheduled: (controller, env, ctx) => {
     if (controller.cron === "0,15,30,45 * * * *") {
+      ctx.waitUntil(sendGuestMail(env).catch(()=>console.error("guest_delivery_retry_failed")));
       ctx.waitUntil((async()=>{if(await nativeBillingDue(env))await enqueueAsyncJobs(env,["billing_reconcile"]);})().catch(()=>console.error(JSON.stringify({event:"billing_schedule_unavailable",code:"reconciliation_unavailable"}))));
       ctx.waitUntil(maintainMalwareScans(env).catch(() => console.error(JSON.stringify({event:"antivirus_poll_failed",code:"maintenance_unavailable"}))));
       ctx.waitUntil(shouldQueueSurveyDelivery(env.DB).then(due => enqueueAsyncJobs(env, [
@@ -2118,6 +2148,9 @@ export default {
       return;
     }
     ctx.waitUntil(Promise.all([
+      env.DB.prepare("DELETE FROM studio_physical_rehearsals WHERE expires_at<=?").bind(Date.now()).run().catch(error=>{
+        if (!/no such table: studio_physical_rehearsals/.test(String(error))) throw error;
+      }),
       cleanupExpiredData(env),
       cleanupDocumentExports(env).catch(error=>{if(!/no such table: document_(files|shares)/.test(String(error)))throw error;}),
       runDueEngineDiscovery(env),

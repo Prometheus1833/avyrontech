@@ -1,3 +1,4 @@
+import { isStudioQuoteService } from "../../../../src/shared/studioQuoteServices";
 import { scanUpload, antivirusFailure, putScannedObject } from "./malware";
 // Formularul public „Vreau exemplu gratuit”.
 //   POST /api/contact/demo   (multipart/form-data)
@@ -43,6 +44,8 @@ contactRouter.post("/api/contact/demo", async (c) => {
   const lang = clean(form.get("lang"), 5) || "ro";
   // Configuratoarele de produs (ex: blog profesional) trimit și oferta calculată.
   const product = clean(form.get("product"), 60);
+  const studioQuote = product.startsWith("studio-quote-") && isStudioQuoteService(product.slice("studio-quote-".length));
+  const requestTitle = studioQuote ? "Cerere de ofertă AVY Studio" : "Cerere exemplu gratuit";
   const configJson = clean(form.get("config"), 4000);
   const estimateRon = Number.parseInt(clean(form.get("estimate"), 12), 10);
 
@@ -147,7 +150,7 @@ contactRouter.post("/api/contact/demo", async (c) => {
   ].filter(Boolean);
 
   const html = `<div style="font-family:system-ui,Arial,sans-serif;font-size:14px;color:#111">
-    <h2 style="margin:0 0 12px">Cerere exemplu gratuit</h2>
+    <h2 style="margin:0 0 12px">${requestTitle}</h2>
     <table cellpadding="6" style="border-collapse:collapse">
       <tr><td><b>Nume</b></td><td>${esc(name)}</td></tr>
       <tr><td><b>Tip business</b></td><td>${esc(business)}</td></tr>
@@ -192,7 +195,7 @@ contactRouter.post("/api/contact/demo", async (c) => {
     description,
     files: attachments.map((a) => a.filename),
     lang,
-    source: "website:cta-demo",
+    source: studioQuote ? `website:${product}` : "website:cta-demo",
   });
   c.executionCtx?.waitUntil?.(sinkPromise.then(() => undefined));
 
@@ -226,7 +229,7 @@ contactRouter.post("/api/contact/demo", async (c) => {
     from: c.env.SMTP_FROM ? `Avyron Website <${c.env.SMTP_FROM}>` : undefined,
     to,
     replyTo: email,
-    subject: `Cerere exemplu gratuit — ${name} (${business})`,
+    subject: `${requestTitle} — ${name} (${business})`,
     text: lines.join("\n"),
     html,
     attachments,

@@ -1,0 +1,70 @@
+import { describe, it, expect } from "vitest";
+import {
+  generateDigitalFile,
+  validFields,
+} from "../shared/digitalExportFiles";
+const exportFile=(key:Parameters<typeof generateDigitalFile>[0],format:string,fields:Record<string,string>)=>generateDigitalFile(key,format,fields,"test",Date.UTC(2026,1,2),"ro").content;
+describe("generated product formats", () => {
+  it("encodes calendars and rejects invalid dates", () => {
+    const event = {
+      name: "Lansare, Atelier",
+      location: "Iași",
+      date: "2026-03-04",
+    };
+    expect(exportFile("evenimente-digitale", "ics", event)).toContain(
+      "DTSTART;VALUE=DATE:20260304",
+    );
+    expect(
+      validFields("evenimente-digitale", { ...event, date: "2026-02-31" }),
+    ).toBe(false);
+  });
+  it("escapes catalogue text and spreadsheet formulas", () => {
+    const data = { name: "A&B", lines: "=1+1|20 lei\nCeai <verde>|15 lei" };
+    expect(exportFile("studio-produse", "csv", data)).toContain("'=1+1");
+    expect(exportFile("studio-produse", "html", data)).toContain(
+      "Ceai &lt;verde&gt;",
+    );
+    expect(
+      validFields("studio-produse", { ...data, lines: "fără separator" }),
+    ).toBe(false);
+  });
+  it("creates distinct wordmark, menu and signature files", () => {
+    expect(
+      exportFile("logo-profesional", "svg", {
+        name: "Studio",
+        color: "#123abc",
+      }),
+    ).toContain('fill="#123abc"');
+    expect(
+      exportFile("meniu-digital", "html", {
+        name: "Meniu",
+        lines: "Supă · 20 lei",
+      }),
+    ).toContain("Supă · 20 lei");
+    expect(
+      exportFile("identitate-documentara", "txt", {
+        name: "Ana",
+        company: "Studio",
+        email: "ana@example.test",
+      }),
+    ).toBe("Ana\r\nStudio\r\nana@example.test");
+  });
+});
+
+it("retains contact data across print layouts and validates optional order fields", async () => {
+  const { cardTemplates } = await import("@/shared/cardTemplates");
+  const original = { name: "Ana", company: "Arțar", email: "ana@example.test", phone: "+40712345678" };
+  const contact = exportFile("carte-de-vizita", "vcf", original);
+  for (const template of cardTemplates) {
+    const data = { ...original, template: template.id, size: "compact", orientation: "portrait", bleed: "3" };
+    const svg = exportFile("carte-de-vizita", "svg", data);
+    expect(svg).toContain('width="61mm" height="91mm"');
+    expect(svg).toContain(template.background);
+    expect(exportFile("carte-de-vizita", "html", data)).toContain(template.background);
+    expect(exportFile("carte-de-vizita", "vcf", data)).toBe(contact);
+  }
+  expect(exportFile("carte-de-vizita", "svg", original)).toContain('width="90mm" height="50mm"');
+  expect(validFields("carte-de-vizita", { ...original, template: "unknown" })).toBe(false);
+  expect(validFields("carte-de-vizita", { ...original, bleed: "-1" })).toBe(false);
+  expect(validFields("carte-de-vizita", { ...original, other: "extra" })).toBe(false);
+});

@@ -179,7 +179,7 @@ export default function WebsiteSubscriptionsHub({
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground">
             {client
               ? "Proiectul, modificările și abonamentul tău, legate de același cont."
-              : "Cerere → client și cont → proiect → abonare → dezvoltare → aprobare → lansare → mentenanță."}
+              : "Cerere → dezvoltare → testare și aprobare → abonare → lansare → mentenanță."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -1049,7 +1049,7 @@ function ProjectSheet({
     detail?.data.canManage,
   ]);
   const p = detail?.data;
-  const canStartPayment = !!(p?.current_order_id || (p?.checkoutAvailableAt && p.checkoutAvailableAt <= Date.now()));
+  const canStartPayment = Boolean(p?.current_order_id) || p?.checkoutAvailableAt != null;
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-h-[92dvh] max-w-4xl overflow-y-auto">
@@ -1254,14 +1254,14 @@ function ProjectSheet({
                 {p.clientApproval && (
                   <div className={tile}>
                     <p className="text-xs leading-relaxed text-muted-foreground">
-                      Verifică preview-ul și livrabilele din proiect. Aprobarea
-                      ta se înregistrează pentru revizia {p.content_revision};
-                      publicarea este o acțiune separată a echipei.
+                      Testează site-ul final din proiect și aprobă-l când ești mulțumit de rezultat.
+                      Aprobarea se înregistrează pentru revizia {p.content_revision}.
+                      După aprobare, plătitorul poate iniția prima plată.
                     </p>
                     <Button
                       className="mt-3"
                       disabled={
-                        busy || p.approved_revision === p.content_revision
+                        busy || p.banner_status !== "testing" || p.approved_revision === p.content_revision
                       }
                       onClick={() =>
                         void act(
@@ -1273,7 +1273,7 @@ function ProjectSheet({
                     >
                       {p.approved_revision === p.content_revision
                         ? "Revizie aprobată"
-                        : "Aprob revizia pentru lansare"}
+                        : "Am testat și aprob site-ul"}
                     </Button>
                   </div>
                 )}
@@ -1553,13 +1553,7 @@ function ProjectSheet({
                       </p>
                       {p.canSubscribe && !p.provider_subscription_id && !canStartPayment && (
                         <p className="mt-4 text-xs text-muted-foreground">
-                          {p.checkoutAvailableAt
-                            ? `Prima plată devine disponibilă pe ${new Date(p.checkoutAvailableAt).toLocaleString("ro-RO", {
-                                timeZone: "Europe/Bucharest",
-                                dateStyle: "long",
-                                timeStyle: "short",
-                              })} (ora României).`
-                            : "Prima plată devine disponibilă la 30 de zile după ce aprobi site-ul final."}
+                          Prima plată devine disponibilă după ce testezi și aprobi site-ul final.
                         </p>
                       )}
                       {p.canSubscribe && !p.provider_subscription_id && canStartPayment && (

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CornerDownLeft, Search } from "lucide-react";
 import type { Lang } from "@/i18n/translations";
-import { ITEMS } from "../data/items";
+import { STOREFRONT_ITEMS } from "../data/items";
 import { ACCESS_LABEL, TYPE_BY_ID } from "../data/taxonomy";
 import { itemPath } from "../lib/paths";
 import { searchItems } from "../lib/search";
@@ -19,7 +19,7 @@ export default function SearchPalette({ lang, onClose, onPick }: { lang: Lang; o
   const inputRef = useRef<HTMLInputElement>(null);
   const recent = useProduseStore((s) => s.recent);
 
-  const results = useMemo(() => (query.trim() ? searchItems(query).slice(0, 8) : ITEMS.filter((i) => i.status === "popular" || i.status === "new").slice(0, 6)), [query]);
+  const results = useMemo(() => (query.trim() ? searchItems(query).filter(item => STOREFRONT_ITEMS.includes(item)).slice(0, 8) : STOREFRONT_ITEMS.filter((i) => i.status === "popular" || i.status === "new").slice(0, 6)), [query]);
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -69,7 +69,7 @@ export default function SearchPalette({ lang, onClose, onPick }: { lang: Lang; o
             role="combobox"
             aria-expanded="true"
             aria-controls="pa-search-results"
-            placeholder={ro ? "Caută componente, secțiuni, unelte…" : "Search components, sections, tools…"}
+            placeholder={ro ? "Caută logo, favicon, imagini…" : "Search for logos, favicons, images…"}
             className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/70"
           />
           <kbd className="pa-mono rounded border border-foreground/15 px-1.5 py-0.5 text-[10px] text-muted-foreground">esc</kbd>

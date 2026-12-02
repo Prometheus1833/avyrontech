@@ -1,3 +1,5 @@
+import ExportToolGate from "../components/ExportToolGate";
+import GuestDigitalPurchase from "@/components/GuestDigitalPurchase";
 import { usePricedLogoItem } from "../lib/useLogoPrice";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -97,6 +99,7 @@ export default function ItemPage({ item:sourceItem, lang }: { item: CatalogItem;
           <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <h1 className="font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">{item.name[lang]}</h1>
+          <GuestDigitalPurchase key={item.slug} item={item.slug} lang={lang}/>
               <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-[15px]">{item.short[lang]}</p>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {item.access === "free" ? <Pill tone="free">{ACCESS_LABEL.free[lang]}</Pill> : <Pill tone={item.access === "studio" ? "studio" : "pro"}>{ACCESS_LABEL[item.access][lang]}</Pill>}
@@ -147,11 +150,11 @@ export default function ItemPage({ item:sourceItem, lang }: { item: CatalogItem;
         {isFavicon ? (
           <div className="mt-5 scroll-mt-24" id="favicon-editor">
             <Suspense fallback={<div className="h-64 overflow-hidden rounded-2xl"><ProductPoster item={item} eager /></div>}>
-              <FaviconStudio lang={lang} initial={String(defaultValues(item).text ?? "AV")} onTextChange={text => setValues(current => ({ ...current, text }))} />
+              <ExportToolGate lang={lang}><FaviconStudio lang={lang} initial={String(defaultValues(item).text ?? "AV")} onTextChange={text => setValues(current => ({ ...current, text }))} /></ExportToolGate>
             </Suspense>
           </div>
         ) : <Reveal index={1} className="mt-5">
-          <div className="pa-edge overflow-hidden rounded-3xl border border-foreground/10 bg-black/20">
+          <div id="product-preview" className="pa-edge scroll-mt-24 overflow-hidden rounded-3xl border border-foreground/10 bg-black/20">
             <DemoStage
               key={resetKey}
               item={item}

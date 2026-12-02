@@ -38,17 +38,16 @@ test("new services are linked from the catalog and extended homepage list", asyn
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto("/");
   const serviceList = page.locator('[data-testid="service-list"]');
-  for (const service of pages) {
-    await expect(serviceList.locator('a[href="' + service.path + '"]')).toBeVisible();
-  }
-  const growthLinks = serviceList.getByRole("navigation", { name: "SEO și publicitate digitală" }).getByRole("link");
-  const [seo, ads] = await growthLinks.evaluateAll(links => links.map(link => {
-    const { top, left, right, height } = link.getBoundingClientRect();
-    return { top, left, right, height };
-  }));
-  expect(seo.top).toBeCloseTo(ads.top);
-  expect(seo.right).toBeLessThan(ads.left);
-  expect(Math.max(seo.height, ads.height)).toBeLessThan(55);
+  const seo = serviceList.getByRole("link", { name: /SEO & AI Performance/ });
+  const ads = serviceList.locator('a[href="/servicii/digital-marketing-ads"]');
+  await expect(seo).toBeVisible();
+  await expect(ads).toBeHidden();
+  const listId = await serviceList.getByRole("button", { name: "Vezi toate serviciile" }).getAttribute("aria-controls");
+  const firstRows = serviceList.locator(`[id="${listId}"] a:visible`);
+  await expect(firstRows).toHaveCount(3);
+  await expect(firstRows.nth(0)).toContainText("Blog Profesional");
+  await expect(firstRows.nth(1)).toContainText("Identitate Social Media");
+  await expect(firstRows.nth(2)).toContainText("SEO & AI Performance");
   await serviceList.getByRole("button", { name: "Vezi toate serviciile" }).click();
   for (const service of pages) {
     await expect(serviceList.locator('a[href="' + service.path + '"]')).toBeVisible();
@@ -83,7 +82,7 @@ test("catalog card content opens details and the contact action remains separate
   }
 });
 
-test("the service catalogue includes the website plan after apps with both actions on one row", async ({ page }) => {
+test("the service catalogue keeps the requested card order and fits both actions on one row", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route("**/api/public/service-pages/**", route => route.fulfill({ json: { values: {} } }));
   for (const [catalog, offer] of [
@@ -93,8 +92,11 @@ test("the service catalogue includes the website plan after apps with both actio
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto(catalog);
     const services = page.getByTestId("services-list");
-    const card = services.locator('[data-service="apps"] + [data-service="website-subscription"]');
+    const card = services.locator('[data-service="website-subscription"]');
     await expect(card.getByRole("heading", { level: 2 })).toBeVisible();
+    const keys = await services.getByTestId("service-card").evaluateAll(cards => cards.map(card => card.dataset.service));
+    expect(keys.slice(keys.indexOf("apps"), keys.indexOf("apps") + 3)).toEqual(["apps", "blog", "social"]);
+    expect(keys.slice(-2)).toEqual(["ai", "qa"]);
     await expect(card.locator('a[href="' + offer + '"]')).toHaveCount(1);
     for (const service of await services.getByTestId("service-card").all()) {
       const [details, contact] = await service.getByRole("link").all();

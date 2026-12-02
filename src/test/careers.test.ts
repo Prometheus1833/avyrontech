@@ -9,11 +9,11 @@ const appSource = readFileSync(resolve(root, "src/App.tsx"), "utf8");
 const pageSource = readFileSync(resolve(root, "src/pages/Careers.tsx"), "utf8");
 
 describe("careers page", () => {
-  it("is bilingual, canonical and included in prerendering", () => {
+  it("prerenders both languages and keeps open applications outside search", () => {
     expect(ROUTE_ALTERNATES).toContainEqual({ ro: "/cariere", en: "/en/careers" });
     expect(PRERENDER_ROUTES).toEqual(expect.arrayContaining(["/cariere", "/en/careers"]));
-    expect(isNoindexPath("/cariere")).toBe(false);
-    expect(isNoindexPath("/en/careers")).toBe(false);
+    expect(isNoindexPath("/cariere")).toBe(true);
+    expect(isNoindexPath("/en/careers")).toBe(true);
   });
 
   it("keeps both public routes registered independently of the account menu", () => {

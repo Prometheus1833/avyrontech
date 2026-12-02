@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ArrowRight, LogIn, Mail, MessageCircle, Phone } from "lucide-react";
 import { getLangFromPath } from "@/i18n/routes";
@@ -13,7 +13,7 @@ import { footerAction } from "./footerActions";
 import "./footer.css";
 import footerStyles from "./footer.css?inline";
 
-export default function Footer() {
+export default function Footer({ children, registrationLabel }: { children?: ReactNode; registrationLabel?: string }) {
   useCriticalStyles("avyron-footer-critical", footerStyles);
   const { pathname } = useLocation();
   const { user } = useAuth();
@@ -25,6 +25,8 @@ export default function Footer() {
   const home = path === "/" || path === "/en";
   const privacy = en ? "/en/privacy" : "/gdpr";
   const cta = footerAction(path, lang);
+  const portfolio = en ? "/en/portfolio" : "/portofoliu";
+  const contact = en ? "/en#cta" : "/#cta";
   const navigation = t.footer.navItems.flatMap(item => {
     if (item.h === privacy || item.h === cta?.to) return [];
     if (item.h !== path) return [item];
@@ -54,6 +56,7 @@ export default function Footer() {
     <footer ref={footer} className="avy-footer">
       <img className="avy-footer-background" src={planet} alt="" loading="lazy" decoding="async" width={1920} height={768} />
       <div className="avy-footer-shell">
+        {children}
         <div className="avy-footer-primary" data-testid="footer-primary-row">
           <Link className="avy-footer-brand" to={en ? "/en" : "/"}>
             <img src={logo} width={32} height={32} alt="" loading="lazy" decoding="async" />
@@ -77,7 +80,10 @@ export default function Footer() {
 
         <nav className="avy-footer-navigation" aria-label={t.footer.nav}>
           <div className="avy-footer-pills">
+            {path !== (en ? "/en/studio" : "/studio") && <Link to={en ? "/en/studio" : "/studio"}>AVY Studio</Link>}
             {navigation.map(({ h, l }) => <Link key={h} to={h}>{l}</Link>)}
+            {path !== portfolio && cta?.to !== portfolio && <Link to={portfolio}>{en ? "Portfolio" : "Portofoliu"}</Link>}
+            {home ? <a href="#cta">Contact</a> : <Link to={contact}>Contact</Link>}
           </div>
           <div data-testid="footer-legal-row" className="avy-footer-legal">
             <Link to={privacy}>{en ? "Privacy & GDPR" : "Confidențialitate & GDPR"}</Link>
@@ -91,8 +97,8 @@ export default function Footer() {
             <img src="/anpc-sal-pictograma.png" alt="ANPC SAL" width={201} height={50} loading="lazy" decoding="async" />
           </a>
           {!user && (
-            <Link to="/auth" className="avy-footer-login">
-              <LogIn size={16} aria-hidden="true" />{t.auth.loginCta}
+            <Link to={registrationLabel ? "/auth?tab=register" : "/auth"} className="avy-footer-login">
+              <LogIn size={16} aria-hidden="true" />{registrationLabel ?? t.auth.loginCta}
             </Link>
           )}
         </div>

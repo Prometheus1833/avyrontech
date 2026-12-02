@@ -6,11 +6,12 @@ import HomeIntro from "@/components/site/HomeIntro";
 import AgencyServices from "@/components/site/AgencyServices";
 import { useLocation } from "react-router-dom";
 import { homeAnchorDepth, useHomeAnchor } from "@/lib/useHomeAnchor";
+import { useStudioOriginSnapshot } from "@/features/avyStudio/catalogNavigation";
 import { useLang } from "@/i18n/LanguageContext";
 
 const Problem = lazyWithRetry(() => import("@/components/site/Problem"));
 const Process = lazyWithRetry(() => import("@/components/site/Process"));
-const LogoStudioIntro = lazyWithRetry(() => import("@/components/site/LogoStudioIntro"));
+const AvyStudioIntro = lazyWithRetry(() => import("@/components/site/AvyStudioIntro"));
 const Examples = lazyWithRetry(() => import("@/components/site/Examples"));
 const DomainCheck = lazyWithRetry(() => import("@/components/site/DomainCheck"));
 const QualityStandard = lazyWithRetry(() => import("@/components/site/QualityStandard"));
@@ -64,8 +65,9 @@ const Index = () => {
   const isRo = lang === "ro";
   const location = useLocation();
 
-  const anchorDepth = homeAnchorDepth(location.hash);
-  const anchorReady = useHomeAnchor(location.hash);
+  const restoringStudio = useStudioOriginSnapshot()?.trackX !== undefined;
+  const anchorDepth = restoringStudio ? 2 : homeAnchorDepth(location.hash);
+  const anchorReady = useHomeAnchor(restoringStudio ? "" : location.hash);
 
   useEffect(() => {
     Promise.all([import("@/lib/seo"), import("@/lib/structuredData")]).then(
@@ -91,14 +93,14 @@ const Index = () => {
 
   return (
     <main className="min-h-screen overflow-x-clip" data-anchor-ready={anchorReady ? "true" : "false"}>
-      <Nav />
+      <Nav homepage />
       <HomeIntro ro={isRo} hash={location.hash} />
       <Hero />
       <AgencyServices />
       <Deferred minHeight={1120} forceReady={anchorDepth >= 0}><Examples /></Deferred>
       <Deferred minHeight={520} forceReady={anchorDepth >= 1}><Problem /></Deferred>
       <div className="h-8 md:h-16" aria-hidden />
-      <Deferred minHeight={300} forceReady={anchorDepth >= 2}><LogoStudioIntro /></Deferred>
+      <Deferred minHeight={340} forceReady={anchorDepth >= 2}><AvyStudioIntro /></Deferred>
       <Deferred minHeight={500} forceReady={anchorDepth >= 3}><Process /></Deferred>
       <Deferred minHeight={360} forceReady={anchorDepth >= 4}><DomainCheck /></Deferred>
       <Deferred minHeight={440} forceReady={anchorDepth >= 5}><Benefits /></Deferred>
@@ -110,7 +112,7 @@ const Index = () => {
       {/* Footerul trebuie să existe chiar și când vizitatorul sare direct la
           finalul paginii folosind bara de scroll. */}
       <Deferred minHeight={260} forceReady><Footer /></Deferred>
-      <Suspense fallback={null}><ContactBar /></Suspense>
+      <Suspense fallback={null}><ContactBar lang={lang} /></Suspense>
     </main>
   );
 };
