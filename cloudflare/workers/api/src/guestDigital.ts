@@ -75,6 +75,7 @@ type Offer = {
   file_key: string | null;
   license_terms: string;
 };
+import {stripeCheckoutOpen} from "./checkoutOperations";
 export async function guestDigitalOffer(env: Env, key: string): Promise<Offer | null> {
   if (env.GUEST_DIGITAL_SALES_ENABLED !== "true" || !enabled(env)) return null;
   const approved =
@@ -159,6 +160,7 @@ guestDigitalRouter.get(api + "/offers/:item", async (c) => {
 guestDigitalRouter.use(api + "/checkout", bodyLimit({ maxSize: 32768 }));
 guestDigitalRouter.use(api + "/delivery", bodyLimit({ maxSize: 2048 }));
 guestDigitalRouter.post(api + "/checkout", async (c) => {
+  if (!await stripeCheckoutOpen(c.env)) return c.json({error:"stripe_checkout_paused"}, 409);
   if (!enabled(c.env)) return c.json({ error: "unavailable" }, 503);
   const form = input.safeParse(await c.req.json().catch(() => null));
   if (!form.success) return c.json({ error: "invalid" }, 400);

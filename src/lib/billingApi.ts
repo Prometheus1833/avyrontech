@@ -67,6 +67,7 @@ const financialRequest = async <T>(path:string,init?:RequestInit):Promise<T> => 
    stripe_customer_missing:"Adaugă mai întâi un card securizat pentru a deschide gestionarea.",
    portal_provider_failed:"Gestionarea Stripe nu este disponibilă momentan. Reîncearcă sau folosește oprirea reînnoirii din abonament.",
    setup_provider_failed:"Formularul Stripe nu poate fi deschis acum. Reîncearcă.",
+   stripe_checkout_paused:"Plățile noi prin Stripe sunt suspendate temporar.",
    checkout_provider_failed:"Pagina de plată nu poate fi deschisă acum. Comanda rămâne salvată.",
    recurring_revision_conflict:"Detaliile pachetului s-au modificat. Actualizează și confirmă din nou suma și data.",
    recurring_billing_not_ready:"Echipa trebuie să completeze beneficiarul și configurația fiscală înainte de debitare.",

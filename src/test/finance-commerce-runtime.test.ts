@@ -83,6 +83,66 @@ describe('Financial configuration and product sales — actual handlers and all 
     });
     afterEach(() => {db.close();vi.unstubAllGlobals()});
     const request = (path: string, body: unknown, method = 'POST') => app.request(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }, {});
+    it("protects the checkout settings and applies approved changes to the public page",async()=>{
+      const root="/api/billing/admin/checkout";
+      actor="client";expect((await app.request(root,{},{})).status).toBe(403);
+      actor="owner";mfa=false;expect((await app.request(root,{},{})).status).toBe(403);
+      mfa=true;const original=await (await app.request(root,{},{})).json() as {settings:Record<string,unknown>;revision:number};
+      const value={revision:original.revision,settings:{...original.settings,title:"Coș proiect",stripe:false,recommendations:false}};
+      expect((await request(root+"/settings",value,"PUT")).status).toBe(200);
+      expect((await request(root+"/settings",value,"PUT")).status).toBe(409);
+      expect(await (await app.request("/api/public/checkout-page",{},{})).json()).toEqual({title:"Coș proiect",intro:original.settings.intro,recommendations:false});
+      expect((await request("/api/public/digital/checkout",{})).status).toBe(409);
+    });
+    it.each(["commerce","studio"])("saves, issues and requests delivery exactly once from the universal invoice editor for %s",async source=>{
+      const root="/api/billing/admin/checkout/invoices/";
+      const provider={OBLIO_AUTO_ISSUE_ENABLED:"true",OBLIO_SEND_EMAIL_ENABLED:"true",OBLIO_CLIENT_ID:"fixture",OBLIO_CLIENT_SECRET:"fixture",OBLIO_CIF:"fixture",OBLIO_SERIES:"AVY",OBLIO_VAT_NAME:"Neplatitor TVA",OBLIO_VAT_PERCENTAGE:"0"};
+      const buyer={name:"Ana Editor",address:"Test 1",email:"billing@example.test",taxId:""};
+      const item={sku:"fixture",name:"Configurare",quantity:7,lineTotalCents:7500,invoiceProvider:"manual"};
+      let id="editor";
+      if(source==="commerce"){
+        db.prepare("INSERT INTO commerce_orders(id,user_id,items_json,subtotal_cents,total_cents,status,created_at,updated_at) VALUES(?,'client',?,7500,7500,'paid',?,?)").run(id,JSON.stringify([item]),stamp,stamp);
+        db.prepare("INSERT INTO billing_order_fulfillments(order_id,provider,provider_reference,created_at) VALUES(?,'stripe','pi_fixture',?)").run(id,stamp);
+      }else{
+        db.prepare("INSERT INTO guest_digital_orders(id,request_hash,item_key,product_name,sku,amount,lang,fields_json,license_terms,paid_at,email,created_at,invoice_provider,accounting_code,vat_basis_points) VALUES('editor','hash','logo','Logo','logo',7500,'ro','{}','terms',?,'buyer@example.test',?,'manual','LOGO',0)").run(stamp,stamp);
+        db.prepare("INSERT INTO financial_revenues(id,revenue_type,service_name,status,currency,gross_amount_minor,amount_ron_minor,payment_date,payment_processor,payment_method,stripe_reference,source,created_at,updated_at) VALUES('guest-editor','digital_products','Logo','paid','RON',7500,7500,?,'stripe','card','pi_fixture','system_generated',?,?)").run(stamp,stamp,stamp);
+        id="studio:editor";
+      }
+      const path=root+encodeURIComponent(id);
+      const send=(suffix:string,body:unknown,method:string)=>app.request(path+suffix,{method,headers:{"content-type":"application/json"},body:JSON.stringify(body)},provider);
+      const payloads:Record<string,unknown>[]=[];
+      vi.stubGlobal("fetch",vi.fn(async (url:string,init:RequestInit)=>{
+        if(url.endsWith("/authorize/token"))return Response.json({access_token:"test"});
+        if(!url.endsWith("/docs/invoice"))throw Error("unexpected provider");
+        payloads.push(JSON.parse(String(init.body)));return Response.json({data:{seriesName:"AVY",number:"002",link:"https://www.oblio.eu/test"}});
+      }));
+      const preview=await (await app.request(path,{},provider)).json() as {revision:number;settingsRevision:number};
+      const draft={buyer,mentions:"Conform contractului",email:true,language:"EN"};
+      const edits={draft,revision:0,settingsRevision:preview.settingsRevision};
+      expect((await send("",edits,"PUT")).status).toBe(200);
+      expect((await send("",edits,"PUT")).status).toBe(409);
+      const approval={revision:1,settingsRevision:preview.settingsRevision,confirmed:true};
+      const attempts=await Promise.all([send("/issue",approval,"POST"),send("/issue",approval,"POST")]);
+      expect(attempts.map(r=>r.status)).toContain(200);
+      await send("/issue",approval,"POST");
+      expect(payloads).toHaveLength(1);
+      if(source==="commerce")expect(payloads[0].products).toMatchObject([{quantity:4,price:10.71},{quantity:3,price:10.72}]);
+      expect(payloads[0]).toMatchObject({language:"EN",mentions:draft.mentions,sendEmail:true,client:{name:buyer.name,email:buyer.email},collect:{value:75}});
+      expect(await (await app.request(path,{},provider)).json()).toMatchObject({status:"issued",number:"002",locked:true,emailRequested:true,documentUrl:"https://www.oblio.eu/test"});
+      expect((await send("",{...edits,revision:1},"PUT")).status).toBe(409);
+    });
+    it("locks an uncertain fiscal submission for reconciliation and never reissues on retry",async()=>{
+      const provider={OBLIO_AUTO_ISSUE_ENABLED:"true",OBLIO_SEND_EMAIL_ENABLED:"true",OBLIO_CLIENT_ID:"fixture",OBLIO_CLIENT_SECRET:"fixture",OBLIO_CIF:"fixture",OBLIO_SERIES:"AVY",OBLIO_VAT_NAME:"Neplatitor TVA",OBLIO_VAT_PERCENTAGE:"0"};
+      db.prepare("INSERT INTO commerce_orders(id,user_id,items_json,subtotal_cents,total_cents,status,created_at,updated_at) VALUES('uncertain','client',?,200,200,'paid',?,?)").run(JSON.stringify([{name:"Test",lineTotalCents:200}]),stamp,stamp);
+      db.prepare("INSERT INTO billing_order_fulfillments(order_id,provider,provider_reference,created_at) VALUES('uncertain','stripe','pi_Y',?)").run(stamp);
+      const path="/api/billing/admin/checkout/invoices/uncertain";
+      const draft={buyer:{name:"Test Fiscal",email:"test@example.org",address:"Test 1",taxId:""},email:true,mentions:"",language:"RO"};
+      expect((await request(path,{draft,revision:0,settingsRevision:1},"PUT")).status).toBe(200);
+      let issues=0;vi.stubGlobal("fetch",vi.fn(async(url:string)=>{if(url.endsWith("/authorize/token"))return Response.json({access_token:"test"});issues++;throw Error("response unavailable")}));
+      const submit=()=>app.request(path+"/issue",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({revision:1,settingsRevision:1,confirmed:true})},provider);
+      expect((await submit()).status).toBe(409);expect((await submit()).status).toBe(409);expect(issues).toBe(1);
+      expect(await (await app.request(path,{},provider)).json()).toMatchObject({status:"review",locked:true});
+    });
     it("delivers registry files only for a valid CLI token and active session", async () => {
       actor = "client";
       const keys = new Map<string,string>();

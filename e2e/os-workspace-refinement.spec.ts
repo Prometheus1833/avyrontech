@@ -52,6 +52,28 @@ const asset = {
   canEdit: true,
   canInspect: true,
 };
+test("finance opens the checkout pipeline and previews an editable invoice",async({page})=>{
+ await setup(page);
+ await page.setViewportSize({width:390,height:844});
+ let revision=0,issued=false;
+ let draft={buyer:{name:"Atelier Test",email:"test@example.org",address:"Strada Unu",taxId:""},email:true,mentions:"",language:"RO"};
+ await page.route("**/api/billing/admin/checkout**",async route=>{
+  const path=new URL(route.request().url()).pathname,detail=path.endsWith("/invoices/o");
+  if(detail&&route.request().method()==="PUT"){draft=route.request().postDataJSON().draft;revision++;return route.fulfill({json:{ok:true}})}
+  if(path.endsWith("/issue")){expect(route.request().postDataJSON()).toEqual({revision:1,settingsRevision:1,confirmed:true});issued=true;return route.fulfill({json:{issued:true}})}
+  await route.fulfill({json:detail?{id:"o",draft,total:7500,currency:"RON",discount:0,lines:[{name:"Serviciu",quantity:1,unitPriceMinor:7500}],revision,settingsRevision:1,locked:issued,emailAvailable:true,emailRequested:issued,canIssue:!issued,status:issued?"issued":"draft",documentUrl:issued?"https://www.oblio.eu/test":null}:
+  {manage:true,total:1,revision:1,settings:{title:"Finalizează comanda",intro:"",stripe:true,recommendations:true,review:false,email:true,mentions:"",language:"RO"},webhooks:[{status:"processed",total:1}],pageEvents:[],orders:[{id:"o",status:"paid",created_at:1,total:7500,currency:"RON",studio:0,payment:"stripe · paid",receipt:"accepted"}]}});
+ });
+ await page.goto("/profil?tab=finance&view=checkout");
+ await page.getByRole("button",{name:"Deschide factura"}).click();
+ const editor=page.getByRole("region",{name:"Editor factură"});
+ await editor.getByLabel("Mențiuni pe factură").fill("Proiect de design");
+ await expect(editor.getByText("Proiect de design",{exact:true}).last()).toBeVisible();
+ await editor.getByRole("button",{name:"Salvează ciorna"}).click();
+ await editor.getByRole("button",{name:"Emite și trimite prin Oblio"}).click();
+ await expect(editor.getByRole("link",{name:"Deschide factura emisă"})).toHaveAttribute("href","https://www.oblio.eu/test");
+ await expect(editor.getByLabel("Mențiuni pe factură")).toBeDisabled();
+});
 async function setup(page: Page) {
   await staffFixture(page);
   let sources = [structuredClone(source)],

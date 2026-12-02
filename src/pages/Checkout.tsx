@@ -1,3 +1,5 @@
+import {defaultCheckoutPage,type CheckoutPageSettings} from "@/shared/checkoutOperations";
+import {apiUrl} from "@/lib/apiBase";
 import StudioPayment from "@/features/checkout/StudioPayment";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -15,6 +17,7 @@ import { cartDisplayItem, type Catalog } from "@/lib/clientCommerce";
 import { type AccountCartItem } from "@/lib/accountCart";
 import { billingApi, type BillingAccount } from "@/lib/billingApi";
 import {
+  countCheckoutInteraction,
   checkoutHeaders,
   checkoutRequest,
   type Contact,
@@ -36,10 +39,12 @@ function Cart({
   guest,
   email,
   accountName,
+  recommendations,
 }: {
   guest: boolean;
   email: string;
   accountName: string;
+  recommendations:boolean;
 }) {
   const cart = useAccountCart(),
     navigate = useNavigate();
@@ -151,6 +156,7 @@ function Cart({
         ...(c.type === "subscription" ? { period: "monthly" as const } : {}),
       },
     ]);
+    countCheckoutInteraction("cta_click");
     setChoice("");
   }
   const recipient =
@@ -173,6 +179,7 @@ function Cart({
     ),
     recurring = display.filter((i) => i.type === "subscription");
   function created(id: string, items: AccountCartItem[]) {
+    countCheckoutInteraction("view_configurator");
     if (guest)
       sessionStorage.setItem(
         "avy.order." + id,
@@ -303,7 +310,7 @@ function Cart({
               <Plus />
             </button>
           </form>
-          {recommended.some((k) => available.some((c) => c.key === k)) && (
+          {recommendations && recommended.some((k) => available.some((c) => c.key === k)) && (
             <div className="ck-suggest">
               <h3>Completează proiectul</h3>
               {recommended.map((k) => {
@@ -448,6 +455,14 @@ export default function Checkout() {
   const { user, loading } = useAuth(),
     [params] = useSearchParams(),
     id = params.get("order") || "";
+  const [page,setPage]=useState<CheckoutPageSettings>(defaultCheckoutPage);
+  useEffect(()=>{
+    const controller=new AbortController();
+    fetch(apiUrl("/api/public/checkout-page"),{signal:controller.signal,credentials:"omit",referrerPolicy:"no-referrer"}).then(r=>r.ok?r.json():null).then(v=>{
+      if(v&&typeof v==="object"&&"title" in v&&typeof v.title==="string"&&"intro" in v&&typeof v.intro==="string"&&"recommendations" in v&&typeof v.recommendations==="boolean")setPage({title:v.title,intro:v.intro,recommendations:v.recommendations});
+    }).catch(()=>{});
+    return ()=>controller.abort();
+  },[]);
   const [access, setAccess] = useState({ id: "", receipt: "", token: "" });
   useEffect(() => {
     if (!id) {
@@ -476,6 +491,7 @@ export default function Checkout() {
     });
   }, [id]);
   useEffect(() => {
+    countCheckoutInteraction("page_view");
     document.title = "Checkout · AVYRON";
     const meta = document.querySelector('meta[name="robots"]');
     const previous = meta?.getAttribute("content");
@@ -518,11 +534,11 @@ export default function Checkout() {
           />
         </picture>
         <div>
-          <h1>{id ? "Comanda ta" : "Finalizează comanda"}</h1>
+          <h1>{id ? "Comanda ta" : page.title}</h1>
           <p>
             {id
               ? "Verifică detaliile, plata și livrarea."
-              : "Configurează serviciile și verifică suma înainte de plată. Poți comanda și fără cont."}
+              : page.intro}
           </p>
         </div>
       </div>
@@ -544,6 +560,7 @@ export default function Checkout() {
             guest={!user}
             email={user?.email || ""}
             accountName={user?.display_name || ""}
+            recommendations={page.recommendations}
           />
         )}
       </div>

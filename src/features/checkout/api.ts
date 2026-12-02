@@ -1,3 +1,4 @@
+import {hasAnalyticsConsent} from "@/lib/cookieConsent";
 import { apiUrl } from "@/lib/apiBase";
 import { cfAuth } from "@/lib/cfAuth";
 import type { AccountCartItem } from "@/lib/accountCart";
@@ -61,6 +62,12 @@ export function checkoutHeaders() {
     sessionStorage.setItem("avy.checkout.capability", token);
   }
   return { "X-Checkout-Token": token };
+}
+/** Counts consented interactions. Never send order identifiers, URL parameters or the referring page. */
+export function countCheckoutInteraction(event:"page_view"|"cta_click"|"view_configurator"){
+  if(!hasAnalyticsConsent())return;
+  void fetch(apiUrl("/api/analytics/event"),{method:"POST",headers:{"content-type":"application/json"},credentials:"omit",referrerPolicy:"no-referrer",keepalive:true,
+    body:JSON.stringify({page:"checkout",event,sessionId:crypto.randomUUID()})}).catch(()=>{});
 }
 export async function checkoutRequest<T>(
   guest: boolean,
