@@ -170,10 +170,9 @@ test("identity messages change pace and the portfolio loops without navigation a
   })).toBe("scrolling");
   await expect(messages).toHaveAttribute("data-pace", "reading");
 
-  await messages.getByRole("button", { name: "Oprește animația textului" }).click();
-  await expect(messages).not.toHaveAttribute("data-moving");
-  await expect(messages.locator(".ws-message-track [aria-hidden=true]")).toHaveCount(2);
-  await expect(messages.locator(".ws-message-track [aria-hidden=true]").first()).toBeHidden();
+  await expect(messages.getByRole("button")).toHaveCount(0);
+  await expect(messages.locator(".ws-message-track")).toHaveCount(2);
+  await expect.poll(() => messages.evaluate(root => root.getAnimations({ subtree: true }).filter(animation => animation.playState === "running").length), { timeout: 5000 }).toBe(0);
 
   const portfolio = page.getByTestId("portfolio-section");
   const track = portfolio.getByTestId("portfolio-carousel");

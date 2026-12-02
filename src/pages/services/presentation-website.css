@@ -11,79 +11,115 @@
 }
 
 .presentation-hero {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  gap: clamp(1.25rem, 4vw, 3rem);
   align-items: center;
-  padding: clamp(1rem, 3.5vw, 3rem);
-  border: 1px solid color-mix(in srgb, var(--presentation-line), transparent 25%);
-  border-radius: clamp(1rem, 2.8vw, 2rem);
-  background:
-    radial-gradient(ellipse at 92% 10%, color-mix(in srgb, #48a5ba, transparent 79%), transparent 62%),
-    linear-gradient(150deg, hsl(var(--card)), hsl(var(--background)));
+  min-height: clamp(580px, 42vw, 840px);
+  margin-inline: calc(50% - 50vw);
+  padding: clamp(48px, 6.5vw, 116px) max(24px, calc((100vw - 1200px) / 2));
+  overflow: clip;
+  color: #f3f6fc;
+  background: #070f1c;
 }
 
-.presentation-hero-copy { min-width: 0; }
-.presentation-hero-copy h1 { font-size: clamp(2.1rem, 5vw, 4rem); text-wrap: balance; }
-.presentation-hero-copy h1 span { color: var(--presentation-ink); background: none; }
+.presentation-hero-scene, .presentation-hero::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.presentation-hero-scene { z-index: -2; }
+.presentation-hero-scene img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 64% center; }
+.presentation-hero::after {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(90deg, #07111fee 0%, #07111fdb 32%, #07111f73 52%, transparent 76%),
+    linear-gradient(0deg, #060d18b8, transparent 26%);
+}
+
+.presentation-hero-copy { min-width: 0; max-width: 610px; }
+.presentation-hero-copy h1 {
+  margin-top: 0;
+  font-size: clamp(2.6rem, 5.3vw, 5.35rem);
+  font-weight: 680;
+  letter-spacing: -.057em;
+  line-height: .99;
+  max-width: 13ch;
+  text-wrap: balance;
+}
+.presentation-hero-copy h1 span { color: #f4f7fc; background: none; }
 .presentation-hero-copy h1 + p {
-  color: var(--presentation-blue);
-  font-size: .95rem;
+  margin-top: 1.15rem;
+  color: #afd2f0;
+  font-size: clamp(.85rem, 1.35vw, 1rem);
   font-weight: 650;
-  letter-spacing: 0;
+  letter-spacing: .025em;
   text-transform: none;
-  line-height: 1.4;
 }
-
-.presentation-hero-visual {
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--presentation-line);
-  border-radius: 1rem;
-  background: hsl(var(--card));
-  box-shadow: 0 1.25rem 3rem -1.75rem rgb(11 61 85 / .45);
+.presentation-hero-copy h1 + p + p { max-width: 49ch; margin-inline: 0; color: #e0e8f4; }
+.presentation-hero-copy [data-testid="product-hero-actions"] { margin-inline: 0; max-width: 29rem; }
+.presentation-hero-copy [data-testid="product-hero-actions"] > * { box-shadow: none; border-radius: 6px; }
+.presentation-hero-copy [data-testid="product-hero-actions"] > :first-child { color: #122436; background: #e3eef9; }
+.presentation-hero-copy [data-testid="product-hero-actions"] > :not(:first-child) {
+  color: #f0f5fd;
+  border-color: #e2edff68;
+  background: #10233b70;
 }
-
-.presentation-hero-visual img { width: 100%; height: auto; }
-.presentation-hero-visual figcaption { padding: .25rem .8rem .25rem 1rem; color: var(--presentation-ink); }
-.presentation-hero-visual a { color: var(--presentation-blue); }
+.presentation-hero-copy [data-testid="product-hero-actions"] > :not(:first-child):hover { background: #264968b3; }
+.presentation-hero-copy [data-testid="product-hero-actions"] > :focus-visible { outline: 2px solid #bee0ff; outline-offset: 3px; }
+.presentation-hero-copy [data-testid="product-hero-facts"] { margin-inline: 0; max-width: 28rem; text-align: start; }
+.presentation-hero-copy [data-testid="product-hero-facts"] > div {
+  padding: .6rem .45rem .6rem 0;
+  align-items: flex-start;
+  border: 0;
+  border-block-start: 1px solid #d5e8ff48;
+  border-radius: 0;
+  background: transparent;
+  color: #e8f0fd;
+  text-align: start;
+}
+.presentation-hero-copy [data-testid="product-hero-facts"] dd { font-size: .79rem; }
+.presentation-hero-copy [data-testid="currency-switch"] { color: #e8f0fd; border-color: #d5e8ff64; background: #10233b70; }
 
 .presentation-intro {
   display: grid;
-  gap: 1.25rem 2rem;
-  padding: clamp(1rem, 4vw, 2.75rem);
-  border-inline-start: .25rem solid var(--presentation-blue);
-  border-radius: .25rem 1rem 1rem .25rem;
-  background: linear-gradient(125deg, color-mix(in srgb, #447c9c 12%, hsl(var(--card))), hsl(var(--card)) 70%);
+  gap: 1.25rem 3rem;
+  align-items: start;
+  padding-block: clamp(2rem, 6vw, 5rem);
 }
-.presentation-intro h2 { color: var(--presentation-ink); max-width: 16ch; text-wrap: balance; }
+.presentation-intro h2 {
+  color: var(--presentation-ink);
+  max-width: 15ch;
+  font-size: clamp(2rem, 4vw, 3.65rem);
+  line-height: 1.05;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+.presentation-intro > div { max-width: 64ch; line-height: 1.75; }
 
 .presentation-website :is(#pentru-cine, #proces, #consiliere, #faq) {
-  padding: clamp(1rem, 3.4vw, 2.5rem);
-  border: 1px solid hsl(var(--border));
-  border-radius: 1.5rem;
+  padding-block: clamp(1.6rem, 4vw, 3.5rem);
+  border-block-start: 1px solid hsl(var(--border));
 }
 
-.presentation-website #pentru-cine {
-  background: radial-gradient(ellipse at top right, color-mix(in srgb, #c99f79 18%, transparent), transparent 68%), hsl(var(--card));
-}
-.presentation-website #proces {
-  background: repeating-linear-gradient(0deg, transparent 0 30px, color-mix(in srgb, #5686a3 10%, transparent) 30px 31px), hsl(var(--card));
-}
-.presentation-website #consiliere {
-  background: radial-gradient(ellipse at 0% 100%, color-mix(in srgb, #72a488 18%, transparent), transparent 72%), hsl(var(--card));
-}
-.presentation-website #faq {
-  background: linear-gradient(155deg, hsl(var(--card)), color-mix(in srgb, #9a83b5 10%, hsl(var(--background))));
-}
-
+.presentation-technology-controls { display: flex; justify-content: flex-end; gap: .55rem; margin-bottom: .65rem; }
+.presentation-technology-controls button { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid hsl(var(--border)); border-radius: 50%; }
+.presentation-technology-controls button:hover { background: hsl(var(--muted)); }
+.presentation-technology:focus-visible, .presentation-technology-controls button:focus-visible { outline: 2px solid var(--presentation-blue); outline-offset: 3px; }
 .presentation-technology {
-  display: grid;
-  gap: .85rem;
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
+  gap: .9rem;
+  padding-block-end: 1rem;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-color: var(--presentation-line) transparent;
 }
 
 .presentation-technology-card {
   --tech-color: #347e94;
+  flex: 0 0 min(87%, 350px);
+  scroll-snap-align: start;
   position: relative;
   min-width: 0;
   isolation: isolate;
@@ -132,30 +168,45 @@
 .presentation-technology-card li { display: flex; align-items: flex-start; gap: .55rem; line-height: 1.4; font-size: .875rem; }
 .presentation-technology-card li svg { flex: none; margin-top: .15rem; }
 
-@media (min-width: 680px) {
-  .presentation-technology { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 785px) {
+  .presentation-intro { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
 }
-
-@media (min-width: 820px) {
-  .presentation-hero { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
-  .presentation-intro { grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr); }
+@media (max-width: 700px) {
+  .presentation-hero { min-height: 0; padding: clamp(215px, 58vw, 330px) 20px 34px; }
+  .presentation-hero-scene { height: clamp(315px, 79vw, 444px); bottom: auto; }
+  .presentation-hero-scene img { object-position: center 38%; }
+  .presentation-hero::after {
+    background: linear-gradient(0deg, #070f1c 0%, #070f1c 48%, #070f1c00 95%);
+  }
+}
+@media (max-width: 370px) {
+  .presentation-hero-copy [data-testid="product-hero-facts"] dd { font-size: .7rem; }
 }
 
 .presentation-website #portofoliu { scroll-margin-block-start: 5rem; }
 
-.presentation-website :is(#beneficii, #pentru-cine) article > div {
+.presentation-website :is(#beneficii, #pentru-cine, #consiliere) article > div {
   align-items: flex-start;
-  padding: clamp(1rem, 2vw, 1.4rem);
-  border-radius: .9rem;
+  padding: 1.35rem .7rem .75rem 0;
+  border: 0;
+  border-block-start: 1px solid hsl(var(--border));
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   text-align: start;
   transform: none;
   backdrop-filter: none;
 }
-.presentation-website :is(#beneficii, #pentru-cine) article h3 { font-size: 1rem; }
-.presentation-website :is(#beneficii, #pentru-cine) article p { font-size: .875rem; }
+.presentation-website :is(#beneficii, #pentru-cine, #consiliere) article h3 { font-size: 1.08rem; }
+.presentation-website :is(#beneficii, #pentru-cine, #consiliere) article p { max-width: 43ch; font-size: .9rem; line-height: 1.55; }
 
 .presentation-website #pachet ul {
-  border-inline-start: .25rem solid var(--presentation-blue);
-  background: linear-gradient(110deg, color-mix(in srgb, #447c9c 8%, hsl(var(--card))), hsl(var(--background)));
+  padding-inline: 0;
+  border: 0;
+  border-block-start: 1px solid hsl(var(--border));
+  border-radius: 0;
+  background: transparent;
   backdrop-filter: none;
 }
+
+.presentation-website .presentation-accent-text { color: var(--presentation-blue); }
