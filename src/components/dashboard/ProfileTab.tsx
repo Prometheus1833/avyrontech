@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Camera } from "lucide-react";
+import { BadgeCheck, Camera } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { cfAuth, type CfProfile } from "@/lib/cfAuth";
@@ -125,7 +125,7 @@ export function ProfileTab() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-3">
-      {hasCollaborations&&<Link to="/profil?tab=my-collaborations" className="inline-flex min-h-10 items-center gap-2 rounded-full border border-violet-400/30 bg-violet-500/10 px-4 text-sm text-violet-200">{isAgencyPartner?"Avyron Partener":"Colaborările mele"}<span aria-hidden="true">→</span></Link>}
+      {hasCollaborations&&<Link to="/profil?tab=my-collaborations" className="inline-flex min-h-10 items-center gap-2 rounded-full border border-violet-400/30 bg-violet-500/10 px-4 text-sm text-violet-200">{isAgencyPartner && <BadgeCheck aria-hidden className="size-4 text-cyan-300" />}{isAgencyPartner ? "Avy Partner" : lang === "en" ? "My collaborations" : "Colaborările mele"}<span aria-hidden="true">→</span></Link>}
       <div>
         <h2 className="text-xl font-display font-bold leading-tight">{t.auth.profile.title}</h2>
         <p className="text-xs text-muted-foreground">{t.auth.profile.subtitle}</p>

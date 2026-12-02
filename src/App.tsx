@@ -38,6 +38,7 @@ const InternBlog = lazyWithRetry(() => import("./pages/intern/InternBlog.tsx"));
 const WebsiteSubscriptionPage = lazyWithRetry(() => import("./features/websiteSubscriptions/WebsiteSubscriptionPage"));
 const ServiceDetail = lazyWithRetry(() => import("./pages/services/ServicePage.tsx"));
 const QaTesting = lazyWithRetry(() => import("./pages/services/QaTestingPage.tsx"));
+const Partners = lazyWithRetry(() => import("./pages/Partners"));
 const MaintenancePartnerships = lazyWithRetry(() => import("./pages/MaintenancePartnerships.tsx"));
 const BlogProfessional = lazyWithRetry(() => import("./pages/services/BlogProfessional.tsx"));
 const LogoDinamic3D = lazyWithRetry(() => import("./pages/services/LogoDinamic3DPage.tsx"));
@@ -80,7 +81,7 @@ const DeferredNewsletterPrompt = () => {
 const AvyLauncher = () => {
   const { pathname } = useLocation();
   const websiteDock = /^\/(servicii\/website-prin-abonament|en\/services\/website-subscription)\/?$/.test(pathname);
-  const bottomDock = websiteDock || ["/portofoliu", "/en/portfolio", "/configurator", "/en/configurator"].includes(pathname.replace(/\/$/, ""));
+  const bottomDock = websiteDock || ["/parteneri", "/en/partners", "/portofoliu", "/en/portfolio", "/configurator", "/en/configurator"].includes(pathname.replace(/\/$/, ""));
   const [ready, setReady] = useState(false);
   const [openOnLoad, setOpenOnLoad] = useState(false);
   const excluded = surveyHost || pathname === "/surveys" || pathname.startsWith("/s/") || /^\/(auth|autentificare|staff|admin|profil|intern|finance|exemple|examples|demo|forgot-password|reset-password|403|500|offline|mentenanta|unsubscribe)/.test(pathname);
@@ -274,12 +275,12 @@ const App = () => {
                 <Route path="/en/products/website-audit" element={<Navigate to="/en?request=audit#cta" replace />} />
                 <Route path="/servicii/logo" element={<Navigate to="/servicii/creare-logo-3d-dinamic-cinematic" replace />} />
                 <Route path="/en/services/logo" element={<Navigate to="/en/services/cinematic-dynamic-3d-logo-design" replace />} />
-                {/* Biblioteca este publică și indexabilă, dar intrările ei
-                    rămân exclusiv în paginile serviciilor. */}
+                <Route path="/parteneri" element={<Partners />} />
+                <Route path="/en/partners" element={<Partners />} />
                 {FEATURES.biblioteca && (
                   <>
-                    <Route path="/biblioteca" element={<Biblioteca />} />
-                    <Route path="/en/library" element={<Biblioteca />} />
+                    <Route path="/biblioteca" element={<ProtectedRoute dashboard={false}><Biblioteca /></ProtectedRoute>} />
+                    <Route path="/en/library" element={<ProtectedRoute dashboard={false}><Biblioteca /></ProtectedRoute>} />
                   </>
                 )}
                 <Route path="/mentenanta-si-colaborari" element={<MaintenancePartnerships />} />

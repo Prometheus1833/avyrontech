@@ -2,11 +2,12 @@ import { useState } from "react";
 import { ChevronUp, X } from "lucide-react";
 import { RequestExampleModal } from "@/components/site/RequestExampleModal";
 import { briefSource } from "@/components/biblioteca/briefSource";
-import { EFFECTS_BY_CODE, type LibrarySection } from "@/data/bibliotecaCatalog";
+import type { LibraryEffect, LibrarySection } from "@/data/bibliotecaCatalog";
 import type { Lang } from "@/i18n/translations";
 import { cn } from "@/lib/utils";
 
 type Props = {
+  effects: Map<string, LibraryEffect>;
   codes: string[];
   lang: Lang;
   origin: LibrarySection | null;
@@ -20,7 +21,7 @@ type Props = {
  * spre formular cu denumirile lor și cu produsul de proveniență, deci discuția
  * începe de la ce a vrut clientul, nu de la zero.
  */
-export default function BriefBar({ codes, lang, origin, onRemove }: Props) {
+export default function BriefBar({ effects, codes, lang, origin, onRemove }: Props) {
   const [open, setOpen] = useState(false);
   const [modal, setModal] = useState(false);
 
@@ -39,19 +40,19 @@ export default function BriefBar({ codes, lang, origin, onRemove }: Props) {
             <div className="overflow-hidden">
               <ul className="flex flex-col gap-1 border-b border-white/10 p-3">
                 {codes.map((code) => {
-                  const entry = EFFECTS_BY_CODE.get(code);
+                  const entry = effects.get(code);
                   return (
                     <li key={code} className="flex items-center gap-3 text-sm text-white/80">
                       <span className="min-w-0 flex-1 truncate">
-                        {entry ? entry.effect.name[lang] : lang === "ro" ? "Opțiune selectată" : "Selected option"}
+                        {entry ? entry.name[lang] : lang === "ro" ? "Opțiune selectată" : "Selected option"}
                       </span>
                       <button
                         type="button"
                         onClick={() => onRemove(code)}
                         aria-label={
                           lang === "ro"
-                            ? `Scoate ${entry?.effect.name.ro ?? "opțiunea"}`
-                            : `Remove ${entry?.effect.name.en ?? "option"}`
+                            ? `Scoate ${entry?.name.ro ?? "opțiunea"}`
+                            : `Remove ${entry?.name.en ?? "option"}`
                         }
                         className="rounded p-1 text-white/40 transition-colors hover:text-white"
                       >
@@ -100,7 +101,7 @@ export default function BriefBar({ codes, lang, origin, onRemove }: Props) {
       <RequestExampleModal
         open={modal}
         onClose={() => setModal(false)}
-        source={briefSource(codes, lang, origin)}
+        source={briefSource(codes, lang, origin, effects)}
       />
     </>
   );

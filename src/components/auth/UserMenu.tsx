@@ -122,7 +122,7 @@ const UserMenu = ({ showNotificationBell = true, homepage = false }: { showNotif
         >
           <DropdownMenuLabel className={`flex min-w-0 flex-col px-3 py-2 ${homepage ? "rounded-xl bg-gradient-to-br from-brand/15 to-muted" : ""}`}>
             <span data-testid="account-menu-identity" title={accountName} className="line-clamp-2 break-words font-medium leading-5 [overflow-wrap:anywhere]">{accountName}</span>
-            {isAgencyPartner&&<span className="mt-1 w-fit rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand">Avyron Partener</span>}
+            {isAgencyPartner&&<span className="mt-1 w-fit rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand">Avy Partner</span>}
             {isStaff && (
               <span className="mt-1 inline-flex w-fit text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-brand/10 text-brand">
                 Staff

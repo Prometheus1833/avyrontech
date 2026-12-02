@@ -1,3 +1,4 @@
+import { registerStudioSession } from "./studio-account";
 import { expect,test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { showFooter } from "./footer-fixtures";
@@ -1182,6 +1183,7 @@ test.describe("forms and authentication", () => {
     });
     // The duplicate landing card was intentionally removed. Keep covering
     // the real protected request form through its retained Library entry.
+    await registerStudioSession(page);
     await page.goto("/biblioteca");
     await page.getByRole("button", { name: "Cere ofertă", exact: true }).click();
     await page.locator("#request-example-email").fill("lead@example.com");

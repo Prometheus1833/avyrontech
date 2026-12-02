@@ -1,12 +1,7 @@
 /**
  * Steaguri de funcționalitate.
  *
- * Biblioteca Avyron se construiește etapizat (decizia D7). Două steaguri, nu
- * unul, pentru că sunt două întrebări diferite:
- *
- *  - `biblioteca` — ruta există și poate fi deschisă. Pornită în dezvoltare.
- *  - `bibliotecaLive` — pagina e lansată: intră în prerender, în sitemap și în
- *    hreflang. `VITE_BIBLIOTECA=0` rămâne un kill switch de urgență.
+ * Biblioteca este disponibilă conturilor autentificate.
  *
  * Produse Avyron (Artefacte) se construiește separat până la lansare:
  *  - `produse` — ruta de lucru există (în dezvoltare sau cu VITE_PRODUSE=1),
@@ -24,8 +19,6 @@ const PRODUSE_PREVIEW = PRODUSE_LIVE || env.VITE_PRODUSE === "1";
 export const FEATURES = {
   /** Pagina /biblioteca și efectele ei 3D sunt accesibile. */
   biblioteca: BIBLIOTECA_LIVE || env.DEV === true,
-  /** Pagina e publicată: indexabilă, în sitemap și în comutatorul de limbă. */
-  bibliotecaLive: BIBLIOTECA_LIVE,
   produse: PRODUSE_PREVIEW || env.DEV === true,
   produseLive: PRODUSE_LIVE,
 } as const;

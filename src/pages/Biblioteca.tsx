@@ -14,15 +14,11 @@ import Preloader from "@/components/biblioteca/Preloader";
 import { useBrief } from "@/components/biblioteca/useBrief";
 import { useLenis } from "@/components/biblioteca/useLenis";
 import { useSignals } from "@/components/biblioteca/useSignals";
-import {
-  LIBRARY_SECTIONS,
-  SECTION_BY_ID,
-  type LibrarySection,
-} from "@/data/bibliotecaCatalog";
+import type { LibrarySection } from "@/data/bibliotecaCatalog";
+import { loadMemberLibrary } from "@/lib/memberLibrary";
 import { detectTier, type QualityTier } from "@/lib/stage/capability";
 import { pulseWarp, stageScroll } from "@/lib/stage/scrollState";
 import { useLang } from "@/i18n/LanguageContext";
-import { FEATURES } from "@/config/features";
 import logo from "@/assets/avyron-logo.jpg";
 
 const Backdrop = lazyWithRetry(() => import("@/components/biblioteca/effects/Backdrop"));
@@ -39,15 +35,18 @@ const PATHS = { ro: "/biblioteca", en: "/en/library" };
  * Trei reguli care țin pagina în bugetul de performanță: un singur context
  * WebGL pentru fundal, demo-urile se încarcă abia când secțiunea se apropie,
  * iar tot textul e în HTML de la început — fără canvas, pagina rămâne
- * completă și indexabilă.
+ * completă după autentificare.
  */
-const Biblioteca = () => {
+function LibraryContents({ sections }: { sections: LibrarySection[] }) {
+  const byId = useMemo(() => new Map(sections.map(section => [section.id, section])), [sections]);
+  const effects = useMemo(() => new Map(sections.flatMap(section =>
+    section.effects.map(effect => [effect.code, effect] as const))), [sections]);
   const { lang } = useLang();
   const [params] = useSearchParams();
   const [tier] = useState<QualityTier>(() => detectTier());
   const [loading, setLoading] = useState(true);
   const [backdropReady, setBackdropReady] = useState(false);
-  const [activeId, setActiveId] = useState(LIBRARY_SECTIONS[0].id);
+  const [activeId, setActiveId] = useState(sections[0].id);
   const [activeDemo, setActiveDemo] = useState<string | null>(null);
   const { codes, toggle, remove } = useBrief();
 
@@ -55,8 +54,8 @@ const Biblioteca = () => {
 
   const origin: LibrarySection | null = useMemo(() => {
     const slug = params.get("de-la") ?? params.get("from") ?? "";
-    return SECTION_BY_ID.get(slug) ?? null;
-  }, [params]);
+    return byId.get(slug) ?? null;
+  }, [params, byId]);
 
   useSignals({
     enabled: !loading,
@@ -85,8 +84,7 @@ const Biblioteca = () => {
           description,
           path: PATHS[lang],
           alternates: PATHS,
-          // Cât timp pagina nu e lansată, nu are ce căuta în index.
-          ...(FEATURES.bibliotecaLive ? {} : { robots: "noindex, nofollow" }),
+          robots: "noindex, nofollow",
         });
 
         setJsonLd("biblioteca-collection", {
@@ -94,7 +92,7 @@ const Biblioteca = () => {
           name: title,
           description,
           inLanguage: lang === "ro" ? "ro-RO" : "en-US",
-          hasPart: LIBRARY_SECTIONS.map((section) => ({
+          hasPart: sections.map((section) => ({
             "@type": "ItemList",
             name: section.name[lang],
             numberOfItems: section.effects.length,
@@ -119,7 +117,7 @@ const Biblioteca = () => {
         );
       },
     );
-  }, [lang]);
+  }, [lang, sections]);
 
   // Pagina e întunecată indiferent de tema site-ului: anunțăm browserul, ca
   // scrollbar-ul și controalele native să nu rămână albe.
@@ -165,7 +163,7 @@ const Biblioteca = () => {
         const id = visible.target.id;
         setActiveId((current) => {
           if (current === id) return current;
-          const section = SECTION_BY_ID.get(id);
+          const section = byId.get(id);
           if (section) {
             stageScroll.targetHue = section.hue;
             pulseWarp(0.85);
@@ -176,12 +174,12 @@ const Biblioteca = () => {
       { rootMargin: "-45% 0px -45% 0px", threshold: [0, 0.25, 0.6] },
     );
 
-    for (const section of LIBRARY_SECTIONS) {
+    for (const section of sections) {
       const element = document.getElementById(section.id);
       if (element) observer.observe(element);
     }
     return () => observer.disconnect();
-  }, [loading]);
+  }, [loading, byId, sections]);
 
   // Aterizarea: după preloader sărim direct la secțiunea din care s-a venit.
   useEffect(() => {
@@ -193,13 +191,13 @@ const Biblioteca = () => {
     if (!element) return;
     window.requestAnimationFrame(() => {
       element.scrollIntoView({ behavior: "auto", block: "start" });
-      const section = SECTION_BY_ID.get(target);
+      const section = byId.get(target);
       if (section) {
         stageScroll.targetHue = section.hue;
         stageScroll.hue = section.hue;
       }
     });
-  }, [loading, origin]);
+  }, [loading, origin, byId]);
 
   const jump = useCallback(
     (id: string) => {
@@ -259,7 +257,7 @@ const Biblioteca = () => {
         </div>
       )}
 
-      <SectionNav activeId={activeId} lang={lang} onJump={jump} />
+      <SectionNav sections={sections} activeId={activeId} lang={lang} onJump={jump} />
 
       <header className="mx-auto max-w-6xl px-4 pb-8 pt-16 sm:px-6 sm:pt-24">
         <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-white/65">
@@ -289,7 +287,7 @@ const Biblioteca = () => {
 
         <button
           type="button"
-          onClick={() => jump(LIBRARY_SECTIONS[0].id)}
+          onClick={() => jump(sections[0].id)}
           className="mt-10 inline-flex items-center gap-2 text-sm text-white/65 transition-colors hover:text-white"
         >
           <ArrowDown className="size-4 animate-bounce motion-reduce:animate-none" aria-hidden="true" />
@@ -298,7 +296,7 @@ const Biblioteca = () => {
       </header>
 
       <main className="overflow-x-clip">
-        {LIBRARY_SECTIONS.map((section, index) => (
+        {sections.map((section, index) => (
           <ServiceSection
             key={section.id}
             section={section}
@@ -311,7 +309,7 @@ const Biblioteca = () => {
         ))}
       </main>
 
-      <ClosingCta codes={codes} lang={lang} origin={origin} />
+      <ClosingCta sections={sections} effects={effects} codes={codes} lang={lang} origin={origin} />
 
       <div className={codes.length ? "pb-32" : undefined}>
         <Footer>
@@ -323,9 +321,29 @@ const Biblioteca = () => {
         </Footer>
       </div>
 
-      <BriefBar codes={codes} lang={lang} origin={origin} onRemove={remove} />
+      <BriefBar effects={effects} codes={codes} lang={lang} origin={origin} onRemove={remove} />
     </div>
   );
 };
 
-export default Biblioteca;
+export default function Biblioteca() {
+  const { lang } = useLang();
+  const [sections, setSections] = useState<LibrarySection[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let current = true;
+    setFailed(false);
+    loadMemberLibrary().then(data => {
+      if (current) setSections(data);
+    }).catch(() => { if (current) setFailed(true); });
+    return () => { current = false; };
+  }, [attempt]);
+  if (sections) return <LibraryContents sections={sections} />;
+  return <main className="grid min-h-screen place-content-center gap-4 p-6 text-center">
+    <p role="status">{failed
+      ? (lang === "ro" ? "Biblioteca nu a putut fi încărcată." : "The library could not be loaded.")
+      : (lang === "ro" ? "Se încarcă biblioteca…" : "Loading the library…")}</p>
+    {failed && <button className="underline" onClick={() => setAttempt(n => n + 1)}>{lang === "ro" ? "Reîncearcă" : "Try again"}</button>}
+  </main>;
+}

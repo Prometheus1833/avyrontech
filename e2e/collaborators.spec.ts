@@ -401,7 +401,7 @@ test("business partner badge and user-menu entry are derived from server identit
   await setup(page, true);
   await page.goto("/profil?tab=profile");
   await expect(
-    page.getByRole("link", { name: /Avyron Partener/ }),
+    page.getByRole("link", { name: /Avy Partner/ }),
   ).toBeVisible();
   await page.goto("/");
   await page.getByRole("button", { name: "Profil", exact: true }).click();
@@ -409,7 +409,7 @@ test("business partner badge and user-menu entry are derived from server identit
     page.getByRole("menuitem", { name: "Colaborările mele", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("menu").getByText("Avyron Partener", { exact: true }),
+    page.getByRole("menu").getByText("Avy Partner", { exact: true }),
   ).toBeVisible();
 });
 for (const width of [304, 320, 390, 1440])

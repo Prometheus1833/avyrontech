@@ -16,6 +16,7 @@ export const ROUTE_ALTERNATES: Array<{ ro: string; en: string }> = [
   { ro: "/servicii", en: "/en/services" },
   { ro: "/despre-noi", en: "/en/about" },
   { ro: "/portofoliu", en: "/en/portfolio" },
+  { ro: "/parteneri", en: "/en/partners" },
   { ro: "/cariere", en: "/en/careers" },
   { ro: "/termeni", en: "/en/terms" },
   { ro: "/politica-cookies", en: "/en/cookie-policy" },
@@ -33,10 +34,6 @@ export const ROUTE_ALTERNATES: Array<{ ro: string; en: string }> = [
   { ro: "/servicii/qa-testing-web-mobile", en: "/en/services/web-mobile-qa-testing" },
   { ro: "/servicii/seo-ai-visibility-performance", en: "/en/services/seo-ai-visibility-performance" },
   { ro: "/servicii/digital-marketing-ads", en: "/en/services/digital-marketing-ads" },
-  // Biblioteca este publică; VITE_BIBLIOTECA=0 rămâne kill switch de urgență.
-  ...(FEATURES.bibliotecaLive
-    ? [{ ro: "/biblioteca", en: "/en/library" }]
-    : []),
   // Produse Avyron este public implicit; VITE_PRODUSE_LIVE=0 îl poate retrage.
   ...(FEATURES.produseLive ? produseRoutePairs() : []),
 ];
@@ -48,6 +45,7 @@ export function getLangFromPath(pathname: string): Lang {
 
 /** Given a current pathname, return the equivalent in the target language, or null if none. */
 export function getAlternateForPath(pathname: string, target: Lang): string | null {
+  if (pathname === "/biblioteca" || pathname === "/en/library") return target === "en" ? "/en/library" : "/biblioteca";
   const match = ROUTE_ALTERNATES.find(
     (r) => r.ro === pathname || r.en === pathname,
   );

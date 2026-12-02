@@ -3,7 +3,6 @@ import ServiceContentProvider from "@/components/services/ServiceContentProvider
 import logo from "@/assets/avyron-logo.webp";
 import ServiceCinematicIntro from "@/components/services/ServiceCinematicIntro";
 import ServiceReviews from "@/components/services/ServiceReviews";
-import TechnologyPartnersCarousel from "@/components/services/TechnologyPartnersCarousel";
 import PresentationTechnologyRail from "@/components/services/PresentationTechnologyRail";
 import ContactBar from "@/components/site/ContactBar";
 import "./presentation-website.css";
@@ -553,7 +552,6 @@ const ServicePage = () => {
         {product.key === "premium-website" && faqSection}
         {product.key === "premium-website" && relatedSection}
 
-        {product.key === "premium-website" && <TechnologyPartnersCarousel lang={ro ? "ro" : "en"} />}
 
         {/* Payment methods */}
         <Reveal as="div" className="mt-12">

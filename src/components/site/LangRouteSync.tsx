@@ -15,6 +15,7 @@ const LangRouteSync = () => {
 
   useEffect(() => {
     const isBilingual =
+      pathname === "/biblioteca" || pathname === "/en/library" ||
       ROUTE_ALTERNATES.some((r) => r.ro === pathname || r.en === pathname) || langOfPath(pathname) !== null;
     if (!isBilingual) return;
     const target = getLangFromPath(pathname);
