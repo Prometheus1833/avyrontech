@@ -16,24 +16,45 @@ for(const width of [390,1280])test("guest checkout and private delivery at "+wid
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
-test("an assisted Studio order carries the edited brief into guest checkout",async({page})=>{
-  const item="service-studio-assisted-ambalaje-personalizate";
-  await page.route("**/api/public/digital/offers/"+item,r=>r.fulfill({json:{offer:{name:"Pregătire asistată",amount:4300,formats:["zip"],assisted:true,whatsapp:false,terms:"",revision:"a".repeat(64)}}}));
+test("an assisted Studio order carries the reviewed configuration into guest checkout", async ({ page }) => {
+  const item = "service-studio-assisted-ambalaje-personalizate";
+  await page.route("https://api.avyron.ro/**", route => route.fulfill({ status: 404, json: {} }));
+  await page.route("**/api/public/digital/offers/" + item, route => route.fulfill({
+    json: { offer: {
+      name: "Pregătire asistată",
+      amount: 4300,
+      formats: ["zip"],
+      assisted: true,
+      whatsapp: false,
+      terms: "",
+      revision: "a".repeat(64),
+    } },
+  }));
   await page.goto("/ambalaje-personalizate");
-  await page.getByRole("button",{name:"Folosește exemplul de proiect"}).click();
-  await page.getByLabel("Produs și recipient",{exact:true}).fill("Borcan pentru miere");
-  await page.getByRole("button",{name:"Preia fișa proiectului meu"}).click();
-  const purchase=page.locator("form").filter({has:page.getByRole("button",{name:/Plătește cu cardul/})});
-  await expect(purchase.getByLabel("Brief-ul tău")).toHaveValue(/Borcan pentru miere/);
+  await page.getByRole("button", { name: "Doar necesare", exact: true }).click();
+  await page.getByRole("link", { name: "Alege ambalajul produsului" }).click();
+
+  const quote = page.locator("#studio-quote");
+  await quote.getByLabel("Ce pregătim?").selectOption({ label: "Etichetă" });
+  await quote.getByLabel("Produsul și recipientul").fill("Borcan pentru miere");
+  await quote.getByLabel("Dimensiuni în mm").fill("70 × 45");
+  await quote.getByRole("combobox", { name: "Material", exact: true }).selectOption({ label: "Hârtie" });
+  await quote.getByLabel(/Tiraj estimat/).fill("250");
+  await quote.getByRole("button", { name: "Vezi ce trimiți" }).click();
+  await expect(quote.getByRole("complementary")).toContainText("Borcan pentru miere");
+
+  const purchase = quote.locator("#purchase-" + item);
+  await expect(purchase.getByRole("heading", { name: "Comandă personalizarea" })).toBeVisible();
   await purchase.getByLabel(/Am verificat comanda/).check();
-  await page.route("**/api/public/digital/checkout",route=>{
-    const order=route.request().postDataJSON();
+  await page.route("**/api/public/digital/checkout", route => {
+    const order = route.request().postDataJSON();
     expect(order.item).toBe(item);
-    expect(order.fields.brief).toContain("Borcan pentru miere");
     expect(order.amount).toBe(4300);
-    return route.fulfill({json:{url:"https://checkout.stripe.com/c/pay/assisted-fixture"}});
+    expect(order.fields.brief).toContain("Borcan pentru miere");
+    expect(order.fields.brief).toContain("Hârtie");
+    return route.fulfill({ json: { url: "https://checkout.stripe.com/c/pay/assisted-fixture" } });
   });
-  await page.route("https://checkout.stripe.com/**",r=>r.fulfill({body:"Synthetic checkout"}));
-  await purchase.getByRole("button",{name:/Plătește cu cardul/}).click();
+  await page.route("https://checkout.stripe.com/**", route => route.fulfill({ body: "Synthetic checkout" }));
+  await purchase.getByRole("button", { name: /Plătește cu cardul/ }).click();
   await expect(page).toHaveURL("https://checkout.stripe.com/c/pay/assisted-fixture");
 });
