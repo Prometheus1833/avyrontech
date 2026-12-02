@@ -65,6 +65,7 @@ export const exportGuides: Record<StudioExportKey, Guide> = {
 
 export function publicStudioFormats(id:string):readonly string[] {
   if(isStudioQuoteService(id)) return [];
+  if (id === "card-digital-urgenta") return ["vcf", "html", "json"];
   if(isDocumentService(id)) return ["html","json",documentFormat(id)];
   if(isStudioExport(id))return studioExports[id].formats;
   if(id==="pasaport-produs") return ["html","jsonld"];

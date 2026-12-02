@@ -25,3 +25,6 @@
 .studio-service-hero[data-service=cadouri-digitale]{--studio-panel:#603825}
 .studio-service-hero[data-service=pagini-comemorative]{--studio-panel:#373956}
 .studio-service-hero[data-service=carduri-fidelitate]{--studio-panel:#365031}
+.studio-service-hero[data-service=pasaport-locuinta]{--studio-panel:#304d64}
+.studio-service-hero[data-service=identificare-animale]{--studio-panel:#2d5042}
+.studio-service-hero[data-service=card-digital-urgenta][data-theme=passport]{--studio-panel:#503647}

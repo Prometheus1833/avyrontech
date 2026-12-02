@@ -44,10 +44,10 @@ describe("AVY Studio public catalogue", () => {
       const main = within(screen.getByRole("main"));
       expect(main.getByRole("heading", { level: 1, name: "AVY Studio" })).toBeVisible();
       expect(main.getAllByRole("article")).toHaveLength(4);
-      expect(main.getAllByRole("listitem")).toHaveLength(10);
+      expect(main.getAllByRole("listitem")).toHaveLength(12);
 
       for (const toggle of main.getAllByRole("button", { expanded: false })) fireEvent.click(toggle);
-      expect(main.getAllByRole("listitem")).toHaveLength(17);
+      expect(main.getAllByRole("listitem")).toHaveLength(16);
       const links = new Set(main.getAllByRole("link").map(link => link.getAttribute("href")));
       for (const category of studioCategories) {
         expect(links.has(categoryPaths(category)[lang])).toBe(publicStudioCategories.some(item => item.id === category.id));
@@ -69,17 +69,31 @@ describe("AVY Studio public catalogue", () => {
     expect(brand.queryByRole("link", { name: packaging })).not.toBeInTheDocument();
     fireEvent.click(brand.getByRole("button", { expanded: false }));
     expect(brand.getByRole("link", { name: packaging })).toBeVisible();
+    expect(brand.getAllByRole("link").map(link => link.textContent?.trim())).toEqual([
+      "Logo Profesional", "Carte de vizită", "Meniuri digitale", "Marketing & Branding Evenimente",
+      "Branding Auto & Flote", "Studio Ambalaje & Etichete", "Studio Produse & Cataloage Digitale",
+    ]);
     fireEvent.click(brand.getByRole("button", { expanded: true }));
     expect(brand.queryByRole("link", { name: packaging })).not.toBeInTheDocument();
   });
-  it.each([["print", "print"], ["smart", "smart"], ["unknown", "print"]])(
-    "opens the card configurator with the selected %s format",
-    (format, expected) => {
-      open("/carte-de-vizita?format=" + format);
-      expect(screen.getByRole("button", { name: expected === "smart" ? "Smart Card" : "Pentru tipar", exact: true })).toHaveAttribute("aria-pressed", "true");
-      expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute("href", "https://avyron.ro/carte-de-vizita");
-    },
-  );
+  it("keeps the previous links while giving Digital Card one canonical page", () => {
+    expect(decide(new URL("https://avyron.ro/carte-de-vizita?format=smart&ref=example")))
+      .toEqual({ kind: "redirect", status: 301, location: "/card-digital?ref=example" });
+    expect(decide(new URL("https://avyron.ro/en/studio/passport/emergency-card")))
+      .toEqual({ kind: "redirect", status: 301, location: "/en/studio/passport/digital-card?format=emergency" });
+    open("/card-digital?format=emergency");
+    expect(screen.getByRole("button", { name: "Card de urgență", exact: true })).toHaveAttribute("aria-pressed", "true");
+    expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute("href", "https://avyron.ro/card-digital");
+    expect(screen.queryByRole("heading", { name: "Configurează profilul Smart Card" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Smart Card", exact: true }));
+    expect(screen.getByRole("heading", { name: "Configurează profilul Smart Card" })).toBeVisible();
+  });
+  it("keeps the business card designer focused on print", () => {
+    open("/carte-de-vizita");
+    expect(screen.getByLabelText("Dimensiune finită")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Smart Card", exact: true })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Configurează Card Digital" })).toHaveAttribute("href", "/card-digital");
+  });
   it("requires an account before exporting a home passport", async () => {
     open("/pasaport-locuinta");
     const create = vi.fn(() => "blob:brief");

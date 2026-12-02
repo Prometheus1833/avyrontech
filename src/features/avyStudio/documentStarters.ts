@@ -22,3 +22,19 @@ export const documentStarters: Record<DocumentService, [string[], string[]]> = {
   "colectare-documente": [["Cerere semnată", "Anexă tehnică", "Confirmare de primire"], ["Signed application", "Technical appendix", "Acknowledgement of receipt"]],
   "teste-profesionale": [["Descrie o situație de lucru.", "Cum ai verifica rezultatul?", "Ce ai îmbunătăți?"], ["Describe a work situation.", "How would you verify the result?", "What would you improve?"]],
 };
+
+// These outlines add editable labels only; contacts, addresses and warranty dates stay blank.
+export const passportOutlines: Partial<Record<DocumentService, readonly { name: [string, string]; rows: [string[], string[]] }[]>> = {
+  "pasaport-locuinta": [
+    { name: ["Întreținere curentă", "Regular maintenance"], rows: documentStarters["pasaport-locuinta"] },
+    { name: ["Predarea locuinței", "Property handover"], rows: [["Instalații și revizii", "Electrocasnice și garanții", "Contoare la predare"], ["Utilities and servicing", "Appliances and warranties", "Meter readings at handover"]] },
+  ],
+  "identificare-animale": [
+    { name: ["Fișă de identificare", "Identification sheet"], rows: documentStarters["identificare-animale"] },
+    { name: ["Persoana care îl îngrijește", "Temporary caregiver"], rows: [["Animalul în îngrijire temporară"], ["Pet in temporary care"]] },
+  ],
+  "card-digital-urgenta": [
+    { name: ["Contact principal și rezervă", "Primary and backup contact"], rows: documentStarters["card-digital-urgenta"] },
+    { name: ["Un singur contact", "One contact"], rows: [["Contact principal"], ["Primary contact"]] },
+  ],
+};

@@ -238,6 +238,10 @@ Aceste pagini răspund cu 404 la edge și sunt excluse din prerandare, sitemap �
 navigarea publică. Catalogul intern afișează starea „În dezvoltare” pentru ele.
 Păstrăm identificatorii comerciali și înregistrările existente.
 
+Design și identitate vizuală pornește cu Logo Profesional, Carte de vizită și Meniuri digitale. Lista extinsă continuă cu Marketing & Branding Evenimente, Branding Auto & Flote, Studio Ambalaje & Etichete și Studio Produse & Cataloage Digitale. Passport afișează Card Digital, Passport Home și Passport Pet. Pașaportul lucrării rămâne în dezvoltare.
+
+Card Digital reunește Smart Card și cardul de urgență sub adresa canonică `/card-digital`. Legăturile vechi cu `?format=smart` și adresele cardului de urgență au redirecționări. Legăturile QR deja distribuite rămân asociate cheii de serviciu existente. Contactele de urgență, datele Smart Card și exporturile lor sunt separate în editor și între variante. Tiparul rămâne în Carte de vizită.
+
 Navigarea din catalog și din carusel reține poziția și controlul de origine.
 La revenire se refac categoriile deschise și poziția orizontală a caruselului, după caz.
 Accesarea directă a unei pagini de serviciu oferă un link către catalog.

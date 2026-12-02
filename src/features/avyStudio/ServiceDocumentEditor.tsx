@@ -1,4 +1,4 @@
-import { documentStarters } from "./documentStarters";
+import { documentStarters, passportOutlines } from "./documentStarters";
 import { documentLayouts, isDocumentLayout, type DocumentLayout } from "./documentLayouts";
 import { useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
@@ -42,6 +42,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
   const emptyRow = () => layout.fields.map(() => "");
   const [documentLayout, setDocumentLayout] = useState<DocumentLayout>("classic");
   const [title, setTitle] = useState("");
+  const [outlineIndex, setOutlineIndex] = useState(0);
   const [entries, setEntries] = useState<string[][]>(() => [emptyRow()]);
   const [showPreview, setShowPreview] = useState(false);
   const [notice, setNotice] = useState("");
@@ -49,10 +50,14 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
   const readingFile = useRef(false);
   const t = (romanian: string, english: string) => (ro ? romanian : english);
   const hasContent = entries.some((row) => row.some((value) => value.trim()));
-  const complete = !!title.trim() && entries.every((row) => row[0].trim());
+  const emergency = service === "card-digital-urgenta";
+  const validPhone = (value: string) => /^\+?[0-9 ().-]{6,30}$/.test(value.trim()) && /^\d{6,15}$/.test(value.replace(/\D/g, ""));
+  const complete = !!title.trim() && entries.every(row => row[0].trim() && (!emergency || validPhone(row[1])));
   const state: ServiceDocument = { version: 1, service, title, entries, ...(documentLayout !== "classic" && {layout: documentLayout}) };
   const documentName = layout.document[lang];
   const labels = artifactLabels[service];
+  const outlines = passportOutlines[service];
+  const starterRows = outlines?.[outlineIndex]?.rows[lang] ?? documentStarters[service][lang];
 
   function documentHtml() {
     const doc = document.implementation.createHTMLDocument(title.trim() || documentName);
@@ -159,9 +164,16 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
           className="h-80 w-full rounded-xl border bg-white" />}
       </div>
       <fieldset disabled={reading} className="grid min-w-0 grid-cols-1 gap-4">
+        {!hasContent && outlines && <label className="grid gap-1">
+          {t("Model de pornire", "Starter outline")}
+          <select className="min-h-11 rounded-lg border bg-background px-3" value={outlineIndex}
+            onChange={event => setOutlineIndex(Number(event.target.value))}>
+            {outlines.map((outline, index) => <option key={outline.name[1]} value={index}>{outline.name[lang]}</option>)}
+          </select>
+        </label>}
         {!hasContent && <button type="button" className={button + " justify-self-start"} onClick={() => {
           setTitle(current => current || documentName);
-          setEntries(documentStarters[service][lang].map(first => [first, ...emptyRow().slice(1)]));
+          setEntries(starterRows.map(first => [first, ...emptyRow().slice(1)]));
           setNotice(t("Model încărcat. Poți edita fiecare rubrică.", "Outline loaded. You can edit each entry."));
         }}>{t("Pornește de la un model", "Start from an outline")}</button>}
         <label className="grid min-w-0 grid-cols-1 gap-1">
@@ -192,11 +204,12 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
             {layout.fields.map((label, j) => (
               <label key={j} className="grid min-w-0 grid-cols-1 gap-1 text-sm">
                 {label[lang]}
-                {j === 0 && " *"}
+                {(j === 0 || emergency && j === 1) && " *"}
                 {j === 0 || label[1] === "Phone" ? (
                   <input
                     type={label[1] === "Phone" ? "tel" : "text"}
-                    required={j === 0}
+                    required={j === 0 || emergency && j === 1}
+                    aria-invalid={emergency && j === 1 && row[j].trim() && !validPhone(row[j]) ? true : undefined}
                     maxLength={j === 0 ? 180 : 30}
                     value={row[j]}
                     placeholder={j === 0 ? documentStarters[service][lang][0] : undefined}
@@ -231,6 +244,9 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
         >
           {t("Adaugă", "Add")} · {layout.entry[lang]}
         </button>
+        {emergency && entries.some(row => !validPhone(row[1])) && (
+          <p className="text-sm text-muted-foreground">{t("Pentru export, completează un număr de telefon valid pentru fiecare contact.", "To export, enter a valid phone number for each contact.")}</p>
+        )}
         <div className="flex flex-wrap gap-2" aria-label={t("Salvare și export", "Save and export")}>
           <button
             type="button"

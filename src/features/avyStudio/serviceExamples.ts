@@ -11,8 +11,8 @@ export const serviceExamples = {
     en: ["Monogram for a pottery studio", "The initials AN need to read clearly on a 20 mm stamp. Start with a single colour."],
   },
   "carte-de-vizita": {
-    ro: ["Ana Mureșan · designer", "Pe față apar numele și rolul. Pe verso, adresa ana@example.com și un cod QR către portofoliu."],
-    en: ["Ana Mureșan · designer", "Put the name and role on the front. Reserve the back for ana@example.com and a QR code linking to the portfolio."],
+    ro: ["Ana Mureșan · designer", "Alege o orientare orizontală. Verifică numele, e-mailul și contactul inclus în codul QR înainte de tipărire."],
+    en: ["Ana Mureșan · designer", "Choose landscape orientation. Check the name, email and the contact encoded in the QR code before printing."],
   },
   "ambalaje-personalizate": {
     ro: ["Etichetă pentru un borcan de miere", "Borcan de 350 g, etichetă de hârtie de 80 × 45 mm. Rezervă pe verso loc pentru lot și datele producătorului."],
@@ -63,8 +63,8 @@ export const serviceExamples = {
     en: ["Monstera beside the east window", "Indirect morning light. Record the last watering and check the soil before watering again."],
   },
   "card-digital-urgenta": {
-    ro: ["Contact desemnat pentru o excursie", "Precizează limba de comunicare și ordinea în care pot fi contactate cele două persoane desemnate."],
-    en: ["Designated contact for a trip", "Specify the language to use and the order in which the two designated contacts should be called."],
+    ro: ["Schimb de contacte după o întâlnire", "Ana trimite cardul pe telefon. Destinatarul salvează numărul și e-mailul direct în agendă."],
+    en: ["Exchange contacts after a meeting", "Ana shares her card by phone. The recipient saves her number and email directly to their address book."],
   },
   "arhiva-familiei": {
     ro: ["Fotografiile bunicilor din anii ’70", "Pentru fiecare fotografie, notează localitatea, anul aproximativ și cine a identificat persoanele din imagine."],
