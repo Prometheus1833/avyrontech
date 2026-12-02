@@ -6,7 +6,7 @@ import { setPageMeta, setJsonLd } from "@/lib/seo";
 import { breadcrumbLd } from "@/lib/structuredData";
 import LangSwitch from "@/components/site/LangSwitch";
 import Footer from "@/components/site/Footer";
-import TechnologyPartnersCarousel from "@/components/services/TechnologyPartnersCarousel";
+import TechnologyPartnersCarousel from "@/components/partners/TechnologyPartnersCarousel";
 import PartnershipForm from "@/components/site/PartnershipForm";
 import logo from "@/assets/avyron-logo.webp";
 import "./partners.css";

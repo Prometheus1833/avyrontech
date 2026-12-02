@@ -38,6 +38,19 @@ for (const [width, english] of [[320, false], [1440, true]] as const) {
     for (const brand of ["Benvora Grup", "TDG Resurse Umane", "Cutiuța Magică", "Flawless Studio"]) {
       await expect(lane.getByRole("heading", { name: brand })).toHaveCount(1);
     }
+    await expect(lane.locator("article")).toHaveCount(14);
+    await expect(lane.locator("article img")).toHaveCount(14);
+    await lane.scrollIntoViewIfNeeded();
+    for (const logo of await lane.locator("img").all()) {
+      await logo.scrollIntoViewIfNeeded();
+      expect(await logo.evaluate(async image => {
+        await image.decode();
+        return image.naturalWidth;
+      })).toBeGreaterThan(0);
+    }
+    await lane.evaluate(el => el.scrollTo({ left: 0, behavior: "instant" }));
+    await page.getByRole("button", { name: english ? "Next" : "Înainte", exact: true }).click();
+    await expect.poll(() => lane.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
     const form = page.locator("#propunere form");
     await form.getByRole("radio").last().check();
     await form.getByRole("combobox").selectOption("1");
