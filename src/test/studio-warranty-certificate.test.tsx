@@ -64,5 +64,13 @@ describe("private warranty certificate", () => {
     const data = await readFile(deliver.mock.calls[2][1]);
     expect(JSON.parse(data).name).toBe("Public product");
     expect(data).not.toContain("Customer");
+
+    fireEvent.click(page.getByRole("button", {
+      name: ro ? "Descarcă pașaportul HTML" : "Download HTML passport",
+    }));
+    const passport = new DOMParser().parseFromString(await readFile(deliver.mock.calls[3][1]), "text/html");
+    expect(passport.body.textContent).toContain("Public product");
+    expect(passport.body.textContent).not.toContain("Customer");
+    expect(passport.body.textContent).not.toContain("00019");
   });
 });
