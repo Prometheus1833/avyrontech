@@ -18,6 +18,9 @@ import { produseShopRouter } from '../../cloudflare/workers/api/src/produseShop'
 import { produseCheckoutRouter } from '../../cloudflare/workers/api/src/produseCheckoutV2';
 import { nextCommercialIdentity } from '@/shared/commercialIdentity';
 import { billingConfiguration, billingRouter, recordPaidOrder } from '../../cloudflare/workers/api/src/billing';
+import { checkoutReceiptRouter, sendCheckoutReceipts } from "../../cloudflare/workers/api/src/checkoutReceipt";
+import { checkoutCreditsRouter } from "../../cloudflare/workers/api/src/checkoutCredits";
+import { checkoutOffersRouter } from "../../cloudflare/workers/api/src/checkoutOffers";
 import { promotionsRouter } from '../../cloudflare/workers/api/src/promotions';
 import type { Env } from '../../cloudflare/workers/api/src/types';
 import {bouncerFixture,fixtureScannerSettings,malwareBucket} from './helpers/bouncerFixture';
@@ -72,11 +75,74 @@ describe('Financial configuration and product sales — actual handlers and all 
         app.route('/', productSalesRouter);
         app.route('/', produseCheckoutRouter);
         app.route('/', produseShopRouter);
-        app.route('/', billingRouter);
         app.route('/', promotionsRouter);
+        app.route('/', billingRouter);
+        app.route('/', checkoutCreditsRouter);
+        app.route('/', checkoutOffersRouter);
+        app.route('/', checkoutReceiptRouter);
     });
     afterEach(() => {db.close();vi.unstubAllGlobals()});
     const request = (path: string, body: unknown, method = 'POST') => app.request(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }, {});
+    it("protects the checkout settings and applies approved changes to the public page",async()=>{
+      const root="/api/billing/admin/checkout";
+      actor="client";expect((await app.request(root,{},{})).status).toBe(403);
+      actor="owner";mfa=false;expect((await app.request(root,{},{})).status).toBe(403);
+      mfa=true;const original=await (await app.request(root,{},{})).json() as {settings:Record<string,unknown>;revision:number};
+      const value={revision:original.revision,settings:{...original.settings,title:"Coș proiect",stripe:false,recommendations:false}};
+      expect((await request(root+"/settings",value,"PUT")).status).toBe(200);
+      expect((await request(root+"/settings",value,"PUT")).status).toBe(409);
+      expect(await (await app.request("/api/public/checkout-page",{},{})).json()).toEqual({title:"Coș proiect",intro:original.settings.intro,recommendations:false});
+      expect((await request("/api/public/digital/checkout",{})).status).toBe(409);
+    });
+    it.each(["commerce","studio"])("saves, issues and requests delivery exactly once from the universal invoice editor for %s",async source=>{
+      const root="/api/billing/admin/checkout/invoices/";
+      const provider={OBLIO_AUTO_ISSUE_ENABLED:"true",OBLIO_SEND_EMAIL_ENABLED:"true",OBLIO_CLIENT_ID:"fixture",OBLIO_CLIENT_SECRET:"fixture",OBLIO_CIF:"fixture",OBLIO_SERIES:"AVY",OBLIO_VAT_NAME:"Neplatitor TVA",OBLIO_VAT_PERCENTAGE:"0"};
+      const buyer={name:"Ana Editor",address:"Test 1",email:"billing@example.test",taxId:""};
+      const item={sku:"fixture",name:"Configurare",quantity:7,lineTotalCents:7500,invoiceProvider:"manual"};
+      let id="editor";
+      if(source==="commerce"){
+        db.prepare("INSERT INTO commerce_orders(id,user_id,items_json,subtotal_cents,total_cents,status,created_at,updated_at) VALUES(?,'client',?,7500,7500,'paid',?,?)").run(id,JSON.stringify([item]),stamp,stamp);
+        db.prepare("INSERT INTO billing_order_fulfillments(order_id,provider,provider_reference,created_at) VALUES(?,'stripe','pi_fixture',?)").run(id,stamp);
+      }else{
+        db.prepare("INSERT INTO guest_digital_orders(id,request_hash,item_key,product_name,sku,amount,lang,fields_json,license_terms,paid_at,email,created_at,invoice_provider,accounting_code,vat_basis_points) VALUES('editor','hash','logo','Logo','logo',7500,'ro','{}','terms',?,'buyer@example.test',?,'manual','LOGO',0)").run(stamp,stamp);
+        db.prepare("INSERT INTO financial_revenues(id,revenue_type,service_name,status,currency,gross_amount_minor,amount_ron_minor,payment_date,payment_processor,payment_method,stripe_reference,source,created_at,updated_at) VALUES('guest-editor','digital_products','Logo','paid','RON',7500,7500,?,'stripe','card','pi_fixture','system_generated',?,?)").run(stamp,stamp,stamp);
+        id="studio:editor";
+      }
+      const path=root+encodeURIComponent(id);
+      const send=(suffix:string,body:unknown,method:string)=>app.request(path+suffix,{method,headers:{"content-type":"application/json"},body:JSON.stringify(body)},provider);
+      const payloads:Record<string,unknown>[]=[];
+      vi.stubGlobal("fetch",vi.fn(async (url:string,init:RequestInit)=>{
+        if(url.endsWith("/authorize/token"))return Response.json({access_token:"test"});
+        if(!url.endsWith("/docs/invoice"))throw Error("unexpected provider");
+        payloads.push(JSON.parse(String(init.body)));return Response.json({data:{seriesName:"AVY",number:"002",link:"https://www.oblio.eu/test"}});
+      }));
+      const preview=await (await app.request(path,{},provider)).json() as {revision:number;settingsRevision:number};
+      const draft={buyer,mentions:"Conform contractului",email:true,language:"EN"};
+      const edits={draft,revision:0,settingsRevision:preview.settingsRevision};
+      expect((await send("",edits,"PUT")).status).toBe(200);
+      expect((await send("",edits,"PUT")).status).toBe(409);
+      const approval={revision:1,settingsRevision:preview.settingsRevision,confirmed:true};
+      const attempts=await Promise.all([send("/issue",approval,"POST"),send("/issue",approval,"POST")]);
+      expect(attempts.map(r=>r.status)).toContain(200);
+      await send("/issue",approval,"POST");
+      expect(payloads).toHaveLength(1);
+      if(source==="commerce")expect(payloads[0].products).toMatchObject([{quantity:4,price:10.71},{quantity:3,price:10.72}]);
+      expect(payloads[0]).toMatchObject({language:"EN",mentions:draft.mentions,sendEmail:true,client:{name:buyer.name,email:buyer.email},collect:{value:75}});
+      expect(await (await app.request(path,{},provider)).json()).toMatchObject({status:"issued",number:"002",locked:true,emailRequested:true,documentUrl:"https://www.oblio.eu/test"});
+      expect((await send("",{...edits,revision:1},"PUT")).status).toBe(409);
+    });
+    it("locks an uncertain fiscal submission for reconciliation and never reissues on retry",async()=>{
+      const provider={OBLIO_AUTO_ISSUE_ENABLED:"true",OBLIO_SEND_EMAIL_ENABLED:"true",OBLIO_CLIENT_ID:"fixture",OBLIO_CLIENT_SECRET:"fixture",OBLIO_CIF:"fixture",OBLIO_SERIES:"AVY",OBLIO_VAT_NAME:"Neplatitor TVA",OBLIO_VAT_PERCENTAGE:"0"};
+      db.prepare("INSERT INTO commerce_orders(id,user_id,items_json,subtotal_cents,total_cents,status,created_at,updated_at) VALUES('uncertain','client',?,200,200,'paid',?,?)").run(JSON.stringify([{name:"Test",lineTotalCents:200}]),stamp,stamp);
+      db.prepare("INSERT INTO billing_order_fulfillments(order_id,provider,provider_reference,created_at) VALUES('uncertain','stripe','pi_Y',?)").run(stamp);
+      const path="/api/billing/admin/checkout/invoices/uncertain";
+      const draft={buyer:{name:"Test Fiscal",email:"test@example.org",address:"Test 1",taxId:""},email:true,mentions:"",language:"RO"};
+      expect((await request(path,{draft,revision:0,settingsRevision:1},"PUT")).status).toBe(200);
+      let issues=0;vi.stubGlobal("fetch",vi.fn(async(url:string)=>{if(url.endsWith("/authorize/token"))return Response.json({access_token:"test"});issues++;throw Error("response unavailable")}));
+      const submit=()=>app.request(path+"/issue",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({revision:1,settingsRevision:1,confirmed:true})},provider);
+      expect((await submit()).status).toBe(409);expect((await submit()).status).toBe(409);expect(issues).toBe(1);
+      expect(await (await app.request(path,{},provider)).json()).toMatchObject({status:"review",locked:true});
+    });
     it("delivers registry files only for a valid CLI token and active session", async () => {
       actor = "client";
       const keys = new Map<string,string>();
@@ -160,7 +226,7 @@ describe('Financial configuration and product sales — actual handlers and all 
       expect(sent).toHaveLength(0);
       expect((await event('checkout.session.completed',session)).status).toBe(200);
       expect((await event('checkout.session.completed',session)).status).toBe(200);
-      expect(sent).toHaveLength(1);expect(sent[0]).toMatchObject({from:'AVYRON <contact@avyron.ro>'});expect(sent[0].text).toContain(link);
+      expect(sent).toHaveLength(2);expect(sent[1].text).not.toContain(link);expect(sent[1]).not.toHaveProperty("attachments");expect(sent[0]).toMatchObject({from:'AVYRON <contact@avyron.ro>'});expect(sent[0].text).toContain(link);
       const att=sent[0] as unknown as {attachments:{filename:string;content:string}[]};
       expect(strFromU8(unzipSync(Buffer.from(att.attachments[0].content,'base64'))['carte-de-vizita.vcf'])).toContain('Client Test');
       expect(await (await request(base+'/delivery',{token,format:'vcf'})).text()).toContain('BEGIN:VCARD');
@@ -170,10 +236,10 @@ describe('Financial configuration and product sales — actual handlers and all 
       db.exec("WITH RECURSIVE seq(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM seq WHERE x<99) INSERT INTO guest_digital_mail_attempts(stamp) SELECT unixepoch()*1000 FROM seq");
       expect((await event('charge.refunded',{metadata:{avy_guest:id},payment_intent:'pi_guest',currency:'ron',refunded:true,amount_refunded:2100})).status).toBe(200);
       expect((await request(base+'/delivery',{token})).status).toBe(410);
-      expect(sent).toHaveLength(1);
+      expect(sent).toHaveLength(2);
       db.exec("DELETE FROM guest_digital_mail_attempts; UPDATE guest_digital_mail SET next_at=0 WHERE stage='refund'");
       await sendGuestMail({...creditSettlementEnv,...scannerConfig,STRIPE_SECRET_KEY:'test',STRIPE_WEBHOOK_SECRET:'test',STRIPE_ACCOUNT_ID:'acct_fixture'} as Env);
-      expect(sent).toHaveLength(2);expect(sent[1].text).toContain('Rambursarea');
+      expect(sent).toHaveLength(3);expect(sent[2].text).toContain('Rambursarea');
     });
     it('keeps assisted deliveries private until staff supply a clean final ZIP, and queues WhatsApp only on consent',async()=>{
       const id=crypto.randomUUID(),id2=crypto.randomUUID();
@@ -254,21 +320,84 @@ describe('Financial configuration and product sales — actual handlers and all 
       expect(db.prepare("SELECT delta FROM avy_credit_ledger WHERE user_id='staff' AND kind='partner'").get()!.delta).toBe(15);
       actor='super';expect((await request(wallet+'/orders',{...pack,key:crypto.randomUUID()})).status).toBe(409);
     });
-    it('deducts credits and grants product access together, including on retries',async()=>{
-      const wallet='/api/commerce/avy-credits',admin='/api/finance/avy-credits';
-      const slug=await seedSale();
-      db.prepare("UPDATE product_items SET status='live',price_ron_cents=7500 WHERE slug=?").run(slug);
-      db.prepare("UPDATE commercial_catalog_codes SET payment_status='active' WHERE entity_key=?").run(slug);
-      expect((await request(admin,{kind:'product',id:slug,previous:0,units:50},'PUT')).status).toBe(200);
-      actor='client';const body={slug,units:50,key:crypto.randomUUID()};
-      expect((await request(wallet+'/redeem',body)).status).toBe(409);
-      expect(db.prepare('SELECT count(*) n FROM avy_credit_redemptions').get()!.n).toBe(0);
+    it('settles exact decimal AVY amounts once, grants access and keeps the remaining fraction spendable',async()=>{
+      const slug=await seedSale(),id=crypto.randomUUID();
+      actor="client";
+      db.prepare("INSERT INTO commerce_orders(id,user_id,items_json,subtotal_cents,total_cents,status,created_at,updated_at) VALUES(?,'client',?,7535,7535,'requested',?,?)").run(id,JSON.stringify([{sku:"approved-product",type:"product",productSlug:slug,name:"Produs",lineTotalCents:7535}]),stamp,stamp);
+      const pay=(orderId:string,expectedMinor:number)=>app.request("/api/commerce/checkout-credits",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderId,expectedMinor})},{},{waitUntil:()=>{},passThroughOnException(){}} as unknown as ExecutionContext);
+      expect((await pay(id,7535)).status).toBe(409);
       db.prepare("INSERT INTO avy_credit_ledger(user_id,kind,delta,reference,created_at) VALUES('client','plan',80,'fixture-plan',?)").run(stamp);
-      expect((await request(wallet+'/redeem',body)).status).toBe(201);
-      expect((await request(wallet+'/redeem',body)).status).toBe(200);
-      expect((await request(wallet+'/redeem',{...body,key:crypto.randomUUID()})).status).toBe(409);
-      expect(db.prepare("SELECT sum(delta) available FROM avy_credit_ledger WHERE user_id='client'").get()!.available).toBe(30);
+      expect((await pay(id,7500)).status).toBe(409);
+      expect((await pay(id,7535)).status).toBe(201);
+      expect((await pay(id,7535)).status).toBe(200);
+      const wallet=await (await app.request("/api/commerce/avy-credits",{},{ })).json();
+      expect(wallet.available).toBe(4.65);
+      expect(wallet.history.find((i:{kind:string})=>i.kind==="use").delta).toBe(-75.35);
       expect(db.prepare("SELECT count(*) n FROM product_entitlements WHERE user_id='client' AND slug=?").get(slug)!.n).toBe(1);
+      expect(db.prepare("SELECT count(*) n FROM financial_revenues").get()!.n).toBe(0);
+      const receipt=db.prepare("SELECT email,receipt_token FROM checkout_receipts WHERE order_id=?").get(id)!;
+      expect(receipt.email).toBe("client@example.test");
+      expect((await app.request("/api/public/order-receipt/"+id+"/summary",{headers:{"X-Checkout-Token":String(receipt.receipt_token)}},{})).status).toBe(200);
+      const send=vi.fn(async()=>Response.json({id:"mail-fixture"}));vi.stubGlobal("fetch",send);
+      await sendCheckoutReceipts({...creditSettlementEnv,RESEND_API_KEY:"fixture"},id);
+      await sendCheckoutReceipts({...creditSettlementEnv,RESEND_API_KEY:"fixture"},id);
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(String((send.mock.calls as unknown as [string,RequestInit][])[0][1].body))).toMatchObject({to:["client@example.test"],bcc:["avyrontech@gmail.com"]});
+      const next=crypto.randomUUID();
+      db.prepare("INSERT INTO commerce_orders(id,user_id,items_json,subtotal_cents,total_cents,status,created_at,updated_at) VALUES(?,'client','[{}]',465,465,'quoted',?,?)").run(next,stamp,stamp);
+      expect((await pay(next,465)).status).toBe(201);
+      expect((await (await app.request("/api/commerce/avy-credits",{},{ })).json()).available).toBe(0);
+    });
+
+    it.each(["payment","subscription"])("creates an isolated guest order and resumes only its matching Stripe session in %s mode",async mode=>{
+      const base="/api/public/checkout",token="a".repeat(64),sku=mode==="payment"?"website-starter":"sub-site-plus",items=[{sku,quantity:1,...(mode==="subscription"?{period:"monthly"}:{})}];
+      db.prepare("UPDATE commercial_catalog_codes SET active=1,tax_status='verified',payment_status='active',price_model='fixed',billing_cycle=?,base_price_minor=49000 WHERE sku=?").run(mode==="payment"?"one_time":"monthly",sku);
+      const guest=(path:string,body?:unknown,credential=token)=>app.request(base+path,{method:body?"POST":"GET",headers:{"content-type":"application/json","X-Checkout-Token":credential},body:body?JSON.stringify(body):undefined},{});
+      const quote=await (await guest("/quote",{items})).json();
+      expect(quote.quote.totalCents).toBe(49000);
+      const payload={items,clientRequestId:"e".repeat(64),expectedTotal:49000,contact:{name:"Client Test",email:"client@example.test"}};
+      expect((await guest("/orders",{...payload,expectedTotal:1})).status).toBe(409);
+      const res=await guest("/orders",payload);expect(res.status).toBe(201);const {order}=await res.json();
+      expect((await (await guest("/orders",payload)).json()).order.id).toBe(order.id);
+      expect((await guest("/orders/"+order.id,undefined,"b".repeat(64))).status).toBe(404);
+      const owner=db.prepare("SELECT user_id FROM commerce_orders WHERE id=?").get(order.id)!.user_id;
+      expect(owner).not.toBe("client");
+      let sessions=0;
+      vi.stubGlobal("fetch",vi.fn(async(url:string,init?:RequestInit)=>{
+        if(url.endsWith("/v1/account"))return Response.json({id:"acct_fixture",charges_enabled:true});
+        if(url.endsWith("/v1/customers")){expect(new URLSearchParams(String(init?.body)).get("email")).toBe("client@example.test");return Response.json({id:"cus_fixture"})}
+        if(url.endsWith("/checkout/sessions")){sessions++;const form=new URLSearchParams(String(init?.body));expect(form.get("success_url")).toContain("/checkout?order=");expect(form.get("mode")).toBe(mode);if(mode==="subscription")expect(form.get("line_items[0][price_data][recurring][interval]")).toBe("month");return Response.json({id:"cs_fixture",url:"https://checkout.stripe.com/c/pay/fixture"})}
+        throw Error("Unexpected provider");
+      }));
+      expect((await guest("/pay",{orderId:order.id,provider:"stripe"})).status).toBe(201);
+      expect((await guest("/pay",{orderId:order.id,provider:"stripe"})).status).toBe(200);
+      expect(sessions).toBe(1);
+      const event={id:"evt_hub",livemode:true,type:"checkout.session.completed",data:{object:{id:"cs_fixture",mode,...(mode==="subscription"?{subscription:"sub_hub"}:{}),client_reference_id:order.id,metadata:{user_id:owner},currency:"ron",amount_total:49000,payment_status:"paid",payment_intent:"pi_hub"}}};
+      const confirm=(value:unknown)=>{const payloadText=JSON.stringify(value),time=Math.floor(Date.now()/1000),signature=createHmac("sha256","fixture").update(time+"."+payloadText).digest("hex");
+      return app.request("/api/billing/webhooks/stripe",{method:"POST",headers:{"stripe-signature":"t="+time+",v1="+signature},body:payloadText},{});};
+      expect((await confirm(event)).status).toBe(200);expect((await confirm(event)).status).toBe(200);
+      expect(db.prepare("SELECT count(*) n FROM financial_revenues WHERE stripe_reference='pi_hub'").get()!.n).toBe(1);
+      expect(db.prepare("SELECT email FROM checkout_receipts WHERE order_id=?").get(order.id)!.email).toBe("client@example.test");
+      if(mode==="subscription"){
+        const renewal={id:"evt_hub_cycle",livemode:true,type:"invoice.paid",data:{object:{id:"in_hub",billing_reason:"subscription_cycle",subscription:"sub_hub",amount_paid:49000,currency:"ron",payment_intent:"pi_hub_cycle"}}};
+        expect((await confirm(renewal)).status).toBe(200);
+        expect((await confirm(renewal)).status).toBe(200);
+        expect(db.prepare("SELECT count(*) n FROM financial_revenues WHERE stripe_reference='pi_hub_cycle'").get()!.n).toBe(1);
+        expect(db.prepare("SELECT email FROM checkout_receipts WHERE order_id='stripe-invoice-in_hub'").get()!.email).toBe("client@example.test");
+      }
+    });
+    it("binds a staff-created offer to its recipient and uses the approved fiscal record",async()=>{
+      const code=db.prepare("SELECT id FROM commercial_catalog_codes WHERE entity_type='service' AND entity_key='website-starter'").get()!.id;
+      db.prepare("UPDATE commercial_catalog_codes SET payment_status='active',tax_status='verified',billing_cycle='one_time',invoice_provider='manual' WHERE id=?").run(code);
+      const payload={key:crypto.randomUUID(),catalogId:code,email:"client@example.test",name:"Client",title:"Audit individual",amount:12345};
+      const response=await request("/api/finance/checkout-offers",payload);
+      expect(response.status).toBe(200);const url=(await response.json()).url;
+      expect((await (await request("/api/finance/checkout-offers",payload)).json()).url).toBe(url);
+      const id=new URL(url).searchParams.get("order");
+      expect(db.prepare("SELECT user_id,total_cents FROM commerce_orders WHERE id=?").get(id)).toMatchObject({user_id:"client",total_cents:12345});
+      actor="client";expect((await request("/api/finance/checkout-offers",payload)).status).toBe(403);
+      actor="owner";const guest=await request("/api/finance/checkout-offers",{...payload,key:crypto.randomUUID(),email:"guest@example.test"});
+      expect(new URL((await guest.json()).url).hash).toMatch(/^#offer=[a-f0-9]{64}$/);
     });
     it('uses the same approved annual plan for checkout and its configured credit benefit',async()=>{
       await sync(); const id=String(db.prepare("SELECT id FROM commercial_catalog_codes WHERE entity_key='studio-plan-pro'").get()!.id);

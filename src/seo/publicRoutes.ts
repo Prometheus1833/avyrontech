@@ -119,6 +119,8 @@ export const NOINDEX_PREFIXES = [
   "/admin",
   "/forgot-password",
   "/reset-password",
+  "/checkout",
+  "/cos",
   "/profil",
   "/finance",
   "/intern",

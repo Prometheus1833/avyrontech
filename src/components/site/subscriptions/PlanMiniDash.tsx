@@ -133,7 +133,7 @@ const PlanMiniDash = ({ plan, category, onClose, onSelect }: Props) => {
             <p className={`font-mono text-[10px] uppercase tracking-[0.2em] ${t.text}`}>{ro ? "Pachet anual avantajos" : "Better-value annual package"}</p>
             <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
               <div><p className="font-display text-xl font-extrabold">{primary(annualTotal)} / {ro ? "an" : "year"}</p><p className="text-xs text-foreground/70">{ro ? `Reducere ${ANNUAL_DISCOUNT_PERCENT}% față de 12 plăți lunare.` : `${ANNUAL_DISCOUNT_PERCENT}% less than 12 monthly payments.`}</p></div>
-              {added ? <Link to="/profil?tab=cart" className={`text-sm font-semibold ${t.text}`}>{ro ? "Vezi coșul →" : "View cart →"}</Link> : <button type="button" onClick={addAnnual} className={`rounded-full border ${t.border} px-4 py-2 text-sm font-bold ${t.text} transition hover:bg-foreground/[0.06]`}>{ro ? "Adaugă anual în coș" : "Add annual plan to cart"}</button>}
+              {added ? <Link to="/checkout" className={`text-sm font-semibold ${t.text}`}>{ro ? "Vezi coșul →" : "View cart →"}</Link> : <button type="button" onClick={addAnnual} className={`rounded-full border ${t.border} px-4 py-2 text-sm font-bold ${t.text} transition hover:bg-foreground/[0.06]`}>{ro ? "Adaugă anual în coș" : "Add annual plan to cart"}</button>}
             </div>
           </div>}
 

@@ -150,43 +150,7 @@ export default function ClientCreditWallet({
               </article>
             ))}
           </div>
-          {data.products.length > 0 && (
-            <>
-              <h3 className="font-semibold">Produse disponibile cu credite</h3>
-              {data.products.map((p) => (
-                <div
-                  key={p.slug}
-                  className="flex flex-wrap items-center justify-between gap-2"
-                >
-                  <span>{p.name_ro}</span>
-                  <Button
-                    disabled={busy || p.units > data.available}
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          "Obții " +
-                            p.name_ro +
-                            " pentru " +
-                            p.units +
-                            " credite AVY?",
-                        )
-                      )
-                        void act(p.slug, async (key) => {
-                          await creditsApi.redeem({
-                            slug: p.slug,
-                            units: p.units,
-                            key,
-                          });
-                          return "Produsul este disponibil în colecția ta.";
-                        });
-                    }}
-                  >
-                    Folosește {p.units} credite
-                  </Button>
-                </div>
-              ))}
-            </>
-          )}
+          <a className="inline-flex rounded-lg border px-3 py-2" href="/checkout">Alege servicii și produse · 1 AVY = 1 leu</a>
           <h3 className="font-semibold">Mișcări recente</h3>
           {data.history.length === 0 ? (
             <p>Încă nu ai tranzacții cu credite.</p>

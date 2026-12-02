@@ -162,6 +162,7 @@ const ServicePage = () => {
   const addServiceToCart = () => {
     addLocalAccountCartItem({
       id: `service-${product.key}`,
+      serviceKey: product.key,
       source: "services",
       sku: "custom-request",
       type: "service",
@@ -297,11 +298,11 @@ const ServicePage = () => {
             </Link>
             {addedToCart ? (
               <Link
-                to={user ? "/profil?tab=cart" : "/auth"}
+                to="/checkout"
                 className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 text-sm font-semibold text-emerald-600 transition-colors hover:bg-emerald-400/15 dark:text-emerald-300"
               >
                 <ShoppingCart className="size-4" aria-hidden />
-                {user ? ((ro ? serviceInlineCopy.text_d36f7aeb6d04.ro : serviceInlineCopy.text_d36f7aeb6d04.en)) : ((ro ? serviceInlineCopy.text_56e4844c87b3.ro : serviceInlineCopy.text_56e4844c87b3.en))}
+                {ro ? "Continuă la coș" : "Continue to checkout"}
               </Link>
             ) : (
               <button

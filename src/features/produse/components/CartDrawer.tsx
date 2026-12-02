@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import GuestDigitalPurchase from "@/components/GuestDigitalPurchase";
 import { useLiveLogoPrice } from "../lib/useLogoPrice";
 import { useAccountCart } from "@/hooks/useAccountCart";
@@ -26,6 +27,7 @@ export default function CartDrawer({
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {
+  const navigate=useNavigate();
   const ro = lang === "ro";
   const cart = useProduseStore((s) => s.cart);
   const logoPrice = useLiveLogoPrice(
@@ -326,6 +328,11 @@ export default function CartDrawer({
                   </span>
                 </div>
 
+                {cart.length>0&&<button className="mt-3 w-full rounded-full bg-brand px-4 py-3 font-semibold text-white" onClick={()=>{
+                  const selection=previousSelection.current||[];
+                  replaceAccountCart(current=>[...current,...selection.filter(line=>!current.some(old=>line.productSlug?old.productSlug===line.productSlug:old.sku===line.sku))].slice(0,20));
+                  onOpenChange(false);navigate("/checkout");
+                }}>{ro?"Verifică toate articolele în checkout":"Review all items in checkout"}</button>}
                 {open && account.signedIn===false && cart.filter(line=>line.kind==="item").map(line=>line.kind==="item" && <GuestDigitalPurchase key={line.slug} item={line.slug} lang={lang}/>)}
                 {unavailablePlan && <p role="status">{ro ? "Planul selectat este momentan indisponibil pentru achiziție." : "The selected plan is currently unavailable for purchase."}</p>}
                 {account.signedIn !== true ? (

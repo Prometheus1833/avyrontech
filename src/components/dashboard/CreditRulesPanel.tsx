@@ -231,12 +231,7 @@ export default function CreditRulesPanel() {
           </div>
 
           <RateForm kind="plan" rows={settings.plans} save={save} busy={busy} />
-          <RateForm
-            kind="product"
-            rows={settings.products}
-            save={save}
-            busy={busy}
-          />
+          <p>La checkout, 1 credit AVY acoperă 1 leu din prețul unei achiziții.</p>
           <h3 className="font-semibold">Activitate în credite</h3>
           {settings.totals.length ? (
             settings.totals.map((t) => (

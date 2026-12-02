@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
@@ -27,6 +28,7 @@ export function CustomerCatalogTab({
 }: {
   kind?: "service" | "product";
 }) {
+  const navigate = useNavigate();
   const cart = useAccountCart(),
     adding = useRef(new Set<string>());
   const [pending, setPending] = useState<string[]>([]);
@@ -99,6 +101,7 @@ export function CustomerCatalogTab({
     } finally {
       adding.current.delete(key);
       setPending([...adding.current]);
+      navigate("/checkout");
     }
   };
 

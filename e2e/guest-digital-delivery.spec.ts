@@ -8,7 +8,7 @@ for(const width of [390,1280])test("guest checkout and private delivery at "+wid
  await card.screenshot({path:testInfo.outputPath("checkout.png"),style:"header,nav,[role=dialog],.fixed {display:none!important}"});
  await page.route("**/api/public/digital/checkout",r=>{expect(r.request().postDataJSON()).toMatchObject({amount:2100,fields:{name:"Firma Exemplu"},terms:true});expect(r.request().postDataJSON().whatsapp).toBeUndefined();return r.fulfill({json:{url:"https://checkout.stripe.com/c/pay/fixture"}})});
  await page.route("https://checkout.stripe.com/**",r=>r.fulfill({body:"Synthetic checkout"}));
- await card.getByRole("button",{name:/Plătește cu cardul/}).click();await expect(page).toHaveURL("https://checkout.stripe.com/c/pay/fixture");
+ await card.getByRole("button",{name:/Plătește cu cardul/}).click();await page.getByRole("button",{name:"Continuă plata Studio în Stripe"}).click();await expect(page).toHaveURL("https://checkout.stripe.com/c/pay/fixture");
  await page.route("**/digital/receipt",r=>r.fulfill({contentType:"text/html",body:guestReceipt(false,"fixture")}));
  await page.route("**/digital/delivery",r=>r.request().postDataJSON().format?r.fulfill({headers:{"Content-Disposition":'attachment; filename="card.vcf"',"Content-Type":"text/vcard"},body:"BEGIN:VCARD\r\nEND:VCARD"}):r.fulfill({json:{state:"ready",name:"Carte de vizită digitală",formats:["vcf","svg"]}}));
  await page.goto("/digital/receipt#fixture");await expect(page.getByRole("heading",{name:"Carte de vizită digitală"})).toBeVisible();await expect(page.getByRole("button",{name:"Trimite linkul prin WhatsApp"})).toBeVisible();const download=page.waitForEvent("download");await page.getByRole("button",{name:"Descarcă VCF"}).click();expect((await download).suggestedFilename()).toBe("card.vcf");
@@ -56,5 +56,5 @@ test("an assisted Studio order carries the reviewed configuration into guest che
   });
   await page.route("https://checkout.stripe.com/**", route => route.fulfill({ body: "Synthetic checkout" }));
   await purchase.getByRole("button", { name: /Plătește cu cardul/ }).click();
-  await expect(page).toHaveURL("https://checkout.stripe.com/c/pay/assisted-fixture");
+  await page.getByRole("button",{name:"Continuă plata Studio în Stripe"}).click();await expect(page).toHaveURL("https://checkout.stripe.com/c/pay/assisted-fixture");
 });

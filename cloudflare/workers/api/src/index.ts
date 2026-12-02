@@ -150,7 +150,7 @@ app.use("*", async (c, next) => {
     origin: (origin) => allowedOrigin(c.env, origin),
     credentials: true,
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowHeaders: ["Content-Type", "Authorization", "X-Request-Id", "Idempotency-Key", "X-Survey-Token", "X-File-Name"],
+    allowHeaders: ["Content-Type", "Authorization", "X-Request-Id", "Idempotency-Key", "X-Survey-Token", "X-Checkout-Token", "X-File-Name"],
     exposeHeaders: ["X-Request-Id", "X-API-Version", "X-Avyron-Cache"],
     maxAge: 86_400,
   })(c, next);
@@ -1774,6 +1774,9 @@ import { shouldQueueSurveyDelivery } from "./surveys/deliverySchedule";
 import { consumeAsyncJobs,enqueueAsyncJobs } from "./asyncJobs";
 import { billingRouter } from "./billing";
 import { blogRouter,getBlogSitemapEntries,getPublishedBlogPost } from "./blog";
+import {checkoutCreditsRouter} from "./checkoutCredits";
+import {checkoutOffersRouter} from "./checkoutOffers";
+import {checkoutReceiptRouter,sendCheckoutReceipts} from "./checkoutReceipt";
 import {guestDigitalRouter,sendGuestMail} from "./guestDigital";
 import { avyCreditsRouter } from "./avyCredits";
 import { catalogCodesRouter } from "./catalogCodes";
@@ -1885,6 +1888,9 @@ app.use("/api/my/collaborations",requireAuth);
 app.route("/",collaboratorsRouter);
 app.route("/", exampleCarouselsRouter);
 app.route("/",guestDigitalRouter);
+app.route("/",checkoutReceiptRouter);
+app.route("/",checkoutOffersRouter);
+app.route("/",checkoutCreditsRouter);
 app.route("/", avyCreditsRouter);
 app.route("/", catalogCodesRouter);
 app.use("/api/documents", requireAuth);
@@ -2127,6 +2133,7 @@ export default {
   },
   scheduled: (controller, env, ctx) => {
     if (controller.cron === "0,15,30,45 * * * *") {
+      ctx.waitUntil(sendCheckoutReceipts(env).catch(()=>console.error("checkout_receipts_deferred")));
       ctx.waitUntil(sendGuestMail(env).catch(()=>console.error("guest_delivery_retry_failed")));
       ctx.waitUntil((async()=>{if(await nativeBillingDue(env))await enqueueAsyncJobs(env,["billing_reconcile"]);})().catch(()=>console.error(JSON.stringify({event:"billing_schedule_unavailable",code:"reconciliation_unavailable"}))));
       ctx.waitUntil(maintainMalwareScans(env).catch(() => console.error(JSON.stringify({event:"antivirus_poll_failed",code:"maintenance_unavailable"}))));

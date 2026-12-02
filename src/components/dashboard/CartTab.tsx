@@ -38,24 +38,6 @@ const apiItems = (items: AccountCartItem[]) =>
     serviceKey: item.serviceKey,
     productSlug: item.productSlug,
   }));
-const intent = async (items: AccountCartItem[], promotionCode?: string) =>
-  Array.from(
-    new Uint8Array(
-      await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(
-          JSON.stringify({
-            items: items.map((item) => ({
-              id: item.id,
-              ...apiItems([item])[0],
-            })),
-            promotionCode: promotionCode || "",
-          }),
-        ),
-      ),
-    ),
-    (byte) => byte.toString(16).padStart(2, "0"),
-  ).join("");
 export function CartTab() {
   const cart = useAccountCart(),
     navigate = useNavigate(),
@@ -79,10 +61,8 @@ export function CartTab() {
     [appliedCode, setAppliedCode] = useState(""),
     [quote, setQuote] = useState<Quote | null>(null),
     [quoting, setQuoting] = useState(false),
-    [quoteError, setQuoteError] = useState(""),
-    [submitting, setSubmitting] = useState(false);
-  const submitLock = useRef(false),
-    quoteEpoch = useRef(0);
+    [quoteError, setQuoteError] = useState("");
+  const quoteEpoch = useRef(0);
   useEffect(() => {
     let active = true;
     setCatalogReady(false);
@@ -331,55 +311,7 @@ export function CartTab() {
     setAdding(false);
     toast.success("Adăugat în coș");
   };
-  const submit = async () => {
-    if (submitLock.current || !quote || quoting || !display.length) return;
-    submitLock.current = true;
-    setSubmitting(true);
-    const snapshot = orderItems;
-    try {
-      const recurring = snapshot.filter((item) => item.type === "subscription"),
-        oneTime = snapshot.filter((item) => item.type !== "subscription");
-      let remaining = cart.items;
-      for (const group of [recurring, oneTime].filter(
-        (group) => group.length,
-      )) {
-        const promotionCode = recurring.length
-          ? group === recurring
-            ? appliedCode || undefined
-            : undefined
-          : appliedCode || undefined;
-        const result = await cfAuth.request<{ order: { id: string } }>(
-          "/api/commerce/orders",
-          {
-            method: "POST",
-            body: JSON.stringify({
-              items: apiItems(group),
-              promotionCode,
-              clientRequestId: await intent(group, promotionCode),
-            }),
-          },
-        );
-        remaining = remaining.filter(
-          (item) => !group.some((done) => done.id === item.id),
-        );
-        cart.replace(remaining);
-        toast.success(
-          `Comanda ${result.order.id.slice(0, 8).toUpperCase()} a fost înregistrată.`,
-        );
-      }
-      await cart.flush().catch(() => {});
-      navigate("/profil?tab=orders");
-    } catch (cause) {
-      toast.error(
-        cause instanceof Error
-          ? cause.message
-          : "Comanda nu a putut fi înregistrată.",
-      );
-    } finally {
-      setSubmitting(false);
-      submitLock.current = false;
-    }
-  };
+  const submit = () => navigate("/checkout", { state: { promotionCode: appliedCode } });
   const selectClass =
     "h-10 min-w-0 w-full rounded-lg border bg-background px-2 text-sm";
   return (
@@ -433,7 +365,7 @@ export function CartTab() {
             variant="outline"
             className="shrink-0 px-2 sm:px-3"
             aria-label="Adaugă un element"
-            disabled={submitting}
+
             onClick={() => setAdding((value) => !value)}
             aria-expanded={adding}
           >
@@ -492,7 +424,7 @@ export function CartTab() {
                   variant="ghost"
                   size="icon"
                   className="!bg-transparent !text-slate-400 hover:!bg-red-400/10 hover:!text-red-300"
-                  disabled={submitting}
+
                   aria-label={`Șterge ${item.name}`}
                   onClick={() =>
                     cart.replace(cart.items.filter((old) => old.id !== item.id))
@@ -624,7 +556,7 @@ export function CartTab() {
           <Button
             type="submit"
             size="sm"
-            disabled={submitting || (!catalogReady && type !== "custom")}
+            disabled={(!catalogReady && type !== "custom")}
           >
             Adaugă în coș
           </Button>
@@ -652,7 +584,7 @@ export function CartTab() {
               type="submit"
               size="sm"
               variant="outline"
-              disabled={quoting || submitting}
+              disabled={quoting}
             >
               Aplică
             </Button>
@@ -708,10 +640,10 @@ export function CartTab() {
           <Button
             className="w-full gap-2 !bg-violet-600 !text-white hover:!bg-violet-500"
             onClick={() => void submit()}
-            disabled={submitting || quoting || !quote || !catalogReady}
+            disabled={quoting || !quote || !catalogReady}
           >
             <Send className="size-4" />
-            {submitting ? "Se înregistrează…" : "Continuă cu comanda"}
+            Continuă cu comanda
           </Button>
           <p className="text-[11px] text-slate-400">
             Totalul este verificat din nou la înregistrare. Abonamentele au
