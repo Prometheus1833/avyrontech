@@ -44,7 +44,7 @@ export default function WebsiteOfferHero({ ro, plans }: { ro: boolean; plans: We
         </p>
         <div className="ws-actions">
           <a className="ws-button" href="#website-brief">
-            {ro ? "Cere o ofertă" : "Request a quote"}
+            {ro ? "Alege Site-ul Potrivit" : "Choose the right website"}
             <ArrowRight size={17} aria-hidden="true" />
           </a>
           <a className="ws-button ws-button-ghost" href="#website-plans">

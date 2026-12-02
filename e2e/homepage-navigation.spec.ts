@@ -16,6 +16,12 @@ test("home navigation ends at the services heading and the contact shortcuts cle
   await expect(header).toHaveAttribute("data-home-header-hidden", "false");
   await header.getByRole("button", { name: "Meniu" }).click();
   await expect(menu.getByRole("link").last()).toHaveAttribute("href", "/auth");
+  const menuRows = await menu.getByRole("link").evaluateAll(links => links.map(link => {
+    const { x, y, height, width } = link.getBoundingClientRect();
+    return { x, y, height, width };
+  }));
+  expect(menuRows.slice(0, 6).every(row => row.x === menuRows[0].x && row.width === menuRows[0].width)).toBe(true);
+  expect(menuRows.slice(1).every((row, i) => row.y >= menuRows[i].y + menuRows[i].height)).toBe(true);
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
   await expect(rail.getByRole("link")).toHaveCount(3);

@@ -56,7 +56,7 @@ const faq = [
   ],
   [
     "Când plătesc prima lună?",
-    "Testezi site-ul final. Imediat ce îl aprobi, poți face prima plată pentru găzduire, securitate și mentenanță din contul tău AVYRON.",
+    "Testezi site-ul final. După ce îl aprobi, poți face prima plată pentru găzduire, securitate și mentenanță din contul tău AVYRON.",
   ],
   [
     "Trebuie să am un domeniu?",
@@ -90,7 +90,7 @@ const faqEn = [
   ],
   [
     "When do I pay for the first month?",
-    "Test the finished website. As soon as you approve it, you can make the first payment for hosting, security and maintenance in your AVYRON account.",
+    "Test the finished website. After you approve it, you can make the first payment for hosting, security and maintenance in your AVYRON account.",
   ],
   [
     "Do I need a domain?",
@@ -434,7 +434,7 @@ function WebsiteSubscriptionContent() {
                     <ClipboardCheck size={19} aria-hidden="true" />
                     <span>
                       <strong>{ro ? "Vezi site-ul final înainte să plătești." : "See your finished website before you pay."}</strong>{" "}
-                      {ro ? "Testezi site-ul final, iar prima plată lunară devine disponibilă imediat ce îl aprobi." : "Test your finished website. Your first monthly payment becomes available as soon as you approve it."}
+                      {ro ? "Testezi site-ul final, iar prima plată lunară devine disponibilă după ce îl aprobi." : "Test your finished website. Your first monthly payment becomes available after you approve it."}
                     </span>
                   </p>
                 </>
@@ -526,6 +526,7 @@ function WebsiteSubscriptionContent() {
         <PortfolioCarousel
           lang={lang}
           carouselKey="premium-website"
+          swipeAutoplay
           heading={{
             eyebrow: ro ? "LUCRĂRI AVYRON" : "AVYRON WORK",
             title: ro ? "Site-uri create de noi" : "Websites we created",

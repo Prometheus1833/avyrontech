@@ -14,7 +14,7 @@ it.each(Object.entries(WEBSITE_SUBSCRIPTION_PATH))("renders the offer and plan c
   expect(doc.querySelector("h1")?.textContent).toContain(lang === "ro" ? "0 lei pentru dezvoltare." : "No development fee.");
   const rates = Array.from(doc.querySelectorAll(".ws-hero-rates b"), price => price.textContent);
   expect(rates).toEqual([lang === "ro" ? "199 lei/lună" : "RON 199/month"]);
-  expect(doc.querySelector(".ws-form-payment")?.textContent).toContain(lang === "ro" ? "imediat ce îl aprobi" : "as soon as you approve it");
+  expect(doc.querySelector(".ws-form-payment")?.textContent).toContain(lang === "ro" ? "după ce îl aprobi" : "after you approve it");
   const heroImage = doc.querySelector(".ws-hero picture img");
   expect(heroImage?.getAttribute("alt")).toBe("");
   expect(existsSync(`${built}${heroImage?.getAttribute("src")}`)).toBe(true);
@@ -22,6 +22,10 @@ it.each(Object.entries(WEBSITE_SUBSCRIPTION_PATH))("renders the offer and plan c
   expect(doc.querySelectorAll(".ws-plan")).toHaveLength(3);
   expect(doc.querySelectorAll(".ws-journey-card")).toHaveLength(3);
   expect(doc.querySelectorAll('[data-example-carousel="premium-website"]')).toHaveLength(1);
+  const messages = doc.querySelector("#website-identity-messages");
+  expect(messages?.querySelectorAll(".ws-message-row")).toHaveLength(2);
+  expect(messages?.textContent).toContain("ChatGPT");
+  expect(doc.querySelector("[data-example-swipe] button")).toBeNull();
   expect(doc.querySelector('a[href="/exemple/retuvo"]')).toBeNull();
   expect(doc.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(`https://avyron.ro${path}`);
 });

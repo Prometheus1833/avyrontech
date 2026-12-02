@@ -18,7 +18,7 @@ for (const [lang, path, title, call, library] of pages) {
     await expect(page.locator(".presentation-intro p")).toHaveCount(3);
     await expect(page.locator("#calculator")).toHaveCount(0);
     await expect(page.locator('[href="#calculator"]')).toHaveCount(0);
-    await expect(page.locator('main a[href^="' + library + '"]').filter({ visible: true })).toHaveCount(1);
+    await expect(page.locator('a[href^="' + library + '"]:not(footer a)').filter({ visible: true })).toHaveCount(0);
     await expect(page.locator('footer a[href="' + library + '"]')).toBeVisible();
     await expect(page.locator("[data-technology]")).toHaveCount(4);
     await expect(page.locator(".presentation-hero-visual img")).toBeVisible();
