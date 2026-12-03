@@ -55,7 +55,7 @@ for (const [width, english] of [
       english ? "You know your clients." : "Tu cunoști clienții.",
     );
     const partners = page.getByRole("region", {
-      name: english ? "Partners and clients" : "Parteneri și clienți",
+      name: english ? "Partners" : "Parteneri",
       exact: true,
     });
     const tech = page.getByRole("region", {
@@ -161,7 +161,7 @@ for (const path of ["/biblioteca", "/en/library"]) {
 }
 
 for (const width of [320, 1440]) {
-  test(`two compact continuous logo rows at ${width}px`, async ({ page }) => {
+  test(`two adjacent continuous logo carousels at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/parteneri");
@@ -169,6 +169,16 @@ for (const width of [320, 1440]) {
     await gallery.scrollIntoViewIfNeeded();
     const belts = gallery.locator(".brand-belt");
     await expect(belts).toHaveCount(2);
+    await expect(gallery.getByRole("heading")).toHaveCount(1);
+    await expect(gallery.getByRole("heading")).toHaveText("Parteneri și tehnologii");
+    const [left, right] = await gallery.locator(".brand-window").evaluateAll(nodes =>
+      nodes.map(node => {
+        const {top, left, right} = node.getBoundingClientRect();
+        return {top, left, right};
+      })
+    );
+    expect(left.top).toBe(right.top);
+    expect(left.right).toBeLessThanOrEqual(right.left);
     await expect(gallery.getByRole("button")).toHaveCount(0);
     const positions = () =>
       belts.evaluateAll((nodes) =>

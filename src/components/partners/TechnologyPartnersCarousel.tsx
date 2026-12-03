@@ -89,19 +89,16 @@ function shuffled(brands: Brand[]) {
 function BrandLane({
   brands,
   title,
-  id,
 }: {
   brands: Brand[];
   title: string;
-  id: string;
 }) {
   // Keep the prerender and first client render identical. Both visual copies always share the same order.
   const [ordered, setOrdered] = useState(brands);
   useEffect(() => setOrdered(shuffled(brands)), [brands]);
 
   return (
-    <section className="brand-lane" aria-labelledby={id}>
-      <h3 id={id}>{title}</h3>
+    <section className="brand-lane" aria-label={title}>
       {/* Keyboard and screen reader users get one stable list in the same order as the rail. */}
       <ul className="brand-directory">
         {ordered.map(({ name, href }) => (
@@ -181,15 +178,13 @@ export default function TechnologyPartnersCarousel({
       aria-labelledby="technology-partners-title"
     >
       <h2 id="technology-partners-title">
-        {ro ? "Tehnologii și parteneri" : "Technology and partners"}
+        {ro ? "Parteneri și tehnologii" : "Partners and technologies"}
       </h2>
       <BrandLane
-        id="partner-brands"
-        title={ro ? "Parteneri și clienți" : "Partners and clients"}
+        title={ro ? "Parteneri" : "Partners"}
         brands={partners}
       />
       <BrandLane
-        id="technology-brands"
         title={ro ? "Tehnologii" : "Technologies"}
         brands={technologies}
       />
