@@ -38,7 +38,7 @@ Cele 28 de utilizări candidate și calculatorul de costuri exclusiv digital sun
 
 În registrul variantelor din AVYRON OS, „Calificare comercială” arată patru decizii independente, inițial în așteptare. Operatorul autorizat poate înregistra aprobarea sau suspendarea furnizorului, diviziei, serviciului și reviziei tehnice a variantei. Fiecare decizie reține operatorul, momentul și referința dovezii. Deciziile concurente bazate pe aceeași revizie sunt respinse. Starea completă cere toate cele patru aprobări și o mostră fizică verificată pentru revizia curentă. O modificare a presetului cere aprobarea din nou a variantei. Suspendarea furnizorului afectează toate configurațiile sale. Registrul este intern și separat de transmiterea comenzilor.
 
-Migrarea D1 0132 adaugă exclusiv istoricul calificărilor. Istoricul de producție trebuie aplicat în ordinea numerică. În succesiunea curentă, aplică 0131 din PR #232 înainte de 0132. Dacă se schimbă planul acelui PR, reconciliază numerotarea înainte ca 0132 să ajungă în producție. Revalidarea accesului, contractele și documentele justificative aparțin operatorului care înregistrează aprobarea.
+Migrarea D1 0132 adaugă exclusiv istoricul calificărilor. Istoricul de producție trebuie aplicat în ordinea numerică. Migrarea 0131 pentru checkout este deja în main prin PR #232. Înainte de aplicarea 0132, verifică în D1 că istoricul destinației include 0131 și coincide cu prefixul repository-ului. Revalidarea accesului, contractele și documentele justificative aparțin operatorului care înregistrează aprobarea.
 
 ## Operarea pilotului
 
