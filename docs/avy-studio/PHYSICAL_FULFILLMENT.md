@@ -38,7 +38,7 @@ Cele 28 de utilizări candidate și calculatorul de costuri exclusiv digital sun
 
 În registrul variantelor din AVYRON OS, „Calificare comercială” arată patru decizii independente, inițial în așteptare. Operatorul autorizat poate înregistra aprobarea sau suspendarea furnizorului, diviziei, serviciului și reviziei tehnice a variantei. Fiecare decizie reține operatorul, momentul și referința dovezii. Deciziile concurente bazate pe aceeași revizie sunt respinse. Starea completă cere toate cele patru aprobări și o mostră fizică verificată pentru revizia curentă. O modificare a presetului cere aprobarea din nou a variantei. Suspendarea furnizorului afectează toate configurațiile sale. Registrul este intern și separat de transmiterea comenzilor.
 
-Migrarea D1 0132 adaugă exclusiv istoricul calificărilor. Istoricul de producție trebuie aplicat în ordinea numerică. Dacă se publică și migrarea 0131 din PR-ul de checkout, aceasta precedă 0132. Revalidarea accesului, contractele și documentele justificative aparțin operatorului care înregistrează aprobarea.
+Migrarea D1 0132 adaugă exclusiv istoricul calificărilor. Istoricul de producție trebuie aplicat în ordinea numerică. În succesiunea curentă, aplică 0131 din PR #232 înainte de 0132. Dacă se schimbă planul acelui PR, reconciliază numerotarea înainte ca 0132 să ajungă în producție. Revalidarea accesului, contractele și documentele justificative aparțin operatorului care înregistrează aprobarea.
 
 ## Operarea pilotului
 
@@ -79,6 +79,8 @@ Fișierul de intrare conține câmpurile configuratorului de carte de vizită. F
 Testele rulează cu SQLite temporar și transport HTTP controlat local. Acoperă izolarea simulărilor și a fișei CSV între colaboratori, revocarea accesului, concurența pe revizii, reconcilierea valutară și filtrarea catalogului. Cele 22 de teste de regresie comercială au trecut separat. Formularul de creare a unei simulări a fost exercitat la 390 px în Chromium și în WebKit cu profil iPhone 13, folosind un API local simulat. Proba CMYK față-verso a fost randată și codul QR decodat. Pentru rezoluție insuficientă, profil absent și conținut QR diferit, generarea a respins fișierul.
 
 Pentru estimarea de transport Gelato v4, furnizorul cere inclusiv datele destinatarului și fișiere pentru produse imprimabile. Costul de catalog și accesibilitatea țării nu sunt suficiente pentru o promisiune de livrare. Înainte de conectarea checkoutului, stabilește furnizorul eligibil, temeiul transmiterii datelor, fișierul autorizat și expirarea accesului. Validează moneda, cantitatea, produsul și intervalul de livrare din răspunsul cotației. [Contractul Gelato pentru cotații](https://dashboard.gelato.com/docs/orders/v4/quote/)
+
+Verificările locale din 4 decembrie au generat cinci PDF-uri de carte de vizită pentru dimensiunile și orientările acceptate, cu profil CMYK de test și citirea codului QR din PDF. Un format necunoscut a fost respins. Testele de integrare acoperă trimiterea unei singure notificări la reluarea cererii, refuzul preferințelor altui produs, izolarea solicitărilor în pipeline și suspendarea unei calificări comune. Accesul Gelato și Print.com a fost verificat prin transport HTTP controlat local. Confirmarea cu acreditările furnizorilor și proba fizică se consemnează separat.
 
 ## Activarea comercială și obligațiile rămase
 
