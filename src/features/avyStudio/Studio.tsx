@@ -156,7 +156,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
   const primaryId = isCard ? "card-designer" : digitalItem ? "digital-designer" : isLogo ? "logo-workshops" : quoteService ? "studio-quote" : "service-editor";
   return (
     <>
-      <Nav />
+      <Nav cta={null} />
       <main data-studio-section={division?.id ?? "studio"} data-studio-formats={category ? publicStudioFormats(category.id).join(" ") : undefined} className="mx-auto max-w-6xl px-4 pb-20 pt-24 sm:px-7">
         {category && (
           <nav aria-label={ro ? "Înapoi la servicii" : "Back to services"} className="mb-2 pl-14 sm:pl-20 2xl:pl-0">

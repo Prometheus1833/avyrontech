@@ -26,7 +26,7 @@ export type NavCta = { label: string; sub: string; href: string };
  * își pot trimite legăturile și CTA-ul; restul site-ului o folosește neschimbată.
  */
 const Nav = ({ links: customLinks, cta: customCta, homepage = false }: {
-  links?: NavLinkDef[]; cta?: NavCta; homepage?: boolean;
+  links?: NavLinkDef[]; cta?: NavCta | null; homepage?: boolean;
 } = {}) => {
   const [open, setOpen] = useState(false);
   const [scrollLift, setScrollLift] = useState(0);
@@ -189,7 +189,7 @@ const Nav = ({ links: customLinks, cta: customCta, homepage = false }: {
             ))}
           </ul>
           <div className="hidden xl:flex shrink-0 items-center gap-2">
-            {!user && !homepage && <a
+            {customCta !== null && !user && !homepage && <a
               href={ctaHref}
               title={ctaLabel}
               className="inline-flex h-11 min-w-[9.5rem] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-foreground px-4 py-1.5 text-sm font-medium text-background transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
@@ -270,7 +270,7 @@ const Nav = ({ links: customLinks, cta: customCta, homepage = false }: {
                 )
               )}
             </div>
-            <a
+            {customCta !== null && <a
               href={ctaHref}
               onClick={() => setOpen(false)}
               className={`items-center justify-center rounded-full bg-foreground text-background transition-colors hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${homepage ? "mx-auto mt-2 flex w-fit min-h-9 px-3 py-1.5 text-xs font-semibold" : "inline-flex h-12 w-full px-4 py-2 text-sm font-medium"}`}
@@ -279,7 +279,7 @@ const Nav = ({ links: customLinks, cta: customCta, homepage = false }: {
                 <span className="whitespace-nowrap">{ctaLabel}</span>
                 <span className="mt-0.5 text-[9px] font-normal opacity-70">{ctaSub}</span>
               </span>
-            </a>
+            </a>}
             {homepage && visitorLogin}
           </div>
         )}
