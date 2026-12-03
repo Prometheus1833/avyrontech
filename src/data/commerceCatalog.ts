@@ -6,6 +6,9 @@ export type CommerceCatalogItem = {
   type: CommerceItemType;
   name: string;
   unitPriceCents: number | null;
+  referencePriceCents?: number | null;
+  referenceCurrency?: string;
+  priceModel?: string;
   currency: CommerceCurrency;
   billing: "one_time" | "monthly";
 };

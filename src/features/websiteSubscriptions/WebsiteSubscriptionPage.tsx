@@ -134,13 +134,16 @@ function WebsiteSubscriptionContent() {
       }
     }),
     [draft, setDraft] = useState(() => {
+      const requested = new URLSearchParams(location.search).get("plan");
+      const selection = defaultWebsitePlans().find(plan=>plan.id===requested);
       try {
         return {
           ...empty,
           ...JSON.parse(sessionStorage.getItem(draftKey) || "{}"),
+          ...(selection?{planId:selection.id}:{}),
         };
       } catch {
-        return empty;
+        return selection?{...empty,planId:selection.id}:empty;
       }
     }),
     [busy, setBusy] = useState(false),

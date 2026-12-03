@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { apiUrl } from "@/lib/apiBase";
 import { isStudioExport, studioExports } from "@/shared/digitalExports";
 type Offer = {
+  sku?: string;
   revision:string;
   assisted: boolean;
   whatsapp: boolean;
@@ -119,7 +120,7 @@ export default function GuestDigitalPurchase({
           attempt.current.key = crypto.randomUUID();
         throw Error(body.error);
       }
-      navigate("/checkout",{state:{studioPayment:{name:localizedName || offer.name,amount:offer.amount,formats:offer.formats,url:body.url}}});
+      navigate("/checkout",{state:{studioPayment:{sku:offer.sku,assisted:offer.assisted,name:localizedName || offer.name,amount:offer.amount,formats:offer.formats,url:body.url}}});
       setBusy(false);
     } catch (e) {
       setError(

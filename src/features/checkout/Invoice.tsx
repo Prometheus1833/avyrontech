@@ -1,3 +1,4 @@
+import {priceLabel} from "./catalog";
 import { useEffect, useRef, useState } from "react";
 import { ANNUAL_PROMOTION_CODE } from "@/lib/subscriptionCheckout";
 import { useLocation } from "react-router-dom";
@@ -118,7 +119,14 @@ export default function Invoice({
             {!current
               ? "…"
               : current.items[n]?.lineTotalCents == null
-                ? "La ofertă"
+                ? current.items[n]?.referenceUnitPriceCents != null
+                  ? "Reper: " +
+                    priceLabel(
+                      current.items[n].referenceUnitPriceCents! *
+                        (current.items[n].billingMonths || 1),
+                      current.items[n].referenceCurrency || "RON",
+                    )
+                  : "La ofertă"
                 : ron(current.items[n].lineTotalCents!)}
           </b>
         </div>

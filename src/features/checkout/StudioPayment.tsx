@@ -6,7 +6,7 @@ import { ron } from "./api";
 export default function StudioPayment() {
   const { state } = useLocation();
   const offer = state?.studioPayment as
-    | { name: string; amount: number; formats: string[]; url: string }
+    | { name: string; sku?:string; assisted?:boolean; amount: number; formats: string[]; url: string }
     | undefined;
   const [error, setError] = useState("");
   if (
@@ -21,7 +21,12 @@ export default function StudioPayment() {
     <section className="ck-panel mb-4">
       <small>COMANDĂ CONFIGURATĂ ÎN AVY STUDIO</small>
       <h2>{offer.name}</h2>
-      <p>{offer.formats.join(" · ").toUpperCase()}</p>
+      {offer.sku && <p className="ck-catalog-meta"><code>{offer.sku}</code></p>}
+      <ul className="ck-features" aria-label="Detaliile comenzii Studio">
+        <li>{offer.assisted?"Realizare asistată de echipa AVYRON":"Export digital configurat în studio"}</li>
+        <li>Formate de livrare: {offer.formats.join(", ").toUpperCase()}</li>
+        <li>Achiziție cu plată unică</li><li>Confirmare prin e-mail</li><li>Procesare prin Stripe</li>
+      </ul>
       <div className="ck-total">
         Total <strong>{ron(offer.amount)}</strong>
       </div>

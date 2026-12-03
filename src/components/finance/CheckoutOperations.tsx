@@ -1,3 +1,4 @@
+import {Link} from "react-router-dom";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -401,6 +402,7 @@ export default function CheckoutOperations() {
       <header className="flex flex-wrap justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold">Coș, Stripe și facturi</h2>
+          {data?.manage && <Link className="text-sm underline" to="/profil?tab=commercial-codes&action=offer#oferta-personalizata">Creează ofertă personalizată</Link>}
           <p className="text-sm text-muted-foreground">
             Urmărește comenzile de la creare până la încasare, facturare și
             notificare.

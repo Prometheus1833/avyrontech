@@ -13,7 +13,7 @@ export type CheckoutSettings = InvoiceOptions & {
 export const defaultCheckoutPage = {
   title: "Finalizează comanda",
   intro:
-    "Configurează serviciile și verifică suma înainte de plată. Poți comanda și fără cont.",
+    "Un proiect bine făcut începe cu o alegere clară.",
   recommendations: true,
 };
 export type CheckoutPageSettings = typeof defaultCheckoutPage;

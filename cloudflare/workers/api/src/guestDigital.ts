@@ -152,6 +152,7 @@ guestDigitalRouter.get(api + "/offers/:item", async (c) => {
     offer: o
       ? {
           name: o.name,
+          sku: o.sku,
           amount: o.amount,
           terms: o.license_terms,revision:await offerRevision(o),
           assisted: !!o.assisted,

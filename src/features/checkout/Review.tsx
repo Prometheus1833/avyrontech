@@ -174,6 +174,11 @@ export default function Review({
               <span>
                 {l.description || l.name}
                 {l.quantity > 1 && " × " + l.quantity}
+                {l.sku && l.sku !== "custom-request" && (
+                  <small>
+                    <code>{l.sku}</code>
+                  </small>
+                )}
                 {l.notes && <small>{l.notes}</small>}
               </span>
               <b>
@@ -181,6 +186,11 @@ export default function Review({
               </b>
             </div>
           ))}
+          {!!order.discount_cents && order.subtotal_cents != null && (
+            <div className="ck-row">
+              Subtotal <b>{ron(order.subtotal_cents)}</b>
+            </div>
+          )}
           {!!order.discount_cents && (
             <div className="ck-row">
               Reducere <b>−{ron(order.discount_cents)}</b>

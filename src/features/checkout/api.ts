@@ -10,6 +10,10 @@ export type Contact = {
   taxId: string;
 };
 export type QuotedLine = {
+  sku?: string;
+  referenceUnitPriceCents?: number | null;
+  referenceCurrency?: string;
+  billingMonths?: number;
   type?: string;
   name: string;
   quantity: number;
@@ -35,6 +39,7 @@ export type Order = {
   total_cents: number;
   requires_manual_quote?: number;
   discount_cents?: number;
+  subtotal_cents?: number;
 };
 export const ron = (minor: number) =>
   new Intl.NumberFormat("ro-RO", { style: "currency", currency: "RON" }).format(

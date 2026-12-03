@@ -38,3 +38,11 @@ export const COMMERCIAL_REFERENCE_SOURCES = [
     billing_cycle: item.billing,
   })),
 ];
+
+/** A published one-off service can be quoted before its fiscal setup is complete. */
+export function canQuoteOneTime(article: {billing_cycle:string;entity_type:string;entity_key:string}) {
+  if (article.billing_cycle === "one_time") return true;
+  if (article.billing_cycle !== "unreviewed" || article.entity_type !== "service") return false;
+  const source = SERVICE_COMMERCIAL_SOURCES.find(s => s.entity_key === article.entity_key);
+  return !!source && (!("billing_cycle" in source) || source.billing_cycle === "one_time");
+}

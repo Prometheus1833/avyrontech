@@ -18,6 +18,7 @@ export type Catalog = {
   services: CartCatalogEntry[];
   products: CartCatalogEntry[];
   subscriptions?: CommerceCatalogItem[];
+  packages?: CommerceCatalogItem[];
 };
 export function cartDisplayItem(
   item: AccountCartItem,
@@ -36,7 +37,7 @@ export function cartDisplayItem(
     const recurring = item.type === "service" && entry.sku && commerceItemBySku(entry.sku)?.type === "subscription";
     return {
       ...item,
-      name: entry.name,
+      name: entry.key==="premium-website"?"Website Prezentare Profesional":entry.name,
       ...(item.type==="service" ? {serviceKey:entry.key}:{}),
       sku: entry.sku || "custom-request",
       ...(recurring ? { type: "subscription", period: item.period ?? "monthly" } as const : {}),
@@ -47,15 +48,17 @@ export function cartDisplayItem(
     };
   }
   const preset =
-    (catalog.subscriptions || []).find((p) => p.sku === item.sku) ||
+    [...(catalog.subscriptions || []), ...(catalog.packages || [])].find((p) => p.sku === item.sku) ||
     commerceItemBySku(item.sku);
-  if (preset)
+  if (preset) {
+    const currency = preset.referenceCurrency ?? preset.currency;
     return {
       ...item,
       name: preset.name,
-      price_estimate: preset.unitPriceCents ?? undefined,
-      price_currency: preset.currency,
+      price_estimate: currency === "RON" || currency === "EUR" ? preset.referencePriceCents ?? preset.unitPriceCents ?? undefined : undefined,
+      price_currency: currency === "RON" || currency === "EUR" ? currency : undefined,
     };
+  }
   return { ...item, price_estimate: undefined, price_currency: undefined };
 }
 export function safeInvoiceDownload(
