@@ -1,109 +1,198 @@
-import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useEffect, useState, type CSSProperties } from "react";
 
 type Language = "ro" | "en";
 type Brand = {
   name: string;
-  logo: string;
-  role: Record<Language, string>;
+  logo?: string;
+  tint: string;
   href?: string;
 };
 
-const brands: Brand[] = [
-  { name: "Cloudflare", logo: "cloudflare.webp", role: { ro: "Livrare globală și protecție", en: "Global delivery and protection" } },
-  { name: "Benvora Grup", logo: "benvora.webp", href: "https://masajlabirou.com/", role: { ro: "Masaj la birou", en: "Workplace massage" } },
-  { name: "GitHub", logo: "github.svg", role: { ro: "Versiuni, verificări și livrare", en: "Version control and delivery" } },
-  { name: "Hostico", logo: "hostico.svg", role: { ro: "Domenii și infrastructură locală", en: "Domains and local infrastructure" } },
-  { name: "Three.js", logo: "three.svg", role: { ro: "Experiențe 3D interactive", en: "Interactive 3D experiences" } },
-  { name: "TDG Resurse Umane", logo: "tdg.webp", href: "https://demo9.avyron.eu/", role: { ro: "Recrutare și resurse umane", en: "Recruitment and HR" } },
-  { name: "GSAP", logo: "gsap.svg", role: { ro: "Animații și tranziții", en: "Animation and transitions" } },
-  { name: "Poimandres", logo: "poimandres.webp", role: { ro: "Post-procesare pentru scene 3D", en: "Post-processing for 3D scenes" } },
-  { name: "CSS", logo: "css.svg", role: { ro: "Interfețe adaptive", en: "Responsive interfaces" } },
-  { name: "Cutiuța Magică", logo: "cutiuta-magica.svg", href: "https://cutiutamagica.eu/", role: { ro: "Magazin de cutiuțe muzicale", en: "Music box shop" } },
-  { name: "React", logo: "react.svg", role: { ro: "Interfețe bazate pe componente", en: "Component-based interfaces" } },
-  { name: "TypeScript", logo: "typescript.svg", role: { ro: "Tipizare și verificare a codului", en: "Type checking and code validation" } },
-  { name: "Flawless Studio", logo: "flawless.webp", href: "https://www.flawlesstudio.ro/", role: { ro: "Estetică și îngrijire", en: "Beauty and skincare" } },
-  { name: "Vite", logo: "vite.svg", role: { ro: "Build și dezvoltare frontend", en: "Frontend development and builds" } },
+const partners: Brand[] = [
+  {
+    name: "Benvora Grup",
+    logo: "benvora.webp",
+    tint: "#dfecfa",
+    href: "https://masajlabirou.com/",
+  },
+  {
+    name: "Flawless Studio",
+    logo: "flawless.webp",
+    tint: "#fceacf",
+    href: "https://www.flawlesstudio.ro/",
+  },
+  {
+    name: "Retuvo",
+    logo: "retuvo.webp",
+    tint: "#e1f3eb",
+    href: "https://retuvo.ro/",
+  },
+  {
+    name: "înuz.ro",
+    logo: "inuz.webp",
+    tint: "#e0eaff",
+    href: "https://inuz.ro/",
+  },
+  {
+    name: "GOTRONIC",
+    logo: "gotronic.svg",
+    tint: "#fae5cb",
+    href: "https://gotronic.ro/",
+  },
+  {
+    name: "CLAR Lumânări",
+    logo: "clarlumanari.webp",
+    tint: "#f5e3cd",
+    href: "https://clarlumanari.ro/",
+  },
+  { name: "Cabana Perla Suceviței", tint: "#dce9df" },
+  {
+    name: "TDG Resurse Umane",
+    logo: "tdg.webp",
+    tint: "#f3ead4",
+    href: "https://demo9.avyron.eu/",
+  },
+  {
+    name: "Cutiuța Magică",
+    logo: "cutiuta-magica.svg",
+    tint: "#efdfc6",
+    href: "https://cutiutamagica.eu/",
+  },
 ];
 
-function advance(track: HTMLDivElement, direction: -1 | 1) {
-  const max = track.scrollWidth - track.clientWidth;
-  const step = track.children[1].getBoundingClientRect().left - track.children[0].getBoundingClientRect().left;
-  let left = Math.round(track.scrollLeft / step + direction) * step;
-  if (direction === 1 && track.scrollLeft >= max - 2) left = 0;
-  if (direction === -1 && track.scrollLeft <= 2) left = max;
-  track.scrollTo({ left, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+const technologies: Brand[] = [
+  { name: "GitHub", logo: "github.svg", tint: "#e4e6ed" },
+  { name: "Gmail", logo: "gmail.webp", tint: "#f5e4de" },
+  { name: "Webmail · Roundcube", logo: "roundcube.svg", tint: "#dbeef6" },
+  { name: "HTML5", logo: "html.svg", tint: "#ffe6da" },
+  { name: "CSS", logo: "css.svg", tint: "#eee2f7" },
+  { name: "Tailwind CSS", logo: "tailwind.svg", tint: "#d6f1f8" },
+  { name: "Cloudflare", logo: "cloudflare.webp", tint: "#ffecd5" },
+  { name: "Hostico", logo: "hostico.svg", tint: "#fae6e5" },
+  { name: "Three.js", logo: "three.svg", tint: "#dee5e9" },
+  { name: "GSAP", logo: "gsap.svg", tint: "#e4f6d2" },
+  { name: "Poimandres", logo: "poimandres.webp", tint: "#e1e3e7" },
+  { name: "React", logo: "react.svg", tint: "#d5edf7" },
+  { name: "TypeScript", logo: "typescript.svg", tint: "#daeafb" },
+  { name: "Vite", logo: "vite.svg", tint: "#eae1fa" },
+];
+
+function shuffled(brands: Brand[]) {
+  const result = [...brands];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
 }
 
-export default function TechnologyPartnersCarousel({ lang }: { lang: Language }) {
-  const track = useRef<HTMLDivElement>(null);
+function BrandLane({
+  brands,
+  title,
+  id,
+}: {
+  brands: Brand[];
+  title: string;
+  id: string;
+}) {
+  // Keep the prerender and first client render identical. Both visual copies always share the same order.
   const [ordered, setOrdered] = useState(brands);
-  const [paused, setPaused] = useState(false);
-  const ro = lang === "ro";
-
-  useEffect(() => {
-    const shuffled = [...brands];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    setOrdered(shuffled);
-  }, []);
-
-  useEffect(() => {
-    const lane = track.current;
-    if (!lane || paused || typeof IntersectionObserver === "undefined") return;
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    let timer: number | undefined;
-    let visible = false;
-    function schedule() {
-      window.clearInterval(timer);
-      if (!lane || !visible || document.hidden || motion.matches) return;
-      const element = lane;
-      timer = window.setInterval(() => {
-        if (!element.parentElement?.matches(":hover, :focus-within, :active")) advance(element, 1);
-      }, 5200);
-    }
-    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; schedule(); });
-    observer.observe(lane);
-    motion.addEventListener("change", schedule);
-    document.addEventListener("visibilitychange", schedule);
-    return () => {
-      observer.disconnect();
-      motion.removeEventListener("change", schedule);
-      document.removeEventListener("visibilitychange", schedule);
-      window.clearInterval(timer);
-    };
-  }, [paused]);
+  useEffect(() => setOrdered(shuffled(brands)), [brands]);
 
   return (
-    <section className="brand-gallery" aria-labelledby="technology-partners-title">
-      <header className="brand-gallery-heading">
-        <div>
-          <p className="partner-kicker">{ro ? "Tehnologii și parteneri" : "Technology and partners"}</p>
-          <h2 id="technology-partners-title">{ro ? "Un ecosistem ales pentru performanță" : "An ecosystem chosen for performance"}</h2>
-          <p>{ro ? "Partenerii cu care lucrăm și tehnologiile pe care le alegem pentru fiecare proiect." : "The partners we work with and the technologies we choose for each project."}</p>
-        </div>
-        <div className="brand-gallery-controls">
-          <Button variant="outline" size="icon" onClick={() => track.current && advance(track.current, -1)} aria-label={ro ? "Înapoi" : "Previous"}><ChevronLeft aria-hidden /></Button>
-          <Button variant="outline" size="icon" className="motion-reduce:hidden" onClick={() => setPaused(v => !v)} aria-label={paused ? (ro ? "Reia derularea" : "Resume scrolling") : (ro ? "Oprește derularea" : "Pause scrolling")}>{paused ? <Play aria-hidden /> : <Pause aria-hidden />}</Button>
-          <Button variant="outline" size="icon" onClick={() => track.current && advance(track.current, 1)} aria-label={ro ? "Înainte" : "Next"}><ChevronRight aria-hidden /></Button>
-        </div>
-      </header>
-      <div ref={track} className="brand-gallery-track" tabIndex={0} role="region" aria-labelledby="technology-partners-title" data-testid="technology-partners-carousel">
-        {ordered.map(item => (
-          <article className="brand-tile" data-brand={item.logo.split(".")[0]} key={item.name}>
-            <div className="brand-tile-art" aria-hidden="true">
-              <img src={"/images/partners/" + item.logo} alt="" width="160" height="80" loading="lazy" decoding="async" />
-            </div>
-            <div className="brand-tile-caption">
-              <h3>{item.href ? <a href={item.href} target="_blank" rel="noopener noreferrer">{item.name}<ArrowUpRight size={17} aria-hidden /></a> : item.name}</h3>
-              <p>{item.role[lang]}</p>
-            </div>
-          </article>
+    <section className="brand-lane" aria-labelledby={id}>
+      <h3 id={id}>{title}</h3>
+      {/* Keyboard and screen reader users get one stable list in the same order as the rail. */}
+      <ul className="brand-directory">
+        {ordered.map(({ name, href }) => (
+          <li key={name}>
+            {href ? (
+              <a href={href} target="_blank" rel="noopener noreferrer">
+                {name}
+              </a>
+            ) : (
+              name
+            )}
+          </li>
         ))}
+      </ul>
+      <div className="brand-window" aria-hidden="true">
+        <div className="brand-belt">
+          {[0, 1].map((copy) => (
+            <div className="brand-sequence" key={copy}>
+              {ordered.map(({ name, logo, tint, href }) => {
+                const content = (
+                  <>
+                    {logo && (
+                      <img
+                        src={"/images/partners/" + logo}
+                        alt=""
+                        width="58"
+                        height="34"
+                        loading="lazy"
+                        decoding="async"
+                        draggable={false}
+                      />
+                    )}
+                    <span>{name}</span>
+                  </>
+                );
+                return (
+                  <div
+                    key={name}
+                    className={
+                      logo ? "brand-chip" : "brand-chip brand-wordmark"
+                    }
+                    style={{ "--brand-tint": tint } as CSSProperties}
+                  >
+                    {href ? (
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        tabIndex={-1}
+                        draggable={false}
+                      >
+                        {content}
+                      </a>
+                    ) : (
+                      <div>{content}</div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
       </div>
+    </section>
+  );
+}
+
+export default function TechnologyPartnersCarousel({
+  lang,
+}: {
+  lang: Language;
+}) {
+  const ro = lang === "ro";
+  return (
+    <section
+      className="brand-gallery"
+      aria-labelledby="technology-partners-title"
+    >
+      <h2 id="technology-partners-title">
+        {ro ? "Tehnologii și parteneri" : "Technology and partners"}
+      </h2>
+      <BrandLane
+        id="partner-brands"
+        title={ro ? "Parteneri și clienți" : "Partners and clients"}
+        brands={partners}
+      />
+      <BrandLane
+        id="technology-brands"
+        title={ro ? "Tehnologii" : "Technologies"}
+        brands={technologies}
+      />
     </section>
   );
 }
