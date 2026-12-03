@@ -7,7 +7,7 @@ import {
 } from "@/features/avyStudio/registry";
 import type { Choice } from "./catalog";
 
-const sections = ["Servicii", "Produse Development", "AVY Studio"] as const;
+const sections = ["Servicii", "Produse Development", "AVY Studio", "Abonamente"] as const;
 export default function CatalogPicker({
   choices,
   full,
@@ -20,9 +20,7 @@ export default function CatalogPicker({
   const [section, setSection] = useState<(typeof sections)[number]>("Servicii");
   const [choice, setChoice] = useState(""),
     [studio, setStudio] = useState<string>(publicStudioCategories[0].id);
-  const items = choices.filter((i) =>
-    section === "Servicii" ? !i.productSlug : !!i.productSlug,
-  );
+  const items = choices.filter((item) => item.section === section);
   const selected = items.find((i) => i.key === choice) ?? items[0];
   const editor =
     publicStudioCategories.find((c) => c.id === studio) ??
@@ -109,14 +107,6 @@ export default function CatalogPicker({
             </button>
           )}
         </form>
-      )}
-      {section !== "AVY Studio" && selected && (
-        <p className="ck-catalog-meta">
-          <code>
-            {selected.sku === "custom-request" ? "La cerere" : selected.sku}
-          </code>
-          <span>{selected.price}</span>
-        </p>
       )}
     </div>
   );

@@ -32,3 +32,11 @@ Acest document privește exclusiv AVYRON; nu modifică sistemele Cutiuța Magic�
 6. Revolut Business Banking se conectează ulterior numai cu permisiuni read-only și contul RON existent. Revolut Merchant nu este conexiunea bancară. Până atunci, nu marca payouturile Stripe drept bani văzuți în bancă.
 
 Lipsesc încă autentificarea API și testele providerilor, sincronizarea tranzacțiilor Revolut Business, comisioanele/payouturile Stripe, e-Factura, proformele și stornările validate cu firma, precum și fluxurile de rambursare. Acestea nu sunt simulate ca operaționale în interfață și nu necesită noi agenți AI.
+
+## POS NETOPIA pentru avyron.ro
+
+Coșul folosește API v2 în modul găzduit. Pentru Workerul de test setează `NETOPIA_MODE=sandbox`, semnătura POS-ului AVYRON de test în `NETOPIA_POS_SIGNATURE`, cheia API în `NETOPIA_API_KEY` și cheia publică de verificare IPN în format PEM SubjectPublicKeyInfo în `NETOPIA_IPN_PUBLIC_KEY`. Dacă NETOPIA livrează certificatul de verificare în format X.509, cheia publică se extrage cu `openssl x509 -in certificat.pem -pubkey -noout`. Folosește certificatul de verificare indicat pentru mediul respectiv. Cheia privată POS nu este necesară pentru API v2.
+
+`NETOPIA_ENABLED=true` afișează metoda de plată când configurația este completă. În producție Workerul cere `NETOPIA_MODE=live`. Activarea se face după aprobarea POS-ului avyron.ro și verificarea în sandbox a unei comenzi, a revenirii în coș și a notificării semnate la `/api/billing/webhooks/netopia`. În AVYRON OS, secțiunea Financiar → Coș afișează disponibilitatea configurației. Referința tranzacției se regăsește în încasarea AVYRON și în documentul de încasare asociat facturii Oblio.
+
+NETOPIA deservește plățile unice în lei pentru date de facturare din România. Stripe gestionează abonamentele și cardurile salvate. Notificările de retur, reversare și dispută intră în lista financiară de verificat. O inițiere cu răspuns incert rezervă comanda până la clarificarea stării tranzacției prin notificare sau reconciliere.

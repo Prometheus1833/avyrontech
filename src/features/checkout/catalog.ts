@@ -11,6 +11,7 @@ export type Choice = {
   type: AccountCartItem["type"];
   serviceKey?: string;
   productSlug?: string;
+  section: "Servicii" | "Produse Development" | "Abonamente";
   group: string;
   price: string;
   configure?: string;
@@ -19,7 +20,7 @@ export function priceLabel(
   amount: number | null | undefined,
   currency: string,
   from = false,
-  monthly = false,
+  cycle?: string,
 ) {
   if (amount == null) return "La ofertă";
   const price = new Intl.NumberFormat("ro-RO", {
@@ -30,7 +31,7 @@ export function priceLabel(
     price +
     " " +
     (currency === "RON" ? "lei" : currency) +
-    (monthly ? "/lună" : "")
+    (cycle === "monthly" ? "/lună" : cycle === "annual" || cycle === "yearly" ? "/an" : cycle === "quarterly" ? "/trimestru" : "")
   );
 }
 const groups: Record<string, string> = {
@@ -50,11 +51,20 @@ const groups: Record<string, string> = {
 };
 export function catalogChoices(catalog: Catalog): Choice[] {
   const choices: Choice[] = [];
+  const subscriptions = new Map((catalog.subscriptions || []).map(item => [item.sku, item]));
+  const isRecurringCycle = (cycle?: string) => ["monthly", "annual", "yearly", "quarterly"].includes(cycle || "");
+  const identities = new Set<string>();
+  function add(choice: Choice) {
+    const identity = choice.sku === "custom-request" ? choice.key : choice.sku;
+    if (identities.has(identity)) return;
+    identities.add(identity);
+    choices.push(choice);
+  }
   for (const entry of catalog.services) {
     const sku = entry.sku || "custom-request",
-      preset = commerceItemBySku(sku);
+      preset = subscriptions.get(sku) || commerceItemBySku(sku);
     const recurring = preset?.type === "subscription";
-    choices.push({
+    add({
       key: recurring ? sku : "s:" + entry.key,
       name:
         entry.key === "premium-website"
@@ -63,6 +73,8 @@ export function catalogChoices(catalog: Catalog): Choice[] {
       sku,
       type: recurring ? "subscription" : "service",
       serviceKey: entry.key,
+      section: recurring || preset?.billing === "monthly" || entry.category === "website-subscription" ||
+        isRecurringCycle(entry.billingCycle) ? "Abonamente" : "Servicii",
       group:
         entry.key === "premium-website"
           ? "Prezență online"
@@ -73,7 +85,7 @@ export function catalogChoices(catalog: Catalog): Choice[] {
         entry.priceMinor,
         entry.currency,
         entry.priceModel === "starting_at",
-        entry.billingCycle === "monthly",
+        entry.billingCycle || preset?.billing,
       ),
       configure:
         entry.category === "website-subscription"
@@ -85,29 +97,31 @@ export function catalogChoices(catalog: Catalog): Choice[] {
     });
   }
   for (const entry of catalog.products)
-    choices.push({
+    add({
       key: "p:" + entry.key,
       name: entry.name,
       sku: entry.sku || "custom-request",
       type: "product",
       productSlug: entry.key,
+      section: isRecurringCycle(entry.billingCycle) || subscriptions.has(entry.sku || "") ? "Abonamente" : "Produse Development",
       group: groups[entry.category] || "Produse digitale",
       price: priceLabel(
         entry.priceMinor,
         entry.currency,
         entry.priceModel === "starting_at",
+        entry.billingCycle,
       ),
     });
   for (const i of [
     ...(catalog.subscriptions || []),
     ...(catalog.packages || []),
   ]) {
-    if (choices.some((c) => c.sku === i.sku)) continue;
-    choices.push({
+    add({
       key: i.sku,
       name: i.name,
       sku: i.sku,
       type: i.type,
+      section: i.type === "subscription" || i.billing === "monthly" ? "Abonamente" : "Servicii",
       group:
         i.billing === "monthly"
           ? "Abonamente de mentenanță și promovare"
@@ -116,7 +130,7 @@ export function catalogChoices(catalog: Catalog): Choice[] {
         i.referencePriceCents ?? i.unitPriceCents,
         i.referenceCurrency ?? i.currency,
         i.priceModel === "starting_at",
-        i.billing === "monthly",
+        i.billing,
       ),
     });
   }

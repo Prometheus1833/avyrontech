@@ -82,10 +82,10 @@ export function safeInvoiceDownload(
 }
 
 /** Provider redirects never receive the AVYRON bearer token. */
-export function safePaymentRedirect(raw: string | null | undefined, provider: "stripe" | "revolut") {
+export function safePaymentRedirect(raw: string | null | undefined, provider: "stripe" | "revolut" | "netopia") {
   let url: URL;
   try{url=new URL(raw || "")}catch{throw Error("Procesatorul nu a returnat o adresă de plată sigură.")}
-  const allowed = provider === "stripe" ? ["checkout.stripe.com", "billing.stripe.com"] : ["checkout.revolut.com", "pay.revolut.com", "revolut.me"];
+  const allowed = provider === "stripe" ? ["checkout.stripe.com", "billing.stripe.com"] : provider === "netopia" ? ["secure.netopia-payments.com", "secure-sandbox.netopia-payments.com"] : ["checkout.revolut.com", "pay.revolut.com", "revolut.me"];
   if (url.protocol !== "https:" || url.username || url.password || url.port || !allowed.includes(url.hostname)) throw Error("Procesatorul nu a returnat o adresă de plată sigură.");
   return url.href;
 }

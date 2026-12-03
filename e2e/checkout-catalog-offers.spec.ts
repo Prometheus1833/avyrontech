@@ -20,6 +20,14 @@ test("checkout groups the catalog, shows the website scope and opens a coded gue
     orderId = "mock-offer";
   await page.route("**/api/**", async (route) => {
     const p = new URL(route.request().url()).pathname;
+    if (p.endsWith("/checkout-page")) return route.fulfill({ json: {netopia:true} });
+    if (p.endsWith("/pay")) {
+      const body=route.request().postDataJSON();
+      expect(body.provider).toBe("netopia");
+      expect(body.savePaymentMethod).toBe(false);
+      expect(body.netopiaBilling.postalCode).toBe("700000");
+      return route.fulfill({status:503,json:{error:{code:"provider_unconfigured"}}});
+    }
     if (p.endsWith("/checkout/catalog"))
       return route.fulfill({
         json: {
@@ -42,6 +50,8 @@ test("checkout groups the catalog, shows the website scope and opens a coded gue
               currency: "RON",
             },
           ],
+          subscriptions: [{sku: "plan-test", name: "Mentenanță", type: "subscription", billing: "monthly", currency: "RON", unitPriceCents: 5000}],
+          packages: [{sku: "plan-test", name: "Mentenanță", type: "subscription", billing: "monthly", currency: "RON", unitPriceCents: 5000}],
           products: [
             {
               key: "card-holografic",
@@ -74,7 +84,8 @@ test("checkout groups the catalog, shows the website scope and opens a coded gue
             discount_cents: 14500,
             total_cents: 130500,
             status: "quoted",
-            requires_manual_quote: 1,
+            currency: "RON",
+            requires_manual_quote: 0,
           },
         },
       });
@@ -106,13 +117,17 @@ test("checkout groups the catalog, shows the website scope and opens a coded gue
     page.getByRole("button", { name: "Servicii", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(select).toHaveValue("s:premium-website");
-  await expect(page.locator(".ck-catalog-meta")).toContainText(
+  await expect(select.locator("option:checked")).toContainText(
     /de la 1[.\s]?450 lei/,
   );
   await page.getByRole("button", { name: "Adaugă articolul selectat" }).click();
   await expect(page.locator(".ck-item .ck-features li")).toHaveCount(5);
   await expect(page.locator(".ck-item")).toContainText("15–35");
-  await expect(page.locator(".ck-item code")).toHaveText("AVY-SRV-WEB-001");
+  await expect(page.getByText("AVY-SRV-WEB-001", {exact:true})).toHaveCount(0);
+  await expect(select.getByRole("option", {name: /Mentenanță/})).toHaveCount(0);
+  await page.getByRole("button", {name: "Abonamente", exact: true}).click();
+  await expect(select.locator("option")).toHaveCount(1);
+  await expect(select.locator("option:checked")).toContainText("Mentenanță");
   await page.getByRole("button", { name: "Produse Development" }).click();
   await expect(select).toHaveValue("p:card-holografic");
   await page.getByRole("button", { name: "AVY Studio", exact: true }).click();
@@ -132,7 +147,16 @@ test("checkout groups the catalog, shows the website scope and opens a coded gue
   await expect(page).toHaveURL(/checkout\?order=mock-offer$/);
   await expect(page.getByText("Subtotal", { exact: false })).toBeVisible();
   await expect(page.locator(".ck-total")).toContainText(/1[.\s]?305/);
-  await expect(page.getByText("AVY-SRV-WEB-001")).toBeVisible();
+  await expect(page.getByText("AVY-SRV-WEB-001")).toHaveCount(0);
+  await expect(page.getByRole("button",{name:/Continuă în Stripe/})).toBeVisible();
+  await page.getByLabel("Procesator de plată").selectOption("netopia");
+  const address=page.getByRole("group",{name:/Date de facturare pentru plata prin NETOPIA/});
+  for (const [label,value] of Object.entries({Prenume:"Ana",Nume:"Test",Telefon:"0712345678",Localitate:"Iași","Județ / sector":"Iași","Cod poștal":"700000","Stradă și număr":"Strada Test 1"}))
+    await address.getByLabel(label,{exact:true}).fill(value);
+  const payment=page.waitForRequest(req=>req.url().endsWith("/pay") && req.method()==="POST");
+  await page.getByRole("button",{name:/Continuă în NETOPIA/}).click();
+  await payment;
+
 });
 
 test("staff builds a two-service offer using the published prices", async ({

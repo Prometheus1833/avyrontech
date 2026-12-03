@@ -347,4 +347,8 @@
 .ck-features { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,190px),1fr)); gap: .55rem 1rem; padding: 0; margin: 1rem 0; list-style: none; }
 .ck-features li { display: flex; align-items: flex-start; gap: .4rem; font-size: .85rem; line-height: 1.45; color: #cedce7; }
 .ck-features svg { flex: 0 0 auto; margin-top: .18rem; color: #82dbb7; }
-@media(max-width:520px){.ck .ck-catalog .ck-picker {display:grid;grid-template-columns:1fr;} .ck .ck-categories{display:grid;grid-template-columns: .8fr 1.4fr 1fr;gap:.2rem;} .ck .ck-categories button{padding:.45rem .25rem;line-height:1.2;min-height:44px;white-space:normal;}}
+@media(max-width:520px){.ck .ck-catalog .ck-picker {display:grid;grid-template-columns:1fr;} .ck .ck-categories{display:grid;grid-template-columns: repeat(2,minmax(0,1fr));gap:.2rem;} .ck .ck-categories button{padding:.45rem .25rem;line-height:1.2;min-height:44px;white-space:normal;}}
+
+.ck-payment-form { display: grid; gap: .85rem; }
+.ck-netopia-address { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap: .75rem; border: 1px solid #37534d; border-radius: .75rem; padding: 1rem; }
+.ck-netopia-address legend { padding: 0 .4rem; }
