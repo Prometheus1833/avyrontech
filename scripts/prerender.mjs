@@ -35,6 +35,9 @@ const subscriptionModules = readdirSync(resolve(distDir, "assets")).filter((file
 );
 if (subscriptionModules.length !== 1) throw new Error("Expected one built website subscription module for route preloading");
 
+const studioModules = readdirSync(resolve(distDir, "assets")).filter(file => /^Studio-[\w-]+\.js$/.test(file));
+if (studioModules.length !== 1) throw new Error("Expected one AVY Studio module for route preloading");
+
 const outDir = resolve(root, "node_modules/.avyron-prerender");
 
 // 1. Bundle the app for Node (single React instance, CJS deps interop handled
@@ -186,6 +189,13 @@ async function renderRoute(route) {
   }
   await tick(120);
 
+  if (container.querySelector("main[data-studio-section]")) {
+    const preload = doc.createElement("link");
+    preload.rel = "modulepreload";
+    preload.setAttribute("crossorigin", "");
+    preload.href = `/assets/${studioModules[0]}`;
+    doc.head.appendChild(preload);
+  }
   if (route === "/portofoliu" || route === "/en/portfolio") {
     const preload = doc.createElement("link");
     preload.rel = "modulepreload";

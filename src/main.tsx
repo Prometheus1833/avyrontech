@@ -30,4 +30,14 @@ import "./index.css";
   }
 })();
 
-createRoot(document.getElementById("root")!).render(<App />);
+const container = document.getElementById("root")!;
+const root = createRoot(container);
+if (container.querySelector("main[data-studio-section]")) {
+  // Keep the prerendered configurator on screen while its route module downloads.
+  import("./features/avyStudio/Studio").then(
+    ({default: Studio}) => root.render(<App AvyStudio={Studio} />),
+    () => root.render(<App />),
+  );
+} else {
+  root.render(<App />);
+}

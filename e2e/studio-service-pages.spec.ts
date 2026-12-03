@@ -298,3 +298,26 @@ test("assessments recalculate the score when questions are moved and removed",as
   await form.getByRole("button",{name:"Elimină · 2"}).click();
   await expect(form.locator("output")).toContainText("10");
 });
+
+test("keeps the prerendered card configurator visible while the Studio module downloads",async({page})=>{
+  let release!:()=>void;
+  const gate = new Promise<void>(resolve=>{release=resolve;});
+  let intercepted!:()=>void;
+  const requested = new Promise<void>(resolve=>{intercepted=resolve;});
+  await page.route(/\/assets\/Studio-[\w-]+\.js$/,async route=>{
+    intercepted();
+    await gate;
+    await route.continue();
+  });
+  const navigation=page.goto("/carte-de-vizita/",{waitUntil:"commit"});
+  try {
+    await navigation;
+    await requested;
+    await expect(page.locator("#card-designer")).toBeVisible();
+    await expect(page.getByText("Se încarcă pagina…",{exact:true})).toHaveCount(0);
+    await expect(page.locator('link[rel="modulepreload"][href*="/Studio-"]')).toHaveCount(1);
+  } finally {release();}
+  const card=page.locator("#card-designer");
+  await card.getByLabel("Nume",{exact:true}).fill("Card personal");
+  await expect(card.locator("svg text").filter({hasText:"Card personal"}).first()).toBeVisible();
+});

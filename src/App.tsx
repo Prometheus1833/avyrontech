@@ -10,7 +10,7 @@ import { trackPageViewWhenReady } from "@/lib/analytics";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { resetManagedHead } from "@/lib/seo";
 import { Bot, Loader2 } from "lucide-react";
-import { Suspense,useEffect,useRef,useState } from "react";
+import { Suspense,useEffect,useRef,useState,type ComponentType } from "react";
 import { BrowserRouter,Navigate,Route,Routes,useLocation } from "react-router-dom";
 import Index from "./pages/Index.tsx";
 
@@ -46,7 +46,7 @@ const LogoDinamic3D = lazyWithRetry(() => import("./pages/services/LogoDinamic3D
 const LogoStudio = lazyWithRetry(() => import("./pages/services/LogoStudioPage.tsx"));
 const GrowthService = lazyWithRetry(() => import("./pages/services/GrowthServicePage.tsx"));
 const AiOsConsole = lazyWithRetry(() => import("./pages/intern/AiOs.tsx"));
-const AvyStudio = lazyWithRetry(() => import("./features/avyStudio/Studio"));
+const LazyAvyStudio = lazyWithRetry(() => import("./features/avyStudio/Studio"));
 const ProduseApp = lazyWithRetry(() => import("./features/produse/ProduseApp.tsx"));
 const InternationalProductsHome = lazyWithRetry(() => import("./features/produse/pages/InternationalHome.tsx"));
 const AiProjects = lazyWithRetry(() => import("./pages/intern/AiProjects.tsx"));
@@ -179,7 +179,7 @@ const HeadManager = () => {
   return null;
 };
 
-const App = () => {
+const App = ({AvyStudio = LazyAvyStudio}: {AvyStudio?: ComponentType} = {}) => {
  const checkoutPath=typeof window!=="undefined"&&/^\/(checkout|cos)\/?$/.test(window.location.pathname);
  const servicePreview=typeof window!=="undefined"&&new URLSearchParams(window.location.search).has("servicePreview");
  return <LanguageProvider>
