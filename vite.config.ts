@@ -1,12 +1,17 @@
 import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import glsl from "vite-plugin-glsl";
 
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => ({
+export default defineConfig(async ({ command, mode }) => ({
+  // Production uses Vite's esbuild JSX transform. SWC provides development refresh.
+  esbuild: command === "build" ? {
+    jsx: "automatic",
+    jsxImportSource: "react",
+    tsconfigRaw: { compilerOptions: { useDefineForClassFields: true } },
+  } : undefined,
   server: {
     host: "::",
     port: 8080,
@@ -15,7 +20,7 @@ export default defineConfig(({ mode }) => ({
     },
   },
   plugins: [
-    react(),
+    command === "serve" && (await import("@vitejs/plugin-react-swc")).default(),
     // Shaderele Bibliotecii sunt fișiere .glsl importate ca string-uri.
     glsl(),
     mode === "development" && componentTagger(),
