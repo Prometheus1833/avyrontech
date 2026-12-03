@@ -1,5 +1,5 @@
 import { normalizeDashboardSearch } from "@/lib/dashboardSearch";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { categoryPaths, studioCategories, studioInDevelopment } from "@/features/avyStudio/registry";
 import { studioDivisions } from "@/features/avyStudio/catalogCopy";
 import { publicStudioFormats } from "@/features/avyStudio/exportGuides";
@@ -9,6 +9,8 @@ import { apiUrl } from "@/lib/apiBase";
 import { publicSiteHref } from "@/lib/appHost";
 
 
+
+const InternalEditor = lazy(() => import("./StudioInternalEditor"));
 
 function OfferCheck({ sku }: { sku: string }) {
   const [message, setMessage] = useState("");
@@ -37,6 +39,7 @@ function OfferCheck({ sku }: { sku: string }) {
 }
 
 export default function StudioInventory() {
+  const [open, setOpen] = useState<string | null>(null);
   const [view, setView] = useState("all");
   const [search, setSearch] = useState("");
   const matches = studioCategories.filter(service => {
@@ -73,6 +76,15 @@ export default function StudioInventory() {
               <strong>{service.ro}</strong>
               <span className="text-xs text-slate-300">{pending ? "În dezvoltare" : "Pagină publică"}</span>
             </div>
+            {pending && <div>
+              <button type="button" className="min-h-11 underline" aria-expanded={open === service.id}
+                onClick={() => setOpen(open === service.id ? null : service.id)}>
+                {open === service.id ? "Închide configuratorul" : "Deschide configuratorul intern"}
+              </button>
+              {open === service.id && <Suspense fallback={<p role="status">Se deschide configuratorul…</p>}>
+                <InternalEditor service={service.id} />
+              </Suspense>}
+            </div>}
             {!pending && <>
               <p className="text-slate-300">{quote ? "Configurare și cerere de ofertă" : service.id === "logo-profesional" ? "Ateliere Logo 2D și 3D" : service.id === "card-digital-urgenta" ? "Smart Card și contacte de urgență" : isStudioExport(service.id) ? "Configurare și livrare digitală" : "Editor cu export din cont"}
                 {formats.length > 0 && " · " + formats.map(format => format.toUpperCase()).join(", ")}</p>

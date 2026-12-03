@@ -246,6 +246,11 @@ test("staff use the same Studio inventory for public offers and development serv
   await registry.getByLabel("Caută un serviciu").fill("calculator");
   await expect(registry.getByText("În dezvoltare", {exact:true})).toBeVisible();
   await expect(registry.getByRole("link")).toHaveCount(0);
+  await registry.getByRole("button", {name:"Deschide configuratorul intern"}).click();
+  await registry.getByLabel("Numele scenariului").fill("Tiraj intern");
+  await expect(registry.getByRole("button", {name:"Păstrează în sesiune"})).toBeVisible();
+  await registry.getByRole("button", {name:"Închide configuratorul"}).click();
+  await expect(registry.getByLabel("Numele scenariului")).toHaveCount(0);
 });
 
 test("loyalty totals follow the customer's card codes and signed entries", async ({page}) => {

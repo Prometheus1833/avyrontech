@@ -31,12 +31,12 @@ function readHistory(): Scenario[] {
     return [];
   }
 }
-export default function CostCalculator({ ro }: { ro: boolean }) {
+export default function CostCalculator({ ro, rememberOnDevice = true }: { ro: boolean; rememberOnDevice?: boolean }) {
   const exportFile = useFreeExport();
   const label = (a: string, b: string) => (ro ? a : b);
   const [values, setValues] = useState({ ...defaultCosts });
   const [name, setName] = useState("");
-  const [history, setHistory] = useState(readHistory);
+  const [history, setHistory] = useState(() => rememberOnDevice ? readHistory() : []);
   const [notice, setNotice] = useState("");
   const result = calculateBatch(values);
   const locale = ro ? "ro-RO" : "en-GB";
@@ -76,6 +76,11 @@ export default function CostCalculator({ ro }: { ro: boolean }) {
       ]
     : [];
   function persist(next: Scenario[]) {
+    if (!rememberOnDevice) {
+      setHistory(next);
+      setNotice(label("Lista sesiunii a fost actualizată.", "Session list updated."));
+      return;
+    }
     try {
       localStorage.setItem(
         "avyron.studio.cost-scenarios.v1",
@@ -179,7 +184,7 @@ export default function CostCalculator({ ro }: { ro: boolean }) {
               ])
             }
           >
-            {label("Salvează pe acest dispozitiv", "Save on this device")}
+            {rememberOnDevice ? label("Salvează pe acest dispozitiv", "Save on this device") : label("Păstrează în sesiune", "Keep in session")}
           </button>
           <button
             className="rounded-xl border px-4 py-3 disabled:opacity-50"

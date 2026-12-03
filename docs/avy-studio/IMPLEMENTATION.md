@@ -257,3 +257,5 @@ Fișa de produs RO/EN aflată în dezvoltare acceptă SKU, EAN/GTIN, model, lot 
 ### Smart Warranty · certificatul local al beneficiarului
 
 În editorul pașaportului de produs, formularul de garanție RO/EN generează un document HTML imprimabil cu produs și model, serie opțională, emitent, beneficiar, data achiziției, durată și condiții. Datele formularului se păstrează în memoria componentei. Descărcarea folosește fluxul comun de export. Fișa publică, JSON-LD și sursa linkului QR primesc exclusiv datele editorului de produs. Ruta rămâne în dezvoltare. Verificarea certificatului prin QR, solicitările de service, istoricul și notificările rămân deschise.
+
+În AVYRON OS, inventarul permite echipei să deschidă configuratorul fiecăruia dintre cele 13 servicii în dezvoltare. Editoarele se încarcă la cerere și folosesc controalele de acces existente. Scenariile calculatorului intern există numai în memoria sesiunii. Deschiderea unui configurator nu schimbă vizibilitatea serviciului sau starea aprobărilor comerciale.
