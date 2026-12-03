@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { readdirSync, readFileSync } from 'node:fs';
 import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it,vi } from 'vitest';
-import { createHmac } from 'node:crypto';
+import { createHmac, generateKeyPairSync, createHash, sign } from 'node:crypto';
 import {unzipSync,strFromU8} from "fflate";
 import {sendGuestWhatsApp} from "../../cloudflare/workers/api/src/guestWhatsApp";
 import {travelChaptersRouter} from "../../cloudflare/workers/api/src/travelChapters";
@@ -83,6 +83,51 @@ describe('Financial configuration and product sales — actual handlers and all 
     });
     afterEach(() => {db.close();vi.unstubAllGlobals()});
     const request = (path: string, body: unknown, method = 'POST') => app.request(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }, {});
+    it("settles only a signed AVYRON NETOPIA payment and creates one receipt and invoice record",async()=>{
+      actor="client";
+      const id=crypto.randomUUID();
+      const {publicKey,privateKey}=generateKeyPairSync("rsa",{modulusLength:2048});
+      const env={NETOPIA_MODE:"live",NETOPIA_ENABLED:"true",NETOPIA_POS_SIGNATURE:"test-avyron",
+        NETOPIA_API_KEY:"fixture",NETOPIA_IPN_PUBLIC_KEY:publicKey.export({format:"pem",type:"spki"}).toString()};
+      const line={name:"Serviciu",quantity:1,lineTotalCents:7535,invoiceProvider:"oblio",type:"service"};
+      db.prepare("INSERT INTO commerce_orders(id,user_id,items_json,subtotal_cents,total_cents,status,created_at,updated_at) VALUES(?,'client',?,7535,7535,'quoted',?,?)").run(id,JSON.stringify([line]),stamp,stamp);
+      let attempt="";
+      const remote=vi.fn(async (url:string, init?:RequestInit)=>{
+        if(url.endsWith("/v1/account")) return Response.json({id:"acct_fixture",charges_enabled:true});
+        expect(url).toBe("https://secure.netopia-payments.com/payment/card/start");
+        const body=JSON.parse(String(init?.body));
+        expect(body.order.amount).toBe(75.35);
+        expect(body.order.posSignature).toBe(env.NETOPIA_POS_SIGNATURE);
+        attempt=body.order.orderID;
+        return Response.json({payment:{ntpID:"ntp-fixture",paymentURL:"https://secure.netopia-payments.com/ui/card?p=fixture"}});
+      });
+      vi.stubGlobal("fetch",remote);
+      const checkout=(provider:string)=>app.request("/api/billing/checkout",{method:"POST",
+        headers:{"Content-Type":"application/json"},body:JSON.stringify({orderId:id,provider,netopiaBilling:{
+          firstName:"Ana",lastName:"Test",city:"Iași",state:"Iași",details:"Strada Test 1",phone:"0712345678",postalCode:"700000"}})},env);
+      expect((await checkout("netopia")).status).toBe(201);
+      expect((await checkout("netopia")).status).toBe(200);
+      expect((await checkout("stripe")).status).toBe(409);
+      const event={order:{orderID:attempt,posSignature:env.NETOPIA_POS_SIGNATURE},
+        payment:{amount:75.35,currency:"RON",status:3,ntpID:"ntp-fixture"}};
+      const notify=(signed:typeof event,payload=signed,aud=env.NETOPIA_POS_SIGNATURE)=>{
+        const header=Buffer.from(JSON.stringify({alg:"RS512"})).toString("base64url");
+        const claims=Buffer.from(JSON.stringify({iss:"NETOPIA Payments",aud:[aud],exp:Date.now()/1000+60,
+          sub:createHash("sha512").update(JSON.stringify(signed)).digest("base64")})).toString("base64url");
+        const unsigned=header+"."+claims;
+        const token=unsigned+"."+sign("RSA-SHA512",Buffer.from(unsigned),privateKey).toString("base64url");
+        return app.request("/api/billing/webhooks/netopia",{method:"POST",headers:{"Verification-token":token},body:JSON.stringify(payload)},env);
+      };
+      const wrong={...event,payment:{...event.payment,amount:1}};
+      expect((await notify(event,wrong)).status).toBe(401);
+      expect((await notify(event,event,"different-pos")).status).toBe(401);
+      expect((await notify(wrong)).status).toBe(409);
+      expect(db.prepare("SELECT status FROM commerce_orders WHERE id=?").get(id)?.status).toBe("accepted");
+      for(let i=0;i<2;i++) expect((await notify(event)).status).toBe(200);
+      expect(db.prepare("SELECT count(*) n FROM financial_revenues WHERE netopia_reference='ntp-fixture' AND payment_processor='netopia'").get()?.n).toBe(1);
+      expect(db.prepare("SELECT count(*) n FROM checkout_receipts WHERE order_id=?").get(id)?.n).toBe(1);
+      expect(db.prepare("SELECT count(*) n FROM billing_invoices WHERE order_id=?").get(id)?.n).toBe(1);
+    });
     it("protects the checkout settings and applies approved changes to the public page",async()=>{
       const root="/api/billing/admin/checkout";
       actor="client";expect((await app.request(root,{},{})).status).toBe(403);
@@ -91,7 +136,7 @@ describe('Financial configuration and product sales — actual handlers and all 
       const value={revision:original.revision,settings:{...original.settings,title:"Coș proiect",stripe:false,recommendations:false}};
       expect((await request(root+"/settings",value,"PUT")).status).toBe(200);
       expect((await request(root+"/settings",value,"PUT")).status).toBe(409);
-      expect(await (await app.request("/api/public/checkout-page",{},{})).json()).toEqual({title:"Coș proiect",intro:original.settings.intro,recommendations:false});
+      expect(await (await app.request("/api/public/checkout-page",{},{})).json()).toEqual({title:"Coș proiect",intro:original.settings.intro,recommendations:false,netopia:false});
       expect((await request("/api/public/digital/checkout",{})).status).toBe(409);
     });
     it.each(["commerce","studio"])("saves, issues and requests delivery exactly once from the universal invoice editor for %s",async source=>{

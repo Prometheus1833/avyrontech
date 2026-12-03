@@ -1,3 +1,4 @@
+import { netopiaBuyer, netopiaConfigured, netopiaStatus, startNetopia, verifyNetopiaIpn, type NetopiaBuyer } from "./netopia";
 import { boundedBody,changeAudit,checkoutAccess,draftSchema,orderPipeline,readInvoiceDraft,readOperations,settingsSchema,stripeCheckoutOpen,version } from "./checkoutOperations";
 import type { InvoicePreview } from "../../../../src/shared/checkoutOperations";
 import { sendCheckoutReceipts } from "./checkoutReceipt";
@@ -24,12 +25,12 @@ import { checkStripeAccount } from "./stripeAccount";
 
 export const billingRouter = new Hono<AppBindings>();
 const REVOLUT_VERSION = "2026-08-17";
-type Provider = "stripe" | "revolut";
+type Provider = "stripe" | "revolut" | "netopia";
 type StudioInvoiceSource={buyer:{name:string;email:string;address:string;taxId:string};reference:string|null;paid:number|null;invoiceNumber:string|null};
 type OrderRow = { studio?:StudioInvoiceSource; id:string; user_id:string; items_json:string; total_cents:number; currency:string; requires_manual_quote:number; status:string; promotion_code:string|null };
 type StoredItem = { sku?:string; type?:string; kind?:"plan"|"item"; id?:string; name?:string; quantity?:number; period?:"monthly"|"annual"; lineTotalCents?:number; unitPriceCents?:number; taxId?:string|null; accountingCode?:string|null; serviceKey?:string|null; productSlug?:string|null;invoiceProvider?:string|null;vatBasisPoints?:number;unitLabel?:string };
 
-const checkoutSchema = z.object({ orderId:z.string().uuid(), provider:z.enum(["stripe","revolut"]), savePaymentMethod:z.boolean().optional().default(false),returnToCheckout:z.boolean().optional() }).strict();
+const checkoutSchema = z.object({ orderId:z.string().uuid(), provider:z.enum(["stripe","revolut","netopia"]),netopiaBilling:netopiaBuyer.optional(), savePaymentMethod:z.boolean().optional().default(false),returnToCheckout:z.boolean().optional() }).strict();
 const profileSchema = z.object({
   entityType:z.enum(["individual","company"]).nullable().optional(), legalName:z.string().trim().max(160).nullable().optional(),
   taxId:z.string().trim().max(24).nullable().optional(), registrationNumber:z.string().trim().max(40).nullable().optional(),
@@ -44,11 +45,11 @@ export const providerCapabilities=(env:Env)=>({
   stripe:{enabled:Boolean(env.STRIPE_SECRET_KEY?.trim()&&env.STRIPE_WEBHOOK_SECRET?.trim()&&env.STRIPE_ACCOUNT_ID?.trim()&&(env.APP_ENV!=="production"||/^(sk|rk)_live_/.test(env.STRIPE_SECRET_KEY??""))),oneTime:true,subscriptions:true,savedMethods:true,customerPortal:true},
   revolut:{enabled:Boolean(env.REVOLUT_MERCHANT_SECRET_KEY?.trim()&&env.REVOLUT_MERCHANT_WEBHOOK_SECRET?.trim()),oneTime:true,subscriptions:true,savedMethods:true,customerPortal:false},
   oblio:{enabled:env.OBLIO_AUTO_ISSUE_ENABLED==="true"&&Boolean(env.OBLIO_CLIENT_ID?.trim()&&env.OBLIO_CLIENT_SECRET?.trim()&&env.OBLIO_CIF?.trim()&&env.OBLIO_SERIES?.trim()&&env.OBLIO_VAT_NAME?.trim()&&env.OBLIO_VAT_PERCENTAGE?.trim()),configured:Boolean(env.OBLIO_CLIENT_ID?.trim()&&env.OBLIO_CLIENT_SECRET?.trim()&&env.OBLIO_CIF?.trim()&&env.OBLIO_SERIES?.trim()),invoices:true},
-  netopia:{enabled:false,oneTime:true,subscriptions:false,status:"planned" as const},
+  netopia:{enabled:env.NETOPIA_ENABLED==="true" && netopiaConfigured(env),configured:netopiaConfigured(env),oneTime:true,subscriptions:false,savedMethods:false},
 });
 export function billingConfiguration(env:Env){
   const present=(key:keyof Env)=>typeof env[key]==='string'&&Boolean((env[key] as string).trim());
-  const fields={stripe:['STRIPE_SECRET_KEY','STRIPE_WEBHOOK_SECRET','STRIPE_ACCOUNT_ID'],oblio:['OBLIO_CLIENT_ID','OBLIO_CLIENT_SECRET','OBLIO_CIF','OBLIO_SERIES','OBLIO_VAT_NAME','OBLIO_VAT_PERCENTAGE'],revolut_merchant:['REVOLUT_MERCHANT_SECRET_KEY','REVOLUT_MERCHANT_WEBHOOK_SECRET']} as const;
+  const fields={netopia:['NETOPIA_MODE','NETOPIA_POS_SIGNATURE','NETOPIA_API_KEY','NETOPIA_IPN_PUBLIC_KEY'],stripe:['STRIPE_SECRET_KEY','STRIPE_WEBHOOK_SECRET','STRIPE_ACCOUNT_ID'],oblio:['OBLIO_CLIENT_ID','OBLIO_CLIENT_SECRET','OBLIO_CIF','OBLIO_SERIES','OBLIO_VAT_NAME','OBLIO_VAT_PERCENTAGE'],revolut_merchant:['REVOLUT_MERCHANT_SECRET_KEY','REVOLUT_MERCHANT_WEBHOOK_SECRET']} as const;
   return Object.fromEntries(Object.entries(fields).map(([provider,keys])=>[provider,{fields:keys.map(key=>({name:key,configured:present(key)})),automaticIssue:provider==='oblio'?env.OBLIO_AUTO_ISSUE_ENABLED==='true':null}]));
 }
 const stripeHeaders=(env:Env,idempotencyKey?:string)=>{const headers:Record<string,string>={authorization:`Bearer ${env.STRIPE_SECRET_KEY!.trim()}`,"content-type":"application/x-www-form-urlencoded"};if(env.STRIPE_API_VERSION?.trim())headers["stripe-version"]=env.STRIPE_API_VERSION.trim();if(idempotencyKey)headers["Idempotency-Key"]=idempotencyKey;return headers;};
@@ -186,7 +187,7 @@ async function expireCheckoutBeforeReplacement(env:Env,provider:Provider,session
   }catch{return false;}
 }
 
-export async function createCheckoutForOrder(c:Context<AppBindings>,input:{orderId:string;provider:Provider;savePaymentMethod?:boolean;returnToCheckout?:boolean}){
+export async function createCheckoutForOrder(c:Context<AppBindings>,input:{orderId:string;provider:Provider;netopiaBilling?:NetopiaBuyer;savePaymentMethod?:boolean;returnToCheckout?:boolean}){
   const userId=c.get("userId");const order=await getOrder(c.env.DB,input.orderId,userId);
   if(!order)return {status:404 as const,body:{error:{code:"unknown_order"}}};
   if(isWebsiteSubscription(order.items_json)&&input.provider!=="stripe")return {status:409 as const,body:{error:{code:"website_subscription_provider_required"}}};
@@ -200,6 +201,10 @@ export async function createCheckoutForOrder(c:Context<AppBindings>,input:{order
   if(nativeAgreement&&input.provider!=="stripe")return {status:409 as const,body:{error:{code:"recurring_stripe_required"}}};
   if(order.status==="paid")return {status:409 as const,body:{error:{code:"order_already_paid"}}};
   const firstItem=orderItems(order)[0];
+  if (input.provider === "netopia" && !["requested","quoted","accepted"].includes(order.status))
+    return {status:409 as const,body:{error:{code:"order_not_payable"}}};
+  if (input.provider === "netopia" && (order.currency !== "RON" || orderItems(order).some(i => i.type === "subscription" || i.period === "annual" || i.period === "monthly") || input.savePaymentMethod))
+    return {status:409 as const,body:{error:{code:"netopia_one_time_ron_only"}}};
   if(firstItem?.type==="avy_credits"){
     const offer=await c.env.DB.prepare(`SELECT 1 FROM avy_credit_orders o JOIN avy_credit_catalog p ON p.catalog_id=o.pack_id WHERE o.order_id=? AND p.ready=1 AND p.units=o.units AND p.base_price_minor=o.price_minor AND p.base_price_minor=? AND p.invoice_provider IS ? AND p.vat_basis_points IS ? AND p.accounting_code IS ? AND p.sku=?`).bind(order.id,order.total_cents,firstItem.invoiceProvider??null,firstItem.vatBasisPoints??null,firstItem.accountingCode??null,firstItem.sku??"").first();
     if(!offer)return {status:409 as const,body:{error:{code:"credit_offer_changed",message:"Condițiile pachetului s-au schimbat. Verifică oferta din portofel."}}};
@@ -211,7 +216,7 @@ export async function createCheckoutForOrder(c:Context<AppBindings>,input:{order
     if(!await stripeCheckoutOpen(c.env))return {status:409 as const,body:{error:{code:"stripe_checkout_paused",message:"Plățile noi prin Stripe sunt suspendate temporar."}}};
     if(!identity.chargesEnabled)return {status:503 as const,body:{error:{code:"stripe_charges_disabled",provider:"stripe"}}};
   }
-  const otherProvider=await c.env.DB.prepare("SELECT provider FROM billing_checkout_sessions WHERE order_id=? AND provider<>? AND status IN ('created','pending') AND created_at>? LIMIT 1").bind(order.id,input.provider,Date.now()-24*60*60*1000).first<{provider:string}>();
+  const otherProvider=await c.env.DB.prepare("SELECT provider FROM billing_checkout_sessions WHERE order_id=? AND provider<>? AND status IN ('created','pending') AND (provider='netopia' OR ?='netopia' OR created_at>?) LIMIT 1").bind(order.id,input.provider,input.provider,Date.now()-24*60*60*1000).first<{provider:string}>();
   if(otherProvider)return {status:409 as const,body:{error:{code:"checkout_already_active",provider:otherProvider.provider}}};
   const pending=await c.env.DB.prepare("SELECT id FROM billing_checkout_sessions WHERE order_id=? AND provider=? AND status='pending' LIMIT 1").bind(order.id,input.provider).first();
   if(pending)return {status:409 as const,body:{error:{code:"payment_pending",provider:input.provider}}};
@@ -229,8 +234,39 @@ export async function createCheckoutForOrder(c:Context<AppBindings>,input:{order
   if (guest && !profile?.invoice_email) return {status:409 as const,body:{error:{code:"billing_identity_missing"}}};
   const origin=c.req.header("Origin");
   const appUrl=(guest || input.returnToCheckout) && origin && ["https://avyron.ro","https://www.avyron.ro","https://app.avyron.ro"].includes(origin) ? origin : (c.env.APP_URL||"https://avyron.ro").replace(/\/+$/,"");const items=orderItems(order);
+  if (input.provider === "netopia" && !input.netopiaBilling) return {status:400 as const,body:{error:{code:"billing_identity_missing"}}};
   await c.env.DB.prepare("INSERT OR IGNORE INTO checkout_tenders(order_id,tender) VALUES(?,'card')").bind(order.id).run();
   if (!await c.env.DB.prepare("SELECT 1 FROM checkout_tenders WHERE order_id=? AND tender='card'").bind(order.id).first()) return {status:409 as const,body:{error:{code:"order_already_paid"}}};
+  // Claim the processor before either remote API can create a payment session.
+  // An ambiguous start remains bound to that processor until it is reconciled.
+  const claim = await c.env.DB.prepare(`INSERT INTO checkout_card_processors(order_id,card_provider,claimed_at) VALUES(?,?,?)
+    ON CONFLICT(order_id) DO UPDATE SET card_provider=excluded.card_provider,claimed_at=excluded.claimed_at WHERE (card_provider=excluded.card_provider OR
+      (EXISTS(SELECT 1 FROM billing_checkout_sessions WHERE order_id=? AND provider=card_provider AND updated_at>=checkout_card_processors.claimed_at AND checkout_card_processors.claimed_at<excluded.claimed_at-60000)
+       AND NOT EXISTS(SELECT 1 FROM billing_checkout_sessions WHERE order_id=? AND provider=card_provider AND status IN('created','pending','paid'))))`)
+    .bind(order.id,input.provider,Date.now(),order.id,order.id).run();
+  if (!claim.meta.changes) return {status:409 as const,body:{error:{code:"checkout_already_active"}}};
+  if (input.provider === "netopia") {
+    const attempt = crypto.randomUUID(), now = Date.now();
+    const reserved = await c.env.DB.prepare(`INSERT INTO billing_checkout_sessions
+      (id,user_id,order_id,provider,provider_session_id,mode,status,amount_minor,currency,created_at,updated_at)
+      SELECT ?,?,?,'netopia',?,'payment','pending',?,?,?,? WHERE NOT EXISTS(
+      SELECT 1 FROM billing_checkout_sessions WHERE order_id=? AND status IN ('created','pending','paid'))`)
+      .bind(attempt,userId,order.id,attempt,order.total_cents,order.currency,now,now,order.id).run();
+    if (!reserved.meta.changes) return {status:409 as const,body:{error:{code:"payment_pending"}}};
+    try {
+      const session = await startNetopia(c.env,{attempt,orderId:order.id,amount:order.total_cents,
+        description:orderDescription(items),email:profile?.invoice_email || user.email,buyer:input.netopiaBilling!,appUrl});
+      await c.env.DB.batch([
+        c.env.DB.prepare("UPDATE billing_checkout_sessions SET provider_session_id=?,checkout_url=?,status='created',updated_at=? WHERE id=? AND status='pending'").bind(session.id,session.url,Date.now(),attempt),
+        c.env.DB.prepare("UPDATE commerce_orders SET status='accepted',updated_at=? WHERE id=? AND status IN('requested','quoted')").bind(Date.now(),order.id),
+      ]);
+      return {status:201 as const,body:{orderId:order.id,provider:input.provider,mode:"payment",url:session.url,amountMinor:order.total_cents,currency:order.currency}};
+    } catch (error) {
+      if (error instanceof Error && error.message === "netopia_authorization_rejected")
+        await c.env.DB.prepare("UPDATE billing_checkout_sessions SET status='failed',updated_at=? WHERE id=? AND status='pending'").bind(Date.now(),attempt).run();
+      return {status:502 as const,body:{error:{code:"checkout_provider_failed",provider:input.provider}}};
+    }
+  }
   let checkout:{providerId:string;url:string|null;mode:"payment"|"subscription"};
   const attemptKey=existing?`${order.id}-${existing.created_at}`:order.id;
   try{checkout=input.provider==="stripe"?await createStripeCheckout(c.env,order,items,profile?.invoice_email || user.email,input.savePaymentMethod===true,appUrl,attemptKey,guest || input.returnToCheckout):await createRevolutCheckout(c.env,order,items,user.email,user.name,appUrl,attemptKey);}catch(error){const code=error instanceof Error?error.message:"provider_error";const safeCode=code==="revolut_plan_unconfigured"?code:"checkout_provider_failed";return {status:(code==="revolut_plan_unconfigured"?409:502) as 409|502,body:{error:{code:safeCode,provider:input.provider}}};}
@@ -324,7 +360,7 @@ billingRouter.post("/api/billing/portal",async(c)=>{
 
 export async function recordPaidOrder(env:Env,input:{provider:Provider;providerReference:string;order:OrderRow;subscriptionId?:string|null}){
   const timestamp=Date.now();if(input.order.status==="paid")return {replay:true,invoiced:false};
-  const items=orderItems(input.order),recurring=subscriptionItem(items),referenceColumn=input.provider==="stripe"?"stripe_reference":"revolut_reference";
+  const items=orderItems(input.order),recurring=subscriptionItem(items),referenceColumn=input.provider==="stripe"?"stripe_reference":input.provider==="netopia"?"netopia_reference":"revolut_reference";
   const websiteContext=isWebsiteSubscription(input.order.items_json)?await websiteOrderContext(env,input.order.id):null;
   const nativeContext=await recurringOrderContext(env,input.order.id);
   if(isWebsiteSubscription(input.order.items_json)&&!websiteContext)throw new Error("website_order_assignment_missing");
@@ -333,7 +369,7 @@ export async function recordPaidOrder(env:Env,input:{provider:Provider;providerR
     env.DB.prepare("UPDATE commerce_orders SET status='paid',updated_at=? WHERE id=? AND status!='paid'").bind(timestamp,input.order.id),
     env.DB.prepare(`INSERT INTO financial_revenues(id,client_id,project_id,revenue_type,service_name,status,currency,gross_amount_minor,amount_ron_minor,payment_date,payment_processor,payment_method,${referenceColumn},notes,source,created_at,updated_at) VALUES (?,?,?,?,?,'paid',?,?,?,?,?,'card',?,'Plată confirmată de webhook','system_generated',?,?)`)
       .bind(crypto.randomUUID(),websiteContext?.client_id||nativeContext?.client_id||null,websiteContext?.project_id||nativeContext?.project_id||null,orderRevenueType(items),orderDescription(items),input.order.currency,input.order.total_cents,input.order.currency.toUpperCase()==="RON"?input.order.total_cents:null,timestamp,input.provider,input.providerReference,timestamp,timestamp),
-    env.DB.prepare("UPDATE billing_checkout_sessions SET status='paid',updated_at=? WHERE order_id=? AND provider=? AND status!='paid'").bind(timestamp,input.order.id,input.provider),
+    env.DB.prepare("UPDATE billing_checkout_sessions SET status='paid',updated_at=? WHERE order_id=? AND provider=? AND status!='paid' AND (provider<>'netopia' OR provider_session_id=?)").bind(timestamp,input.order.id,input.provider,input.providerReference),
   ];
   if(input.subscriptionId&&recurring&&input.provider==="stripe")statements.push(env.DB.prepare("INSERT OR IGNORE INTO billing_subscriptions(id,user_id,order_id,provider,provider_subscription_id,sku,status,period,amount_minor,currency,created_at,updated_at) VALUES (?,?,?,'stripe',?,?,'active',?,?,?,?,?)").bind(crypto.randomUUID(),input.order.user_id,input.order.id,input.subscriptionId,recurring.sku,recurring.period,input.order.total_cents,input.order.currency,timestamp,timestamp));
   const legacy=items[0];
@@ -431,7 +467,7 @@ async function invoicePrerequisites(env: Env, order: OrderRow) {
   const revenueInvoice =
     order.studio?.invoiceNumber ||
     (await env.DB.prepare(
-      "SELECT 1 FROM financial_revenues revenue WHERE EXISTS (SELECT 1 FROM billing_order_fulfillments fulfillment WHERE fulfillment.order_id=? AND ((fulfillment.provider='stripe' AND fulfillment.provider_reference=revenue.stripe_reference) OR (fulfillment.provider='revolut' AND fulfillment.provider_reference=revenue.revolut_reference))) AND invoice_number IS NOT NULL AND invoice_number!='' AND archived_at IS NULL LIMIT 1",
+      "SELECT 1 FROM financial_revenues revenue WHERE EXISTS (SELECT 1 FROM billing_order_fulfillments fulfillment WHERE fulfillment.order_id=? AND ((fulfillment.provider='stripe' AND fulfillment.provider_reference=revenue.stripe_reference) OR (fulfillment.provider='revolut' AND fulfillment.provider_reference=revenue.revolut_reference) OR (fulfillment.provider='netopia' AND fulfillment.provider_reference=revenue.netopia_reference))) AND invoice_number IS NOT NULL AND invoice_number!='' AND archived_at IS NULL LIMIT 1",
     )
       .bind(order.id)
       .first());
@@ -726,7 +762,7 @@ async function syncOblioInvoiceForOrder(
       .run();
   if (invoice.issued)
     await env.DB.prepare(
-      "UPDATE financial_revenues SET invoice_number=?,invoice_date=?,updated_at=? WHERE EXISTS (SELECT 1 FROM billing_order_fulfillments fulfillment WHERE fulfillment.order_id=? AND ((fulfillment.provider='stripe' AND fulfillment.provider_reference=financial_revenues.stripe_reference) OR (fulfillment.provider='revolut' AND fulfillment.provider_reference=financial_revenues.revolut_reference)))",
+      "UPDATE financial_revenues SET invoice_number=?,invoice_date=?,updated_at=? WHERE EXISTS (SELECT 1 FROM billing_order_fulfillments fulfillment WHERE fulfillment.order_id=? AND ((fulfillment.provider='stripe' AND fulfillment.provider_reference=financial_revenues.stripe_reference) OR (fulfillment.provider='revolut' AND fulfillment.provider_reference=financial_revenues.revolut_reference) OR (fulfillment.provider='netopia' AND fulfillment.provider_reference=financial_revenues.netopia_reference)))",
     )
       .bind(
         `${invoice.series}${invoice.number}`,
@@ -860,6 +896,67 @@ billingRouter.post("/api/billing/webhooks/stripe",async(c)=>{
   await setWebhookStatus(c.env,"stripe",event.id,"processed");return c.json({ok:true,...result});
 });
 
+const netopiaNotification = z.object({
+    order:z.object({orderID:z.string().uuid(),posSignature:z.string()}),
+    payment:z.object({ntpID:z.string().min(1).max(128),amount:z.number().finite(),currency:z.string(),status:z.number().int()}),
+  });
+async function settleNetopia(env: Env, body: unknown) {
+  const parsed = netopiaNotification.safeParse(body);
+  if (!parsed.success || parsed.data.order.posSignature !== env.NETOPIA_POS_SIGNATURE) return {body:{error:"invalid_notification"},status:400 as const};
+  const {order:remote,payment} = parsed.data;
+  const session = await env.DB.prepare("SELECT order_id,provider_session_id,amount_minor,currency,status FROM billing_checkout_sessions WHERE provider='netopia' AND id=?")
+    .bind(remote.orderID).first<{order_id:string;provider_session_id:string;amount_minor:number;currency:string;status:string}>();
+  if (!session) return {body:{error:"unknown_session"},status:404 as const};
+  if (session.provider_session_id !== payment.ntpID && session.provider_session_id !== remote.orderID)
+    return {body:{error:"session_mismatch"},status:409 as const};
+  const order = await getOrder(env.DB,session.order_id);
+  const eventId = payment.ntpID + ":" + payment.status;
+  const now = Date.now();
+  await env.DB.prepare("INSERT OR IGNORE INTO billing_webhook_events(id,provider,provider_event_id,event_type,status,received_at) VALUES (?,'netopia',?,?,'received',?)")
+    .bind(crypto.randomUUID(),eventId,String(payment.status),now).run();
+  if (!order || order.currency !== "RON" || order.currency !== payment.currency || order.currency !== session.currency ||
+    order.total_cents !== session.amount_minor || order.total_cents / 100 !== payment.amount) {
+    await setWebhookStatus(env,"netopia",eventId,"failed","order_mismatch");
+    return {body:{error:"order_mismatch"},status:409 as const};
+  }
+  if ([3,5].includes(payment.status)) {
+    if (!["accepted","quoted","requested","paid"].includes(order.status) || ["expired","cancelled","failed"].includes(session.status)) {
+      await setWebhookStatus(env,"netopia",eventId,"failed","payment_requires_review");
+      return {body:{error:"payment_requires_review"},status:409 as const};
+    }
+    await env.DB.prepare("UPDATE billing_checkout_sessions SET provider_session_id=? WHERE id=? AND provider_session_id=?")
+      .bind(payment.ntpID,remote.orderID,remote.orderID).run();
+    try {
+      const paid = await recordPaidOrder(env,{provider:"netopia",providerReference:payment.ntpID,order});
+      if (paid.replay) {
+        const claim = await env.DB.prepare("SELECT provider,provider_reference FROM billing_order_fulfillments WHERE order_id=?").bind(order.id).first<{provider:string;provider_reference:string}>();
+        if (claim?.provider !== "netopia" || claim.provider_reference !== payment.ntpID) throw new Error("conflicting_settlement");
+        if (!await env.DB.prepare("SELECT 1 FROM billing_invoices WHERE order_id=?").bind(order.id).first()) await syncOblioInvoiceForOrder(env,order);
+      }
+    }
+    catch (error) { await setWebhookStatus(env,"netopia",eventId,"failed","fulfillment_failed"); throw error; }
+  } else if ([4,12,23].includes(payment.status)) {
+    await env.DB.prepare("UPDATE billing_checkout_sessions SET status=?,updated_at=? WHERE id=? AND status IN('created','pending')")
+      .bind(payment.status===23?"expired":payment.status===4?"cancelled":"failed",now,remote.orderID).run();
+  } else if ([8,9,10,16,17].includes(payment.status)) {
+    await setWebhookStatus(env,"netopia",eventId,"failed","financial_adjustment_requires_review");
+    return {body:{errorCode:0},status:200 as const};
+  }
+  await setWebhookStatus(env,"netopia",eventId,"processed");
+  return {body:{errorCode:0},status:200 as const};
+}
+
+billingRouter.post("/api/billing/webhooks/netopia", async c => {
+  if (!netopiaConfigured(c.env)) return c.json({error:"unconfigured"},503);
+  const token = c.req.header("Verification-token");
+  if (!token) return c.json({error:"signature_required"},401);
+  const raw = await readTextUpTo(new Response(c.req.raw.body),65537);
+  if (new TextEncoder().encode(raw).length > 65536) return c.json({error:"body_too_large"},413);
+  if (!await verifyNetopiaIpn(c.env,token,raw)) return c.json({error:"invalid_signature"},401);
+  const result = await settleNetopia(c.env, JSON.parse(raw));
+  return c.json(result.body,result.status);
+});
+
 billingRouter.post("/api/billing/webhooks/revolut",async(c)=>{
   const secret=c.env.REVOLUT_MERCHANT_WEBHOOK_SECRET?.trim();if(!secret)return c.json({error:{code:"provider_unconfigured"}},503);
   const payload=await c.req.text(),requestTimestamp=c.req.header("revolut-request-timestamp")||"";
@@ -907,7 +1004,7 @@ billingRouter.get("/api/public/checkout-page", async (c) => {
     settings: { title, intro, recommendations },
   } = await readOperations(c.env);
   c.header("Cache-Control", "public, max-age=30");
-  return c.json({ title, intro, recommendations });
+  return c.json({ title, intro, recommendations, netopia: providerCapabilities(c.env).netopia.enabled });
 });
 billingRouter.get(ops, async (c) => {
   if (!(await checkoutAccess(c, false)))
@@ -1068,7 +1165,7 @@ billingRouter.put(ops + "/invoices/:id", async (c) => {
  SELECT id,?,1 FROM checkout_invoice_sources WHERE id=? AND status!='cancelled' AND (SELECT revision FROM checkout_operations WHERE id=1)=?
  AND coalesce((SELECT revision FROM checkout_invoice_drafts WHERE order_id=?),0)=?
  AND NOT EXISTS(SELECT 1 FROM checkout_invoice_submissions WHERE order_id=?)
- AND NOT EXISTS(SELECT 1 FROM financial_revenues r WHERE coalesce(invoice_number,'')!='' AND archived_at IS NULL AND (('studio:'||substr(r.id,7)=checkout_invoice_sources.id AND r.id LIKE 'guest-%') OR EXISTS(SELECT 1 FROM billing_order_fulfillments f WHERE f.order_id=checkout_invoice_sources.id AND (f.provider_reference=r.stripe_reference OR f.provider_reference=r.revolut_reference))))
+ AND NOT EXISTS(SELECT 1 FROM financial_revenues r WHERE coalesce(invoice_number,'')!='' AND archived_at IS NULL AND (('studio:'||substr(r.id,7)=checkout_invoice_sources.id AND r.id LIKE 'guest-%') OR EXISTS(SELECT 1 FROM billing_order_fulfillments f WHERE f.order_id=checkout_invoice_sources.id AND (f.provider_reference=r.stripe_reference OR f.provider_reference=r.revolut_reference OR (f.provider='netopia' AND f.provider_reference=r.netopia_reference)))))
  AND NOT EXISTS(SELECT 1 FROM billing_invoices WHERE order_id=? AND status='issued')
  ON CONFLICT(order_id) DO UPDATE SET draft=excluded.draft,revision=checkout_invoice_drafts.revision+1`,
     ).bind(JSON.stringify(draft), id, settingsRevision, id, revision, id, id),
@@ -1210,6 +1307,18 @@ export async function runBillingReconciliation(env:Env){
       await recordPaidOrder(env,{provider:"stripe",providerReference:reference,order,subscriptionId});
       await syncOblioInvoiceForOrder(env,order);
     });
+  }
+  if (netopiaConfigured(env)) {
+    const now=Date.now();
+    const {results}=await env.DB.prepare(`SELECT id,provider_session_id FROM billing_checkout_sessions WHERE provider='netopia'
+      AND status IN('created','pending') AND updated_at<? ORDER BY updated_at LIMIT 10`).bind(now-300000).all<{id:string;provider_session_id:string}>();
+    for (const session of results) {
+      await env.DB.prepare("UPDATE billing_checkout_sessions SET updated_at=? WHERE id=?").bind(now,session.id).run();
+      try {
+        const remote=await netopiaStatus(env,session.id,session.provider_session_id);
+        if (remote.order?.orderID === session.id && remote.payment) await settleNetopia(env,remote);
+      } catch { /* Leave uncertain payments open for the next reconciliation or signed IPN. */ }
+    }
   }
   if(!providerCapabilities(env).revolut.enabled)return;
   const {results}=await env.DB.prepare(`SELECT bs.provider_subscription_id,bs.order_id,co.user_id,co.items_json,co.currency

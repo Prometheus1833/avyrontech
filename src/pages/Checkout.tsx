@@ -205,7 +205,6 @@ function Cart({
                     </small>
                     <h3>{i.name}</h3>
                     <p className="ck-catalog-meta">
-                      {i.sku !== "custom-request" && <code>{i.sku}</code>}
                       <span>
                         {
                           choices.find(
@@ -409,7 +408,7 @@ function Cart({
           </p>
         )}
         <div className="ck-assurance">
-          <LockKeyhole size={17} /> Cardul este procesat prin Stripe. Factura
+          <LockKeyhole size={17} /> Introduci datele cardului pe pagina securizată a procesatorului. Factura
           fiscală este disponibilă după emitere.
         </div>
       </aside>
@@ -420,10 +419,12 @@ export default function Checkout() {
   const { user, loading } = useAuth(),
     [params] = useSearchParams(),
     id = params.get("order") || "";
+  const [netopia, setNetopia] = useState(false);
   const [page,setPage]=useState<CheckoutPageSettings>(defaultCheckoutPage);
   useEffect(()=>{
     const controller=new AbortController();
     fetch(apiUrl("/api/public/checkout-page"),{signal:controller.signal,credentials:"omit",referrerPolicy:"no-referrer"}).then(r=>r.ok?r.json():null).then(v=>{
+      setNetopia(!!v && typeof v === "object" && "netopia" in v && v.netopia === true);
       if(v&&typeof v==="object"&&"title" in v&&typeof v.title==="string"&&"intro" in v&&typeof v.intro==="string"&&"recommendations" in v&&typeof v.recommendations==="boolean")setPage({title:v.title,intro:v.intro,recommendations:v.recommendations});
     }).catch(()=>{});
     return ()=>controller.abort();
@@ -518,6 +519,7 @@ export default function Checkout() {
             guest={!user || !!access.token}
             token={access.token}
             receipt={access.receipt}
+            netopia={netopia}
           />
         ) : (
           <Cart

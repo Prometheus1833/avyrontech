@@ -39,7 +39,9 @@ describe("cablajul dintre pagină și Worker", () => {
     expect(billing).toContain("revolutSignatureValid");
     expect(billing).toContain('code:"invalid_signature"');
     expect(billing).toContain("previous.status===\"processed\"||previous.status===\"ignored\"");
-    expect(billing.match(/INSERT OR IGNORE INTO billing_webhook_events/g)).toHaveLength(3);
+    expect(billing).toContain('"/api/billing/webhooks/netopia"');
+    expect(billing).toContain("verifyNetopiaIpn(c.env,token,raw)");
+    expect(billing.match(/INSERT OR IGNORE INTO billing_webhook_events/g)).toHaveLength(4);
     expect(billing).toContain('event.type==="invoice.paid"');
     expect(billing).toContain('event.type.startsWith("customer.subscription.")');
     expect(billing).toContain("/cycles?limit=100");

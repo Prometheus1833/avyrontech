@@ -11,11 +11,13 @@ export default function Review({
   id,
   guest,
   receipt,
+  netopia,
   token,
 }: {
   id: string;
   guest: boolean;
   receipt: string;
+  netopia: boolean;
   token: string;
 }) {
   const [order, setOrder] = useState<Order>(),
@@ -118,7 +120,13 @@ export default function Review({
   const recurring = lines.some(
     (l) => l.period === "monthly" || l.period === "annual",
   );
-  const pay = async () => {
+  const [provider, setProvider] = useState<"stripe" | "netopia">("stripe");
+  const allowNetopia = netopia && !recurring && order?.currency === "RON";
+  const processor = allowNetopia ? provider : "stripe";
+  const label = processor === "stripe" ? "Stripe" : "NETOPIA";
+  const pay = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
@@ -126,14 +134,15 @@ export default function Review({
     try {
       const body = {
         orderId: id,
-        provider: "stripe" as const,
-        savePaymentMethod: !guest && save,
+        provider: processor,
+        netopiaBilling: processor === "netopia" ? Object.fromEntries([...form].map(([key,value]) => [key, String(value)])) : undefined,
+        savePaymentMethod: processor === "stripe" && !guest && save,
         returnToCheckout: true,
       };
       const result = guest
         ? await checkoutRequest<{ url: string }>(true, "/pay", body, token)
         : await billingApi.checkout(body);
-      window.location.assign(safePaymentRedirect(result.url, "stripe"));
+      window.location.assign(safePaymentRedirect(result.url, processor));
     } catch (e) {
       setError(
         e instanceof Error ? e.message : "Plata nu poate fi deschisă acum.",
@@ -175,11 +184,6 @@ export default function Review({
               <span>
                 {l.description || l.name}
                 {l.quantity > 1 && " × " + l.quantity}
-                {l.sku && l.sku !== "custom-request" && (
-                  <small>
-                    <code>{l.sku}</code>
-                  </small>
-                )}
                 {l.notes && <small>{l.notes}</small>}
               </span>
               <b>
@@ -219,14 +223,32 @@ export default function Review({
             <p>Echipa va confirma prețul și condițiile înainte de plată.</p>
           ) : (
             <>
+              <form className="ck-payment-form" onSubmit={pay}>
+              {allowNetopia && <label>Procesator de plată
+                <select value={processor} onChange={e => setProvider(e.target.value as "stripe" | "netopia")}>
+                  <option value="stripe">Stripe</option><option value="netopia">NETOPIA Payments</option>
+                </select>
+              </label>}
+              {processor === "netopia" && <fieldset className="ck-netopia-address">
+                <legend>Date de facturare pentru plata prin NETOPIA în România</legend>
+                {([
+                  ["firstName","Prenume","given-name"],["lastName","Nume","family-name"],
+                  ["phone","Telefon","tel"],["city","Localitate","address-level2"],
+                  ["state","Județ / sector","address-level1"],["postalCode","Cod poștal","postal-code"],
+                  ["details","Stradă și număr","street-address"],
+                ] as const).map(([name,title,autocomplete]) => <label key={name}>{title}
+                  <input name={name} autoComplete={autocomplete} type={name==="phone"?"tel":"text"} required
+                    pattern={name==="postalCode"?"[0-9]{6}":undefined} maxLength={name==="postalCode"?6: name==="phone"?24:name==="details"?250:80}/>
+                </label>)}
+              </fieldset>}
               <p>
                 {recurring
                   ? "Autorizezi reînnoirea automată " +
                     (lines[0]?.period === "annual" ? "anuală" : "lunară") +
                     " în Stripe."
-                  : "Datele cardului se introduc pe pagina găzduită de Stripe."}
+                  : "Introduci datele cardului pe pagina securizată " + label + "."}
               </p>
-              {!guest && !recurring && (
+              {processor === "stripe" && !guest && !recurring && (
                 <label className="ck-check">
                   <input
                     type="checkbox"
@@ -236,7 +258,7 @@ export default function Review({
                   Salvează cardul în Stripe pentru plăți viitoare
                 </label>
               )}
-              {!!billing?.methods.length && (
+              {processor === "stripe" && !!billing?.methods.length && (
                 <p>
                   În cont ai{" "}
                   {billing.methods
@@ -247,13 +269,14 @@ export default function Review({
               )}
               <button
                 className="ck-primary"
-                disabled={busy || billing?.providers.stripe.enabled === false}
-                onClick={pay}
+                disabled={busy || billing?.providers[processor].enabled === false}
+                type="submit"
               >
                 {busy
-                  ? "Se deschide Stripe…"
-                  : "Continuă în Stripe · " + ron(order.total_cents)}
+                  ? "Se deschide " + label + "…"
+                  : "Continuă în " + label + " · " + ron(order.total_cents)}
               </button>
+              </form>
               {!guest &&
                 !recurring &&
                 order.tender !== "card" &&
