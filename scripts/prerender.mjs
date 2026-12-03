@@ -189,7 +189,10 @@ async function renderRoute(route) {
   }
   await tick(120);
 
-  if (container.querySelector("main[data-studio-section]")) {
+  const studioMain = container.querySelector("main[data-studio-section]");
+  if (studioMain) {
+    // The static document cannot save edits. React creates the live controls once the module is ready.
+    for (const control of studioMain.querySelectorAll("input,textarea,select,button")) control.disabled = true;
     const preload = doc.createElement("link");
     preload.rel = "modulepreload";
     preload.setAttribute("crossorigin", "");

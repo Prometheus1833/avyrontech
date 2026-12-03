@@ -314,6 +314,7 @@ test("keeps the prerendered card configurator visible while the Studio module do
     await navigation;
     await requested;
     await expect(page.locator("#card-designer")).toBeVisible();
+    await expect(page.locator("#card-designer").getByLabel("Nume",{exact:true})).toBeDisabled();
     await expect(page.getByText("Se încarcă pagina…",{exact:true})).toHaveCount(0);
     await expect(page.locator('link[rel="modulepreload"][href*="/Studio-"]')).toHaveCount(1);
   } finally {release();}
