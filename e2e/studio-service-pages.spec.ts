@@ -276,7 +276,7 @@ test("staff configure all development services and import a family archive into 
       await inventory.getByRole("combobox", {name:"Părinte 1",exact:true}).selectOption(people[0].id);
       await inventory.getByRole("button",{name:"Adaugă persoana"}).click();
       await expect(inventory.getByText("Generația 2 · Părinți · Ana")).toBeVisible();
-      await expect(inventory.getByLabel("Poveste", {exact:true})).toHaveValue("Prima zăpadă");
+      await expect(inventory.getByRole("textbox", {name:"Poveste",exact:true})).toHaveValue("Prima zăpadă");
     }
     await inventory.getByRole("button", {name:"Închide configuratorul"}).click();
   }
