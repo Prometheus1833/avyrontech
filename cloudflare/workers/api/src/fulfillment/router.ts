@@ -1,3 +1,4 @@
+import { qualificationRouter } from "./qualification";
 import { Hono } from "hono";
 import { z } from "zod";
 import { platformRoleForUser } from "../authorization";
@@ -6,6 +7,7 @@ import { readJsonBodyUpTo } from "../requestBody";
 import type { AppBindings } from "../types";
 import {
   physicalUses,
+  suppliers, type Supplier,
   pricePhysicalQuote,
   quoteFields,
   rehearsalSteps,
@@ -31,6 +33,21 @@ physicalRouter.use(base + "/*", async (c, next) => {
   await next();
 });
 
+physicalRouter.route("/", qualificationRouter);
+
+physicalRouter.get(base + "/suppliers", async c=>{
+  const {results}=await c.env.DB.prepare(`SELECT q.supplier,q.decision FROM studio_physical_qualifications q
+    WHERE q.scope='supplier' AND q.scope_key=q.supplier
+    AND NOT EXISTS(SELECT 1 FROM studio_physical_qualifications n WHERE n.supplier=q.supplier AND n.scope=q.scope AND n.scope_key=q.scope_key AND n.revision>q.revision)`).all<{supplier:string;decision:string}>();
+  return c.json({items:(Object.keys(suppliers) as Supplier[]).map(id=>({
+    id, channel:adapters[id].channel, source:suppliers[id].source,
+    credentialConfigured:id==="gelato" ? !!c.env.STUDIO_GELATO_CATALOG_KEY : id==="printcom" ? !!c.env.STUDIO_PRINTCOM_STAGING_KEY : null,
+    technicalLookup:!!adapters[id].getTechnicalDetails,
+    decision:results.find(row=>row.supplier===id)?.decision ?? "pending",
+    productionOrders:false,
+  }))});
+});
+
 const selectedVariants = `SELECT DISTINCT v.supplier_sku AS key, v.service AS label
     FROM studio_physical_variant_revisions v
     WHERE v.supplier=? AND v.stage!='suspended'
@@ -42,6 +59,23 @@ physicalRouter.post(base + "/catalog/:supplier", async (c) => {
   if (!id.success) return c.json({ error: { code: "unknown_supplier" } }, 400);
   const rows = await c.env.DB.prepare(selectedVariants + " ORDER BY label,key").bind(id.data).all();
   return c.json({ items: rows.results });
+});
+
+physicalRouter.post(base + "/catalog/:supplier/:sku/details", async c => {
+  const id = supplier.safeParse(c.req.param("supplier"));
+  if (!id.success) return c.json({error:{code:"unknown_supplier"}},400);
+  const inspect = adapters[id.data].getTechnicalDetails;
+  if (!inspect) return c.json({error:{code:"unsupported_capability"}},409);
+  const sku = c.req.param("sku") ?? "";
+  const mapped = await c.env.DB.prepare(selectedVariants + " AND v.supplier_sku=? LIMIT 1").bind(id.data,sku).first();
+  if (!mapped) return c.json({error:{code:"unmapped_sku"}},409);
+  if (!(id.data === "gelato" ? c.env.STUDIO_GELATO_CATALOG_KEY : c.env.STUDIO_PRINTCOM_STAGING_KEY))
+    return c.json({error:{code:"credential_missing"}},503);
+  try {
+    return c.json(await inspect(c.env,sku,fetch));
+  } catch {
+    return c.json({error:{code:"specifications_unverified"}},502);
+  }
 });
 
 physicalRouter.post(base + "/gelato/specifications/:sku", async (c) => {
@@ -343,15 +377,35 @@ const mapping = z
     ]),
   })
   .strict();
+const variantSelect = `SELECT cc.sku,cc.accounting_code,v.supplier,v.variant_key,v.service,v.revision,
+  v.material,v.finish,v.dimensions,v.supplier_sku,v.preset,v.evidence,v.stage,v.created_at
+  FROM studio_physical_variant_revisions v JOIN commercial_catalog_codes cc ON cc.id=v.catalog_id`;
+
 physicalRouter.get(base + "/variants", async (c) => {
-  const rows = await c.env.DB.prepare(
-    `SELECT cc.sku,cc.accounting_code,v.supplier,v.variant_key,v.service,v.revision,v.material,v.finish,v.dimensions,v.supplier_sku,v.preset,v.evidence,v.stage
-    FROM studio_physical_variant_revisions v JOIN commercial_catalog_codes cc ON cc.id=v.catalog_id
-    WHERE NOT EXISTS(SELECT 1 FROM studio_physical_variant_revisions n WHERE n.catalog_id=v.catalog_id AND n.supplier=v.supplier AND n.variant_key=v.variant_key AND n.revision>v.revision)
-    ORDER BY v.created_at DESC LIMIT 100`,
-  ).all();
-  return c.json({ items: rows.results });
+  const cursor = c.req.query("before");
+  if (cursor && (!/^\d+$/.test(cursor) || !Number.isSafeInteger(Number(cursor)) || Number(cursor) < 1))
+    return c.json({error:{code:"invalid_cursor"}},400);
+  const statement = c.env.DB.prepare(variantSelect.replace("SELECT cc.sku","SELECT v.rowid AS cursor,cc.sku") +
+    ` WHERE NOT EXISTS(SELECT 1 FROM studio_physical_variant_revisions n WHERE n.catalog_id=v.catalog_id AND n.supplier=v.supplier AND n.variant_key=v.variant_key AND n.revision>v.revision)
+      ${cursor ? "AND v.rowid < ?" : ""} ORDER BY v.rowid DESC LIMIT 101`);
+  const {results} = await (cursor ? statement.bind(Number(cursor)) : statement).all<{cursor:number}>();
+  const items = results.slice(0,100);
+  return c.json({items, next:results.length > items.length ? items[items.length - 1].cursor : null});
 });
+
+physicalRouter.get(base + "/variants/history", async c => {
+  const params = z.object({
+    sku:mapping.shape.sku, supplier, key:mapping.shape.key, before:z.coerce.number().int().positive().max(100002).default(100002),
+  }).safeParse(c.req.query());
+  if (!params.success) return c.json({error:{code:"invalid_variant"}},400);
+  const {sku, supplier:id, key, before} = params.data;
+  const {results} = await c.env.DB.prepare(variantSelect +
+    " WHERE cc.sku=? AND v.supplier=? AND v.variant_key=? AND v.revision<? ORDER BY v.revision DESC LIMIT 26")
+    .bind(sku,id,key,before).all<{revision:number}>();
+  const items = results.slice(0,25);
+  return c.json({items,next:results.length > items.length ? items[items.length - 1].revision : null});
+});
+
 physicalRouter.post(base + "/variants", async (c) => {
   const body = await readJsonBodyUpTo(c.req.raw, 4096);
   const parsed = mapping.safeParse(body.ok ? body.value : null);

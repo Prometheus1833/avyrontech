@@ -39,6 +39,8 @@ export default function StudioPhysicalPanel() {
     (RehearsalRow & { routing: RoutingSample })[]
   >([]);
   const [catalog, setCatalog] = useState<{ key: string; label: string }[]>([]);
+  const [spec, setSpec] = useState<{sku:string;groups:{title:string;locked:boolean;options:string[]}[]}>();
+  const [registry,setRegistry]=useState<{id:Supplier;source:string;technicalLookup:boolean;credentialConfigured:boolean|null;decision:string}[]>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const refresh = async () =>
@@ -116,6 +118,19 @@ export default function StudioPhysicalPanel() {
         Introdu costurile pentru întregul tiraj. 100 de puncte de bază
         reprezintă 1%.
       </p>
+      <details className="my-4 rounded-lg border p-3">
+        <summary className="min-h-11 cursor-pointer py-2 font-semibold">Registrul furnizorilor</summary>
+        <button type="button" className={button} disabled={busy} onClick={()=>void perform(async()=>{
+          const data=await cfAuth.request<{items:NonNullable<typeof registry>}>(base+"/suppliers");
+          setRegistry(data.items);
+        })}>Verifică integrările și aprobările</button>
+        {registry && <ul className="mt-3 grid gap-2 sm:grid-cols-2">{registry.map(v=><li key={v.id} className="border-t py-2">
+          <strong>{suppliers[v.id].name}</strong>
+          <p>{suppliers[v.id].channel} · {v.technicalLookup ? (v.credentialConfigured ? "Cheie configurată" : "Necesită cheie API") : "Necesită acord cu partenerul"}</p>
+          <p>{v.decision==="approved"?"Furnizor aprobat":v.decision==="suspended"?"Furnizor suspendat":"Aprobare comercială în așteptare"}</p>
+          <a className="underline" href={v.source}>Documentația furnizorului</a>
+        </li>)}</ul>}
+      </details>
       <PhysicalMappings/>
       <fieldset disabled={busy} className="min-w-0">
         <form className="grid gap-3 sm:grid-cols-2" onSubmit={save}>
@@ -143,6 +158,7 @@ export default function StudioPhysicalPanel() {
               onChange={(e) => {
                 setProvider(e.target.value as Supplier);
                 setCatalog([]);
+                setSpec(undefined);
                 setMessage("");
               }}
             >
@@ -360,6 +376,16 @@ export default function StudioPhysicalPanel() {
             {catalog.map((p) => (
               <li key={p.label + ":" + p.key}>
                 {p.label} · {p.key}
+                {(provider === "gelato" || provider === "printcom") && <button className={button+" ml-2"} disabled={busy} type="button" onClick={()=>void perform(async ()=>{
+                  setSpec(undefined);
+                  const detail = await cfAuth.request<{kind:"configuration";groups:{title:string;locked:boolean;options:string[]}[]} | {kind:"eu-stock";status:string;replenishment:string|null}>(base+"/catalog/"+provider+"/"+encodeURIComponent(p.key)+"/details",{method:"POST"});
+                  if(detail.kind === "configuration") setSpec({sku:p.key,groups:detail.groups});
+                  else {
+                    const labels:Record<string,string> = {"in-stock":"în stoc","out-of-stock":"indisponibil","out-of-stock-replenishable":"în reaprovizionare","non-stockable":"produs fără stoc raportat","not-supported":"produs nerecunoscut"};
+                    setMessage(p.key+" · Stoc regional UE · "+labels[detail.status]+(detail.replenishment?" · reaprovizionare "+detail.replenishment:""));
+                  }
+                })}>{provider==="gelato"?"Verifică stocul regional UE":"Consultă configurațiile din staging"}</button>}
+                {spec?.sku===p.key && <dl className="p-3">{spec.groups.map((g,i)=><div key={i}><dt className="font-semibold">{g.title}{g.locked?" · fix":""}</dt><dd>{g.options.join(", ") || "Fără opțiuni raportate"}</dd></div>)}</dl>}
               </li>
             ))}
           </ul>

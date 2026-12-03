@@ -103,6 +103,7 @@ it("opens digital card workspace versions in the matching editor and skips retir
   const fixtures = [
     ["avy-design--card-digital-urgenta--date--Smart.json", "/card-digital#design-workspace"],
     ["avy-document--card-digital-urgenta--date--Urgent.json", "/card-digital?format=emergency#document-workspace"],
+    ["avy-quote--ambalaje-personalizate--date--Eticheta.json", "/ambalaje-personalizate#quote-workspace"],
     ["avy-design--meniu-digital--date--Meniu.json", "/meniu-digital#design-workspace"],
     ["avy-document--pasaport-lucrare--date--Lucrare.json", null],
   ] as const;

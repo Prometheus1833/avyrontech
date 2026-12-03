@@ -2,6 +2,14 @@
 
 Inventar al înregistrărilor din cod la 1 decembrie 2026. Catalogul public, biblioteca de resurse și planurile comerciale au scopuri diferite. Un SKU sau un preț editorial nu confirmă disponibilitatea în producție. Checkout-ul verifică oferta în D1 la fiecare comandă.
 
+## De la configurator la solicitarea clientului
+
+Cele cinci servicii asistate păstrează configurația în spațiul privat al clientului când integrarea este configurată. Titlul, opțiunile, cantitatea, destinația și termenul pot fi redeschise din versiunea salvată. Datele de contact se introduc la trimiterea cererii. Pentru fluxuri, clientul stabilește etapele, ordinea și responsabilii. Pentru evaluări, definește întrebările și punctajele. O configurație asistată trimisă intră în pipeline-ul de leaduri pentru ofertare.
+
+Albumele, cărțile și cadourile editoriale acceptă o fotografie proprie pe pagină. Browserul redimensionează fotografia la maximum 1440 de pixeli pe latura lungă și regenerează JPEG-ul. Ordinea imaginilor urmează paginile în HTML, EPUB și copia privată JSON. Bugetul total de imagini este de 1.200.000 de caractere base64 per album. Cererea de tipar transferă separat doar parametrii de producție.
+
+La cele unsprezece servicii cu cerere de tipar, clientul verifică formatul, cantitatea, destinația și specificațiile, apoi primește o referință. Serverul verifică pragul produsului și reconstruiește cererea. Pentru cartea de vizită transmite dimensiunile. Conținutul privat al cardurilor, al albumelor și al dosarelor rămâne în editor. AVYRON OS filtrează solicitările de tipar și de configurare în pipeline-ul existent, cu drepturile operatorului. Un retry identic al unei cereri de tipar păstrează aceeași referință și aceeași notificare.
+
 ## Produse și biblioteca existentă
 
 Registrul include 87 articole. Cele 57 de pachete instalabile cer cont AVYRON. Pagina produsului și ghidul oferă configurarea shadcn și un token de registru valabil o oră pentru CLI/MCP. Worker-ul verifică sesiunea și dreptul la fiecare livrare. Alte patru articole gratuite au livrare proprie. Kitul de monograme oferă 48 de fișiere SVG și o planșă HTML într-o arhivă ZIP. Cele două documente oferă Markdown editabil. Particle Lab exportă scena PNG, configurația JSON și codul JavaScript. Pentru un articol cu plată, profilul de vânzare aprobat stabilește livrarea ZIP verificată sau lucrul asistat. Un pachet asistat cere un brief și o arhivă finală asociată comenzii.

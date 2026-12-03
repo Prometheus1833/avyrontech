@@ -209,14 +209,29 @@ export function isDocumentService(id: string): id is DocumentService {
 export type ServiceDocument = {
   version: 1;
   layout?: DocumentLayout;
+  photos?: (string | null)[];
   service: DocumentService;
   title: string;
   entries: string[][];
 };
+// A compact JPEG per entry fits the existing private workspace JSON attachment budget.
+export const albumPhotoBudget = 1200000;
+export function validAlbumPhotos(value: unknown, length: number): value is (string | null)[] {
+  if (!Array.isArray(value) || value.length !== length) return false;
+  let total = 0;
+  return value.every(data => {
+    if (data === null) return true;
+    if (typeof data !== "string" || (total += data.length) > albumPhotoBudget ||
+      data.length < 12 || data.length % 4 !== 0 || !data.startsWith("/9j/") || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return false;
+    return atob(data.slice(-8)).endsWith("\xff\xd9");
+  });
+}
+
 export function parseServiceDocument(
   text: string,
   service: DocumentService,
 ): ServiceDocument {
+  if (text.length > 2500000) throw Error("invalid_document");
   const data = JSON.parse(text);
   const fields = serviceDocuments[service].fields;
   if (
@@ -237,7 +252,8 @@ export function parseServiceDocument(
     )
   )
     throw Error("invalid_document");
-  return { version: 1, service, title: data.title, entries: data.entries, ...(data.layout && { layout: data.layout }) };
+  if (data.photos !== undefined && (documentFormat(service) !== "epub" || !validAlbumPhotos(data.photos,data.entries.length))) throw Error("invalid_photos");
+  return { version: 1, service, title: data.title, entries: data.entries, ...(data.photos && {photos:data.photos}), ...(data.layout && { layout: data.layout }) };
 }
 
 export function documentFormat(

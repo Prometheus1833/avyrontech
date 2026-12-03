@@ -1,4 +1,4 @@
-import {registerStudioSession,confirmFile} from "./studio-account";
+import {registerStudioSession,confirmFile,prepareStudioContact} from "./studio-account";
 import { test, expect } from "@playwright/test";
 import { studioInDevelopment } from "../src/features/avyStudio/registry";
 import { readFile } from "node:fs/promises";
@@ -71,7 +71,8 @@ test("the card designer carries the print selection to the production enquiry an
     offer: { revision: "a".repeat(64), name: "Card", assisted: false, whatsapp: false, amount: 1000, formats: ["svg", "html", "vcf"], terms: "" }
   }}));
   await page.route("**/api/public/digital/checkout", route => route.fulfill({ status: 409, json: { error: "offer_changed" } }));
-  await page.goto("/carte-de-vizita");
+  await prepareStudioContact(page);
+  await page.goto("/carte-de-vizita", {waitUntil:"domcontentloaded"});
   await page.getByRole("button", { name: "Doar necesare" }).click();
   const designer = page.locator("#card-designer");
   await designer.getByRole("button", { name: "Alamă gravată" }).click();
@@ -86,9 +87,21 @@ test("the card designer carries the print selection to the production enquiry an
   const production = page.locator("[data-studio-delivery=enquiry]");
   await expect(production).toContainText("55 × 85 mm");
   await production.getByText("Solicită o ofertă", {exact:true}).click();
-  const link = decodeURIComponent((await production.getByRole("link").getAttribute("href"))!);
-  expect(link).toContain("55 × 85 mm");
-  expect(link).not.toContain("ana@example.test");
+  await production.getByLabel("Suprafața cartonului").selectOption("uncoated");
+  await production.getByLabel("Localitate și cod poștal").fill("Iași 700001");
+  await production.getByRole("button",{name:"Verifică cererea de tipar"}).click();
+  await expect(production).toContainText("55 × 85 mm");
+  await expect(production).toContainText("Necretată, pentru scris");
+  await production.getByLabel("Nume",{exact:true}).fill("Client tipar");
+  await production.getByLabel("E-mail",{exact:true}).fill("contact@example.test");
+  await page.route("**/api/contact/demo", async route => {
+    const data = await route.request().postDataBuffer();
+    expect(data?.toString()).toContain("studio-print-carte-de-vizita");
+    expect(data?.toString()).not.toContain("ana@example.test");
+    await route.fulfill({json:{ok:true,saved:true,leadId:"ref-tipar",delivered:true}});
+  });
+  await production.getByRole("button",{name:"Cere oferta"}).click();
+  await expect(production.getByRole("status")).toContainText("ref-tipar");
   await page.getByLabel(/Am verificat comanda/).check();
   const request = page.waitForRequest(req => req.url().endsWith("/digital/checkout"));
   await page.getByRole("button", { name: /Plătește cu cardul/ }).click();
@@ -127,8 +140,8 @@ test("Passport shows its three services and Digital Card preserves both configur
   await page.getByRole("button", { name: "Card de urgență", exact: true }).click();
   await expect(page).toHaveURL(/\/card-digital\?format=emergency$/);
   const editor = page.locator("#service-editor");
-  await editor.getByLabel("Model de pornire").selectOption({ label: "Un singur contact" });
-  await editor.getByRole("button", { name: "Pornește de la un model" }).click();
+  await editor.getByLabel("Rubrici pentru acest dosar").selectOption({ label: "Un singur contact" });
+  await editor.getByRole("button", { name: "Adaugă rubricile" }).click();
   const vcf = editor.getByRole("button", { name: "Descarcă VCF" });
   await expect(vcf).toBeDisabled();
   await editor.getByLabel("Telefon").fill("+40712345678");
@@ -151,8 +164,8 @@ test("Passport Home and Passport Pet load outlines specific to their purpose", a
     await page.goto(path);
     await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
     const editor = page.locator("#service-editor");
-    await editor.getByLabel("Model de pornire").selectOption({ label: model });
-    await editor.getByRole("button", { name: "Pornește de la un model" }).click();
+    await editor.getByLabel("Rubrici pentru acest dosar").selectOption({ label: model });
+    await editor.getByRole("button", { name: "Adaugă rubricile" }).click();
     await expect(editor.getByRole("textbox").nth(1)).toHaveValue(entry);
     await expect(editor.getByRole("textbox").nth(2)).toHaveValue("");
   }

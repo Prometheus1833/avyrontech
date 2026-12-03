@@ -1,7 +1,7 @@
 import type { StudioQuoteService } from "@/shared/studioQuoteServices";
 
 type Copy = readonly [ro: string, en: string];
-type Field = { key: string; label: Copy; options?: readonly Copy[]; optional?: boolean };
+type Field = { key: string; rows?: "workflow" | "assessment"; label: Copy; options?: readonly Copy[]; optional?: boolean };
 
 export const quoteOptions: Record<StudioQuoteService, { action: Copy; fields: readonly Field[] }> = {
   "ambalaje-personalizate": {
@@ -33,8 +33,8 @@ export const quoteOptions: Record<StudioQuoteService, { action: Copy; fields: re
     action: ["Definește fluxul", "Define your workflow"],
     fields: [
       { key: "type", label: ["Ce vrei să urmărești?", "What do you need to track?"], options: [["Aprobări interne", "Internal approvals"], ["Lucrări în desfășurare", "Jobs in progress"], ["Aprobări și lucrări", "Approvals and jobs"]] },
-      { key: "stages", label: ["Etapele fluxului", "Workflow stages"] },
-      { key: "roles", label: ["Cine lucrează și cine aprobă?", "Who does the work and who approves it?"] },
+      { key: "stages", rows:"workflow", label: ["Etapele fluxului", "Workflow stages"] },
+      { key: "roles", optional:true, label: ["Condiția de aprobare finală", "Final approval condition"] },
     ],
   },
   "teste-profesionale": {
@@ -43,6 +43,7 @@ export const quoteOptions: Record<StudioQuoteService, { action: Copy; fields: re
       { key: "topic", label: ["Domeniul evaluării", "Assessment topic"] },
       { key: "format", label: ["Tipul întrebărilor", "Question format"], options: [["Grilă", "Multiple choice"], ["Răspuns liber", "Open response"], ["Mixt", "Mixed"]] },
       { key: "audience", label: ["Participanți și nivel", "Participants and level"] },
+      { key: "questions", rows:"assessment", label:["Întrebări și punctaj","Questions and marks"] },
       { key: "scoring", label: ["Reguli de punctare", "Scoring rules"], optional: true },
     ],
   },

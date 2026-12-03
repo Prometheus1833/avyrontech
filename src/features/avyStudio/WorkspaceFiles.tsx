@@ -10,6 +10,8 @@ function documentEditorLink(row:WorkspaceFile,ro:boolean) {
   const lang = ro ? "ro" : "en";
   for (const service of publicStudioCategories) {
     const path = categoryPaths(service)[lang];
+    if (isStudioQuoteService(service.id) && row.original_name.startsWith("avy-quote--" + service.id + "--"))
+      return publicSiteHref(path + "#quote-workspace");
     if (isDesignService(service.id) && row.original_name.startsWith("avy-design--" + service.id + "--"))
       return publicSiteHref(path + "#design-workspace");
     if (service.stage === "document-editor" && !isStudioQuoteService(service.id) && row.original_name.startsWith("avy-document--" + service.id + "--"))

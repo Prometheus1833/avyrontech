@@ -2,6 +2,10 @@
 
 30 noiembrie 2026. Bază verificată în GitHub: main la 56783d6f. Specificația celor 29 de categorii, 44 de concepte, șapte module, adrese propuse și criterii de acceptanță se află în [Product Specifications](./PRODUCT_SPECIFICATIONS.md). Ordinea de mai jos urmărește dependențele. O adresă propusă devine publică după verificarea produsului respectiv.
 
+### Actualizare din 4 decembrie 2026
+
+Configuratoarele sunt prima secțiune de lucru pentru cele 16 servicii publice. Serviciile asistate pot păstra versiuni private ale configurației. AVYRON OS distinge solicitările de configurare de cererile de tipar și păstrează reviziile specificațiilor furnizorilor. Registrul de calificare D1 0132 documentează separat furnizorul, divizia, serviciul și revizia variantei. Albumele editoriale acceptă fotografii proprii cu export offline în HTML și EPUB. Detaliile și pașii de acceptare sunt în [Livrare digitală](./DIGITAL_DELIVERY.md) și [Producție fizică](./PHYSICAL_FULFILLMENT.md).
+
 | Fază | Componente de reutilizat | Stare și criteriu de ieșire |
 |---|---|---|
 | 0. Inventar și indexare | src/seo/publicRoutes.ts, scripts/prerender.mjs, audit-seo, routerul Pages/Worker, Search Console | IMPROVE. Corectează adresa serviciului, clasifică vechiul catalog și verifică HTML, linkuri și sitemap în ambele limbi. |

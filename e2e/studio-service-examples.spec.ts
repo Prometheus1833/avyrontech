@@ -37,8 +37,8 @@ for (const lang of ["ro", "en"] as const) {
           .toBeGreaterThan(0);
         const idea = page.getByText(
           lang === "ro"
-            ? "Ai nevoie de o idee?"
-            : "Need an idea?",
+            ? "Direcție creativă cu AI"
+            : "AI creative direction",
           { exact: true },
         );
         await idea.click();

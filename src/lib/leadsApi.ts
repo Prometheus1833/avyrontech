@@ -75,11 +75,13 @@ export type NewLeadInput = {
   provenanceUrl?: string; outreachEligibility?: string;
 };
 
+export type StudioLeadSource = "studio-print" | "studio-quote";
+
 export const leadsApi = {
   archive: (lead: LeadListRow, reason: LeadArchiveReason, note: string) => cfAuth.request<{ok:true}>(`/api/leads/${encodeURIComponent(lead.id)}/archive`, { method: "POST", body: JSON.stringify({restore:false,reason,note,expectedUpdatedAt:lead.updated_at ?? 0,confirmed:true}) }),
   restore: (lead: LeadListRow) => cfAuth.request<{ok:true}>(`/api/leads/${encodeURIComponent(lead.id)}/archive`, { method: "POST", body: JSON.stringify({restore:true,expectedUpdatedAt:lead.updated_at ?? 0,confirmed:true}) }),
   archived: (offset = 0) => cfAuth.request<{data:LeadListRow[];nextOffset:number|null}>(`/api/leads?archived=1&offset=${offset}`),
-  list: () => cfAuth.request<{ data: LeadListRow[]; platformRole: "platform_owner" | "superadmin" | null }>("/api/leads"),
+  list: (source?: StudioLeadSource) => cfAuth.request<{ data: LeadListRow[]; platformRole: "platform_owner" | "superadmin" | null }>(source ? "/api/leads?sourceGroup=" + source : "/api/leads"),
   detail: (id: string) => cfAuth.request<LeadDetailResponse>(`/api/leads/${id}`),
   create: (input: NewLeadInput) =>
     cfAuth.request<{ id: string }>("/api/leads", {

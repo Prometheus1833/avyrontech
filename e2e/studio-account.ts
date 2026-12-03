@@ -9,3 +9,20 @@ export async function registerStudioSession(page:Page) {
 export async function confirmFile(page:Page) {
   await page.getByRole("dialog").getByRole("button",{name:/Descarcă fișierul|Download file|Am intrat în cont|I signed in/}).click();
 }
+
+export async function prepareStudioContact(page: Page) {
+  await page.addInitScript(() => {
+    window.turnstile = {
+      render: (_element, options) => {
+        expectAction(options.action);
+        queueMicrotask(() => (options.callback as (value: string) => void)("playwright-quote"));
+        return "quote-widget";
+      },
+      remove: () => undefined,
+      reset: () => undefined,
+    };
+    function expectAction(action: unknown) {
+      if (action !== "contact-demo") throw new Error("Unexpected test widget action");
+    }
+  });
+}

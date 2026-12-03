@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { readdirSync, readFileSync } from "node:fs";
 import type { DatabaseSync as SqliteDatabase, SQLInputValue } from "node:sqlite";
 import { Hono } from "hono";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { contactRouter } from "../../cloudflare/workers/api/src/contact";
 import type { AppBindings, Env } from "../../cloudflare/workers/api/src/types";
 
@@ -27,7 +27,7 @@ describe("public free-example forms", () => {
     passThroughOnException: () => undefined,
   } as ExecutionContext;
 
-  beforeEach(() => {
+  beforeAll(() => {
     db = new DatabaseSync(":memory:");
     for (const file of readdirSync("cloudflare/d1/migrations").filter((name) => name.endsWith(".sql")).sort()) {
       db.exec(readFileSync(`cloudflare/d1/migrations/${file}`, "utf8"));
@@ -41,7 +41,9 @@ describe("public free-example forms", () => {
     app.route("/", contactRouter);
   });
 
-  afterEach(() => db.close());
+  beforeEach(() => { db.exec("SAVEPOINT contact_test"); });
+  afterEach(() => { db.exec("ROLLBACK TO contact_test; RELEASE contact_test"); });
+  afterAll(() => db.close());
 
   it("persists the landing form before reporting an unavailable email notification", async () => {
     const form = new FormData();
@@ -122,6 +124,37 @@ describe("public free-example forms", () => {
     expect(db.prepare("SELECT source,product,config_json FROM leads WHERE id=?").get(result.leadId)).toEqual({
       source: "website:studio-quote-ambalaje-personalizate", product: "studio-quote-ambalaje-personalizate", config_json: config,
     });
+  });
+
+  it("stores one print enquiry and sends one notification across a retry", async () => {
+    let deliveries = 0;
+    const mailEnv = {...env, SMTP_FROM:"sender@example.test", LEAD_TO:"team@example.test",
+      TRANSACTIONAL_EMAIL:{send:async()=>{ deliveries++; return {messageId:"unit-test"}; }}
+    } as unknown as Env;
+    const body = new FormData();
+    const config = {quantity:100, destination:"Iași", details:"Carton mat", format:"55 × 85 mm", preferences:{stock:"matte",sides:"duplex"}};
+    for (const [key,value] of Object.entries({request_id:crypto.randomUUID(), product:"studio-print-carte-de-vizita",
+      name:"Client Tipar",email:"client@example.test",config:JSON.stringify(config),description:"alt text",estimate:"99"})) body.set(key,value);
+    const send = () => app.request("/api/contact/demo",{method:"POST",body},mailEnv,executionCtx);
+    const first = await send();
+    expect(first.status).toBe(201);
+    const {leadId} = await first.json() as {leadId:string};
+    const retry = await send();
+    expect(retry.status).toBe(200);
+    expect(await retry.json()).toMatchObject({leadId,saved:true,delivered:true});
+    expect(deliveries).toBe(1);
+    expect(db.prepare("SELECT config_json,estimate_ron,message FROM leads").all()).toEqual([{
+      config_json:JSON.stringify(config),estimate_ron:null,message:expect.stringContaining("55 × 85 mm"),
+    }]);
+  });
+
+  it.each([{quantity:99},{format:"20 × 60 mm"},{cardOwner:"private"},{preferences:{shape:"oval"}},{preferences:{sides:"unknown"}}])("rejects unapproved print configurations %j",async change=>{
+    const body = new FormData();
+    for(const [key,value] of Object.entries({request_id:crypto.randomUUID(),product:"studio-print-carte-de-vizita",name:"Client Test",email:"client@example.test",
+      config:JSON.stringify({quantity:100,destination:"Iași",details:"",format:"90 × 50 mm",...change})})) body.set(key,value);
+    const response = await app.request("/api/contact/demo",{method:"POST",body},env,executionCtx);
+    expect(response.status).toBe(400);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM leads").get()).toEqual({n:0});
   });
 
   it("persists compact example requests in the staff inbox even when email is unavailable", async () => {

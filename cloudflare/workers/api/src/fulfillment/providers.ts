@@ -17,6 +17,17 @@ type Adapter = {
     pages: number | undefined,
     send: typeof fetch,
   ) => Promise<PriceTier[]>;
+  getTechnicalDetails?: (
+    env: Settings,
+    sku: string,
+    send: typeof fetch,
+  ) => Promise<
+    | {
+        kind: "configuration";
+        groups: { title: string; locked: boolean; options: string[] }[];
+      }
+    | { kind: "eu-stock"; status: string; replenishment: string | null }
+  >;
   channel: "partner" | "csv" | "api";
   listCatalog?: (env: Settings, send: typeof fetch) => Promise<CatalogEntry[]>;
   inspectProduct?: (
@@ -31,11 +42,17 @@ async function read(
   header: string,
   credential: string | undefined,
   send: typeof fetch,
+  payload?: { products: string[] },
 ) {
   if (!credential) throw new Error("credential_missing");
   const response = await send(url, {
-    method: "GET",
-    headers: { [header]: credential, accept: "application/json" },
+    method: payload ? "POST" : "GET",
+    body: payload ? JSON.stringify(payload) : undefined,
+    headers: {
+      [header]: credential,
+      accept: "application/json",
+      ...(payload ? { "Content-Type": "application/json" } : {}),
+    },
     redirect: "error",
     signal: AbortSignal.timeout(8000),
   });
@@ -48,7 +65,55 @@ async function read(
   return parsed.value;
 }
 const code = z.string().min(1).max(250);
+const supplierSku = z.string().regex(/^[A-Za-z0-9_-]{1,250}$/);
 const gelato: Adapter = {
+  async getTechnicalDetails(env, sku, send) {
+    supplierSku.parse(sku);
+    const raw = await read(
+      "https://product.gelatoapis.com/v3/stock/region-availability",
+      "X-API-KEY",
+      env.STUDIO_GELATO_CATALOG_KEY,
+      send,
+      { products: [sku] },
+    );
+    const result = z
+      .object({
+        productsAvailability: z.array(
+          z.object({
+            productUid: code,
+            availability: z.array(
+              z.object({
+                stockRegionUid: code,
+                status: code,
+                replenishmentDate: z
+                  .string()
+                  .regex(/^\d{4}-\d{2}-\d{2}$/)
+                  .nullish(),
+              }),
+            ),
+          }),
+        ),
+      })
+      .parse(raw);
+    const matches = result.productsAvailability
+      .filter((p) => p.productUid === sku)
+      .flatMap((p) => p.availability.filter((a) => a.stockRegionUid === "EU"));
+    if (matches.length !== 1) throw Error("stock_unverified");
+    const status = z
+      .enum([
+        "in-stock",
+        "out-of-stock",
+        "out-of-stock-replenishable",
+        "non-stockable",
+        "not-supported",
+      ])
+      .parse(matches[0].status);
+    return {
+      kind: "eu-stock",
+      status,
+      replenishment: matches[0].replenishmentDate ?? null,
+    };
+  },
   channel: "api",
   async listCatalog(env, send) {
     const data = await read(
@@ -126,6 +191,35 @@ const gelato: Adapter = {
   },
 };
 const printcom: Adapter = {
+  async getTechnicalDetails(env, sku, send) {
+    supplierSku.parse(sku);
+    const key = env.STUDIO_PRINTCOM_STAGING_KEY;
+    const raw = await read(
+      "https://api.stg.print.com/products/" + encodeURIComponent(sku),
+      "Authorization",
+      key && "PrintApiKey " + key,
+      send,
+    );
+    const result = z
+      .object({
+        properties: z.array(
+          z.object({
+            title: code,
+            locked: z.boolean(),
+            options: z.array(z.object({ name: code })),
+          }),
+        ),
+      })
+      .parse(raw);
+    return {
+      kind: "configuration",
+      groups: result.properties.map((p) => ({
+        title: p.title,
+        locked: p.locked,
+        options: p.options.map((o) => o.name),
+      })),
+    };
+  },
   channel: "api",
   async destinationRO(env, send) {
     const key = env.STUDIO_PRINTCOM_STAGING_KEY;

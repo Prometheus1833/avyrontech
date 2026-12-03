@@ -443,6 +443,21 @@ describe("Leads Agency native routes with transactional D1-compatible SQLite", (
     });
     expect((await detail(id)).opportunity.commissionBps).toBe(1200);
   });
+  it("filters Studio intake before the result limit and preserves lead visibility", async () => {
+    const insert = db.prepare("INSERT INTO leads(id,source,created_at) VALUES(?,?,?)");
+    insert.run("print","website:studio-print-carte-de-vizita",1);
+    insert.run("quote","website:studio-quote-ambalaje-personalizate",2);
+    for(let i=0;i<251;i++) insert.run("other"+i,"website:cta-demo",i+3);
+    const list = (source:string) => app.request("http://localhost/api/leads?sourceGroup="+source,{},env);
+    const response = await list("studio-print");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({data:[{id:"print"}]});
+    expect(await (await list("studio-quote")).json()).toMatchObject({data:[{id:"quote"}]});
+    expect((await list("other")).status).toBe(400);
+    actor="client-a";
+    expect(await (await list("studio-print")).json()).toMatchObject({data:[]});
+  });
+
   it("creates one native lead and preserves original creation behavior", async () => {
     const id = await create({ ...newAgencyOpportunity(), stage: "qualified" });
     queries = 0;

@@ -68,12 +68,10 @@ export default function StudioExampleIdea({
     <details className="my-4 rounded-xl border bg-card px-5">
       <summary className="cursor-pointer py-3 font-semibold">
         {ro
-          ? "Ai nevoie de o idee?"
-          : "Need an idea?"}
+          ? "Direcție creativă cu AI"
+          : "AI creative direction"}
       </summary>
-      <p className="mb-3 max-w-2xl text-sm text-muted-foreground">
-        {ro ? "AI îți sugerează de unde să începi, în funcție de serviciul ales." : "AI suggests a starting point based on the service you chose."}
-      </p>
+
       <details className="mb-3 text-sm text-muted-foreground">
         <summary className="cursor-pointer py-2">{ro ? "Ce poți genera cu planul tău" : "What you can generate on your plan"}</summary>
         <p>{ro ? "Idei pe zi" : "Ideas per day"} · Free {caps.free} · Pro {caps.pro} · Studio {caps.studio}</p>
