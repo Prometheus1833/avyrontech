@@ -178,10 +178,10 @@ export default function TechnologyPartnersCarousel({
       aria-labelledby="technology-partners-title"
     >
       <h2 id="technology-partners-title">
-        {ro ? "Parteneri, clienți și tehnologii" : "Partners, clients and technologies"}
+        {ro ? "Parteneri și tehnologii" : "Partners and technologies"}
       </h2>
       <BrandLane
-        title={ro ? "Parteneri și clienți" : "Partners and clients"}
+        title={ro ? "Parteneri" : "Partners"}
         brands={partners}
       />
       <BrandLane

@@ -55,7 +55,7 @@ for (const [width, english] of [
       english ? "You know your clients." : "Tu cunoști clienții.",
     );
     const partners = page.getByRole("region", {
-      name: english ? "Partners and clients" : "Parteneri și clienți",
+      name: english ? "Partners" : "Parteneri",
       exact: true,
     });
     const tech = page.getByRole("region", {
@@ -170,7 +170,7 @@ for (const width of [320, 1440]) {
     const belts = gallery.locator(".brand-belt");
     await expect(belts).toHaveCount(2);
     await expect(gallery.getByRole("heading")).toHaveCount(1);
-    await expect(gallery.getByRole("heading")).toHaveText("Parteneri, clienți și tehnologii");
+    await expect(gallery.getByRole("heading")).toHaveText("Parteneri și tehnologii");
     const [left, right] = await gallery.locator(".brand-window").evaluateAll(nodes =>
       nodes.map(node => {
         const {top, left, right} = node.getBoundingClientRect();
