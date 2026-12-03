@@ -21,7 +21,6 @@ export default function StudioPayment() {
     <section className="ck-panel mb-4">
       <small>COMANDĂ CONFIGURATĂ ÎN AVY STUDIO</small>
       <h2>{offer.name}</h2>
-      {offer.sku && <p className="ck-catalog-meta"><code>{offer.sku}</code></p>}
       <ul className="ck-features" aria-label="Detaliile comenzii Studio">
         <li>{offer.assisted?"Realizare asistată de echipa AVYRON":"Export digital configurat în studio"}</li>
         <li>Formate de livrare: {offer.formats.join(", ").toUpperCase()}</li>

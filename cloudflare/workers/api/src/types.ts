@@ -65,8 +65,12 @@ type OptionalIntegrations = {
   OBLIO_AUTO_ISSUE_ENABLED?: string;
   /** Sending invoices to customers is a separate opt-in from fiscal issuance. */
   OBLIO_SEND_EMAIL_ENABLED?: string;
-  /** Reserved capability switch; no Netopia traffic is sent before an adapter is configured. */
+  /** Separate credentials for the AVYRON point of sale. */
   NETOPIA_ENABLED?: string;
+  NETOPIA_MODE?: "sandbox" | "live";
+  NETOPIA_API_KEY?: string;
+  NETOPIA_POS_SIGNATURE?: string;
+  NETOPIA_IPN_PUBLIC_KEY?: string;
   /** Resend is used only for consented marketing broadcasts, never essential email. */
   GUEST_WHATSAPP_ENABLED?:string;
   GUEST_WHATSAPP_GRAPH_VERSION?:string;
