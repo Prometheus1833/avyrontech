@@ -60,7 +60,11 @@ test("a registered free user can sync a service into the account cart", async ({
   });
   await page.goto("/servicii/website-prezentare-profesional", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Adaugă serviciul în coș" }).click();
-  await expect(page.getByRole("link", { name: /În coșul sincronizat/ })).toBeVisible();
+  const checkout = page.getByRole("link", { name: "Continuă la coș" });
+  await expect(checkout).toHaveAttribute("href", "/checkout");
+  await checkout.click();
+  await expect(page).toHaveURL(/\/checkout$/);
+  await expect(page.getByRole("heading", { name: /^Coșul tău\s*1$/ })).toBeVisible();
   await expect.poll(() => saved.some((item) => item.type === "service" && item.source === "services")).toBe(true);
 });
 
@@ -100,9 +104,10 @@ test("the customer dashboard separates catalogs while keeping selections in the 
   await expect(page.getByRole("heading",{name:"Produse",exact:true})).toBeVisible();
   await expect(page.getByRole("heading",{name:"Site Prezentare Profesional",exact:true})).toHaveCount(0);
   await page.getByRole("button", { name: "Adaugă în coș",exact:true }).click();
-  await page.getByRole("button", { name: /^Coș/ }).first().click();
-  await expect(page.getByRole("heading", { name: "Conținutul coșului (2)" })).toBeVisible();
-  await expect(page.getByText("Card holografic").first()).toBeVisible();
+  await expect(page).toHaveURL(/\/checkout$/);
+  await expect(page.getByRole("heading", { name: /^Coșul tău\s*2$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Site Prezentare Profesional", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Card holografic", exact: true })).toBeVisible();
 });
 
 test("the registered user sees only masked saved methods in the payments section", async ({ page }) => {
