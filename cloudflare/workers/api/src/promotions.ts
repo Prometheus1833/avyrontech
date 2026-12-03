@@ -1,3 +1,4 @@
+import { resolveOfferCode } from "./checkoutOffers";
 import { Hono, type Context, type Next } from "hono";
 import { COMMERCE_CATALOG, commerceItemBySku, serviceMatchesSubscription } from "../../../../src/data/commerceCatalog";
 import type { AppBindings } from "./types";
@@ -284,50 +285,149 @@ export const promotionsRouter = new Hono<AppBindings>();
 promotionsRouter.use(guestRoot + "/*", bodyLimit({maxSize:32768}), guestScope);
 async function checkoutCatalog(c: Context<AppBindings>) {
   const [codes, products] = await Promise.all([
-    c.env.DB.prepare("SELECT entity_type,entity_key,sku,base_price_minor,currency,price_model,billing_cycle,tax_status,payment_status,active FROM commercial_catalog_codes WHERE entity_type='service' OR (entity_type='product' AND active=1)").all<Pick<CommercialItem, "entity_type" | "entity_key" | "sku" | "base_price_minor" | "currency" | "price_model" | "tax_status" | "payment_status" | "active"> & { billing_cycle: string }>(),
-    c.env.DB.prepare("SELECT slug,name_ro,type,price_ron_cents,status,EXISTS(SELECT 1 FROM product_sales_profiles s WHERE s.slug=product_items.slug AND s.license_approved=1) license_approved FROM product_items WHERE status='live' AND price_ron_cents IS NOT NULL ORDER BY name_ro").all<{ slug: string; name_ro: string; type: string; price_ron_cents: number | null; license_approved:number; status: string }>(),
+    c.env.DB.prepare(
+      "SELECT entity_type,entity_key,sku,base_price_minor,currency,price_model,billing_cycle,tax_status,payment_status,active FROM commercial_catalog_codes WHERE entity_type IN ('service','product')",
+    ).all<
+      Pick<
+        CommercialItem,
+        | "entity_type"
+        | "entity_key"
+        | "sku"
+        | "base_price_minor"
+        | "currency"
+        | "price_model"
+        | "tax_status"
+        | "payment_status"
+        | "active"
+      > & { billing_cycle: string }
+    >(),
+    c.env.DB.prepare(
+      "SELECT slug,name_ro,type,price_ron_cents,status,EXISTS(SELECT 1 FROM product_sales_profiles s WHERE s.slug=product_items.slug AND s.license_approved=1) license_approved FROM product_items WHERE status='live' AND price_ron_cents IS NOT NULL ORDER BY name_ro",
+    ).all<{
+      slug: string;
+      name_ro: string;
+      type: string;
+      price_ron_cents: number | null;
+      license_approved: number;
+      status: string;
+    }>(),
   ]);
-  const mapped = new Map(codes.results.map((item) => [`${item.entity_type}:${item.entity_key}`, item]));
+  const mapped = new Map(
+    codes.results.map((item) => [
+      `${item.entity_type}:${item.entity_key}`,
+      item,
+    ]),
+  );
   const services = SERVICE_COMMERCIAL_SOURCES.flatMap((source) => {
     const code = mapped.get(`service:${source.entity_key}`);
     if (code && !code.active) return [];
 
-    const defaultModel = "price_model" in source
-      ? source.price_model
-      : source.base_price_minor === null ? "quote" : "starting_at";
+    const defaultModel =
+      "price_model" in source
+        ? source.price_model
+        : source.base_price_minor === null
+          ? "quote"
+          : "starting_at";
     const priceModel = code?.price_model ?? defaultModel;
     // Legacy project prices describe a single delivery. Explicit catalog cycles take precedence.
-    const defaultCycle = "billing_cycle" in source ? source.billing_cycle : "one_time";
-    const billingCycle = code && code.billing_cycle !== "unreviewed" ? code.billing_cycle : defaultCycle;
-    return [{
-      key: source.entity_key,
-      name: source.display_name,
-      category: source.category,
-      sku: code?.sku ?? null,
-      priceMinor: priceModel === "fixed" || priceModel === "starting_at"
-        ? code ? code.base_price_minor : source.base_price_minor
-        : null,
-      currency: code?.currency ?? "RON",
-      priceModel,
-      billingCycle,
-      payable: Boolean(code?.sku && code.currency==="RON" && (billingCycle==="one_time" || commerceItemBySku(code.sku)?.type==="subscription") && code.base_price_minor !== null && priceModel === "fixed" && code.tax_status === "verified" && code.payment_status === "active"),
-    }];
+    const defaultCycle =
+      "billing_cycle" in source ? source.billing_cycle : "one_time";
+    const billingCycle =
+      code && code.billing_cycle !== "unreviewed"
+        ? code.billing_cycle
+        : defaultCycle;
+    return [
+      {
+        key: source.entity_key,
+        name: source.display_name,
+        category: source.category,
+        sku: code?.sku ?? null,
+        priceMinor:
+          priceModel === "fixed" || priceModel === "starting_at"
+            ? code
+              ? code.base_price_minor
+              : source.base_price_minor
+            : null,
+        currency: code?.currency ?? "RON",
+        priceModel,
+        billingCycle,
+        payable: Boolean(
+          code?.sku &&
+          code.currency === "RON" &&
+          (billingCycle === "one_time" ||
+            commerceItemBySku(code.sku)?.type === "subscription") &&
+          code.base_price_minor !== null &&
+          priceModel === "fixed" &&
+          code.tax_status === "verified" &&
+          code.payment_status === "active",
+        ),
+      },
+    ];
   });
-  const availableProducts = products.results.map((product) => {
+  const availableProducts = products.results.flatMap((product) => {
     const code = mapped.get(`product:${product.slug}`);
-    return { key: product.slug, name: product.name_ro, category: product.type, sku: code?.sku ?? null, priceMinor: code?.base_price_minor ?? product.price_ron_cents, currency: code?.currency ?? "RON", payable: Boolean(code?.sku && product.license_approved && code.currency==="RON" && code.billing_cycle==="one_time" && code.base_price_minor===product.price_ron_cents && Number(code.base_price_minor)>0 && code.price_model === "fixed" && code.tax_status === "verified" && code.payment_status === "active") };
+    if (code && !code.active) return [];
+    return [
+      {
+        key: product.slug,
+        name: product.name_ro,
+        category: product.type,
+        sku: code?.sku ?? null,
+        priceModel: code?.price_model,
+        priceMinor:
+          code?.price_model === "quote"
+            ? null
+            : (code?.base_price_minor ?? product.price_ron_cents),
+        currency: code?.currency ?? "RON",
+        payable: Boolean(
+          code?.sku &&
+          product.license_approved &&
+          code.currency === "RON" &&
+          code.billing_cycle === "one_time" &&
+          code.base_price_minor === product.price_ron_cents &&
+          Number(code.base_price_minor) > 0 &&
+          code.price_model === "fixed" &&
+          code.tax_status === "verified" &&
+          code.payment_status === "active",
+        ),
+      },
+    ];
   });
-  const subscriptions = COMMERCE_CATALOG.filter(item => item.type==="subscription" && item.sku.startsWith("sub-")).flatMap(item=>{
+  const presets = COMMERCE_CATALOG.filter(
+    (item) =>
+      item.type === "package" ||
+      (item.type === "subscription" && item.sku.startsWith("sub-")),
+  ).flatMap((item) => {
     const code = mapped.get(`service:${item.sku}`);
-    if(!code)return [item];
-    if(!code.active)return [];
-    const payable=code.price_model==="fixed" && code.billing_cycle==="monthly" && code.tax_status==="verified" && code.payment_status==="active" && code.currency==="RON" && code.sku===item.sku;
-    return [{...item, unitPriceCents:payable?code.base_price_minor:null}];
+    if (!code) return [item];
+    if (!code.active || code.sku !== item.sku) return [];
+    const payable =
+      code.price_model === "fixed" &&
+      code.billing_cycle === item.billing &&
+      code.tax_status === "verified" &&
+      code.payment_status === "active" &&
+      code.currency === "RON" &&
+      code.sku === item.sku;
+    return [
+      {
+        ...item,
+        referencePriceCents: code.price_model === "quote" ? null : code.base_price_minor,
+        referenceCurrency: code.currency,
+        priceModel: code.price_model,
+        unitPriceCents: payable ? code.base_price_minor : null,
+      },
+    ];
   });
-  return c.json({ services, products: availableProducts, subscriptions });
+  return c.json({
+    services,
+    products: availableProducts,
+    subscriptions: presets.filter((i) => i.type === "subscription"),
+    packages: presets.filter((i) => i.type === "package"),
+  });
 }
 promotionsRouter.get("/api/commerce/catalog",checkoutCatalog);
 promotionsRouter.get(guestRoot + "/catalog",checkoutCatalog);
+promotionsRouter.post(guestRoot + "/offer-code",resolveOfferCode);
 
 promotionsRouter.get("/api/commerce/favorites/services", async (c) => {
   const { results } = await c.env.DB.prepare("SELECT service_key FROM account_service_favorites WHERE user_id=? ORDER BY created_at DESC").bind(c.get("userId")).all<{ service_key: string }>();

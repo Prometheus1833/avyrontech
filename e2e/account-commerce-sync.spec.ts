@@ -106,7 +106,7 @@ test("the customer dashboard separates catalogs while keeping selections in the 
   await page.getByRole("button", { name: "Adaugă în coș",exact:true }).click();
   await expect(page).toHaveURL(/\/checkout$/);
   await expect(page.getByRole("heading", { name: /^Coșul tău\s*2$/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Site Prezentare Profesional", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Website Prezentare Profesional", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Card holografic", exact: true })).toBeVisible();
 });
 

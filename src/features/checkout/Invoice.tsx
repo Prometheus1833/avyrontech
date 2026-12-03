@@ -1,3 +1,4 @@
+import {quotedLineAmount} from "./catalog";
 import { useEffect, useRef, useState } from "react";
 import { ANNUAL_PROMOTION_CODE } from "@/lib/subscriptionCheckout";
 import { useLocation } from "react-router-dom";
@@ -115,11 +116,7 @@ export default function Invoice({
             <small>{i.notes}</small>
           </span>
           <b>
-            {!current
-              ? "…"
-              : current.items[n]?.lineTotalCents == null
-                ? "La ofertă"
-                : ron(current.items[n].lineTotalCents!)}
+            {quotedLineAmount(current?.items[n])}
           </b>
         </div>
       ))}

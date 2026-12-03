@@ -1,7 +1,10 @@
-import {defaultCheckoutPage,type CheckoutPageSettings} from "@/shared/checkoutOperations";
-import {apiUrl} from "@/lib/apiBase";
+import {
+  defaultCheckoutPage,
+  type CheckoutPageSettings,
+} from "@/shared/checkoutOperations";
+import { apiUrl } from "@/lib/apiBase";
 import StudioPayment from "@/features/checkout/StudioPayment";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -12,7 +15,10 @@ import {
 } from "lucide-react";
 import { useAccountCart } from "@/hooks/useAccountCart";
 import { useAuth } from "@/hooks/useAuth";
-import { COMMERCE_CATALOG } from "@/data/commerceCatalog";
+import CatalogPicker from "@/features/checkout/CatalogPicker";
+import OfferCode from "@/features/checkout/OfferCode";
+import { catalogChoices, type Choice } from "@/features/checkout/catalog";
+const ItemFeatures = lazy(() => import("@/features/checkout/ItemFeatures"));
 import { cartDisplayItem, type Catalog } from "@/lib/clientCommerce";
 import { type AccountCartItem } from "@/lib/accountCart";
 import { billingApi, type BillingAccount } from "@/lib/billingApi";
@@ -26,14 +32,6 @@ import Invoice from "@/features/checkout/Invoice";
 import Review from "@/features/checkout/Review";
 import "./checkout.css";
 
-type Choice = {
-  key: string;
-  name: string;
-  sku: string;
-  type: AccountCartItem["type"];
-  serviceKey?: string;
-  productSlug?: string;
-};
 const emptyContact: Contact = { name: "", email: "", address: "", taxId: "" };
 function Cart({
   guest,
@@ -44,13 +42,12 @@ function Cart({
   guest: boolean;
   email: string;
   accountName: string;
-  recommendations:boolean;
+  recommendations: boolean;
 }) {
   const cart = useAccountCart(),
     navigate = useNavigate();
   const [catalog, setCatalog] = useState<Catalog>(),
     [revision, reload] = useState(0),
-    [choice, setChoice] = useState(""),
     [error, setError] = useState("");
   const [contact, setContact] = useState<Contact | null>(null),
     [billing, setBilling] = useState<BillingAccount>();
@@ -84,56 +81,31 @@ function Cart({
       active = false;
     };
   }, [guest, revision]);
-  const choices = useMemo<Choice[]>(
-    () =>
-      !catalog
-        ? []
-        : [
-            ...catalog.services.map((i) => ({
-              key: "s:" + i.key,
-              name: i.name,
-              sku: i.sku || "custom-request",
-              type: "service" as const,
-              serviceKey: i.key,
-            })),
-            ...catalog.products.map((i) => ({
-              key: "p:" + i.key,
-              name: i.name,
-              sku: i.sku || "custom-request",
-              type: "product" as const,
-              productSlug: i.key,
-            })),
-            ...[
-              ...COMMERCE_CATALOG.filter((i) => i.type === "package"),
-              ...(catalog.subscriptions || []),
-            ].map((i) => ({
-              key: i.sku,
-              name: i.name,
-              sku: i.sku,
-              type: i.type,
-            })),
-          ],
+  const choices = useMemo(
+    () => (catalog ? catalogChoices(catalog) : []),
     [catalog],
   );
   const display = cart.items.map((i) =>
     catalog ? cartDisplayItem(i, catalog) : i,
   );
   const selected = (c: Choice) =>
-    display.some((i) =>
-      c.serviceKey
-        ? i.serviceKey === c.serviceKey
-        : c.productSlug
-          ? i.productSlug === c.productSlug
-          : i.sku === c.sku,
+    display.some(
+      (i) =>
+        (c.sku !== "custom-request" && i.sku === c.sku) ||
+        (c.serviceKey
+          ? i.serviceKey === c.serviceKey
+          : c.productSlug
+            ? i.productSlug === c.productSlug
+            : i.sku === c.sku),
     );
   const available = choices.filter((i) => !selected(i));
   const context = display
     .map((i) => [i.sku, i.name, i.serviceKey].join(" "))
     .join(" ");
   const recommended = /website|prezentare/i.test(context)
-    ? ["sub-site-plus", "s:blog-profesional", "seo-opt-5-15"]
+    ? ["sub-site-plus", "s:blog-profesional", "s:seo-opt-5-15"]
     : /magazin|shop/i.test(context)
-      ? ["sub-shop-plus", "seo-opt-5-15"]
+      ? ["sub-shop-plus", "s:seo-opt-5-15"]
       : /blog/i.test(context)
         ? ["sub-blog-plus", "sub-seo-essential"]
         : [];
@@ -157,7 +129,6 @@ function Cart({
       },
     ]);
     countCheckoutInteraction("cta_click");
-    setChoice("");
   }
   const recipient =
     contact ||
@@ -196,6 +167,12 @@ function Cart({
           <h2>
             <ShoppingBag /> Coșul tău <span>{display.length}</span>
           </h2>
+          <OfferCode guest={guest} />
+          <CatalogPicker
+            choices={available}
+            full={display.length >= 20}
+            add={add}
+          />
           {cart.loading ? (
             <p role="status">Se încarcă selecția…</p>
           ) : (
@@ -227,6 +204,19 @@ function Cart({
                           : "Serviciu AVYRON"}
                     </small>
                     <h3>{i.name}</h3>
+                    <p className="ck-catalog-meta">
+                      {i.sku !== "custom-request" && <code>{i.sku}</code>}
+                      <span>
+                        {
+                          choices.find(
+                            (c) =>
+                              c.sku === i.sku &&
+                              (i.sku !== "custom-request" ||
+                                c.serviceKey === i.serviceKey),
+                          )?.price
+                        }
+                      </span>
+                    </p>
                   </div>
                   <button
                     aria-label={"Elimină " + i.name}
@@ -235,6 +225,9 @@ function Cart({
                     <Trash2 size={16} />
                   </button>
                 </div>
+                <Suspense fallback={null}>
+                  <ItemFeatures item={i} />
+                </Suspense>
                 {i.type === "partnership" ? (
                   <p>
                     {guest ? (
@@ -281,55 +274,27 @@ function Cart({
               </article>
             );
           })}
-          <form
-            className="ck-picker"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const c = available.find((i) => i.key === choice);
-              if (c) add(c);
-            }}
-          >
-            <label>
-              Adaugă din catalog
-              <select
-                value={choice}
-                onChange={(e) => setChoice(e.target.value)}
-              >
-                <option value="">Alege un serviciu sau produs</option>
-                {available.map((c) => (
-                  <option key={c.key} value={c.key}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              aria-label="Adaugă articolul selectat"
-              disabled={!choice || display.length >= 20}
-            >
-              <Plus />
-            </button>
-          </form>
-          {recommendations && recommended.some((k) => available.some((c) => c.key === k)) && (
-            <div className="ck-suggest">
-              <h3>Completează proiectul</h3>
-              {recommended.map((k) => {
-                const c = available.find((v) => v.key === k);
-                return (
-                  c && (
-                    <button
-                      key={k}
-                      onClick={() => add(c)}
-                      disabled={display.length >= 20}
-                    >
-                      {c.name}
-                      <Plus size={14} />
-                    </button>
-                  )
-                );
-              })}
-            </div>
-          )}
+          {recommendations &&
+            recommended.some((k) => available.some((c) => c.key === k)) && (
+              <div className="ck-suggest">
+                <h3>Completează proiectul</h3>
+                {recommended.map((k) => {
+                  const c = available.find((v) => v.key === k);
+                  return (
+                    c && (
+                      <button
+                        key={k}
+                        onClick={() => add(c)}
+                        disabled={display.length >= 20}
+                      >
+                        {c.name}
+                        <Plus size={14} />
+                      </button>
+                    )
+                  );
+                })}
+              </div>
+            )}
         </section>
         {!!display.length && (
           <section className="ck-panel">

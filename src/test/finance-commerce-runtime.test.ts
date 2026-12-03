@@ -136,10 +136,11 @@ describe('Financial configuration and product sales — actual handlers and all 
       db.prepare("INSERT INTO commerce_orders(id,user_id,items_json,subtotal_cents,total_cents,status,created_at,updated_at) VALUES('uncertain','client',?,200,200,'paid',?,?)").run(JSON.stringify([{name:"Test",lineTotalCents:200}]),stamp,stamp);
       db.prepare("INSERT INTO billing_order_fulfillments(order_id,provider,provider_reference,created_at) VALUES('uncertain','stripe','pi_Y',?)").run(stamp);
       const path="/api/billing/admin/checkout/invoices/uncertain";
+      const {settingsRevision}=await (await app.request(path,{},provider)).json();
       const draft={buyer:{name:"Test Fiscal",email:"test@example.org",address:"Test 1",taxId:""},email:true,mentions:"",language:"RO"};
-      expect((await request(path,{draft,revision:0,settingsRevision:1},"PUT")).status).toBe(200);
+      expect((await request(path,{draft,revision:0,settingsRevision},"PUT")).status).toBe(200);
       let issues=0;vi.stubGlobal("fetch",vi.fn(async(url:string)=>{if(url.endsWith("/authorize/token"))return Response.json({access_token:"test"});issues++;throw Error("response unavailable")}));
-      const submit=()=>app.request(path+"/issue",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({revision:1,settingsRevision:1,confirmed:true})},provider);
+      const submit=()=>app.request(path+"/issue",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({revision:1,settingsRevision,confirmed:true})},provider);
       expect((await submit()).status).toBe(409);expect((await submit()).status).toBe(409);expect(issues).toBe(1);
       expect(await (await app.request(path,{},provider)).json()).toMatchObject({status:"review",locked:true});
     });
@@ -401,6 +402,157 @@ describe('Financial configuration and product sales — actual handlers and all 
       actor="client";expect((await request("/api/finance/checkout-offers",payload)).status).toBe(403);
       actor="owner";const guest=await request("/api/finance/checkout-offers",{...payload,key:crypto.randomUUID(),email:"guest@example.test"});
       expect(new URL((await guest.json()).url).hash).toMatch(/^#offer=[a-f0-9]{64}$/);
+    });
+    it("redeems a multi-line staff quote with a single discount while preserving guest and account access", async () => {
+      const articles = ["premium-website", "blog-profesional"].map((key) =>
+        String(
+          db
+            .prepare(
+              "SELECT id FROM commercial_catalog_codes WHERE entity_key=?",
+            )
+            .get(key)!.id,
+        ),
+      );
+      db.prepare(
+        "UPDATE commercial_catalog_codes SET billing_cycle='unreviewed',tax_status='unverified' WHERE id IN (?,?)",
+      ).run(...articles);
+      const lines = articles.map((catalogId, i) => ({
+        catalogId,
+        amount: i === 0 ? 145000 : 15000,
+      }));
+      const root = "/api/finance/checkout-offers";
+      const token = "3".repeat(64),
+        headers = {
+          "X-Checkout-Token": token,
+          "Content-Type": "application/json",
+        };
+      const lookup = (code: string) =>
+        app.request(
+          "/api/public/checkout/offer-code",
+          { method: "POST", headers, body: JSON.stringify({ code }) },
+          {},
+        );
+      for (const known of [true, false]) {
+        const body = {
+          name: "Client Test",
+          email: known ? "client@example.test" : "guest-offer@example.test",
+          key: crypto.randomUUID(),
+          lines,
+          discountPercent: 15,
+        };
+        actor = "owner";
+        const response = await request(root, body);
+        expect(response.status).toBe(200);
+        const saved = await response.json();
+        expect(saved.readyForPayment).toBe(false);
+        expect(saved.code).toMatch(/^AVY(-[A-F0-9]{4}){6}$/);
+        expect(await (await request(root, body)).json()).toEqual(saved);
+        expect(
+          (await request(root, { ...body, discountPercent: 10 })).status,
+        ).toBe(409);
+        const found = await lookup(saved.code.toLowerCase());
+        expect(found.status).toBe(200);
+        const { orderId, token: guestToken } = await found.json();
+        expect(
+          (
+            await app.request(
+              "/api/public/checkout/orders/" + orderId,
+              { headers },
+              {},
+            )
+          ).status,
+        ).toBe(404);
+        actor = "client";
+        const detail = known
+          ? await app.request("/api/commerce/orders/" + orderId, {}, {})
+          : await app.request(
+              "/api/public/checkout/orders/" + orderId,
+              { headers: { "X-Checkout-Token": guestToken } },
+              {},
+            );
+        expect(detail.status).toBe(200);
+        const { order } = await detail.json();
+        expect(order).toMatchObject({
+          requires_manual_quote: 1,
+          subtotal_cents: 160000,
+          discount_cents: 24000,
+          total_cents: 136000,
+        });
+        expect(
+          JSON.parse(order.items_json).map((i: { sku: string }) => i.sku),
+        ).toEqual(["AVY-SRV-WEB-001", "AVY-SRV-BLG-001"]);
+        if (known) expect(guestToken).toBeNull();
+        else expect(guestToken).toMatch(/^[a-f0-9]{64}$/);
+      }
+      expect((await lookup("AVY-invalid")).status).toBe(400);
+      expect((await lookup("AVY-" + "0".repeat(24))).status).toBe(404);
+    });
+    it("charges the discounted total for a validated private offer at the Stripe boundary", async () => {
+      const lines = ["premium-website", "blog-profesional"].map((key, i) => {
+        const id = String(
+          db
+            .prepare(
+              "SELECT id FROM commercial_catalog_codes WHERE entity_key=?",
+            )
+            .get(key)!.id,
+        );
+        db.prepare(
+          "UPDATE commercial_catalog_codes SET billing_cycle='one_time',tax_status='verified',payment_status='active',invoice_provider='manual' WHERE id=?",
+        ).run(id);
+        return { catalogId: id, amount: i === 0 ? 145000 : 150000 };
+      });
+      const { url, readyForPayment } = await (
+        await request("/api/finance/checkout-offers", {
+          key: crypto.randomUUID(),
+          lines,
+          discountPercent: 10,
+          name: "Invitat",
+          email: "offer-guest@example.test",
+        })
+      ).json();
+      expect(readyForPayment).toBe(true);
+      const link = new URL(url),
+        token = link.hash.slice("#offer=".length),
+        orderId = link.searchParams.get("order");
+      let sessions = 0;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string, init?: RequestInit) => {
+          if (url.endsWith("/v1/account"))
+            return Response.json({ id: "acct_fixture", charges_enabled: true });
+          if (url.endsWith("/v1/customers"))
+            return Response.json({ id: "cus_fixture" });
+          if (url.endsWith("/checkout/sessions")) {
+            sessions++;
+            const fields = new URLSearchParams(String(init?.body));
+            expect(fields.get("line_items[0][price_data][unit_amount]")).toBe(
+              "130500",
+            );
+            expect(fields.get("line_items[1][price_data][unit_amount]")).toBe(
+              "135000",
+            );
+            return Response.json({
+              id: "cs_fixture",
+              url: "https://checkout.stripe.com/c/pay/fixture",
+            });
+          }
+          throw Error("Unexpected provider call");
+        }),
+      );
+      const pay = await app.request(
+        "/api/public/checkout/pay",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "X-Checkout-Token": token,
+          },
+          body: JSON.stringify({ orderId, provider: "stripe" }),
+        },
+        {},
+      );
+      expect(pay.status).toBe(201);
+      expect(sessions).toBe(1);
     });
     it('uses the same approved annual plan for checkout and its configured credit benefit',async()=>{
       await sync(); const id=String(db.prepare("SELECT id FROM commercial_catalog_codes WHERE entity_key='studio-plan-pro'").get()!.id);

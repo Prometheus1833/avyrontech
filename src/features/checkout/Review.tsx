@@ -1,3 +1,4 @@
+import {quotedLineAmount} from "./catalog";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { cfAuth } from "@/lib/cfAuth";
@@ -174,20 +175,30 @@ export default function Review({
               <span>
                 {l.description || l.name}
                 {l.quantity > 1 && " × " + l.quantity}
+                {l.sku && l.sku !== "custom-request" && (
+                  <small>
+                    <code>{l.sku}</code>
+                  </small>
+                )}
                 {l.notes && <small>{l.notes}</small>}
               </span>
               <b>
-                {l.lineTotalCents == null ? "La ofertă" : ron(l.lineTotalCents)}
+                {quotedLineAmount(l)}
               </b>
             </div>
           ))}
+          {!!order.discount_cents && order.subtotal_cents != null && (
+            <div className="ck-row">
+              Subtotal <b>{ron(order.subtotal_cents)}</b>
+            </div>
+          )}
           {!!order.discount_cents && (
             <div className="ck-row">
               Reducere <b>−{ron(order.discount_cents)}</b>
             </div>
           )}
           <div className="ck-total">
-            Total <strong>{ron(order.total_cents)}</strong>
+            Total <strong>{order.requires_manual_quote && lines.some(l=>l.lineTotalCents==null) ? "De confirmat" : ron(order.total_cents)}</strong>
           </div>
           {order.status === "paid" ? (
             <p>
