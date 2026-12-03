@@ -1,3 +1,4 @@
+import { ron, type QuotedLine } from "./api";
 import { commerceItemBySku } from "@/data/commerceCatalog";
 import type { AccountCartItem } from "@/lib/accountCart";
 import type { Catalog } from "@/lib/clientCommerce";
@@ -136,4 +137,15 @@ export function catalogChoices(catalog: Catalog): Choice[] {
     return index < 0 ? orderedGroups.length : index;
   };
   return choices.sort((a, b) => rank(a) - rank(b));
+}
+
+export function quotedLineAmount(line?: QuotedLine) {
+  if (!line) return "…";
+  if (line.lineTotalCents != null) return ron(line.lineTotalCents);
+  if (line.referenceUnitPriceCents == null) return "La ofertă";
+  const amount =
+    line.referenceUnitPriceCents *
+    (line.billingMonths || 1) *
+    (line.quantity || 1);
+  return "Reper: " + priceLabel(amount, line.referenceCurrency || "RON");
 }

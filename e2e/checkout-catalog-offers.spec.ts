@@ -202,3 +202,39 @@ test("staff builds a two-service offer using the published prices", async ({
   await form.getByRole("button", { name: "Generează codul de ofertă" }).click();
   await expect(form.getByLabel("Cod pentru beneficiar")).toHaveValue(/^AVY-/);
 });
+
+test("an unpriced request retains the published reference after checkout", async ({
+  page,
+}) => {
+  const id = "request-reference";
+  await page.addInitScript(() =>
+    sessionStorage.setItem("avy.order.request-reference", "c".repeat(64)),
+  );
+  await page.route("**/api/**", (route) => {
+    if (new URL(route.request().url()).pathname.endsWith("/orders/" + id))
+      return route.fulfill({
+        json: {
+          order: {
+            id,
+            items_json: JSON.stringify([
+              {
+                sku: "AVY-SRV-WEB-001",
+                name: "Website",
+                quantity: 1,
+                lineTotalCents: null,
+                referenceUnitPriceCents: 145000,
+                referenceCurrency: "RON",
+              },
+            ]),
+            status: "requested",
+            total_cents: 0,
+            requires_manual_quote: 1,
+          },
+        },
+      });
+    return route.fulfill({ status: 401, json: {} });
+  });
+  await page.goto("/checkout?order=" + id);
+  await expect(page.locator(".ck-total")).toContainText("De confirmat");
+  await expect(page.getByText(/Reper: 1[.\s]?450 lei/)).toBeVisible();
+});
