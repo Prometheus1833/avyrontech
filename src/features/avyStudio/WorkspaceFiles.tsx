@@ -1,9 +1,11 @@
 import { isDesignService } from "./designDraft";
 import { isStudioQuoteService } from "@/shared/studioQuoteServices";
 import { categoryPaths, publicStudioCategories } from "./registry";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {publicSiteHref} from "@/lib/appHost";
 import { deleteFile, downloadFile, listFiles, syncFile, uploadFile, type WorkspaceFile } from "./workspaceFilesApi";
+
+const AlbumReaders = lazy(() => import("./AlbumReaders"));
 
 function documentEditorLink(row:WorkspaceFile,ro:boolean) {
   if(row.state!=="ready" || !row.original_name.endsWith(".json")) return null;
@@ -29,6 +31,7 @@ export function WorkspaceFiles({ owner, ro, maxBytes, onChange }: {
   owner: string; ro: boolean; maxBytes?: number; onChange: () => void;
 }) {
   const [rows, setRows] = useState<WorkspaceFile[] | null>(null);
+  const [sharing, setSharing] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [loadError, setLoadError] = useState(false);
   const [selection, setSelection] = useState<{ file: File; id: string } | null>(null);
@@ -121,6 +124,8 @@ export function WorkspaceFiles({ owner, ro, maxBytes, onChange }: {
         </> : <button className={button} disabled={busy} onClick={() => setConfirmId(row.request_id)}>{ro ? "Șterge" : "Delete"}</button>)}
       </div>
     </li>)}</ul>
+    <button type="button" className={button} aria-expanded={sharing} onClick={()=>setSharing(!sharing)}>{ro ? "Invitații pentru albume" : "Album invitations"}</button>
+    {sharing && <Suspense fallback={null}><AlbumReaders key={owner} owner={owner} files={rows ?? []} ro={ro}/></Suspense>}
     <button className={button} disabled={busy} onClick={() => { setRefresh(n => n + 1); onChange(); }}>{ro ? "Actualizează lista" : "Refresh list"}</button>
   </section>;
 }

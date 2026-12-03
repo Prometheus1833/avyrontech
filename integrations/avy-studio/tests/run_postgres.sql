@@ -30,7 +30,10 @@ $$;
 \ir ../supabase/migrations/20261130234000_create_workspace_document.sql
 \ir ../supabase/migrations/20261130235500_compact_storage.sql
 \ir ../supabase/migrations/20261201010000_studio_public_links.sql
+\ir ../supabase/migrations/20261203232737_album_readers.sql
 savepoint owner_cases;
+\ir album_readers.sql
+rollback to savepoint owner_cases;
 \ir public_links.sql
 rollback to savepoint owner_cases;
 \ir compact_storage.sql
