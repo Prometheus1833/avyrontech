@@ -20,7 +20,7 @@ export function calendarEvent(
   stamp: number,
   title: string,
   date: string,
-  options: { location?: string; description?: string; reminderDays?: number },
+  options: { location?: string; description?: string; reminderDays?: number; startUtc?: number; minutes?: number },
 ) {
   const lines = [
     "BEGIN:VEVENT",
@@ -30,7 +30,10 @@ export function calendarEvent(
         .toISOString()
         .replace(/[-:]/g, "")
         .replace(/\.\d{3}/, ""),
-    "DTSTART;VALUE=DATE:" + date.replace(/-/g, ""),
+    ...(options.startUtc === undefined
+      ? ["DTSTART;VALUE=DATE:" + date.replace(/-/g, "")]
+      : ["DTSTART:" + new Date(options.startUtc).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""),
+         "DURATION:PT" + options.minutes + "M"]),
     "SUMMARY:" + calendarText(title),
   ];
   if (options.location)

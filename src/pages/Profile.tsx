@@ -81,7 +81,7 @@ const LogoOperationsTab = lazyWithRetry(() => import("@/components/dashboard/Log
 const PlatformLeadTab = lazyWithRetry(() => import("@/components/dashboard/PlatformLeadTab"));
 const SurveysTab = lazyWithRetry(() => import("@/components/dashboard/SurveysTab"));
 const CommercialCodesTab = lazyWithRetry(() => import("@/components/dashboard/CommercialCodesTab"));
-const StudioPending = lazyWithRetry(() => import("@/components/dashboard/StudioPending"));
+const StudioInventory = lazyWithRetry(() => import("@/components/dashboard/StudioInventory"));
 const OtherModulesTab = lazyWithRetry(() => import("@/components/dashboard/OtherModulesTab"));
 const InternBlog = lazyWithRetry(() => import("@/pages/intern/InternBlog"));
 const ExampleCarouselsTab = lazyWithRetry(() => import("@/components/dashboard/ExampleCarouselsTab"));
@@ -394,7 +394,20 @@ function ProfileDashboard() {
             <TabsContent value="surveys" role="region" aria-labelledby={undefined} aria-label={DASHBOARD_SECTION_META["surveys"].label} className="mt-0"><SurveysTab /></TabsContent>
             <TabsContent value="configurator" role="region" aria-labelledby={undefined} aria-label={DASHBOARD_SECTION_META["configurator"].label} className="mt-0"><PlatformLeadTab kind="configurator" /></TabsContent>
             <TabsContent value="os-centers" role="region" aria-labelledby={undefined} aria-label={DASHBOARD_SECTION_META["os-centers"].label} className="mt-0"><OsCentersTab access={access} onNavigate={openSection} /></TabsContent>
-            {canOpenSection("studio-pending", access) && <TabsContent value="studio-pending" role="region" aria-label="Servicii Studio în dezvoltare" className="mt-0"><StudioPending /></TabsContent>}
+            {canOpenSection("studio-pending", access) && (
+              <TabsContent value="studio-pending" role="region" aria-label="Catalog servicii AVY Studio" className="mt-0 space-y-4">
+                <h1 className="font-display text-2xl font-bold">Catalog AVY Studio</h1>
+                <div className="flex flex-wrap gap-3">
+                  {([
+                    ["leads", "Cereri și oferte"], ["finance", "Plăți și livrări"],
+                    ["produse-avyron", "Furnizori și producție"], ["commercial-codes", "Coduri comerciale"],
+                  ] as const).filter(([id]) => canOpenSection(id, access)).map(([id, label]) => (
+                    <button key={id} type="button" className="min-h-11 rounded-lg border px-3 text-sm" onClick={() => void openSection(id)}>{label}</button>
+                  ))}
+                </div>
+                <StudioInventory />
+              </TabsContent>
+            )}
             <TabsContent value="other-hub" role="region" aria-labelledby={undefined} aria-label={DASHBOARD_SECTION_META["other-hub"].label} className="mt-0"><OtherModulesTab access={access} onNavigate={openSection} /></TabsContent>
           </>
               )}

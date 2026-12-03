@@ -1,3 +1,4 @@
+import CheckoutOperations from "@/components/finance/CheckoutOperations";
 import GuestDeliveries from "@/components/finance/GuestDeliveries";
 import CreditActivityLookup from "@/components/finance/CreditActivityLookup";
 import FinanceAccountsPanel from "@/components/finance/FinanceAccountsPanel";
@@ -30,12 +31,12 @@ import {
 } from "@/lib/financeApi";
 
 type View =
-  | "overview" | "expenses" | "revenues" | "receipts" | "subscriptions" | "accounts" | "budgets" | "statistics" | "alerts" | "audit";
+  | "overview" | "expenses" | "revenues" | "receipts" | "checkout" | "subscriptions" | "accounts" | "budgets" | "statistics" | "alerts" | "audit";
 type CreateKind =
   | "revenue" | "account" | "payment-method" | "budget" | "quota" | "agent-policy";
 const views: Array<{ id: View; label: string; icon: typeof Wallet }> = [
   { id:"overview",label:"Prezentare generală",icon:BarChart3 }, { id:"expenses",label:"Cheltuieli",icon:TrendingDown },
-  { id:"revenues",label:"Venituri",icon:TrendingUp }, { id:"receipts",label:"Încasări și plăți",icon:Receipt }, { id:"subscriptions",label:"Abonamente și limite",icon:Gauge },
+  { id:"revenues",label:"Venituri",icon:TrendingUp }, {id:"checkout",label:"Coș, Stripe și facturi",icon:Receipt}, { id:"receipts",label:"Încasări și plăți",icon:Receipt }, { id:"subscriptions",label:"Abonamente și limite",icon:Gauge },
   { id:"accounts",label:"Conturi și carduri",icon:CreditCard }, { id:"budgets",label:"Bugete",icon:Wallet },
   { id:"statistics",label:"Statistici",icon:BarChart3 }, { id:"alerts",label:"Alerte",icon:AlertTriangle },
   { id:"audit",label:"Audit",icon:ShieldCheck },
@@ -224,6 +225,7 @@ export default function Finance({ embedded=false }: { embedded?: boolean }) {
             )}
     </>
         )}
+    {view==="checkout"&&<><CheckoutOperations/>{isSuperAdmin&&<BillingOperationsPanel/>}</>}
     {view==="receipts"&&<><StaffPaymentsTab/><GuestDeliveries/><CreditActivityLookup/></>}
     <ExpenseDetailDrawer detail={detail} open={drawerOpen} onOpenChange={setDrawerOpen} onUpload={canWrite?(file)=>void uploadExpenseDocument(file):undefined} onDownload={permission("finance.documents.read")?(id,fileName)=>void downloadDocument(id,fileName):undefined}/>
     <Dialog open={createOpen} onOpenChange={setCreateOpen}><DialogContent><DialogHeader><DialogTitle>Cheltuială nouă</DialogTitle><DialogDescription>Date manuale, auditabile. Câmpurile necunoscute rămân neconfigurate.</DialogDescription></DialogHeader><div className="grid max-h-[65vh] gap-3 overflow-y-auto pr-1 sm:grid-cols-2"><div><Label>Furnizor</Label><select className={field} value={expenseForm.vendorId} onChange={(e)=>{const vendor=vendors.find((v)=>v.id===e.target.value);setExpenseForm({...expenseForm,vendorId:e.target.value,category:vendor?.category||"other"});}}>{vendors.map((v)=> (

@@ -127,13 +127,13 @@ Schimbul de credite pentru un produs disponibil debitează soldul și acordă ac
 
 [Inventarul produselor, al serviciilor și al formatelor de livrare](DIGITAL_DELIVERY.md) identifică ofertele existente, cele șase generatoare și condițiile de activare. Migrarea 0124 pregătește comenzile directe, exporturile și notificările. Activarea în producție necesită verificarea domeniului Resend, a prețurilor și a configurației procesatorului.
 
-## Exemple publice, termene și indexul Studio
+## Exporturi, termene și indexul Studio
 
-Cele șase pagini de export au exemple descărcabile RO/EN, previzualizări ale fișierelor generate pentru distribuire și căutare după format sau utilizare. Exemplele și comenzile folosesc același generator. Cartea de vizită conține în SVG un QR cu aceeași vCard UTF-8 oferită în VCF. Cele 29 de categorii au pictograme proprii, folosite și ca favicon. Regenerarea materialelor se face cu `node scripts/generate-studio-examples.mjs`.
+Clientul completează datele proiectului și verifică previzualizarea înainte de export sau comandă. Cartea de vizită conține în SVG un QR cu aceeași vCard UTF-8 oferită în VCF. Cele 29 de servicii au pictograme proprii, folosite și ca favicon. Regenerarea se face cu `node scripts/generate-studio-icons.mjs`. [Inventarul curent al celor 16 servicii publice](DIGITAL_DELIVERY.md) descrie configurarea și livrarea fiecăruia.
 
 AVY Smart Expiry generează local un calendar ICS cu mai multe termene, responsabili și alarme. Copia JSON permite redeschiderea și combinarea listelor pe dispozitiv. Alertele sunt interpretate de aplicația de calendar. Monitorizarea centralizată, istoricul, escaladările și legarea de documente private sunt etape ulterioare.
 
-Indexul public `/studio-index.json` este generat din HTML-ul canonic și sitemap. Include titlurile, descrierile, limba, divizia, formatele și adresele alternative. Auditul verifică perechile RO/EN și acoperirea rutelor eligibile. Diagnosticul SEO din AVYRON OS afișează numărul paginilor Studio și semnalează diferențele dintre indexul instalat și sitemap. Disponibilitatea unui exemplu public este independentă de activarea vânzării unui produs.
+Indexul public `/studio-index.json` este generat din HTML-ul canonic și sitemap. Include titlurile, descrierile, limba, divizia, formatele și adresele alternative. Auditul verifică perechile RO/EN și acoperirea rutelor eligibile. Diagnosticul SEO din AVYRON OS afișează numărul paginilor Studio și semnalează diferențele dintre indexul instalat și sitemap.
 
 Sursele de cercetare au orientat două decizii. Cartea de vizită permite salvarea contactului printr-o scanare, fără instalare. Calendarul oferă un fișier importabil și explică rolul aplicației care îl deschide. [HiHello](https://www.hihello.com/features/share-digital-business-cards) · [Blinq](https://blinq.me/accessories/nfc-business-cards) · [Eight, Japonia](https://ir.corp-sansan.com/en/ir/management/businessinformation_2.html) · [Google Calendar](https://support.google.com/calendar/answer/37118?hl=en) · [Zoho Contracts](https://help.zoho.com/portal/en/kb/contracts/introduction/articles/zoho-contracts-overview).
 
@@ -218,13 +218,13 @@ Verificarea locală a cuprins cele 58 de adrese de serviciu, cu titlu, canonical
 
 [Registrul furnizorilor, operarea pilotului, fișierele de producție și criteriile de activare](./PHYSICAL_FULFILLMENT.md). Simulările sunt disponibile echipei în Produse AVYRON și, după alocare explicită, în Colaborările mele. Încasările și comenzile fizice reale necesită integrarea și validările din registru.
 
-## Exemple de proiect și buget AI
+## Direcție creativă și buget AI
 
-Fiecare serviciu are un exemplu editorial public în română și engleză. Cele 20 de scene noi din `public/images/avy-studio/scenes` sunt ilustrații fotografice generate cu ImageGen. Brief vizual: fotografie editorială de produs, lumină laterală cinematică, materiale realiste, un obiect central specific serviciului. Paginile cu mostre de export păstrează și exemplul efectiv de fișier.
+Fotografiile editoriale prezintă utilizarea serviciului. Coperta de distribuire reia imaginea și titlul localizat. Configuratorul pornește cu datele clientului, iar în pagină se poate solicita o sugestie pentru una dintre cele trei direcții creative ale familiei de servicii.
 
-Generatorul de exemple scrise trimite numai serviciul din registru și limba. Serverul verifică autentificarea, adresa confirmată și planul activ înainte de apel. Limitele propuse sunt 1 încercare/zi pentru Free, 3 pentru Pro și 8 pentru Studio, comune tuturor paginilor; bugetul global este de 48 încercări/zi, cu resetare la 00:00 UTC. Rezervarea are loc înainte de inferență, inclusiv pentru încercări fără răspuns acceptabil. AI Core aplică suplimentar limitele modelului, politica financiară și plafonul de 160 tokenuri de ieșire. Se folosește exclusiv o rută gratuită. Aceste praguri de lansare trebuie evaluate pe baza utilizării și a conversiilor efective.
+Generatorul trimite cheia serviciului public, limba și direcția selectată. Serverul verifică autentificarea, adresa confirmată și planul activ înainte de apel. Limitele propuse sunt 1 încercare/zi pentru Free, 3 pentru Pro și 8 pentru Studio, comune tuturor paginilor; bugetul global este de 48 încercări/zi, cu resetare la 00:00 UTC. Rezervarea are loc înainte de inferență, inclusiv pentru încercări fără răspuns acceptabil. AI Core aplică suplimentar limitele modelului, politica financiară și plafonul de 160 tokenuri de ieșire. Se folosește exclusiv o rută gratuită. Aceste praguri de lansare trebuie evaluate pe baza utilizării și a conversiilor efective.
 
-Pentru imagini, planurile Pro și Studio primesc separat 1 și 2 încercări zilnice. Plafonul platformei este de 12 imagini/zi. Instrucțiunile fixe trimit exclusiv categoria publică. Se rezervă bugetul pentru 512 × 512 px, se verifică tipul binar și dimensiunile, iar rezultatul rămâne în memoria paginii. Planul Free păstrează accesul la toate exemplele editoriale.
+Pentru imagini, planurile Pro și Studio primesc separat 1 și 2 încercări zilnice. Plafonul platformei este de 12 imagini/zi. Instrucțiunile imaginii folosesc serviciul public și direcția selectată. Se rezervă bugetul pentru 512 × 512 px, se verifică tipul binar și dimensiunile, iar rezultatul rămâne în memoria paginii. Clientul poate salva imaginea generată prin dialogul de export.
 
 Domeniul dedicat de identitate servește numai documentele de descoperire și cheia publică. Pentru o cheie ES256 importată, identificatorul din secretul Worker trebuie să coincidă cu cel înregistrat la Supabase. Configurarea și rotația trebuie verificate pe proiectul AVY Studio. [Documentația Supabase pentru chei de semnare](https://supabase.com/docs/guides/auth/signing-keys).
 
@@ -249,3 +249,7 @@ Accesarea directă a unei pagini de serviciu oferă un link către catalog.
 ### Pașaport de produs · identificare în editorul local
 
 Fișa de produs RO/EN aflată în dezvoltare acceptă SKU, EAN/GTIN, model, lot și importator. Exporturile HTML și JSON-LD cer numele produsului și verifică lungimea și cifra de control dacă se introduce GTIN. Codurile păstrează zerourile inițiale. Verificarea locală acoperă cele patru lungimi, cifre de control modificate și șiruri nevalide. Publicarea serviciului, garanțiile și transferul de proprietate rămân deschise.
+
+### Smart Warranty · certificatul local al beneficiarului
+
+În editorul pașaportului de produs, formularul de garanție RO/EN generează un document HTML imprimabil cu produs și model, serie opțională, emitent, beneficiar, data achiziției, durată și condiții. Datele formularului se păstrează în memoria componentei. Descărcarea folosește fluxul comun de export. Fișa publică, JSON-LD și sursa linkului QR primesc exclusiv datele editorului de produs. Ruta rămâne în dezvoltare. Verificarea certificatului prin QR, solicitările de service, istoricul și notificările rămân deschise.

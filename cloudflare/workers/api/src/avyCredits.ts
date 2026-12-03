@@ -45,12 +45,12 @@ async function wallet(db: D1Database, user: string) {
     await db.batch<Record<string, unknown>>([
       db
         .prepare(
-          "SELECT coalesce(sum(delta),0) available FROM avy_credit_ledger WHERE user_id=?",
+          "SELECT coalesce(sum(delta),0)+coalesce((SELECT minor/100.0 FROM checkout_credit_change WHERE user_id=?1),0) available FROM avy_credit_ledger WHERE user_id=?1",
         )
         .bind(user),
       db
         .prepare(
-          "SELECT kind,delta,reference,created_at FROM avy_credit_ledger WHERE user_id=? ORDER BY id DESC LIMIT 50",
+          "SELECT kind,delta,reference,created_at FROM (SELECT kind,delta,reference,created_at FROM avy_credit_ledger l WHERE user_id=?1 AND NOT EXISTS(SELECT 1 FROM checkout_credit_payments p WHERE p.order_id=l.reference AND p.user_id=l.user_id) UNION ALL SELECT 'use',-minor/100.0,order_id,created_at FROM checkout_credit_payments WHERE user_id=?1) ORDER BY created_at DESC LIMIT 50",
         )
         .bind(user),
       db.prepare(`SELECT ${packFields} FROM avy_credit_catalog ORDER BY units`),
@@ -205,33 +205,9 @@ avyCreditsRouter.post(root + "/redeem", async (c) => {
   const { slug, units, key } = parsed.data,
     user = c.get("userId"),
     id = "avy-use-" + user + "-" + key;
-  try {
-    await c.env.DB.prepare(
-      "INSERT INTO avy_credit_redemptions(id,user_id,slug,units,created_at) VALUES(?,?,?,?,?)",
-    )
-      .bind(id, user, slug, units, Date.now())
-      .run();
-  } catch (e) {
-    const prior = await c.env.DB.prepare(
-      "SELECT slug,units FROM avy_credit_redemptions WHERE user_id=? AND id=?",
-    )
-      .bind(user, id)
-      .first();
-    if (prior?.slug === slug && prior.units === units)
-      return c.json({ ok: true });
-    if (/insufficient_credits|product_unavailable|UNIQUE/.test(String(e)))
-      return c.json(
-        {
-          error: {
-            code: "redemption_unavailable",
-            message: "Verifică soldul, tariful și colecția ta.",
-          },
-        },
-        409,
-      );
-    throw e;
-  }
-  return c.json({ ok: true }, 201);
+  const prior = await c.env.DB.prepare("SELECT slug,units FROM avy_credit_redemptions WHERE user_id=? AND id=?").bind(user,id).first<{slug:string;units:number}>();
+  if(prior?.slug===slug&&prior.units===units)return c.json({ok:true});
+  return c.json({error:{code:"checkout_required",message:"Deschide coșul pentru plata la cursul de 1 AVY = 1 leu."}},409);
 });
 avyCreditsRouter.use(admin + "*", async (c, next) => {
   c.header("Cache-Control", "private, no-store");
@@ -291,7 +267,7 @@ avyCreditsRouter.put(admin, async (c) => {
   } else {
     const parsed = z
       .object({
-        kind: z.enum(["plan", "product"]),
+        kind: z.literal("plan"),
         id: z.string().min(1).max(160),
         previous: z.number().int().nonnegative(),
         units: z.number().int().min(0).max(1000000),
@@ -301,16 +277,10 @@ avyCreditsRouter.put(admin, async (c) => {
     if (!parsed.success)
       return c.json({ error: { code: "invalid_rule" } }, 400);
     const r = parsed.data;
-    const plan = r.kind === "plan",
-      table = plan ? "avy_credit_plan_rules" : "avy_credit_product_rates",
-      key = plan ? "catalog_id" : "slug";
-    const source = plan
-      ? "SELECT id FROM commercial_catalog_codes WHERE entity_type='service' AND billing_cycle IN('monthly','annual') AND active=1"
-      : "SELECT slug id FROM product_items WHERE status='live' AND price_ron_cents>0";
-    change = db
-      .prepare(
-        `INSERT INTO ${table}(${key},units) SELECT id,? FROM (${source}) WHERE id=? AND coalesce((SELECT units FROM ${table} WHERE ${key}=?),0)=? ON CONFLICT(${key}) DO UPDATE SET units=excluded.units`,
-      )
+    change = db.prepare(`INSERT INTO avy_credit_plan_rules(catalog_id,units) SELECT id,? FROM commercial_catalog_codes
+      WHERE entity_type='service' AND billing_cycle IN('monthly','annual') AND active=1 AND id=?
+      AND coalesce((SELECT units FROM avy_credit_plan_rules WHERE catalog_id=?),0)=?
+      ON CONFLICT(catalog_id) DO UPDATE SET units=excluded.units`)
       .bind(r.units, r.id, r.id, r.previous);
   }
   const [write] = await db.batch([

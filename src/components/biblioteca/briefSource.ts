@@ -1,4 +1,4 @@
-import { EFFECTS_BY_CODE, type LibrarySection } from "@/data/bibliotecaCatalog";
+import type { LibraryEffect, LibrarySection } from "@/data/bibliotecaCatalog";
 import type { Lang } from "@/i18n/translations";
 
 /**
@@ -7,11 +7,11 @@ import type { Lang } from "@/i18n/translations";
  * Leadul primește denumirile publice ale opțiunilor, fără identificatorii
  * interni ai catalogului.
  */
-export function briefSource(codes: string[], lang: Lang, origin: LibrarySection | null) {
+export function briefSource(codes: string[], lang: Lang, origin: LibrarySection | null, effects: Map<string, LibraryEffect>) {
   const names = codes
     .map((code) => {
-      const entry = EFFECTS_BY_CODE.get(code);
-      return entry ? entry.effect.name[lang] : null;
+      const entry = effects.get(code);
+      return entry ? entry.name[lang] : null;
     })
     .filter(Boolean)
     .join(" · ");

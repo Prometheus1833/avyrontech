@@ -193,7 +193,7 @@ class CfAuth {
       body: JSON.stringify(input),
     });
     const j = await res.json() as { ok?: true; verification_required?: boolean; verification_email_sent?: boolean } & ApiErrorBody;
-    if (!res.ok) throw new Error(j?.error?.message || j?.error?.code || "signup_failed");
+    if (!res.ok) throw new Error(j?.error?.code || j?.error?.message || "signup_failed");
     return j;
   }
 
@@ -207,11 +207,12 @@ class CfAuth {
   }
 
   async resendVerification(email: string) {
-    await fetch(authUrl("/api/auth/resend-verification"), {
+    const response = await fetch(authUrl("/api/auth/resend-verification"), {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ email }),
     });
+    if (!response.ok) throw await this.errorFrom(response);
   }
 
   async signupProtectionEnabled(): Promise<boolean> {
@@ -229,7 +230,7 @@ class CfAuth {
       body: JSON.stringify({ identifier, password, remember, portal }),
     });
     const j = await res.json() as (SessionResponse | MfaChallengeResponse) & ApiErrorBody;
-    if (!res.ok) throw new Error(j?.error?.message || j?.error?.code || "login_failed");
+    if (!res.ok) throw new Error(j?.error?.code || j?.error?.message || "login_failed");
     if ("access_token" in j) {
       this.setSession(j.access_token, j.expires_in);
       markMfaEnrollmentNeeded(Boolean(j.mfa_enrollment_required));

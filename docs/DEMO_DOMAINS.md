@@ -1,9 +1,11 @@
 # Avyron demo domains — Cloudflare rollout
 
-The production Worker uses `cloudflare/workers/api/src/sites.config.ts` as the
-single hostname/project registry. Demo requests are resolved before API routes,
-so an unconfigured demo cannot reach auth, D1, KV, R2 client files or the main
-site fallback. All registered projects start as `preparing` and non-indexable.
+The central Worker's fallback registry lives in
+`cloudflare/workers/api/src/sites.config.ts`. Check the zone's exact DNS
+records, Workers routes and custom domains, Pages domains and open project
+branches before allocating a name. External hosts and exact Worker routes
+may serve a different project from the central fallback. A 404 alone does
+not release a hostname with a provider verification record.
 
 ## DNS records
 
@@ -27,19 +29,23 @@ hostnames. Exact routes are intentional.
 
 ### `avyron.eu`
 
-| Type | Name | Target | Proxy | Reason |
-| --- | --- | --- | --- | --- |
-| A | `@` | existing origin IP; do not change target in this rollout | Proxied | Required for the apex Worker route; Worker returns a safe 301 to `https://avyron.ro/`. |
-| CNAME | `www` | `avyron.eu` | Proxied | Exact public DNS plus the wildcard Worker route returns the same 301. |
-| A | `*` | `192.0.2.1` | Proxied | One scalable DNS record for all first-level demo hostnames; the Worker fails closed for unknown names. |
+The zone inventory on 1 December 2026 used exact DNS records and a shared
+Worker route. `demoN` and `exempluN` are independent allocations. Reusing the
+same number for two projects requires distinct project IDs and asset roots.
+An absent DNS wildcard is intentional. Create a record for the selected
+hostname when onboarding a project, leaving unallocated names unpublished.
 
-The wildcard covers canonical `demo1`–`demo10`, their `exemplu1`–`exemplu10` aliases, `salaforza`,
-`pensiuneabradetul`, `asociatia-europa` and future first-level demo names.
-Individual A/CNAME records are unnecessary unless one project later needs a
-different origin. Exact records override the wildcard.
+| Destination | Handling |
+| --- | --- |
+| Apex and www | The central resolver supports a permanent redirect to avyron.ro. Verify DNS and TLS separately for both names. |
+| Central static demo or holding page | Use one exact proxied DNS record and the existing shared resolver. A new holding page requires no separate Worker, storage or cron. |
+| Dedicated Worker or Pages project | Verify the exact route or custom domain, including any explicit exclusion from the shared Worker. |
+| External host | Preserve the provider's target, verification and proxy requirements. Verify public HTTPS and the actual project title. |
 
-Keep the existing `_lovable` TXT verification records. They do not conflict
-with the proxied address records.
+Keep verification records with the service that owns them. Multiple TXT records
+at one name may belong to separate projects. Name allocation is tracked in
+the operator's private inventory to keep account usage and client assignments
+out of the public repository.
 
 ## Worker routes and TLS
 

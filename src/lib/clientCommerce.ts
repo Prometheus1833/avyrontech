@@ -23,9 +23,10 @@ export function cartDisplayItem(
   item: AccountCartItem,
   catalog: Catalog,
 ): AccountCartItem {
+  const serviceKey=item.serviceKey || (item.source==="services" && item.id.startsWith("service-") ? item.id.slice(8):undefined);
   const entry =
-    item.serviceKey && item.type !== "subscription"
-      ? catalog.services.find((e) => e.key === item.serviceKey)
+    serviceKey && item.type !== "subscription"
+      ? catalog.services.find((e) => e.key === serviceKey)
       : item.productSlug
         ? catalog.products.find((e) => e.key === item.productSlug)
         : [...catalog.services, ...catalog.products].find(
@@ -36,6 +37,7 @@ export function cartDisplayItem(
     return {
       ...item,
       name: entry.name,
+      ...(item.type==="service" ? {serviceKey:entry.key}:{}),
       sku: entry.sku || "custom-request",
       ...(recurring ? { type: "subscription", period: item.period ?? "monthly" } as const : {}),
       price_estimate: ["RON", "EUR"].includes(entry.currency)

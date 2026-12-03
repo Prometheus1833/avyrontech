@@ -1,3 +1,5 @@
+import { LIBRARY_ENTRIES } from "./libraryEntries";
+
 /**
  * Catalogul Bibliotecii Avyron.
  *
@@ -93,15 +95,12 @@ const PUBLIC_SECTION_ORDER = [
 
 export const LIBRARY_SECTIONS: LibrarySection[] = ([
   {
-    id: "website-prezentare-premium",
-    code: "PRZ",
-    name: { ro: "Website prezentare premium", en: "Premium presentation website" },
+    ...LIBRARY_ENTRIES["website-prezentare-premium"],
     claim: {
       ro: "Un site de prezentare nu trebuie doar să arate bine. Trebuie să facă vizitatorul să rămână, iar mișcarea e instrumentul care ține atenția fără să încarce pagina.",
       en: "A presentation website should not merely look good. It has to keep the visitor there, and motion is the tool that holds attention without weighing the page down.",
     },
-    service: { ro: "/servicii/website-prezentare-profesional", en: "/en/services/professional-presentation-website" },
-    entry: true,
+    code: "PRZ",
     cases: [
       { ro: "O prezentare clară a serviciilor, construită în jurul întrebărilor reale ale clienților.", en: "A clear presentation of services, built around the questions customers actually ask." },
       { ro: "Animații discrete care susțin povestea brandului fără să încetinească experiența.", en: "Subtle motion that supports the brand story without slowing the experience." },
@@ -142,15 +141,12 @@ export const LIBRARY_SECTIONS: LibrarySection[] = ([
     ],
   },
   {
-    id: "identitate-social-media",
-    code: "SOC",
-    name: { ro: "Identitate social media", en: "Social media identity" },
+    ...LIBRARY_ENTRIES["identitate-social-media"],
     claim: {
       ro: "Identitatea se vede în mișcare, nu în paletă. Un template care se animă corect valorează cât zece postări statice.",
       en: "Identity shows in motion, not in a palette. One template that animates well is worth ten static posts.",
     },
-    service: { ro: "/servicii/identitate-social-media", en: "/en/services/social-media-identity" },
-    entry: true,
+    code: "SOC",
     cases: [
       { ro: "Cofetărie: generatorul scoate treizeci de postări pe lună din același brand kit.", en: "Pastry shop: the generator turns out thirty posts a month from one brand kit." },
       { ro: "Sală de fitness: feed viu pe telefon, cu abonamentele derulând în mockup.", en: "Gym: a live feed on the phone mockup, memberships scrolling inside." },
@@ -191,15 +187,12 @@ export const LIBRARY_SECTIONS: LibrarySection[] = ([
     ],
   },
   {
-    id: "magazin-online",
-    code: "SHP",
-    name: { ro: "Magazin online", en: "Online store" },
+    ...LIBRARY_ENTRIES["magazin-online"],
     claim: {
       ro: "Într-un magazin, fiecare efect trebuie să răspundă la o întrebare de cumpărare: cum arată produsul, ce am în coș, cât mai durează.",
       en: "In a store, every effect must answer a buying question: what the product looks like, what is in the cart, how much longer this takes.",
     },
-    service: { ro: "/servicii/magazin-online", en: "/en/services/online-store" },
-    entry: true,
+    code: "SHP",
     cases: [
       { ro: "Magazin de mobilă: configurator 3D pe canapele, cu textile comutabile.", en: "Furniture store: a 3D configurator on sofas, with switchable fabrics." },
       { ro: "Bijuterii: gravura pe inel, vizibilă înainte de a plasa comanda.", en: "Jewellery: the engraving on the ring, visible before the order is placed." },
@@ -240,15 +233,12 @@ export const LIBRARY_SECTIONS: LibrarySection[] = ([
     ],
   },
   {
-    id: "aplicatii-web-si-mobile",
-    code: "APP",
-    name: { ro: "Aplicații web și mobile", en: "Web and mobile apps" },
+    ...LIBRARY_ENTRIES["aplicatii-web-si-mobile"],
     claim: {
       ro: "La o aplicație, mișcarea nu decorează: explică unde ești, ce s-a schimbat și ce urmează.",
       en: "In an app, motion is not decoration: it explains where you are, what changed and what comes next.",
     },
-    service: { ro: "/servicii/aplicatii-si-platforme", en: "/en/services/apps-and-platforms" },
-    entry: true,
+    code: "APP",
     cases: [
       { ro: "Aplicație de livrare: fluxul de comandă jucabil direct în pagina de prezentare.", en: "Delivery app: the ordering flow playable right in the landing page." },
       { ro: "Platformă de rezervări: device 3D care parcurge cele patru ecrane principale.", en: "Booking platform: a 3D device walking through the four main screens." },
@@ -283,15 +273,12 @@ export const LIBRARY_SECTIONS: LibrarySection[] = ([
     ],
   },
   {
-    id: "agent-ai-personalizat",
-    code: "AIA",
-    name: { ro: "Agenți AI și automatizări", en: "AI agents and automation" },
+    ...LIBRARY_ENTRIES["agent-ai-personalizat"],
     claim: {
       ro: "Agenți specializați pot prelua conversații, emailuri, activități social media, calificarea leadurilor și procese repetitive, cu reguli clare și control uman.",
       en: "Specialized agents can handle conversations, email, social media activity, lead qualification and repetitive processes, with clear rules and human control.",
     },
-    service: { ro: "/servicii/automatizari-si-ai", en: "/en/services/automation-and-ai" },
-    entry: true,
+    code: "AIA",
     cases: [
       { ro: "Clinică: agentul preia programările din afara programului.", en: "Clinic: the agent takes bookings outside working hours." },
       { ro: "Firmă de curățenie: fișa de lead se completează singură din conversație.", en: "Cleaning company: the lead card fills itself from the conversation." },
@@ -326,15 +313,12 @@ export const LIBRARY_SECTIONS: LibrarySection[] = ([
     ],
   },
   {
-    id: "testare-qa-web-mobile",
-    code: "QAT",
-    name: { ro: "Testare QA și audit", en: "QA testing and audit" },
+    ...LIBRARY_ENTRIES["testare-qa-web-mobile"],
     claim: {
       ro: "Calitatea e greu de vândut pentru că e invizibilă. Aici o facem vizibilă: diferența dintre două capturi, dintre două încărcări, dintre două versiuni.",
       en: "Quality is hard to sell because it is invisible. Here we make it visible: the difference between two captures, two loads, two versions.",
     },
-    service: { ro: "/servicii/qa-testing-web-mobile", en: "/en/services/web-mobile-qa-testing" },
-    entry: true,
+    code: "QAT",
     cases: [
       { ro: "Magazin online înainte de Black Friday: diff vizual pe checkout, la fiecare build.", en: "Online store before Black Friday: a visual diff on checkout, on every build." },
       { ro: "Aplicație cu trafic mare: waterfall de rețea pentru paginile care se încarcă greu.", en: "High-traffic app: a network waterfall for the pages that load slowly." },
@@ -369,15 +353,12 @@ export const LIBRARY_SECTIONS: LibrarySection[] = ([
     ],
   },
   {
-    id: "blog-profesional",
-    code: "BLG",
-    name: { ro: "Blog profesional", en: "Professional blog" },
+    ...LIBRARY_ENTRIES["blog-profesional"],
     claim: {
       ro: "Un blog bun se citește până la capăt. Efectele de aici servesc lectura, nu o întrerup.",
       en: "A good blog gets read to the end. The effects here serve reading instead of interrupting it.",
     },
-    service: { ro: "/servicii/blog-profesional", en: "/en/services/professional-blog" },
-    entry: true,
+    code: "BLG",
     cases: [
       { ro: "Cabinet de avocatură: articole cu cuprins magnetic și progres de citire.", en: "Law firm: articles with a magnetic table of contents and reading progress." },
       { ro: "Clinică veterinară: card de share generat din paragraful selectat.", en: "Veterinary clinic: a share card generated from the selected paragraph." },
@@ -412,15 +393,12 @@ export const LIBRARY_SECTIONS: LibrarySection[] = ([
     ],
   },
   {
-    id: "logo-identitate-vizuala",
-    code: "LGO",
-    name: { ro: "Logo și identitate vizuală", en: "Logo and visual identity" },
+    ...LIBRARY_ENTRIES["logo-identitate-vizuala"],
     claim: {
       ro: "Un logo se judecă în mișcare și în aplicare. Aici îl vezi construindu-se, nu doar așezat pe un fundal alb.",
       en: "A logo is judged in motion and in application. Here you watch it being built, not just placed on white.",
     },
-    service: null,
-    entry: true,
+    code: "LGO",
     cases: [
       { ro: "Rebranding de pensiune: marca extrudată în 3D pentru clipul de deschidere.", en: "Guesthouse rebrand: the mark extruded in 3D for the opening clip." },
       { ro: "Startup tehnologic: asamblare din particule pe ecranul de încărcare.", en: "Tech startup: particle assembly on the loading screen." },

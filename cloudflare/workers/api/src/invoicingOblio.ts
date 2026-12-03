@@ -4,6 +4,9 @@ export type OblioInvoiceInput = {
   orderId: string;
   buyer: { name: string; email?: string | null; taxId?: string | null; address?: string | null };
   lines: Array<{ name: string; code?: string; quantity: number; unitPriceMinor: number;vatBasisPoints?:number;unitLabel?:string }>;
+  language?: "RO"|"EN";
+  mentions?: string;
+  emailDocument?: boolean;
   discountMinor?: number;
   discountLabel?: string;
   currency: string;
@@ -79,7 +82,9 @@ export async function issueOblioInvoice(env: Env, input: OblioInvoiceInput): Pro
       currency: input.currency.toUpperCase(),
       orderNumber: input.orderId,
       idempotencyKey: `avyron-${input.orderId}`,
-      sendEmail: env.OBLIO_SEND_EMAIL_ENABLED === "true" && Boolean(input.buyer.email),
+      ...(input.language?{language:input.language}:{}),
+      ...(input.mentions?{mentions:input.mentions}:{}),
+      sendEmail: input.emailDocument!==false && env.OBLIO_SEND_EMAIL_ENABLED === "true" && Boolean(input.buyer.email),
       products: [...input.lines.map((line) => ({
         name: line.name,
         ...(line.code ? { code: line.code } : {}),

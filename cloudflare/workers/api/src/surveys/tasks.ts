@@ -1,3 +1,4 @@
+import { dueSurveyDelivery, surveyDeliveryLeaseMs } from "./deliverySchedule";
 import { z } from 'zod';
 import type { Env } from '../types';
 import { surveyCostEstimate,surveyFx,surveyModelPricing } from './cost';
@@ -50,9 +51,9 @@ export async function generateSurveyAi(env:Env,surveyId:string,actor:string|null
  }catch(cause){const reason=cause instanceof z.ZodError?'survey_ai_schema_failed':cause instanceof SyntaxError?'survey_ai_json_failed':cause instanceof Error&&['ungrounded_output','invalid_output','fx_unavailable'].includes(cause.message)?cause.message:'survey_ai_provider_failed';await finish('failed',reason,{message:'Nu s-a obținut o ciornă verificabilă.'});return {available:false,reason};}
 }
 export async function processSurveyEvents(env:Env){
- const now=Date.now(),events=await env.DB.prepare("SELECT id,aggregate_id,payload_json,attempts FROM outbox_events WHERE event_type='survey.completed' AND ((status='pending' AND available_at<=?) OR(status='processing' AND locked_at<?)) ORDER BY created_at LIMIT 3").bind(now,now-300000).all<{id:string;aggregate_id:string;payload_json:string;attempts:number}>();
+ const now=Date.now(),events=await env.DB.prepare(`SELECT id,aggregate_id,payload_json,attempts FROM outbox_events WHERE ${dueSurveyDelivery} ORDER BY created_at LIMIT 3`).bind(now,now-surveyDeliveryLeaseMs).all<{id:string;aggregate_id:string;payload_json:string;attempts:number}>();
  for(const e of events.results){
-  const lease=id(),claim=await env.DB.prepare("UPDATE outbox_events SET status='processing',lease_token=?,locked_at=?,attempts=attempts+1 WHERE id=? AND attempts<5 AND ((status='pending' AND available_at<=?) OR(status='processing' AND locked_at<?))").bind(lease,now,e.id,now,now-300000).run();if(!claim.meta.changes)continue;
+  const lease=id(),claim=await env.DB.prepare("UPDATE outbox_events SET status='processing',lease_token=?,locked_at=?,attempts=attempts+1 WHERE id=? AND attempts<5 AND ((status='pending' AND available_at<=?) OR(status='processing' AND locked_at<?))").bind(lease,now,e.id,now,now-surveyDeliveryLeaseMs).run();if(!claim.meta.changes)continue;
   try{
    const survey=await getSurvey(env.DB,e.aggregate_id);if(!survey||survey.retention_at<Date.now())throw new Error('survey_unavailable');
    const payload=JSON.parse(e.payload_json) as {briefId:string};
@@ -76,7 +77,7 @@ export async function processSurveyEvents(env:Env){
    ]);
   }
  }
- await env.DB.prepare("UPDATE outbox_events SET status='dead',last_error='lease_exhausted' WHERE event_type='survey.completed' AND status='processing' AND attempts>=5 AND locked_at<?").bind(Date.now()-300000).run();
+ await env.DB.prepare("UPDATE outbox_events SET status='dead',last_error='lease_exhausted' WHERE event_type='survey.completed' AND status='processing' AND attempts>=5 AND locked_at<?").bind(Date.now()-surveyDeliveryLeaseMs).run();
 }
 
 // Scheduled invocations have a longer lifetime than HTTP waitUntil. Email never waits for inference.

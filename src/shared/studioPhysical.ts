@@ -132,6 +132,15 @@ export const rehearsalSteps = {
   refunded: [],
 } as const;
 export type RehearsalStep = keyof typeof rehearsalSteps;
+export const rehearsalLabels: Record<RehearsalStep, string> = {
+  quoted: "Cotație pregătită", design_approved: "Design aprobat", preflight_passed: "Fișier verificat",
+  payment_confirmed: "Plată confirmată", production_approved: "Producție aprobată", submitted: "Trimisă la furnizor",
+  submission_uncertain: "Transmitere de verificat", accepted: "Acceptată de furnizor", in_production: "În producție",
+  quality_control: "Control de calitate", shipped: "Expediată", delivered: "Livrată", claim_opened: "Reclamație deschisă",
+  reproduction_requested: "Refacere solicitată", refund_pending: "Rambursare în curs", refunded: "Rambursată",
+  failed: "Eșuată", cancelled: "Anulată",
+};
+
 export type RehearsalRow = {
   assigned: number;
   id: string;

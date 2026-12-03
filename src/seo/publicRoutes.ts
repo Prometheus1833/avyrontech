@@ -110,6 +110,8 @@ export function redirectTarget(pathname: string): string | null {
 
 /** Private / auth / error areas: never indexed (X-Robots-Tag: noindex, nofollow). */
 export const NOINDEX_PREFIXES = [
+  "/biblioteca",
+  "/en/library",
   "/s",
   "/auth",
   "/autentificare",
@@ -117,6 +119,8 @@ export const NOINDEX_PREFIXES = [
   "/admin",
   "/forgot-password",
   "/reset-password",
+  "/checkout",
+  "/cos",
   "/profil",
   "/finance",
   "/intern",

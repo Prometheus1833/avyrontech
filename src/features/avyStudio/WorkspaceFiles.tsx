@@ -1,3 +1,5 @@
+import { isDesignService } from "./designDraft";
+import { isStudioQuoteService } from "@/shared/studioQuoteServices";
 import { categoryPaths, publicStudioCategories } from "./registry";
 import { useEffect, useRef, useState } from "react";
 import {publicSiteHref} from "@/lib/appHost";
@@ -5,8 +7,15 @@ import { deleteFile, downloadFile, listFiles, syncFile, uploadFile, type Workspa
 
 function documentEditorLink(row:WorkspaceFile,ro:boolean) {
   if(row.state!=="ready" || !row.original_name.endsWith(".json")) return null;
-  const category=publicStudioCategories.find(c=>c.stage==="document-editor" && row.original_name.startsWith("avy-document--"+c.id+"--"));
-  return category ? publicSiteHref(categoryPaths(category)[ro?"ro":"en"]+"#document-workspace") : null;
+  const lang = ro ? "ro" : "en";
+  for (const service of publicStudioCategories) {
+    const path = categoryPaths(service)[lang];
+    if (isDesignService(service.id) && row.original_name.startsWith("avy-design--" + service.id + "--"))
+      return publicSiteHref(path + "#design-workspace");
+    if (service.stage === "document-editor" && !isStudioQuoteService(service.id) && row.original_name.startsWith("avy-document--" + service.id + "--"))
+      return publicSiteHref(path + (service.id === "card-digital-urgenta" ? "?format=emergency" : "") + "#document-workspace");
+  }
+  return null;
 }
 const button = "min-h-11 rounded-lg border px-3 text-sm focus-visible:ring-2";
 const labels = {

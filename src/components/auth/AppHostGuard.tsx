@@ -3,12 +3,16 @@ import { Navigate, useLocation } from "react-router-dom";
 import { isPlatformHostname } from "@/lib/appHost";
 
 const PLATFORM_PATHS = [
+  "/biblioteca",
+  "/en/library",
   "/auth",
   "/autentificare",
   "/staff",
   "/admin",
   "/forgot-password",
   "/reset-password",
+  "/checkout",
+  "/cos",
   "/profil",
   "/finance",
   "/intern",

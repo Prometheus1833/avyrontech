@@ -109,7 +109,7 @@ describe("AVY Studio public catalogue", () => {
       .mockImplementation(() => {});
     fireEvent.change(screen.getByLabelText("Numele dosarului"), { target: { value: "Istoric locuință" } });
     fireEvent.change(screen.getByLabelText(/Echipament și amplasare/), { target: { value: "Centrală" } });
-    fireEvent.click(screen.getByRole("button", { name: "Descarcă documentul HTML" }));
+    fireEvent.click(screen.getByRole("button", { name: "Descarcă dosarul pentru tipărire" }));
     expect(await screen.findByRole("dialog")).toHaveTextContent("Export gratuit cu un cont AVYRON");
     expect(create).not.toHaveBeenCalled();
     expect(click).not.toHaveBeenCalled();

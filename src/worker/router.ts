@@ -91,6 +91,8 @@ export function decide(url: URL): Decision {
 
 /** Routes that exist in the SPA router but are not prerendered (auth, dashboard…). */
 export const SPA_ONLY_PREFIXES = [
+  "/biblioteca",
+  "/en/library",
   "/s",
   "/auth",
   "/autentificare",
@@ -98,6 +100,8 @@ export const SPA_ONLY_PREFIXES = [
   "/admin",
   "/forgot-password",
   "/reset-password",
+  "/checkout",
+  "/cos",
   "/profil",
   "/finance",
   "/intern",

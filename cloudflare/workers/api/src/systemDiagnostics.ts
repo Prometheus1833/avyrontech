@@ -68,6 +68,13 @@ systemDiagnosticsRouter.get("/api/admin/system/seo", async (c) => {
 type DiagnosticStatus = "healthy" | "degraded" | "not_configured" | "limited" | "error" | "unknown";
 type Diagnostic = { component: string; status: DiagnosticStatus; detail: string };
 
+function diagnosticEvidence(result: Diagnostic) {
+  if (result.status === "unknown") return "unavailable";
+  if (result.component === "AI_USAGE") return "estimated";
+  if (["D1", "KV", "R2_FILES", "R2_MEDIA"].includes(result.component)) return "probe";
+  return "configuration";
+}
+
 const id = (prefix: string) => `${prefix}_${crypto.randomUUID().replace(/-/g, "")}`;
 const hasBinding = (env: AppBindings["Bindings"], name: string) => Boolean((env as unknown as Record<string, unknown>)[name]);
 const on = (value: string | undefined) => value?.trim().toLowerCase() === "true";
@@ -77,13 +84,16 @@ async function collectDiagnostics(env: AppBindings["Bindings"]): Promise<Diagnos
   try {
     await env.DB.prepare("SELECT 1 AS ok").first();
     checks.push({ component: "D1", status: "healthy", detail: "Interogarea de control a reușit." });
+  } catch {
+    checks.push({ component: "D1", status: "error", detail: "Interogarea de control a eșuat." });
+  }
+  try {
     const usage = await env.DB.prepare(
       "SELECT COALESCE(SUM(estimated_neurons),0) AS total FROM ai_core_reservations WHERE usage_day=?",
     ).bind(new Date().toISOString().slice(0, 10)).first<{ total: number }>();
     const total = usage?.total || 0;
     checks.push({ component: "AI_USAGE", status: total >= 4_250 ? "limited" : total >= 3_000 ? "degraded" : "healthy", detail: `${total} / 5000 unități interne estimate astăzi.` });
   } catch {
-    checks.push({ component: "D1", status: "error", detail: "Interogarea de control a eșuat." });
     checks.push({ component: "AI_USAGE", status: "unknown", detail: "Consumul intern nu a putut fi citit." });
   }
   try {
@@ -128,8 +138,8 @@ systemDiagnosticsRouter.get("/api/admin/system/diagnostics", async (c) => {
   if (!run) return c.json({ data: { run: null, results: [] } });
   const { results } = await c.env.DB.prepare(
     "SELECT component,status,detail,checked_at FROM system_diagnostic_results WHERE run_id=? ORDER BY component",
-  ).bind(run.id).all();
-  return c.json({ data: { run, results } });
+  ).bind(run.id).all<Diagnostic & { checked_at: number }>();
+  return c.json({ data: { run, results: results.map(row => ({ ...row, evidence: diagnosticEvidence(row) })) } });
 });
 
 systemDiagnosticsRouter.post("/api/admin/system/diagnostics/run", async (c) => {
@@ -147,7 +157,7 @@ systemDiagnosticsRouter.post("/api/admin/system/diagnostics/run", async (c) => {
       ).bind(runId, result.component, result.status, result.detail, completedAt)),
       c.env.DB.prepare("UPDATE system_diagnostic_runs SET status='completed',completed_at=? WHERE id=?").bind(completedAt, runId),
     ]);
-    return c.json({ data: { run: { id: runId, status: "completed", created_at: startedAt, completed_at: completedAt }, results: diagnostics } }, 201);
+    return c.json({ data: { run: { id: runId, status: "completed", created_at: startedAt, completed_at: completedAt }, results: diagnostics.map(row => ({ ...row, checked_at: completedAt, evidence: diagnosticEvidence(row) })) } }, 201);
   } catch (error) {
     await c.env.DB.prepare("UPDATE system_diagnostic_runs SET status='failed',completed_at=? WHERE id=?").bind(now(), runId).run();
     throw error;

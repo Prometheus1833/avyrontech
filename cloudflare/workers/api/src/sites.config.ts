@@ -42,14 +42,14 @@ const legacyRomanianSites = (count: number): DemoSite[] =>
     };
   });
 
-const numberedEuropeanSites = (count: number): DemoSite[] =>
+const numberedEuropeanSites = (prefix: "demo" | "exemplu", count: number): DemoSite[] =>
   Array.from({ length: count }, (_, index) => {
     const number = index + 1;
     return {
-      hostname: `demo${number}.avyron.eu`,
-      aliases: [`exemplu${number}.avyron.eu`],
-      project: `demo-eu-${number}`,
-      label: `Demo ${number}`,
+      hostname: `${prefix}${number}.avyron.eu`,
+      aliases: [],
+      project: `${prefix}-eu-${number}`,
+      label: `${prefix === "demo" ? "Demo" : "Exemplu"} ${number}`,
       industry: "neconfigurată",
       description: "Slot izolat pentru un proiect demonstrativ Avyron.",
       indexing: false,
@@ -69,7 +69,8 @@ const numberedEuropeanSites = (count: number): DemoSite[] =>
  */
 export const DEMO_SITES: readonly DemoSite[] = [
   ...legacyRomanianSites(3),
-  ...numberedEuropeanSites(10),
+  ...numberedEuropeanSites("demo", 10),
+  ...numberedEuropeanSites("exemplu", 10),
   {
     hostname: "salaforza.avyron.eu",
     aliases: [],

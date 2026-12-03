@@ -71,7 +71,7 @@ const UserMenu = ({ showNotificationBell = true, homepage = false }: { showNotif
     {label:lang==='en'?'Development Products':'Produse Development',icon:Package,to:'/profil?tab=collection'},
     {label:lang==='en'?'My Documents':'Documentele Mele',icon:FileText,to:'/profil?tab=documents'},
     {label:lang==='en'?'Create Logo':'Creează Logo',icon:PenTool,to:publicSiteHref(STUDIO_PATHS[lang])},
-    {label:lang==='en'?'Cart':'Coș',icon:ShoppingCart,to:'/profil?tab=cart'},
+    {label:lang==='en'?'Cart':'Coș',icon:ShoppingCart,to:'/checkout'},
     {label:lang==='en'?'Staff Support':'Suport Staff',icon:MessageSquare,to:'/profil?tab=tickets'},
     {label:t.auth.menu.settings,icon:Settings,to:'/profil?tab=settings'},
   ];
@@ -122,7 +122,7 @@ const UserMenu = ({ showNotificationBell = true, homepage = false }: { showNotif
         >
           <DropdownMenuLabel className={`flex min-w-0 flex-col px-3 py-2 ${homepage ? "rounded-xl bg-gradient-to-br from-brand/15 to-muted" : ""}`}>
             <span data-testid="account-menu-identity" title={accountName} className="line-clamp-2 break-words font-medium leading-5 [overflow-wrap:anywhere]">{accountName}</span>
-            {isAgencyPartner&&<span className="mt-1 w-fit rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand">Avyron Partener</span>}
+            {isAgencyPartner&&<span className="mt-1 w-fit rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand">Avy Partner</span>}
             {isStaff && (
               <span className="mt-1 inline-flex w-fit text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-brand/10 text-brand">
                 Staff

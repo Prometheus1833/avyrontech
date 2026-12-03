@@ -21,10 +21,11 @@ test("guest review follows subscriptions and waits for admin approval", async ({
 
   await page.goto("/servicii/website-prezentare-profesional", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#recenzii")).toContainText("Primele recenzii aprobate vor apărea aici.", { timeout: 15_000 });
-  const order = await page.locator("#abonamente, #recenzii, #faq, [data-testid='related-product-list'], #technology-partners-title").evaluateAll((elements) =>
+  const order = await page.locator("#abonamente, #recenzii, #faq, [data-testid='related-product-list']").evaluateAll((elements) =>
     elements.map((element) => Math.round(element.getBoundingClientRect().top + window.scrollY)),
   );
-  expect(order).toHaveLength(5);
+  await expect(page.locator("#technology-partners-title")).toHaveCount(0);
+  expect(order).toHaveLength(4);
   expect(order).toEqual([...order].sort((a, b) => a - b));
 
   await page.getByRole("button", { name: "Lasă o recenzie" }).click();

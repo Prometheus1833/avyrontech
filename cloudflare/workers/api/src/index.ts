@@ -150,7 +150,7 @@ app.use("*", async (c, next) => {
     origin: (origin) => allowedOrigin(c.env, origin),
     credentials: true,
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowHeaders: ["Content-Type", "Authorization", "X-Request-Id", "Idempotency-Key", "X-Survey-Token", "X-File-Name"],
+    allowHeaders: ["Content-Type", "Authorization", "X-Request-Id", "Idempotency-Key", "X-Survey-Token", "X-Checkout-Token", "X-File-Name"],
     exposeHeaders: ["X-Request-Id", "X-API-Version", "X-Avyron-Cache"],
     maxAge: 86_400,
   })(c, next);
@@ -921,6 +921,13 @@ app.post("/api/auth/studio-token", requireAuth, async (c) => {
   const token = await issueStudioToken(c.get("userId"), c.env);
   if (!token) return c.json({ error: { code: "studio_identity_unconfigured" } }, 503);
   return c.json({ access_token: token, token_type: "Bearer", expires_in: 120 });
+});
+
+app.get("/api/library/catalog", requireAuth, async (c) => {
+  const { LIBRARY_SECTIONS } = await import("../../../../src/data/bibliotecaCatalog");
+  c.header("Cache-Control", "private, no-store");
+  c.header("X-Robots-Tag", "noindex, nofollow");
+  return c.json(LIBRARY_SECTIONS);
 });
 
 app.get("/api/auth/me", requireAuth, async (c) => {
@@ -1763,9 +1770,13 @@ import { adminOperationsRouter } from "./adminOperations";
 import { aiOsRouter } from "./aiOs";
 import { aiProjectsRouter } from "./aiProjects";
 import { skillsRouter } from "./skills";
+import { shouldQueueSurveyDelivery } from "./surveys/deliverySchedule";
 import { consumeAsyncJobs,enqueueAsyncJobs } from "./asyncJobs";
 import { billingRouter } from "./billing";
 import { blogRouter,getBlogSitemapEntries,getPublishedBlogPost } from "./blog";
+import {checkoutCreditsRouter} from "./checkoutCredits";
+import {checkoutOffersRouter} from "./checkoutOffers";
+import {checkoutReceiptRouter,sendCheckoutReceipts} from "./checkoutReceipt";
 import {guestDigitalRouter,sendGuestMail} from "./guestDigital";
 import { avyCreditsRouter } from "./avyCredits";
 import { catalogCodesRouter } from "./catalogCodes";
@@ -1877,6 +1888,9 @@ app.use("/api/my/collaborations",requireAuth);
 app.route("/",collaboratorsRouter);
 app.route("/", exampleCarouselsRouter);
 app.route("/",guestDigitalRouter);
+app.route("/",checkoutReceiptRouter);
+app.route("/",checkoutOffersRouter);
+app.route("/",checkoutCreditsRouter);
 app.route("/", avyCreditsRouter);
 app.route("/", catalogCodesRouter);
 app.use("/api/documents", requireAuth);
@@ -2119,10 +2133,14 @@ export default {
   },
   scheduled: (controller, env, ctx) => {
     if (controller.cron === "0,15,30,45 * * * *") {
+      ctx.waitUntil(sendCheckoutReceipts(env).catch(()=>console.error("checkout_receipts_deferred")));
       ctx.waitUntil(sendGuestMail(env).catch(()=>console.error("guest_delivery_retry_failed")));
       ctx.waitUntil((async()=>{if(await nativeBillingDue(env))await enqueueAsyncJobs(env,["billing_reconcile"]);})().catch(()=>console.error(JSON.stringify({event:"billing_schedule_unavailable",code:"reconciliation_unavailable"}))));
       ctx.waitUntil(maintainMalwareScans(env).catch(() => console.error(JSON.stringify({event:"antivirus_poll_failed",code:"maintenance_unavailable"}))));
-      ctx.waitUntil(enqueueAsyncJobs(env, ["operation_drain", "social_drain", "survey_delivery", "survey_ai", "lead_follow_up_drain", "future_lead_reminders"]));
+      ctx.waitUntil(shouldQueueSurveyDelivery(env.DB).then(due => enqueueAsyncJobs(env, [
+        "operation_drain", "social_drain", ...(due ? ["survey_delivery" as const] : []),
+        "survey_ai", "lead_follow_up_drain", "future_lead_reminders",
+      ])));
       ctx.waitUntil((async()=>{
         const pending=await env.DB.prepare("SELECT 1 FROM avy_skill_runs WHERE status='queued' OR (status='preparing' AND started_at<?) LIMIT 1").bind(Date.now()-15*60_000).first();
         if(pending)await enqueueAsyncJobs(env,["skills_drain"]);

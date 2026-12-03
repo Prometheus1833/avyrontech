@@ -1,3 +1,4 @@
+import CheckoutOfferForm from "./CheckoutOfferForm";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, FileCode2, RefreshCw, Search, Settings2, Copy, BriefcaseBusiness, Boxes, Download, History } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -85,6 +86,7 @@ export default function CommercialCodesTab() {
       <summary className="cursor-pointer py-2 font-semibold">Credite AVY · reguli și activitate</summary>
       {creditsOpen && <Suspense fallback={<p role="status">Se încarcă…</p>}><CreditRulesPanel /></Suspense>}
     </details>
+    <CheckoutOfferForm catalog={configured} />
     {error && <p role="alert" className="flex gap-2 rounded-xl border border-amber-300/20 p-3 text-sm text-amber-100"><AlertTriangle className="size-4 shrink-0" />{error}</p>}
     <div className="grid gap-2 sm:grid-cols-2" aria-label="Liste coduri">{(["service", "product"] as const).map((kind) => { const Icon = kind === "service" ? BriefcaseBusiness : Boxes; const count = rows.filter(r => r.entityType === kind); return <Button key={kind} aria-label={kind === "service" ? "Coduri servicii" : "Coduri produse"} variant="outline" className="h-auto min-h-16 justify-start gap-3 whitespace-normal rounded-xl border-white/10 p-3" onClick={() => { setListQuery(""); setListKind(kind); }}><Icon className="size-5 shrink-0 text-violet-300" /><span className="min-w-0 text-left"><strong className="block">Coduri {kind === "service" ? "servicii" : "produse"}</strong><span className="text-xs text-slate-400">{count.length} înregistrări · {count.filter(complete).length} cu identitate completă</span></span></Button>; })}</div>
     <p className="text-xs text-slate-400" role="status">{loading ? "Se încarcă registrul…" : `${coded}/${rows.length} identități complete · ${rows.length - coded} de completat · ${rows.filter(r => r.config?.tax_status !== "verified").length} cu fiscalitate de verificat separat`}</p>

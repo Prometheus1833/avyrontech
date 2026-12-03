@@ -225,6 +225,9 @@ for (const width of [320, 390, 1440])
       .getByRole("button", { name: "Adaugă în coș", exact: true })
       .first()
       .click();
+    await expect(page).toHaveURL(/\/checkout$/);
+    await expect(page.getByRole("heading",{name:"Sumarul comenzii"})).toBeVisible();
+    await page.goto("/profil?tab=catalog");
     const nav = width<1024?page.getByRole("navigation",{name:"Navigare mobilă",exact:true}):page.locator("header").first();
     await expect(
       nav.getByRole("button", { name: "Coș, 1 produs în coș", exact: true }),
@@ -364,9 +367,7 @@ test("o adăugare în timpul încărcării păstrează coșul din cont și nu du
     page.getByRole("button", { name: "Se adaugă…", exact: true }),
   ).toBeDisabled();
   state.releaseLoad();
-  await expect(
-    page.getByRole("button", { name: "Adaugă în coș", exact: true }).first(),
-  ).toBeEnabled();
+  await expect(page).toHaveURL(/\/checkout$/);
   await expect.poll(() => JSON.stringify(state.saves)).toContain("remote");
   await expect.poll(() => JSON.stringify(state.saves)).toContain("svc-site");
   await page.goto("/profil?tab=cart");
@@ -611,7 +612,7 @@ for (const width of [320, 390, 1440]) test(`Avy Cont organizează proiectele și
   const expectedSections=[...documentCenter,'Mentenanță / Abonamente','Proiectele mele','Produsele mele','Serviciile mele','Documentele Mele','Plăți/Istoric'];
   expect(sections.slice(0,expectedSections.length)).toEqual(expectedSections);
   const logoCard=page.getByRole('link',{name:/Creează Logo/}), blogCard=page.getByRole('link',{name:/Blog Avyron/});
-  await expect(page.getByRole('link',{name:/AVY Studio.*Explorează serviciile digitale/})).toHaveAttribute('href','https://avyron.ro/studio');
+  await expect(page.getByRole('region',{name:'Creație și inspirație'}).getByRole('link',{name:'Alege un serviciu',exact:true})).toHaveAttribute('href','https://avyron.ro/studio');
   const logoBox=await logoCard.boundingBox(), blogBox=await blogCard.boundingBox();
   expect(logoBox!.y+logoBox!.height).toBeLessThanOrEqual(blogBox!.y);
   expect(Math.abs(logoBox!.x-blogBox!.x)).toBeLessThan(1);
@@ -660,7 +661,8 @@ for (const width of [320,390,1280]) test(`catalogul public și contul elimină f
   await page.goto('/profil?tab=catalog');
   await expect(page.getByRole('button',{name:/favorite|colecție/i})).toHaveCount(0);
   await page.getByRole('article').filter({hasText:'Site profesional'}).getByRole('button',{name:'Adaugă în coș',exact:true}).click();
-  await expect((width<1024?page.getByRole("navigation",{name:"Navigare mobilă",exact:true}):page.locator("header").first()).getByRole('button',{name:/Coș, 1 produs/})).toBeVisible();
+  await expect(page).toHaveURL(/\/checkout$/);
+  await expect(page.getByRole("heading",{name:"Site profesional"})).toBeVisible();
   await page.goto('/produse');
   await expect(page.locator('header').getByRole('link',{name:'Avyron Web — Acasă'})).toBeVisible();
   await expect(page.getByRole('link',{name:'Deschide Avy Cont'})).toBeVisible();
@@ -709,6 +711,10 @@ for(const width of [320,390,1440])test(`contul separă catalogul de achiziții �
  if(width<1024){await page.getByRole('navigation',{name:'Navigare mobilă',exact:true}).getByRole('button',{name:'Produse',exact:true}).click()}else await page.goto('/profil?tab=product-catalog');
  await expect(page).toHaveURL(/tab=product-catalog/);await expect(page.getByRole('heading',{name:'Produse',exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Componentă digitală',exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Produse Development',exact:true})).toHaveCount(0);
  await page.getByRole('button',{name:'Adaugă în coș',exact:true}).click();await expect(page.getByText('Adăugat în coșul contului.',{exact:true})).toBeVisible();
+ await expect(page).toHaveURL(/\/checkout$/);
+ await expect(page.getByRole('heading',{name:'Componentă digitală',exact:true})).toBeVisible();
+ await page.getByRole('link',{name:/Contul meu/}).click();
+ await expect(page).toHaveURL(/\/profil/);
  if(width<1024)await page.getByRole('button',{name:'Deschide mai multe secțiuni'}).click();const nav=page.getByRole('navigation',{name:width<1024?'Secțiunile contului':'Navigare cont',exact:true});
  const labels=['Acasă','Suport Staff','Mentenanță / Abonamente','Proiectele mele','Produsele mele','Serviciile mele','Documentele Mele','Plăți/Istoric'];for(const label of labels)await expect(nav.getByRole('button',{name:label,exact:true})).toBeVisible();
  for(const label of ['Coș','Notificări','Istoric și plăți','Plăți și facturi'])await expect(nav.getByRole('button',{name:label,exact:true})).toHaveCount(0);

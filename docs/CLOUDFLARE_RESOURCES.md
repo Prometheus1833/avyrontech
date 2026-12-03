@@ -3,6 +3,39 @@
 Inventar confirmat la 2026-09-10. Nu include valori de secrete,
 tokenuri, identificatori de cont sau înregistrări de verificare email/DNS.
 
+## Politica de consum și retenție · 1 decembrie 2026
+
+Configurația propusă păstrează eșantionarea logurilor la 10% în producție
+și aplică aceeași rată pentru preview și pentru frontendul standalone
+`avyron-site`. Cele trei configurații elimină query string din URL în
+telemetria platformei. Datele operaționale de audit din aplicație au propriul
+ciclu de viață. Efectul asupra volumului se măsoară după release în pagina
+Usage, pentru același interval și trafic comparabil.
+
+`avyrontech` deservește domeniul public. `avyron-site` este frontendul
+standalone care transmite cererile API către `avyrontech`. O retragere cere
+verificarea consumatorilor workers.dev, Pages, a triggerelor de build și a
+bindingurilor din alte servicii. Inventarul de mai jos este istoric.
+
+| Date | Retenție și mecanism |
+| --- | --- |
+| PDF/DOCX generate ca draft | Exportul derivat expiră după 24 de ore. Mentenanța existentă elimină în loturi de până la 20 atât obiectele R2 cât și înregistrările expirate. Documentul sursă poate genera din nou exportul. |
+| Material editorial temporar AVYRON WEB | Trei zile pentru material nereutilizabil în stările eligibile. Sarcina orară verifică referințele înainte de a elimina fișierele. |
+| Upload multipart R2 nefinalizat | Regula de bucket abandonează părțile după șapte zile. |
+| Exporturi aprobate, importuri, fișiere finale și copii de recuperare | Au politici proprii. Un TTL pe întregul bucket ar afecta și aceste clase. |
+
+Observability Free include 0,5 GB de ingestie zilnică pe cont și șapte zile
+de retenție de la 1 decembrie 2026. Workers Builds Free include 3.000 minute
+pe lună. Minutele de build, cererile de runtime și volumul de loguri au contoare
+distincte. [Observability](https://developers.cloudflare.com/observability/pricing/)
+· [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/)
+
+Schedulerul verifică outbox-ul pentru livrarea sondajelor înainte de a trimite
+mesajul periodic în Queue. O livrare la termen, un lease expirat sau o eroare
+de citire D1 păstrează traseul existent prin Queue. La 96 de intervale complet
+inactive pe zi, plafonul teoretic economisit este 96 de mesaje și aproximativ
+288 de operațiuni standard în absența retry-urilor. [Tarifare Queues](https://developers.cloudflare.com/queues/platform/pricing/)
+
 ## Workers și routing
 
 | Resursă | Live | Config repo | Observație |

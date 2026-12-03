@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import test from "node:test";
+import { archiveSnapshot, listSnapshots, restoreSnapshot } from "./social-studio-archive.mjs";
+
+test("incremental snapshots recover changed and unchanged files and roll back on failure", async t => {
+  const parent = await mkdtemp(join(tmpdir(), "avyron-archive-test-"));
+  t.after(() => rm(parent, {recursive:true, force:true}));
+  const archive = join(parent, "backup.sqlite");
+  const metadata = {schemaVersion:1, format:"avyron-social-studio-local-backup"};
+  const entries = ["first", "second"].map((value, i) => ({path:"repository/" + i, bytes:Buffer.from(value)}));
+  const first = await archiveSnapshot(archive, metadata, entries);
+  assert.equal(first.newBlobs, 2);
+  entries[0].bytes = Buffer.from("changed");
+  const second = await archiveSnapshot(archive, metadata, entries);
+  assert.equal(second.newBlobs, 1);
+  const old = await restoreSnapshot(archive, first.snapshot, parent);
+  assert.equal(await readFile(join(old, "repository/0"), "utf8"), "first");
+  const recent = await restoreSnapshot(archive, second.snapshot, parent, "repository/0");
+  assert.deepEqual(await readdir(join(recent,"repository")), ["0"]);
+  assert.equal(await readFile(join(recent,"repository/0"),"utf8"), "changed");
+  await assert.rejects(archiveSnapshot(archive, metadata, [...entries, {path:"repository/../outside",bytes:Buffer.alloc(1)}]));
+  await assert.rejects(archiveSnapshot(archive, metadata, [...entries, entries[0]]), /Duplicate source path/);
+  await assert.rejects(archiveSnapshot(archive, metadata, [...entries, {path:"repository/0/file",bytes:Buffer.alloc(1)}]), /conflicts/);
+  const db = new DatabaseSync(archive);
+  db.exec("UPDATE blobs SET payload=x'01'");
+  db.close();
+  const before = await readdir(parent);
+  await assert.rejects(restoreSnapshot(archive, first.snapshot, parent));
+  assert.deepEqual(await readdir(parent), before);
+  await assert.rejects(archiveSnapshot(archive, metadata, entries));
+  assert.equal(listSnapshots(archive).length, 2);
+});

@@ -6,18 +6,18 @@ type StudioCategory = {
   division: StudioDivision;
   ro: string;
   en: string;
-  stage: "document-editor" | "existing-workshops" | "local-tool" | "sample";
+  stage: "document-editor" | "existing-workshops" | "local-tool" | "digital-designer";
 };
 
 export const studioCategories = [
   { id: "logo-profesional", division: "brand", ro: "Logo Profesional", en: "Professional logo", stage: "existing-workshops" },
-  { id: "carte-de-vizita", division: "brand", ro: "Carte de vizită", en: "Business cards", stage: "sample" },
-  { id: "meniu-digital", division: "brand", ro: "Meniuri digitale", en: "Digital menus", stage: "sample" },
+  { id: "carte-de-vizita", division: "brand", ro: "Carte de vizită", en: "Business cards", stage: "digital-designer" },
+  { id: "meniu-digital", division: "brand", ro: "Meniuri digitale", en: "Digital menus", stage: "digital-designer" },
   { id: "materiale-publicitare", division: "brand", ro: "Marketing & Branding Evenimente", en: "Event marketing and branding", stage: "document-editor" },
   { id: "colantari-auto-design", division: "brand", ro: "Branding Auto & Flote", en: "Vehicle and fleet branding", stage: "document-editor" },
   { id: "ambalaje-personalizate", division: "brand", ro: "Studio Ambalaje & Etichete", en: "Packaging and labels", stage: "document-editor" },
-  { id: "studio-produse", division: "brand", ro: "Studio Produse & Cataloage Digitale", en: "Product images and digital catalogues", stage: "sample" },
-  { id: "identitate-documentara", division: "brand", ro: "Identitate Documentară Digitală", en: "Digital stationery", stage: "sample" },
+  { id: "studio-produse", division: "brand", ro: "Studio Produse & Cataloage Digitale", en: "Product images and digital catalogues", stage: "digital-designer" },
+  { id: "identitate-documentara", division: "brand", ro: "Identitate Documentară Digitală", en: "Digital stationery", stage: "digital-designer" },
   { id: "card-digital-urgenta", division: "passport", ro: "Card Digital", en: "Digital Card", stage: "document-editor" },
   { id: "pasaport-locuinta", division: "passport", ro: "Passport Home", en: "Passport Home", stage: "document-editor" },
   { id: "identificare-animale", division: "passport", ro: "Passport Pet", en: "Passport Pet", stage: "document-editor" },
@@ -27,7 +27,7 @@ export const studioCategories = [
   { id: "identificare-plante", division: "passport", ro: "Identitate Digitală pentru Plante", en: "Plant identification", stage: "document-editor" },
   { id: "arhiva-familiei", division: "memories", ro: "Arhiva Digitală a Familiei", en: "Family archive", stage: "document-editor" },
   { id: "carti-personalizate-copii", division: "memories", ro: "Povești, Cărți & Activități pentru Familie", en: "Personalised books and family activities", stage: "document-editor" },
-  { id: "evenimente-digitale", division: "memories", ro: "Evenimente Digitale", en: "Digital events", stage: "sample" },
+  { id: "evenimente-digitale", division: "memories", ro: "Evenimente Digitale", en: "Digital events", stage: "digital-designer" },
   { id: "jurnal-calatorie", division: "memories", ro: "Jurnal Digital de Călătorie", en: "Travel journal", stage: "local-tool" },
   { id: "cadouri-digitale", division: "memories", ro: "Cadouri Digitale Interactive", en: "Interactive digital gifts", stage: "document-editor" },
   { id: "pagini-comemorative", division: "memories", ro: "Pagini Comemorative Digitale", en: "Memorial pages", stage: "document-editor" },

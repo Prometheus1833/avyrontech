@@ -1,3 +1,4 @@
+import { studioInDevelopment } from "../../../../src/features/avyStudio/registry";
 import { bodyLimit } from "hono/body-limit";
 import { zipSync, strToU8 } from "fflate";
 import { guestWhatsAppEnabled, sendGuestWhatsApp } from "./guestWhatsApp";
@@ -75,10 +76,14 @@ type Offer = {
   file_key: string | null;
   license_terms: string;
 };
-async function offer(env: Env, key: string): Promise<Offer | null> {
+import {stripeCheckoutOpen} from "./checkoutOperations";
+export async function guestDigitalOffer(env: Env, key: string): Promise<Offer | null> {
   if (env.GUEST_DIGITAL_SALES_ENABLED !== "true" || !enabled(env)) return null;
   const approved =
     "c.active=1 AND c.tax_status='verified' AND c.payment_status='active' AND c.price_model='fixed' AND c.billing_cycle='one_time' AND c.currency='RON' AND c.base_price_minor>0 AND c.invoice_provider='manual' AND c.sku IS NOT NULL AND c.accounting_code IS NOT NULL AND coalesce(c.preferred_payment_provider,'stripe')='stripe'";
+  // Past receipts use their stored order. Visibility applies only to new offers and purchases.
+  const studioService = key.startsWith("service-studio-assisted-") ? key.slice("service-studio-assisted-".length) : key;
+  if (studioInDevelopment.has(studioService)) return null;
   if (isStudioExport(key))
     return env.DB.prepare(
       `SELECT 0 assisted,c.display_name name,c.base_price_minor amount,c.sku,c.accounting_code,c.vat_basis_points,NULL file_key,'' license_terms FROM commercial_catalog_codes c WHERE c.entity_type='service' AND c.entity_key=? AND ${approved}`,
@@ -142,7 +147,7 @@ guestDigitalRouter.use(api + "/*", async (c, next) => {
 guestDigitalRouter.get(api + "/offers/:item", async (c) => {
   const id = c.req.param("item") ?? "";
   if (!itemId.safeParse(id).success) return c.json({ offer: null });
-  const o = await offer(c.env, id);
+  const o = await guestDigitalOffer(c.env, id);
   return c.json({
     offer: o
       ? {
@@ -159,6 +164,7 @@ guestDigitalRouter.get(api + "/offers/:item", async (c) => {
 guestDigitalRouter.use(api + "/checkout", bodyLimit({ maxSize: 32768 }));
 guestDigitalRouter.use(api + "/delivery", bodyLimit({ maxSize: 2048 }));
 guestDigitalRouter.post(api + "/checkout", async (c) => {
+  if (!await stripeCheckoutOpen(c.env)) return c.json({error:"stripe_checkout_paused"}, 409);
   if (!enabled(c.env)) return c.json({ error: "unavailable" }, 503);
   const form = input.safeParse(await c.req.json().catch(() => null));
   if (!form.success) return c.json({ error: "invalid" }, 400);
@@ -189,7 +195,7 @@ guestDigitalRouter.post(api + "/checkout", async (c) => {
   );
   if (v.whatsapp && !guestWhatsAppEnabled(c.env))
     return c.json({ error: "channel_unavailable" }, 409);
-  const o = await offer(c.env, v.item);
+  const o = await guestDigitalOffer(c.env, v.item);
   if (!o || o.amount !== v.amount || (await offerRevision(o))!==v.revision)
     return c.json({ error: "offer_changed" }, 409);
   const valid = isStudioExport(v.item)
@@ -368,6 +374,7 @@ export async function settleGuest(env: Env, s: StripeSession) {
     env.DB.prepare(
       "INSERT INTO guest_digital_mail(order_id,next_at,stage) VALUES(?,?,?) ON CONFLICT(order_id,stage) DO NOTHING",
     ).bind(row.id, at, row.assisted ? "received" : "ready"),
+    env.DB.prepare("INSERT OR IGNORE INTO guest_digital_mail(order_id,next_at,stage) VALUES(?,?,'team')").bind(row.id,at),
   ]);
 }
 
@@ -508,7 +515,7 @@ async function deliverGuestEmail(env: Env, onlyId?: string) {
     db = env.DB;
   const { results } = await db
     .prepare(
-      "SELECT o.*,m.stage,m.first_attempt FROM guest_digital_mail m JOIN guest_digital_orders o ON o.id=m.order_id WHERE m.state='queued' AND m.next_at<=? AND (? IS NULL OR m.order_id=?) AND (m.stage='refund' OR o.revoked_at IS NULL) ORDER BY m.next_at LIMIT 4",
+      "SELECT o.*,m.stage,m.first_attempt FROM guest_digital_mail m JOIN guest_digital_orders o ON o.id=m.order_id WHERE m.state='queued' AND m.next_at<=? AND (? IS NULL OR m.order_id=?) AND (m.stage='refund' OR o.revoked_at IS NULL) ORDER BY m.next_at,(m.stage='team') LIMIT 4",
     )
     .bind(now, onlyId ?? null, onlyId ?? null)
     .all<GuestOrder & { stage: string; first_attempt: number | null }>();
@@ -576,7 +583,8 @@ async function deliverGuestEmail(env: Env, onlyId?: string) {
         currency: "RON",
       }).format(o.amount / 100);
     const received = o.stage === "received";
-    const subject = received
+    const team=o.stage==="team";
+    const subject = team ? "AVYRON Studio · Plată confirmată · "+price : received
       ? (en ? "Order received · " : "Comandă primită · ") + o.product_name
       : (refund
           ? en
@@ -602,7 +610,7 @@ async function deliverGuestEmail(env: Env, onlyId?: string) {
       ? artifacts.map((f) => f.format.toUpperCase()).join(", ")
       : "ZIP";
     const link = deliveryLink(o.lang, await tokenFor(env, o.id));
-    const text = received
+    const text = team ? "Plată confirmată pentru "+o.product_name+". Total "+price+". Beneficiar "+o.email+"." : received
       ? en
         ? `We received ${price} for ${o.product_name}. Our team has your brief. We will email you the files when ready. Order status: ${link}`
         : `Am primit plata de ${price} pentru ${o.product_name}. Echipa are brief-ul tău. Vei primi fișierele prin e-mail când sunt gata. Starea comenzii: ${link}`
@@ -635,7 +643,7 @@ async function deliverGuestEmail(env: Env, onlyId?: string) {
         body: JSON.stringify({
           from: "AVYRON <contact@avyron.ro>",
           reply_to: "contact@avyron.ro",
-          to: [o.email],
+          to: [team ? env.LEAD_TO || "avyrontech@gmail.com" : o.email],
           subject,
           text:
             text +

@@ -7,7 +7,7 @@ import { privilegedMfaSatisfied } from './mfaPolicy';
 import { filterNotifications, type StoredNotice } from './notificationPolicy';
 import { checkRateLimit } from './antispam';
 import { sha256 } from './security';
-import { completeGoogleOAuth, googleOAuthAuthorization, integrationProviders, normalizeSupabaseProjectUrl, readIntegration, sealCredential, ProviderError, type IntegrationAccount } from './integrationAdapters';
+import { completeGoogleOAuth, googleOAuthAuthorization, verificationOnlyProvider, integrationProviders, normalizeSupabaseProjectUrl, readIntegration, sealCredential, ProviderError, type IntegrationAccount } from './integrationAdapters';
 import { evaluateAgent } from './agentEvaluation';
 import { operationActions, operationPreview, runOperationJobs } from './operationJobs';
 export const operationsRouter=new Hono<AppBindings>();
@@ -157,8 +157,8 @@ operationsRouter.post('/api/operations/notifications/:id/read',async c=>{
  return write(c,{ok:true},[c.env.DB.prepare('UPDATE operation_notifications SET read_at=coalesce(read_at,?) WHERE id=? AND user_id=?').bind(Date.now(),c.req.param('id'),c.get('userId'))]);
 });
 operationsRouter.get('/api/operations/integrations',async c=>{
- const accounts=await c.env.DB.prepare("SELECT account.id,account.provider,account.label,account.environment,account.status,account.revision,account.checked_at,account.synced_at,account.error_code,account.secret_reference IS NOT NULL has_credential,CASE WHEN account.provider='supabase' THEN json_extract(account.config_json,'$.projectUrl') ELSE NULL END project_url,account.owner_user_id,owner.email owner_email,json_extract(snapshot.summary_json,'$.account_email') verified_identity,json_extract(snapshot.summary_json,'$.storage_limit_bytes') storage_limit_bytes,json_extract(snapshot.summary_json,'$.storage_usage_bytes') storage_usage_bytes,json_extract(snapshot.summary_json,'$.storage_usage_drive_bytes') storage_usage_drive_bytes FROM integration_accounts account JOIN users owner ON owner.id=account.owner_user_id LEFT JOIN integration_snapshots snapshot ON snapshot.account_id=account.id ORDER BY account.label").all();
- return c.json({providers:integrationProviders,data:accounts.results.map(account=>({...account,data_operations_enabled:account.provider==='revolut'?false:account.provider==='supabase'?String(c.env.SUPABASE_DATA_OPERATIONS_ENABLED)==='true':account.provider==='google_drive'?String(c.env.GOOGLE_DRIVE_DATA_OPERATIONS_ENABLED)==='true':true})),backup_jobs_enabled:String(c.env.BACKUP_JOBS_ENABLED)==='true',canEdit:await platformRoleForUser(c.env.DB,c.get('userId'))==='platform_owner'});
+ const accounts=await c.env.DB.prepare("SELECT account.id,account.provider,account.label,account.environment,account.status,account.revision,account.checked_at,account.synced_at,account.error_code,account.secret_reference IS NOT NULL has_credential,CASE WHEN account.provider='supabase' THEN json_extract(account.config_json,'$.projectUrl') ELSE NULL END project_url,account.owner_user_id,owner.email owner_email,snapshot.created_at measured_at,json_extract(snapshot.summary_json,'$.account_email') verified_identity,json_extract(snapshot.summary_json,'$.storage_limit_bytes') storage_limit_bytes,json_extract(snapshot.summary_json,'$.storage_usage_bytes') storage_usage_bytes,json_extract(snapshot.summary_json,'$.storage_usage_drive_bytes') storage_usage_drive_bytes FROM integration_accounts account JOIN users owner ON owner.id=account.owner_user_id LEFT JOIN integration_snapshots snapshot ON snapshot.account_id=account.id ORDER BY account.label").all();
+ return c.json({providers:integrationProviders,data:accounts.results.map(account=>({...account,data_operations_enabled:account.provider!=='revolut'&&!verificationOnlyProvider(String(account.provider))})),backup_jobs_enabled:String(c.env.BACKUP_JOBS_ENABLED)==='true',canEdit:await platformRoleForUser(c.env.DB,c.get('userId'))==='platform_owner'});
 });
 operationsRouter.post('/api/operations/integrations',async c=>{
  if(await platformRoleForUser(c.env.DB,c.get('userId'))!=='platform_owner')return bad(c,'forbidden',403);
@@ -194,8 +194,7 @@ operationsRouter.post('/api/operations/integrations/:id/:action',async c=>{
  if(await platformRoleForUser(c.env.DB,c.get('userId'))!=='platform_owner')return bad(c,'forbidden',403);
  const action=c.req.param('action');if(!['verify','sync','disconnect'].includes(action))return bad(c,'invalid_action');
  const account=await c.env.DB.prepare('SELECT * FROM integration_accounts WHERE id=?').bind(c.req.param('id')).first<IntegrationAccount>();if(!account)return bad(c,'not_found',404);
- if(action==='sync'&&account.provider==='supabase'&&String(c.env.SUPABASE_DATA_OPERATIONS_ENABLED)!=='true')return bad(c,'data_operations_disabled',409);
- if(action==='sync'&&account.provider==='google_drive'&&String(c.env.GOOGLE_DRIVE_DATA_OPERATIONS_ENABLED)!=='true')return bad(c,'data_operations_disabled',409);
+ if(action==='sync' && verificationOnlyProvider(account.provider))return bad(c,'data_operations_disabled',409);
  if(action==='disconnect'){
   const result=await write(c,{ok:true},[c.env.DB.prepare("UPDATE integration_accounts SET status='disconnected',secret_reference=NULL,updated_at=?,revision=CASE WHEN revision=? THEN revision+1 ELSE NULL END WHERE id=?").bind(Date.now(),account.revision,account.id),audit(c,'integration.disconnected',account.id)]);
   if(result.status===200&&account.secret_reference)c.executionCtx.waitUntil(c.env.KV.delete(account.secret_reference));return result;

@@ -1,3 +1,4 @@
+import { registerStudioSession } from "./studio-account";
 import { test, expect, type Page } from "@playwright/test";
 import { createRequire } from "node:module";
 import { defaultWebsitePlans } from "../src/shared/websiteSubscriptions";
@@ -604,7 +605,9 @@ for (const width of [390, 1440])
   });
 
 for (const width of [320,390,1440]) test(`library brand stays readable at ${width}px`, async ({page},info) => {
-  await publicFixture(page);await page.setViewportSize({width,height:844});await page.goto('/biblioteca');
+  await publicFixture(page);
+  await registerStudioSession(page);
+  await page.setViewportSize({width,height:844});await page.goto('/biblioteca');
   const header=page.locator('.sticky').first();
   await expect(header.getByRole('link',{name:'Avyron Bibliotecă Artefacte',exact:true})).toBeVisible();
   const boxes=await header.locator(':scope > div > *').evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return {x:r.x,right:r.right,y:r.y,bottom:r.bottom};}));

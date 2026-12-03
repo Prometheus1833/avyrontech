@@ -1,4 +1,6 @@
+import { useNavigate } from "react-router-dom";
 import { exportPresets } from "@/features/avyStudio/exportPresets";
+import { designOptionKeys } from "@/shared/studioDesignOptions";
 import { validCardContact } from "@/shared/cardTemplates";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { apiUrl } from "@/lib/apiBase";
@@ -23,6 +25,7 @@ export default function GuestDigitalPurchase({
   preparedBrief?: string;
   lang: "en" | "ro";
 }) {
+  const navigate=useNavigate();
   const en = lang === "en",
     generator = isStudioExport(item) ? studioExports[item] : null;
   const [offer, setOffer] = useState<Offer | null>(null),
@@ -61,6 +64,10 @@ export default function GuestDigitalPurchase({
           ([id]) => [id, String(data.get(id) ?? "").trim()],
         ),
       );
+    for (const key of designOptionKeys(item)) {
+      const value = data.get(key);
+      if (typeof value === "string" && value) fields[key] = value;
+    }
     if (cardFields && item === "carte-de-vizita") {
       for (const [id] of studioExports["carte-de-vizita"].fields) fields[id] = (cardFields[id] ?? "").trim();
       for (const id of ["template", "size", "orientation", "bleed", "accent", "font"]) {
@@ -112,7 +119,8 @@ export default function GuestDigitalPurchase({
           attempt.current.key = crypto.randomUUID();
         throw Error(body.error);
       }
-      window.location.assign(body.url);
+      navigate("/checkout",{state:{studioPayment:{name:localizedName || offer.name,amount:offer.amount,formats:offer.formats,url:body.url}}});
+      setBusy(false);
     } catch (e) {
       setError(
         e instanceof Error && e.message === "fields"

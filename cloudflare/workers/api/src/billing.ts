@@ -1,3 +1,7 @@
+import { boundedBody,changeAudit,checkoutAccess,draftSchema,orderPipeline,readInvoiceDraft,readOperations,settingsSchema,stripeCheckoutOpen,version } from "./checkoutOperations";
+import type { InvoicePreview } from "../../../../src/shared/checkoutOperations";
+import { sendCheckoutReceipts } from "./checkoutReceipt";
+import {guestRoot} from "./checkoutGuest";
 import {settleGuest,sendGuestMail,refundGuest} from "./guestDigital";
 import {readTextUpTo} from "./metadata";
 import {clientPortalConfiguration} from "./billingPortal";
@@ -21,10 +25,11 @@ import { checkStripeAccount } from "./stripeAccount";
 export const billingRouter = new Hono<AppBindings>();
 const REVOLUT_VERSION = "2026-08-17";
 type Provider = "stripe" | "revolut";
-type OrderRow = { id:string; user_id:string; items_json:string; total_cents:number; currency:string; requires_manual_quote:number; status:string; promotion_code:string|null };
+type StudioInvoiceSource={buyer:{name:string;email:string;address:string;taxId:string};reference:string|null;paid:number|null;invoiceNumber:string|null};
+type OrderRow = { studio?:StudioInvoiceSource; id:string; user_id:string; items_json:string; total_cents:number; currency:string; requires_manual_quote:number; status:string; promotion_code:string|null };
 type StoredItem = { sku?:string; type?:string; kind?:"plan"|"item"; id?:string; name?:string; quantity?:number; period?:"monthly"|"annual"; lineTotalCents?:number; unitPriceCents?:number; taxId?:string|null; accountingCode?:string|null; serviceKey?:string|null; productSlug?:string|null;invoiceProvider?:string|null;vatBasisPoints?:number;unitLabel?:string };
 
-const checkoutSchema = z.object({ orderId:z.string().uuid(), provider:z.enum(["stripe","revolut"]), savePaymentMethod:z.boolean().optional().default(false) }).strict();
+const checkoutSchema = z.object({ orderId:z.string().uuid(), provider:z.enum(["stripe","revolut"]), savePaymentMethod:z.boolean().optional().default(false),returnToCheckout:z.boolean().optional() }).strict();
 const profileSchema = z.object({
   entityType:z.enum(["individual","company"]).nullable().optional(), legalName:z.string().trim().max(160).nullable().optional(),
   taxId:z.string().trim().max(24).nullable().optional(), registrationNumber:z.string().trim().max(40).nullable().optional(),
@@ -117,14 +122,15 @@ async function ensureRevolutCustomer(env:Env,userId:string,email:string,name?:st
   return customer.id;
 }
 
-async function createStripeCheckout(env:Env,order:OrderRow,items:StoredItem[],email:string,save:boolean,appUrl:string,attemptKey:string){
+async function createStripeCheckout(env:Env,order:OrderRow,items:StoredItem[],email:string,save:boolean,appUrl:string,attemptKey:string,returnToCheckout=false){
   const recurring=subscriptionItem(items);const customer=await ensureStripeCustomer(env,order.user_id,email);
   const agreement=await recurringOrderContext(env,order.id);
   const fields:Record<string,string|number|boolean|undefined>={mode:recurring?"subscription":"payment",customer,client_reference_id:order.id,"payment_method_types[0]":"card",
-    success_url:`${appUrl}/profil?tab=payments&plata=verificare&order=${order.id}`,
-    cancel_url:`${appUrl}/profil?tab=payments&plata=anulata&order=${order.id}`,
+    success_url:returnToCheckout ? `${appUrl}/checkout?order=${order.id}&plata=verificare` : `${appUrl}/profil?tab=payments&plata=verificare&order=${order.id}`,
+    cancel_url:returnToCheckout ? `${appUrl}/checkout?order=${order.id}` : `${appUrl}/profil?tab=payments&plata=anulata&order=${order.id}`,
     "metadata[order_id]":order.id,"metadata[user_id]":order.user_id,
     ...(recurring?{"subscription_data[metadata][order_id]":order.id,"subscription_data[metadata][user_id]":order.user_id,"subscription_data[metadata][sku]":recurring.sku,"subscription_data[metadata][period]":recurring.period}:save?{"payment_intent_data[setup_future_usage]":"off_session"}:{})};
+  if(returnToCheckout && !recurring)fields["payment_intent_data[metadata][checkout_order]"]=order.id;
   if(agreement?.first_charge_at){
     if(agreement.first_charge_at>Date.now()+48*60*60*1000) fields["subscription_data[trial_end]"]=Math.floor(agreement.first_charge_at/1000);
     else { fields["subscription_data[billing_cycle_anchor]"]=Math.floor(agreement.first_charge_at/1000); fields["subscription_data[proration_behavior]"]="none"; }
@@ -180,7 +186,7 @@ async function expireCheckoutBeforeReplacement(env:Env,provider:Provider,session
   }catch{return false;}
 }
 
-export async function createCheckoutForOrder(c:Context<AppBindings>,input:{orderId:string;provider:Provider;savePaymentMethod?:boolean}){
+export async function createCheckoutForOrder(c:Context<AppBindings>,input:{orderId:string;provider:Provider;savePaymentMethod?:boolean;returnToCheckout?:boolean}){
   const userId=c.get("userId");const order=await getOrder(c.env.DB,input.orderId,userId);
   if(!order)return {status:404 as const,body:{error:{code:"unknown_order"}}};
   if(isWebsiteSubscription(order.items_json)&&input.provider!=="stripe")return {status:409 as const,body:{error:{code:"website_subscription_provider_required"}}};
@@ -202,6 +208,7 @@ export async function createCheckoutForOrder(c:Context<AppBindings>,input:{order
   if(input.provider==="stripe"){
     const identity=await checkStripeAccount(c.env);
     if(!identity.ok)return {status:503 as const,body:{error:{code:identity.code,provider:"stripe"}}};
+    if(!await stripeCheckoutOpen(c.env))return {status:409 as const,body:{error:{code:"stripe_checkout_paused",message:"Plățile noi prin Stripe sunt suspendate temporar."}}};
     if(!identity.chargesEnabled)return {status:503 as const,body:{error:{code:"stripe_charges_disabled",provider:"stripe"}}};
   }
   const otherProvider=await c.env.DB.prepare("SELECT provider FROM billing_checkout_sessions WHERE order_id=? AND provider<>? AND status IN ('created','pending') AND created_at>? LIMIT 1").bind(order.id,input.provider,Date.now()-24*60*60*1000).first<{provider:string}>();
@@ -217,10 +224,16 @@ export async function createCheckoutForOrder(c:Context<AppBindings>,input:{order
   if(existing)await c.env.DB.prepare("UPDATE billing_checkout_sessions SET status='expired',updated_at=? WHERE provider=? AND provider_session_id=? AND status='created'").bind(Date.now(),input.provider,existing.provider_session_id).run();
   const user=await c.env.DB.prepare("SELECT u.email,COALESCE(p.company_name,p.display_name,u.email) AS name FROM users u LEFT JOIN profiles p ON p.id=u.id WHERE u.id=?").bind(userId).first<{email:string;name:string|null}>();
   if(!user?.email)return {status:409 as const,body:{error:{code:"billing_identity_missing"}}};
-  const appUrl=(c.env.APP_URL||"https://avyron.ro").replace(/\/+$/,"");const items=orderItems(order);
+  const guest = userId.startsWith("guest-");
+  const profile = guest ? await c.env.DB.prepare("SELECT invoice_email FROM billing_profiles WHERE user_id=?").bind(userId).first<{invoice_email:string}>() : null;
+  if (guest && !profile?.invoice_email) return {status:409 as const,body:{error:{code:"billing_identity_missing"}}};
+  const origin=c.req.header("Origin");
+  const appUrl=(guest || input.returnToCheckout) && origin && ["https://avyron.ro","https://www.avyron.ro","https://app.avyron.ro"].includes(origin) ? origin : (c.env.APP_URL||"https://avyron.ro").replace(/\/+$/,"");const items=orderItems(order);
+  await c.env.DB.prepare("INSERT OR IGNORE INTO checkout_tenders(order_id,tender) VALUES(?,'card')").bind(order.id).run();
+  if (!await c.env.DB.prepare("SELECT 1 FROM checkout_tenders WHERE order_id=? AND tender='card'").bind(order.id).first()) return {status:409 as const,body:{error:{code:"order_already_paid"}}};
   let checkout:{providerId:string;url:string|null;mode:"payment"|"subscription"};
   const attemptKey=existing?`${order.id}-${existing.created_at}`:order.id;
-  try{checkout=input.provider==="stripe"?await createStripeCheckout(c.env,order,items,user.email,input.savePaymentMethod===true,appUrl,attemptKey):await createRevolutCheckout(c.env,order,items,user.email,user.name,appUrl,attemptKey);}catch(error){const code=error instanceof Error?error.message:"provider_error";const safeCode=code==="revolut_plan_unconfigured"?code:"checkout_provider_failed";return {status:(code==="revolut_plan_unconfigured"?409:502) as 409|502,body:{error:{code:safeCode,provider:input.provider}}};}
+  try{checkout=input.provider==="stripe"?await createStripeCheckout(c.env,order,items,profile?.invoice_email || user.email,input.savePaymentMethod===true,appUrl,attemptKey,guest || input.returnToCheckout):await createRevolutCheckout(c.env,order,items,user.email,user.name,appUrl,attemptKey);}catch(error){const code=error instanceof Error?error.message:"provider_error";const safeCode=code==="revolut_plan_unconfigured"?code:"checkout_provider_failed";return {status:(code==="revolut_plan_unconfigured"?409:502) as 409|502,body:{error:{code:safeCode,provider:input.provider}}};}
   if(existing?.provider_session_id===checkout.providerId)return {status:409 as const,body:{error:{code:"checkout_expired_at_provider",provider:input.provider}}};
   const timestamp=Date.now();try{await c.env.DB.batch([
     c.env.DB.prepare("INSERT INTO billing_checkout_sessions(id,user_id,order_id,provider,provider_session_id,mode,status,amount_minor,currency,checkout_url,save_payment_method,created_at,updated_at) VALUES (?,?,?,?,?,?,'created',?,?,?,?,?,?)").bind(crypto.randomUUID(),userId,order.id,input.provider,checkout.providerId,checkout.mode,order.total_cents,order.currency,checkout.url,input.savePaymentMethod===false?0:1,timestamp,timestamp),
@@ -239,6 +252,12 @@ billingRouter.get("/api/billing/config",(c)=>{
   const providers=providerCapabilities(c.env);
   return c.json({providers,preferred:providers.stripe.enabled?"stripe":providers.revolut.enabled?"revolut":null});
 });
+billingRouter.post(guestRoot + "/pay", async c=>{
+ const parsed=checkoutSchema.safeParse(await c.req.json().catch(()=>null));
+ if(!parsed.success || parsed.data.provider!=="stripe" || !c.get("userId")?.startsWith("guest-")) return c.json({error:{code:"invalid_request"}},400);
+ const result=await createCheckoutForOrder(c,{...parsed.data,savePaymentMethod:false}); return c.json(result.body,result.status);
+});
+
 billingRouter.post("/api/billing/checkout",async(c)=>{const parsed=checkoutSchema.safeParse(await c.req.json().catch(()=>null));if(!parsed.success)return c.json({error:{code:"invalid_request"}},400);const result=await createCheckoutForOrder(c,parsed.data);return c.json(result.body,result.status);});
 
 billingRouter.get("/api/billing/recurring",async c=>c.json(await listClientRecurring(c.env,c.get("userId"),providerCapabilities(c.env).stripe.enabled)));
@@ -332,30 +351,390 @@ export async function recordPaidOrder(env:Env,input:{provider:Provider;providerR
   return {replay:false,invoiced};
 }
 
-async function syncOblioInvoiceForOrder(env:Env,order:OrderRow){
-  const prior=await env.DB.prepare("SELECT status FROM billing_invoices WHERE order_id=? AND provider='oblio'").bind(order.id).first<{status:string}>();
-  if(prior?.status==="issued")return true;
-  const otherInvoice=await env.DB.prepare("SELECT 1 FROM billing_invoices WHERE order_id=? AND provider!='oblio' AND status='issued' LIMIT 1").bind(order.id).first();
-  const revenueInvoice=await env.DB.prepare("SELECT 1 FROM financial_revenues revenue WHERE EXISTS (SELECT 1 FROM billing_order_fulfillments fulfillment WHERE fulfillment.order_id=? AND ((fulfillment.provider='stripe' AND fulfillment.provider_reference=revenue.stripe_reference) OR (fulfillment.provider='revolut' AND fulfillment.provider_reference=revenue.revolut_reference))) AND invoice_number IS NOT NULL AND invoice_number!='' AND archived_at IS NULL LIMIT 1").bind(order.id).first();
-  const timestamp=Date.now(),items=orderItems(order);
-  const fulfillment=await env.DB.prepare("SELECT provider_reference,created_at FROM billing_order_fulfillments WHERE order_id=?").bind(order.id).first<{provider_reference:string;created_at:number}>();
-  const identity=await env.DB.prepare("SELECT COALESCE(bp.invoice_email,u.email) AS email,COALESCE(bp.legal_name,p.company_name,p.display_name,u.email) AS name,COALESCE(bp.tax_id,p.cui) AS tax_id,COALESCE(bp.address,p.address) AS address,COALESCE(bp.entity_type,p.entity_type,'individual') AS entity_type FROM users u LEFT JOIN profiles p ON p.id=u.id LEFT JOIN billing_profiles bp ON bp.user_id=u.id WHERE u.id=?").bind(order.user_id).first<{email:string;name:string;tax_id:string|null;address:string|null;entity_type:string}>();
-  const websiteInvoiceContext=isWebsiteSubscription(order.items_json)?await websiteOrderContext(env,order.id):null;
-  const nativeInvoiceContext=await recurringOrderContext(env,order.id);
-  const acceptedBuyer=nativeInvoiceContext?(JSON.parse(nativeInvoiceContext.snapshot_json) as {buyer:{name:string;email:string;taxId:string|null;address:string}}).buyer:websiteInvoiceContext?JSON.parse(websiteInvoiceContext.buyer_snapshot_json) as {name:string;email:string;taxId:string|null;address:string}:null;
-  const lines=items.map((item)=>({name:item.name||item.sku||item.id||"Serviciu AVYRON",code:item.accountingCode||item.sku||item.id,quantity:item.quantity||1,vatBasisPoints:item.vatBasisPoints,unitLabel:item.unitLabel,unitPriceMinor:Math.round((item.lineTotalCents??item.unitPriceCents??order.total_cents)/(item.quantity||1))}));
-  const grossMinor=lines.reduce((sum,line)=>sum+line.unitPriceMinor*line.quantity,0);
-  const invoiceInput={orderId:order.id,buyer:acceptedBuyer||{name:identity?.name||identity?.email||"Client AVYRON",email:identity?.email,taxId:identity?.tax_id,address:identity?.address},lines,discountMinor:Math.max(0,grossMinor-order.total_cents),discountLabel:order.promotion_code?`Reducere ${order.promotion_code}`:"Reducere aplicată",currency:order.currency,issuedAt:timestamp,...(fulfillment?{payment:{reference:fulfillment.provider_reference,amountMinor:order.total_cents,capturedAt:fulfillment.created_at}}:{})};
-  let invoice:Awaited<ReturnType<typeof issueOblioInvoice>>|{issued:false;reason:"manual_invoice_exists"|"manual_invoice_required"|"invoice_amount_mismatch"|"billing_identity_incomplete"|"payment_confirmation_required"};
-  if(items.some(item=>item.invoiceProvider==='manual'))invoice={issued:false,reason:"manual_invoice_required"};
-  else if(otherInvoice||revenueInvoice)invoice={issued:false,reason:"manual_invoice_exists"};
-  else if(grossMinor<order.total_cents)invoice={issued:false,reason:"invoice_amount_mismatch"};
-  else if(providerCapabilities(env).oblio.enabled&&!fulfillment)invoice={issued:false,reason:"payment_confirmation_required"};
-  else if(providerCapabilities(env).oblio.enabled&&(!invoiceInput.buyer.name?.trim()||invoiceInput.buyer.name.includes('@')||!invoiceInput.buyer.address?.trim()||!invoiceInput.buyer.email?.trim()||!acceptedBuyer&&identity?.entity_type!=="individual"&&!invoiceInput.buyer.taxId?.trim()))invoice={issued:false,reason:"billing_identity_incomplete"};
-  else try{invoice=await issueOblioInvoice(env,invoiceInput);}catch{invoice={issued:false,reason:"invoice_failed"};}
-  await env.DB.prepare("INSERT INTO billing_invoices(id,user_id,order_id,provider,provider_invoice_id,series,number,status,currency,total_minor,document_url,error_code,issued_at,created_at,updated_at) VALUES (?,?,?,'oblio',?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(order_id,provider) DO UPDATE SET provider_invoice_id=excluded.provider_invoice_id,series=excluded.series,number=excluded.number,status=excluded.status,document_url=excluded.document_url,error_code=excluded.error_code,issued_at=excluded.issued_at,updated_at=excluded.updated_at WHERE billing_invoices.status!='issued'")
-    .bind(crypto.randomUUID(),order.user_id,order.id,invoice.issued?invoice.providerId:null,invoice.issued?invoice.series:null,invoice.issued?invoice.number:null,invoice.issued?"issued":"pending",order.currency,order.total_cents,invoice.issued?invoice.documentUrl:null,invoice.issued?null:invoice.reason,invoice.issued?timestamp:null,timestamp,timestamp).run();
-  if(invoice.issued)await env.DB.prepare("UPDATE financial_revenues SET invoice_number=?,invoice_date=?,updated_at=? WHERE EXISTS (SELECT 1 FROM billing_order_fulfillments fulfillment WHERE fulfillment.order_id=? AND ((fulfillment.provider='stripe' AND fulfillment.provider_reference=financial_revenues.stripe_reference) OR (fulfillment.provider='revolut' AND fulfillment.provider_reference=financial_revenues.revolut_reference)))").bind(`${invoice.series}${invoice.number}`,timestamp,timestamp,order.id).run();
+async function editorOrder(env: Env, id: string): Promise<OrderRow | null> {
+  if (!id.startsWith("studio:")) {
+    return env.DB.prepare(`SELECT o.id,o.user_id,o.items_json,o.total_cents,o.currency,o.requires_manual_quote,s.status,o.promotion_code
+      FROM commerce_orders o JOIN checkout_invoice_sources s ON s.id=o.id WHERE o.id=?`).bind(id).first<OrderRow>();
+  }
+  const row = await env.DB.prepare(
+    `SELECT g.product_name,g.sku,g.amount,g.accounting_code,g.vat_basis_points,g.billing_json,g.email,g.paid_at,g.revoked_at,
+ r.stripe_reference,r.invoice_number FROM guest_digital_orders g LEFT JOIN financial_revenues r ON r.id='guest-'||g.id WHERE g.id=?`,
+  )
+    .bind(id.slice(7))
+    .first<{
+      product_name: string;
+      sku: string;
+      amount: number;
+      accounting_code: string;
+      vat_basis_points: number;
+      billing_json: string | null;
+      email: string | null;
+      paid_at: number | null;
+      revoked_at: number | null;
+      stripe_reference: string | null;
+      invoice_number: string | null;
+    }>();
+  if (!row) return null;
+  const billing = JSON.parse(row.billing_json || "{}") as {
+    name?: string;
+    address?: Record<string, string>;
+    tax_ids?: { value: string }[];
+  };
+  return {
+    id,
+    user_id: "",
+    status: row.revoked_at ? "cancelled" : row.paid_at ? "paid" : "requested",
+    currency: "RON",
+    requires_manual_quote: 0,
+    promotion_code: null,
+    total_cents: row.amount,
+    items_json: JSON.stringify([
+      {
+        name: row.product_name,
+        sku: row.sku,
+        accountingCode: row.accounting_code,
+        invoiceProvider: "manual",
+        quantity: 1,
+        vatBasisPoints: row.vat_basis_points,
+        lineTotalCents: row.amount,
+      },
+    ]),
+    studio: {
+      buyer: {
+        name: billing.name || "",
+        address: ["line1", "line2", "city", "state", "postal_code", "country"]
+          .map((k) => billing.address?.[k])
+          .filter(Boolean)
+          .join(", "),
+        taxId: billing.tax_ids?.[0]?.value || "",
+        email: row.email || "",
+      },
+      reference: row.stripe_reference,
+      paid: row.paid_at,
+      invoiceNumber: row.invoice_number,
+    },
+  };
+}
+
+async function invoicePrerequisites(env: Env, order: OrderRow) {
+  const prior = await env.DB.prepare(
+    "SELECT status FROM billing_invoices WHERE order_id=? AND provider='oblio'",
+  )
+    .bind(order.id)
+    .first<{ status: string }>();
+
+  const otherInvoice = await env.DB.prepare(
+    "SELECT 1 FROM billing_invoices WHERE order_id=? AND provider!='oblio' AND status='issued' LIMIT 1",
+  )
+    .bind(order.id)
+    .first();
+  const revenueInvoice =
+    order.studio?.invoiceNumber ||
+    (await env.DB.prepare(
+      "SELECT 1 FROM financial_revenues revenue WHERE EXISTS (SELECT 1 FROM billing_order_fulfillments fulfillment WHERE fulfillment.order_id=? AND ((fulfillment.provider='stripe' AND fulfillment.provider_reference=revenue.stripe_reference) OR (fulfillment.provider='revolut' AND fulfillment.provider_reference=revenue.revolut_reference))) AND invoice_number IS NOT NULL AND invoice_number!='' AND archived_at IS NULL LIMIT 1",
+    )
+      .bind(order.id)
+      .first());
+  const timestamp = Date.now(),
+    items = orderItems(order);
+  const fulfillment =
+    order.studio?.reference && order.studio.paid
+      ? {
+          provider_reference: order.studio.reference,
+          created_at: order.studio.paid,
+        }
+      : await env.DB.prepare(
+          "SELECT provider_reference,created_at FROM billing_order_fulfillments WHERE order_id=?",
+        )
+          .bind(order.id)
+          .first<{ provider_reference: string; created_at: number }>();
+  const identity = await env.DB.prepare(
+    "SELECT COALESCE(bp.invoice_email,u.email) AS email,COALESCE(bp.legal_name,p.company_name,p.display_name,u.email) AS name,COALESCE(bp.tax_id,p.cui) AS tax_id,COALESCE(bp.address,p.address) AS address,COALESCE(bp.entity_type,p.entity_type,'individual') AS entity_type FROM users u LEFT JOIN profiles p ON p.id=u.id LEFT JOIN billing_profiles bp ON bp.user_id=u.id WHERE u.id=?",
+  )
+    .bind(order.user_id)
+    .first<{
+      email: string;
+      name: string;
+      tax_id: string | null;
+      address: string | null;
+      entity_type: string;
+    }>();
+  const websiteInvoiceContext = isWebsiteSubscription(order.items_json)
+    ? await websiteOrderContext(env, order.id)
+    : null;
+  const nativeInvoiceContext = await recurringOrderContext(env, order.id);
+  const checkoutBuyer = await env.DB.prepare(
+    "SELECT name,email,tax_id AS taxId,address FROM checkout_order_contacts WHERE order_id=?",
+  )
+    .bind(order.id)
+    .first<{
+      name: string;
+      email: string;
+      taxId: string | null;
+      address: string;
+    }>();
+  const acceptedBuyer = nativeInvoiceContext
+    ? (
+        JSON.parse(nativeInvoiceContext.snapshot_json) as {
+          buyer: {
+            name: string;
+            email: string;
+            taxId: string | null;
+            address: string;
+          };
+        }
+      ).buyer
+    : websiteInvoiceContext
+      ? (JSON.parse(websiteInvoiceContext.buyer_snapshot_json) as {
+          name: string;
+          email: string;
+          taxId: string | null;
+          address: string;
+        })
+      : order.studio?.buyer || checkoutBuyer;
+  const lines = items.flatMap((item) => {
+    const quantity = item.quantity || 1;
+    const total = item.lineTotalCents ?? (item.unitPriceCents != null ? item.unitPriceCents * quantity : order.total_cents);
+    const unitPriceMinor = Math.floor(total / quantity);
+    const remainder = total % quantity;
+    const line = { name: item.name || item.sku || item.id || "Serviciu AVYRON", code: item.accountingCode || item.sku || item.id,
+      unitLabel: item.unitLabel, vatBasisPoints: item.vatBasisPoints, unitPriceMinor, quantity: quantity - remainder };
+    // Oblio accepts unit prices. Split the final cents between units to retain the exact approved line total.
+    return remainder ? [line, {...line, unitPriceMinor:unitPriceMinor + 1,quantity:remainder}] : [line];
+  });
+  const grossMinor = lines.reduce(
+    (sum, line) => sum + line.unitPriceMinor * line.quantity,
+    0,
+  );
+  const [config, edit] = await Promise.all([
+    readOperations(env),
+    readInvoiceDraft(env, order.id),
+  ]);
+  const options = edit.draft || config.settings;
+  const invoiceInput = {
+    orderId: order.id,
+    language: options.language,
+    mentions: options.mentions,
+    emailDocument: options.email,
+    buyer: edit.draft?.buyer ||
+      acceptedBuyer || {
+        name: identity?.name || identity?.email || "Client AVYRON",
+        email: identity?.email,
+        taxId: identity?.tax_id,
+        address: identity?.address,
+      },
+    lines,
+    discountMinor: Math.max(0, grossMinor - order.total_cents),
+    discountLabel: order.promotion_code
+      ? `Reducere ${order.promotion_code}`
+      : "Reducere aplicată",
+    currency: order.currency,
+    issuedAt: timestamp,
+    ...(fulfillment
+      ? {
+          payment: {
+            reference: fulfillment.provider_reference,
+            amountMinor: order.total_cents,
+            capturedAt: fulfillment.created_at,
+          },
+        }
+      : {}),
+  };
+  return {
+    prior,
+    otherInvoice,
+    revenueInvoice,
+    timestamp,
+    items,
+    fulfillment,
+    identity,
+    acceptedBuyer,
+    lines,
+    grossMinor,
+    invoiceInput,
+    config,
+    edit,
+  };
+}
+
+type InvoiceApproval = { revision: number; settingsRevision: number };
+async function syncOblioInvoiceForOrder(
+  env: Env,
+  order: OrderRow,
+  approval?: InvoiceApproval,
+) {
+  const {
+    prior,
+    otherInvoice,
+    revenueInvoice,
+    timestamp,
+    items,
+    fulfillment,
+    identity,
+    acceptedBuyer,
+    grossMinor,
+    invoiceInput,
+    config,
+    edit,
+  } = await invoicePrerequisites(env, order);
+  if (prior?.status === "issued") return true;
+  let invoice:
+    | Awaited<ReturnType<typeof issueOblioInvoice>>
+    | {
+        issued: false;
+        reason:
+          | "manual_invoice_exists"
+          | "manual_invoice_required"
+          | "invoice_amount_mismatch"
+          | "billing_identity_incomplete"
+          | "payment_confirmation_required"
+          | "staff_review_required";
+      };
+  if (!approval && items.some((item) => item.invoiceProvider === "manual"))
+    invoice = { issued: false, reason: "manual_invoice_required" };
+  else if (otherInvoice || revenueInvoice)
+    invoice = { issued: false, reason: "manual_invoice_exists" };
+  else if (grossMinor < order.total_cents)
+    invoice = { issued: false, reason: "invoice_amount_mismatch" };
+  else if (config.settings.review && !approval)
+    invoice = { issued: false, reason: "staff_review_required" };
+  else if (
+    providerCapabilities(env).oblio.enabled &&
+    !fulfillment &&
+    !(
+      approval &&
+      (await env.DB.prepare(
+        "SELECT 1 FROM checkout_credit_payments WHERE order_id=?",
+      )
+        .bind(order.id)
+        .first())
+    )
+  )
+    invoice = { issued: false, reason: "payment_confirmation_required" };
+  else if (
+    providerCapabilities(env).oblio.enabled &&
+    (!invoiceInput.buyer.name?.trim() ||
+      invoiceInput.buyer.name.includes("@") ||
+      !invoiceInput.buyer.address?.trim() ||
+      !invoiceInput.buyer.email?.trim() ||
+      (!acceptedBuyer &&
+        identity?.entity_type !== "individual" &&
+        !invoiceInput.buyer.taxId?.trim()))
+  )
+    invoice = { issued: false, reason: "billing_identity_incomplete" };
+  else if (!providerCapabilities(env).oblio.enabled)
+    invoice = await issueOblioInvoice(env, invoiceInput);
+  else {
+    const expected = approval || {
+      revision: edit.revision,
+      settingsRevision: config.revision,
+    };
+    if (
+      approval &&
+      invoiceInput.emailDocument &&
+      env.OBLIO_SEND_EMAIL_ENABLED !== "true"
+    )
+      return false;
+    if (
+      expected.revision !== edit.revision ||
+      expected.settingsRevision !== config.revision
+    )
+      return false;
+    const claim = await env.DB.prepare(
+      `INSERT OR IGNORE INTO checkout_invoice_submissions(order_id,payload,state,email_requested,created_at)
+      SELECT ?,?,'submitting',?,? WHERE (SELECT revision FROM checkout_operations WHERE id=1)=? AND COALESCE((SELECT revision FROM checkout_invoice_drafts WHERE order_id=?),0)=?
+      AND NOT EXISTS(SELECT 1 FROM billing_invoices WHERE order_id=? AND status='issued')
+      AND EXISTS(SELECT 1 FROM checkout_invoice_sources WHERE id=? AND status='paid')`,
+    )
+      .bind(
+        order.id,
+        JSON.stringify(invoiceInput),
+        +(
+          invoiceInput.emailDocument && env.OBLIO_SEND_EMAIL_ENABLED === "true"
+        ),
+        timestamp,
+        config.revision,
+        order.id,
+        edit.revision,
+        order.id,
+        order.id,
+      )
+      .run();
+    if (!claim.meta.changes) return false;
+    try {
+      invoice = await issueOblioInvoice(env, invoiceInput);
+    } catch {
+      invoice = { issued: false, reason: "invoice_failed" };
+    }
+    if (!invoice.issued) {
+      if (invoice.reason === "invoice_failed")
+        await env.DB.prepare(
+          "UPDATE checkout_invoice_submissions SET state='review' WHERE order_id=?",
+        )
+          .bind(order.id)
+          .run();
+      else
+        await env.DB.prepare(
+          "DELETE FROM checkout_invoice_submissions WHERE order_id=? AND state='submitting'",
+        )
+          .bind(order.id)
+          .run();
+    }
+  }
+  if (order.studio) {
+    if (invoice.issued)
+      await env.DB.batch([
+        env.DB.prepare(
+          "UPDATE checkout_invoice_submissions SET state='issued',series=?,number=?,document_url=? WHERE order_id=?",
+        ).bind(invoice.series, invoice.number, invoice.documentUrl, order.id),
+        env.DB.prepare(
+          "UPDATE financial_revenues SET invoice_number=?,invoice_date=?,updated_at=? WHERE id=?",
+        ).bind(
+          invoice.series + invoice.number,
+          timestamp,
+          timestamp,
+          "guest-" + order.id.slice(7),
+        ),
+      ]);
+    return invoice.issued;
+  }
+  await env.DB.prepare(
+    "INSERT INTO billing_invoices(id,user_id,order_id,provider,provider_invoice_id,series,number,status,currency,total_minor,document_url,error_code,issued_at,created_at,updated_at) VALUES (?,?,?,'oblio',?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(order_id,provider) DO UPDATE SET provider_invoice_id=excluded.provider_invoice_id,series=excluded.series,number=excluded.number,status=excluded.status,document_url=excluded.document_url,error_code=excluded.error_code,issued_at=excluded.issued_at,updated_at=excluded.updated_at WHERE billing_invoices.status!='issued'",
+  )
+    .bind(
+      crypto.randomUUID(),
+      order.user_id,
+      order.id,
+      invoice.issued ? invoice.providerId : null,
+      invoice.issued ? invoice.series : null,
+      invoice.issued ? invoice.number : null,
+      invoice.issued ? "issued" : "pending",
+      order.currency,
+      order.total_cents,
+      invoice.issued ? invoice.documentUrl : null,
+      invoice.issued ? null : invoice.reason,
+      invoice.issued ? timestamp : null,
+      timestamp,
+      timestamp,
+    )
+    .run();
+  if (invoice.issued)
+    await env.DB.prepare(
+      "UPDATE checkout_invoice_submissions SET state='issued' WHERE order_id=?",
+    )
+      .bind(order.id)
+      .run();
+  if (invoice.issued)
+    await env.DB.prepare(
+      "UPDATE financial_revenues SET invoice_number=?,invoice_date=?,updated_at=? WHERE EXISTS (SELECT 1 FROM billing_order_fulfillments fulfillment WHERE fulfillment.order_id=? AND ((fulfillment.provider='stripe' AND fulfillment.provider_reference=financial_revenues.stripe_reference) OR (fulfillment.provider='revolut' AND fulfillment.provider_reference=financial_revenues.revolut_reference)))",
+    )
+      .bind(
+        `${invoice.series}${invoice.number}`,
+        timestamp,
+        timestamp,
+        order.id,
+      )
+      .run();
   return invoice.issued;
 }
 
@@ -364,18 +743,24 @@ billingRouter.post("/api/billing/webhooks/stripe",async(c)=>{
   const payload=await c.req.text();if(!(await stripeSignatureValid(secret,c.req.header("stripe-signature")||"",payload)))return c.json({error:{code:"invalid_signature"}},400);
   const event=JSON.parse(payload) as {id:string;type:string;livemode?:boolean;data:{object:Record<string,unknown>}};
   if(!stripeEventModeMatches(c.env.STRIPE_SECRET_KEY,event.livemode))return c.json({error:{code:"stripe_environment_mismatch"}},400);
-  const guest=event.data.object as {metadata?:{avy_guest?:string};payment_status?:string};
-  if(guest.metadata?.avy_guest){
-    if(["checkout.session.completed","checkout.session.async_payment_succeeded"].includes(event.type)&&guest.payment_status==="paid"){
-      await settleGuest(c.env,guest);
-      c.executionCtx.waitUntil(sendGuestMail(c.env,guest.metadata.avy_guest).catch(()=>console.error("guest_delivery_deferred")));
-    }
-    if(event.type==="charge.refunded"){await refundGuest(c.env,guest);c.executionCtx.waitUntil(sendGuestMail(c.env,guest.metadata.avy_guest));}
-    return c.json({ok:true});
-  }
   const previous=await c.env.DB.prepare("SELECT status FROM billing_webhook_events WHERE provider='stripe' AND provider_event_id=?").bind(event.id).first<{status:string}>();
   if(previous&&(previous.status==="processed"||previous.status==="ignored"))return c.json({ok:true,replay:true});
   const timestamp=Date.now();await c.env.DB.prepare("INSERT OR IGNORE INTO billing_webhook_events(id,provider,provider_event_id,event_type,status,received_at) VALUES (?,'stripe',?,?,'received',?)").bind(crypto.randomUUID(),event.id,event.type,timestamp).run();
+  const guest=event.data.object as {metadata?:{avy_guest?:string};payment_status?:string};
+  if(guest.metadata?.avy_guest){
+    const paid=["checkout.session.completed","checkout.session.async_payment_succeeded"].includes(event.type)&&guest.payment_status==="paid";
+    try{
+      if(paid)await settleGuest(c.env,guest);
+      if(event.type==="charge.refunded")await refundGuest(c.env,guest);
+    }catch{
+      await setWebhookStatus(c.env,"stripe",event.id,"failed","studio_settlement_unconfirmed");
+      return c.json({error:{code:"studio_settlement_unconfirmed"}},503);
+    }
+    const handled=paid||event.type==="charge.refunded";
+    await setWebhookStatus(c.env,"stripe",event.id,handled?"processed":"ignored");
+    if(handled)c.executionCtx.waitUntil(sendGuestMail(c.env,guest.metadata.avy_guest).catch(()=>console.error("guest_delivery_deferred")));
+    return c.json({ok:true});
+  }
   if(event.type.startsWith("customer.subscription.")){
     const subscription=event.data.object as {items?:Record<string,unknown>;id?:string;status?:string;current_period_start?:number;current_period_end?:number;cancel_at_period_end?:boolean};
     if(!subscription.id){await setWebhookStatus(c.env,"stripe",event.id,"failed","subscription_id_missing");return c.json({error:{code:"subscription_id_missing"}},400);}
@@ -409,11 +794,13 @@ billingRouter.post("/api/billing/webhooks/stripe",async(c)=>{
     const renewalOrderId=`stripe-invoice-${invoice.id}`,renewedAt=Date.now();
     await c.env.DB.prepare("INSERT OR IGNORE INTO commerce_orders(id,user_id,items_json,subtotal_cents,promotion_id,promotion_code,discount_percent,discount_base_cents,discount_cents,total_cents,currency,requires_manual_quote,status,created_at,updated_at) VALUES (?,?,?,?,NULL,NULL,0,0,0,?,?,0,'requested',?,?)")
       .bind(renewalOrderId,local.user_id,local.items_json,amount,amount,currency,renewedAt,renewedAt).run();
+    await c.env.DB.prepare("INSERT OR IGNORE INTO checkout_order_contacts(order_id,name,email,address,tax_id) SELECT ?,name,email,address,tax_id FROM checkout_order_contacts WHERE order_id=?").bind(renewalOrderId,local.order_id).run();
     await c.env.DB.prepare("INSERT INTO avy_credit_plan_orders(order_id,units) SELECT ?,units FROM avy_credit_plan_orders WHERE order_id=? ON CONFLICT(order_id) DO NOTHING").bind(renewalOrderId,local.order_id).run();
     if(isWebsiteSubscription(local.items_json))await linkWebsiteRenewalOrder(c.env,renewalOrderId,subscriptionId);
     await linkNativeRenewal(c.env,renewalOrderId,subscriptionId,amount,currency);
     const order=await getOrder(c.env.DB,renewalOrderId);if(!order){await setWebhookStatus(c.env,"stripe",event.id,"failed","renewal_order_failed");return c.json({error:{code:"renewal_order_failed"}},500);}
     let result:Awaited<ReturnType<typeof recordPaidOrder>>;try{result=await recordPaidOrder(c.env,{provider:"stripe",providerReference:invoice.payment_intent||invoice.id,order,subscriptionId});}catch(error){await setWebhookStatus(c.env,"stripe",event.id,"failed","fulfillment_failed");throw error;}
+    if(c.env.RESEND_API_KEY)c.executionCtx.waitUntil(sendCheckoutReceipts(c.env,order.id).catch(()=>console.error("checkout_receipt_deferred")));
     await c.env.DB.prepare("UPDATE billing_subscriptions SET status='active',current_period_start=?,current_period_end=?,updated_at=? WHERE provider='stripe' AND provider_subscription_id=? AND NOT EXISTS(SELECT 1 FROM billing_recurring_agreements a WHERE a.order_id=billing_subscriptions.order_id)")
       .bind(invoice.period_start?invoice.period_start*1000:null,invoice.period_end?invoice.period_end*1000:null,Date.now(),subscriptionId).run();
     if(isWebsiteSubscription(local.items_json)){try{await recordWebsitePeriod(c.env,{subscriptionId,invoiceId:invoice.id,startsAt:(invoice.lines?.data?.[0]?.period?.start||invoice.period_start||0)*1000,endsAt:(invoice.lines?.data?.[0]?.period?.end||invoice.period_end||0)*1000,amountMinor:amount,currency});await syncWebsiteSubscriptionStatus(c.env,subscriptionId);}catch{await setWebhookStatus(c.env,"stripe",event.id,"failed","website_subscription_sync_failed");return c.json({error:{code:"website_subscription_sync_failed"}},503);}}
@@ -421,13 +808,27 @@ billingRouter.post("/api/billing/webhooks/stripe",async(c)=>{
     await advanceNativePaidPeriod(c.env,subscriptionId,(invoice.lines?.data?.[0]?.period?.end||invoice.period_end||0)*1000||null);
     await setWebhookStatus(c.env,"stripe",event.id,"processed");return c.json({ok:true,renewal:true,...result});
   }
+  if(event.type==="charge.refunded"){
+    const charge=event.data.object as {refunded?:boolean;payment_intent?:string;amount_refunded?:number;currency?:string};
+    if(charge.refunded && charge.payment_intent){
+      const reference=charge.payment_intent;
+      const settled=await c.env.DB.prepare("SELECT o.id FROM billing_order_fulfillments f JOIN commerce_orders o ON o.id=f.order_id JOIN checkout_receipts r ON r.order_id=o.id WHERE f.provider='stripe' AND f.provider_reference=? AND o.total_cents=? AND o.currency=?").bind(reference,charge.amount_refunded??0,(charge.currency||"").toUpperCase()).first<{id:string}>();
+      if(settled)await c.env.DB.batch([
+        c.env.DB.prepare("UPDATE product_entitlements SET revoked_at=coalesce(revoked_at,?) WHERE order_id=?").bind(timestamp,settled.id),
+        c.env.DB.prepare("UPDATE financial_revenues SET status='refunded',updated_at=? WHERE stripe_reference=?").bind(timestamp,reference),
+        c.env.DB.prepare("UPDATE checkout_receipts SET refunded_at=coalesce(refunded_at,?) WHERE order_id=?").bind(timestamp,settled.id)
+      ]);
+      else if(charge && (event.data.object as {metadata?:{checkout_order?:string}}).metadata?.checkout_order){await setWebhookStatus(c.env,"stripe",event.id,"failed","awaiting_settlement");return c.json({error:{code:"awaiting_settlement"}},503)}
+    }
+    await setWebhookStatus(c.env,"stripe",event.id,"processed");return c.json({ok:true});
+  }
   if(event.type==="checkout.session.async_payment_failed"||event.type==="checkout.session.expired"){
     const session=event.data.object as {id?:string};
     if(session.id)await c.env.DB.prepare("UPDATE billing_checkout_sessions SET status=?,updated_at=? WHERE provider='stripe' AND provider_session_id=? AND status IN ('created','pending')").bind(event.type==="checkout.session.expired"?"expired":"failed",Date.now(),session.id).run();
     await setWebhookStatus(c.env,"stripe",event.id,"processed");return c.json({ok:true,paymentFailed:event.type==="checkout.session.async_payment_failed"});
   }
   if(event.type!=="checkout.session.completed"&&event.type!=="checkout.session.async_payment_succeeded"){await setWebhookStatus(c.env,"stripe",event.id,"ignored");return c.json({ok:true,ignored:event.type});}
-  const session=event.data.object as {id?:string;mode?:string;setup_intent?:string;client_reference_id?:string;payment_status?:string;amount_total?:number;subscription?:string;invoice?:string;payment_intent?:string;metadata?:Record<string,string>};
+  const session=event.data.object as {id?:string;mode?:string;setup_intent?:string;client_reference_id?:string;payment_status?:string;currency?:string;amount_total?:number;subscription?:string;invoice?:string;payment_intent?:string;metadata?:Record<string,string>};
   if(session.mode==="setup"&&session.setup_intent&&session.id){
     const started=await c.env.DB.prepare("SELECT user_id,provider_customer_id,status FROM billing_method_setup_sessions WHERE provider='stripe' AND provider_session_id=?").bind(session.id).first<{user_id:string;provider_customer_id:string;status:string}>();
     if(!started||started.user_id!==session.metadata?.user_id){await setWebhookStatus(c.env,"stripe",event.id,"failed","setup_session_mismatch");return c.json({error:{code:"setup_session_mismatch"}},400);}
@@ -441,7 +842,7 @@ billingRouter.post("/api/billing/webhooks/stripe",async(c)=>{
   }
   const orderId=session.client_reference_id||session.metadata?.order_id||"",order=await getOrder(c.env.DB,orderId);
   const localSession=session.id?await c.env.DB.prepare("SELECT id,save_payment_method,status,amount_minor FROM billing_checkout_sessions WHERE provider='stripe' AND provider_session_id=? AND order_id=? AND user_id=? AND (amount_minor=? OR (amount_minor=0 AND EXISTS(SELECT 1 FROM billing_recurring_agreements a WHERE a.order_id=billing_checkout_sessions.order_id))) AND currency=? LIMIT 1").bind(session.id,orderId,order?.user_id??"",order?.total_cents??0,order?.currency??"").first<{id:string;save_payment_method:number;status:string;amount_minor:number}>():null;
-  if(!order||!localSession||session.metadata?.user_id!==order.user_id||Number(session.amount_total)!==order.total_cents&&!(session.mode==="subscription"&&Number(session.amount_total)===0&&await recurringOrderContext(c.env,orderId))){await setWebhookStatus(c.env,"stripe",event.id,"failed","order_mismatch");return c.json({error:{code:"order_mismatch"}},400);}
+  if(!order||!localSession||session.metadata?.user_id!==order.user_id||(session.currency && session.currency.toUpperCase()!==order.currency)||Number(session.amount_total)!==order.total_cents&&!(session.mode==="subscription"&&Number(session.amount_total)===0&&await recurringOrderContext(c.env,orderId))){await setWebhookStatus(c.env,"stripe",event.id,"failed","order_mismatch");return c.json({error:{code:"order_mismatch"}},400);}
   if(localSession.status==="paid"&&localSession.amount_minor===0&&session.subscription&&await c.env.DB.prepare("SELECT 1 FROM billing_subscriptions WHERE provider='stripe' AND provider_subscription_id=? AND order_id=? AND user_id=?").bind(session.subscription,orderId,order.user_id).first()){
     await setWebhookStatus(c.env,"stripe",event.id,"processed");return c.json({ok:true,replay:true,charged:false});
   }
@@ -450,6 +851,7 @@ billingRouter.post("/api/billing/webhooks/stripe",async(c)=>{
   if(nativeZeroStart){await setWebhookStatus(c.env,"stripe",event.id,"processed");return c.json({ok:true,authorized:true,charged:false});}
   if(!stripePaymentConfirmed(session.payment_status)){await c.env.DB.prepare("UPDATE billing_checkout_sessions SET status='pending',updated_at=? WHERE provider='stripe' AND provider_session_id=? AND status='created'").bind(Date.now(),session.id).run();await setWebhookStatus(c.env,"stripe",event.id,"processed","payment_pending");return c.json({ok:true,pending:true},202);}
   let result:Awaited<ReturnType<typeof recordPaidOrder>>;try{result=await recordPaidOrder(c.env,{provider:"stripe",providerReference:session.payment_intent||session.id||event.id,order,subscriptionId:session.subscription});}catch(error){await setWebhookStatus(c.env,"stripe",event.id,"failed","fulfillment_failed");throw error;}
+    if(c.env.RESEND_API_KEY)c.executionCtx.waitUntil(sendCheckoutReceipts(c.env,order.id).catch(()=>console.error("checkout_receipt_deferred")));
   try{await confirmWebsiteCheckout(c.env,order,session.subscription,session.invoice);}catch{await setWebhookStatus(c.env,"stripe",event.id,"failed","website_subscription_sync_failed");return c.json({error:{code:"website_subscription_sync_failed"}},503);}
   if(localSession.save_payment_method===1&&session.mode==="payment"&&session.payment_intent){
     try{await saveCheckoutStripeMethod(c.env,order.user_id,session.payment_intent);}catch{await setWebhookStatus(c.env,"stripe",event.id,"failed","saved_method_sync_failed");return c.json({error:{code:"saved_method_sync_failed"}},502);}
@@ -497,6 +899,225 @@ billingRouter.post("/api/billing/subscriptions/:id/cancel",async(c)=>{
   if(row.provider==="stripe"){const identity=await checkStripeAccount(c.env);if(!identity.ok)return c.json({error:{code:identity.code,provider:"stripe"}},503);response=await fetch(`https://api.stripe.com/v1/subscriptions/${encodeURIComponent(row.provider_subscription_id)}`,{method:"POST",headers:stripeHeaders(c.env),body:stripeForm({cancel_at_period_end:true})});if(response.ok)await c.env.DB.prepare("UPDATE billing_subscriptions SET cancel_at_period_end=1,updated_at=? WHERE id=?").bind(Date.now(),c.req.param("id")).run();}
   else if(row.provider==="revolut"){response=await fetch(`${revolutRoot(c.env)}/subscriptions/${encodeURIComponent(row.provider_subscription_id)}/cancel`,{method:"POST",headers:revolutHeaders(c.env)});if(response.ok)await c.env.DB.prepare("UPDATE billing_subscriptions SET status='cancelled',updated_at=? WHERE id=?").bind(Date.now(),c.req.param("id")).run();}
   else return c.json({error:{code:"provider_not_supported"}},409);if(!response.ok)return c.json({error:{code:"provider_cancel_failed"}},502);return c.json({ok:true});
+});
+
+const ops = "/api/billing/admin/checkout";
+billingRouter.get("/api/public/checkout-page", async (c) => {
+  const {
+    settings: { title, intro, recommendations },
+  } = await readOperations(c.env);
+  c.header("Cache-Control", "public, max-age=30");
+  return c.json({ title, intro, recommendations });
+});
+billingRouter.get(ops, async (c) => {
+  if (!(await checkoutAccess(c, false)))
+    return c.json({ error: { code: "forbidden" } }, 403);
+  const offset = Number(c.req.query("offset") || 0);
+  if (!Number.isSafeInteger(offset) || offset < 0)
+    return c.json({ error: { code: "invalid_offset" } }, 400);
+  const [config, orders, counts, events, pageEvents, manage] =
+    await Promise.all([
+      readOperations(c.env),
+      c.env.DB.prepare(
+        "SELECT * FROM (" +
+          orderPipeline +
+          ") ORDER BY created_at DESC,id LIMIT 25 OFFSET ?",
+      )
+        .bind(offset)
+        .all(),
+      c.env.DB.prepare(
+        "SELECT (SELECT count(*) FROM commerce_orders)+(SELECT count(*) FROM guest_digital_orders) total",
+      ).first<{ total: number }>(),
+      c.env.DB.prepare(
+        "SELECT status,count(*) total FROM billing_webhook_events WHERE provider='stripe' AND received_at>=? GROUP BY status",
+      )
+        .bind(Date.now() - 7 * 86400000)
+        .all(),
+      c.env.DB.prepare(
+        "SELECT event,count(*) total FROM page_events WHERE page='checkout' AND created_at>=? GROUP BY event",
+      )
+        .bind(Date.now() - 7 * 86400000)
+        .all(),
+      checkoutAccess(c, true),
+    ]);
+  return c.json({
+    ...config,
+    orders: orders.results,
+    total: counts?.total || 0,
+    webhooks: events.results,
+    pageEvents: pageEvents.results,
+    manage,
+  });
+});
+billingRouter.put(ops + "/settings", async (c) => {
+  if (!(await checkoutAccess(c, true)))
+    return c.json({ error: { code: "forbidden" } }, 403);
+  const body = z
+    .object({ revision: version, settings: settingsSchema })
+    .strict()
+    .safeParse(await boundedBody(c));
+  if (!body.success)
+    return c.json({ error: { code: "invalid_settings" } }, 400);
+  const { revision, settings } = body.data;
+  const [change] = await c.env.DB.batch([
+    c.env.DB.prepare(
+      "UPDATE checkout_operations SET settings=?,revision=revision+1 WHERE id=1 AND revision=?",
+    ).bind(JSON.stringify(settings), revision),
+    changeAudit(c, "checkout.settings", "global", revision + 1),
+  ]);
+  return change.meta.changes
+    ? c.json({ ok: true })
+    : c.json({ error: { code: "revision_conflict" } }, 409);
+});
+billingRouter.get(ops + "/invoices/:id", async (c) => {
+  if (!(await checkoutAccess(c, false)))
+    return c.json({ error: { code: "forbidden" } }, 403);
+  const order = await editorOrder(c.env, c.req.param("id") || "");
+  if (!order) return c.json({ error: { code: "unknown_order" } }, 404);
+  const [basis, saved, stage] = await Promise.all([
+    invoicePrerequisites(c.env, order),
+    c.env.DB.prepare(
+      "SELECT status,series,number,error_code,document_url FROM billing_invoices WHERE order_id=? ORDER BY (status='issued') DESC,updated_at DESC LIMIT 1",
+    )
+      .bind(order.id)
+      .first<{
+        status: string;
+        series: string;
+        number: string;
+        error_code: string;
+        document_url: string|null;
+      }>(),
+    c.env.DB.prepare(
+      "SELECT state,payload,email_requested,series,number,document_url FROM checkout_invoice_submissions WHERE order_id=?",
+    )
+      .bind(order.id)
+      .first<{
+        state: string;
+        payload: string;
+        email_requested: number;
+        document_url: string|null;
+        series: string | null;
+        number: string | null;
+      }>(),
+  ]);
+  const input = stage
+    ? (JSON.parse(stage.payload) as typeof basis.invoiceInput)
+    : basis.invoiceInput;
+  const locked =
+    order.status === 'cancelled' || !!stage ||
+    saved?.status === "issued" ||
+    !!basis.otherInvoice ||
+    !!basis.revenueInvoice;
+  const result: InvoicePreview = {
+    id: order.id,
+    total: order.total_cents,
+    currency: order.currency,
+    discount: input.discountMinor,
+    lines: input.lines,
+    status:
+      saved?.status === "issued"
+        ? "issued"
+        : stage?.state ||
+          (basis.revenueInvoice ? "issued" : saved?.status) ||
+          "draft",
+    reason: saved?.error_code || null,
+    series: stage?.series || saved?.series || null,
+    number:
+      stage?.number || saved?.number || order.studio?.invoiceNumber || null,
+    draft: {
+      language: input.language,
+      mentions: input.mentions,
+      email: input.emailDocument,
+      buyer: {
+        name: input.buyer.name || "",
+        address: input.buyer.address || "",
+        email: input.buyer.email || "",
+        taxId: input.buyer.taxId || "",
+      },
+    },
+    revision: basis.edit.revision,
+    settingsRevision: basis.config.revision,
+    locked,
+    emailAvailable: c.env.OBLIO_SEND_EMAIL_ENABLED === "true",
+    emailRequested: !!stage?.email_requested,
+    documentUrl: stage?.document_url||saved?.document_url||null,
+    canIssue:
+      !locked &&
+      order.status === "paid" &&
+      providerCapabilities(c.env).oblio.enabled,
+  };
+  return c.json(result);
+});
+billingRouter.put(ops + "/invoices/:id", async (c) => {
+  if (!(await checkoutAccess(c, true)))
+    return c.json({ error: { code: "forbidden" } }, 403);
+  const b = z
+    .object({
+      draft: draftSchema,
+      revision: version,
+      settingsRevision: version,
+    })
+    .strict()
+    .safeParse(await boundedBody(c));
+  if (!b.success) return c.json({ error: { code: "invalid_invoice" } }, 400);
+  const { draft, revision, settingsRevision } = b.data,
+    id = c.req.param("id") || "";
+  const [changed] = await c.env.DB.batch([
+    c.env.DB.prepare(
+      `INSERT INTO checkout_invoice_drafts(order_id,draft,revision)
+ SELECT id,?,1 FROM checkout_invoice_sources WHERE id=? AND status!='cancelled' AND (SELECT revision FROM checkout_operations WHERE id=1)=?
+ AND coalesce((SELECT revision FROM checkout_invoice_drafts WHERE order_id=?),0)=?
+ AND NOT EXISTS(SELECT 1 FROM checkout_invoice_submissions WHERE order_id=?)
+ AND NOT EXISTS(SELECT 1 FROM financial_revenues r WHERE coalesce(invoice_number,'')!='' AND archived_at IS NULL AND (('studio:'||substr(r.id,7)=checkout_invoice_sources.id AND r.id LIKE 'guest-%') OR EXISTS(SELECT 1 FROM billing_order_fulfillments f WHERE f.order_id=checkout_invoice_sources.id AND (f.provider_reference=r.stripe_reference OR f.provider_reference=r.revolut_reference))))
+ AND NOT EXISTS(SELECT 1 FROM billing_invoices WHERE order_id=? AND status='issued')
+ ON CONFLICT(order_id) DO UPDATE SET draft=excluded.draft,revision=checkout_invoice_drafts.revision+1`,
+    ).bind(JSON.stringify(draft), id, settingsRevision, id, revision, id, id),
+    changeAudit(c, "invoice.edit", id, revision + 1),
+  ]);
+  return changed.meta.changes
+    ? c.json({ ok: true })
+    : c.json({ error: { code: "invoice_locked_or_changed" } }, 409);
+});
+billingRouter.post(ops + "/invoices/:id/issue", async (c) => {
+  if (!(await checkoutAccess(c, true)))
+    return c.json({ error: { code: "forbidden" } }, 403);
+  const b = z
+    .object({
+      revision: version,
+      settingsRevision: version,
+      confirmed: z.literal(true),
+    })
+    .strict()
+    .safeParse(await boundedBody(c));
+  if (!b.success || b.data.revision === 0)
+    return c.json({ error: { code: "invalid_approval" } }, 400);
+  const order = await editorOrder(c.env, c.req.param("id") || "");
+  if (
+    !order ||
+    order.status !== "paid" ||
+    !providerCapabilities(c.env).oblio.enabled
+  )
+    return c.json({ error: { code: "invoice_not_ready" } }, 409);
+  const { settingsRevision, revision } = b.data;
+  await c.env.DB.prepare(
+    "INSERT INTO financial_audit_events(id,actor_user_id,action,resource_type,resource_id,after_json,source,request_id,created_at) VALUES(?,?,'invoice.issue.request','checkout',?,?,'manual',?,?)",
+  )
+    .bind(
+      crypto.randomUUID(),
+      c.get("userId"),
+      order.id,
+      JSON.stringify({ revision, settingsRevision }),
+      c.get("requestId") || null,
+      Date.now(),
+    )
+    .run();
+  const issued = await syncOblioInvoiceForOrder(c.env, order, {
+    revision,
+    settingsRevision,
+  });
+  return issued
+    ? c.json({ issued: true })
+    : c.json({ error: { code: "invoice_requires_review" } }, 409);
 });
 
 billingRouter.get("/api/billing/admin/status",async(c)=>{

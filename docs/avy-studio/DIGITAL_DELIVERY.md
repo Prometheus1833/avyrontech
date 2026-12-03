@@ -198,3 +198,38 @@ Resend trimite de la contact@avyron.ro. Livrarea instantanee combină confirmare
 WhatsApp automat este opțional și necesită acordul cumpărătorului, activarea GUEST_WHATSAPP_ENABLED, versiunea Graph, numărul business și tokenul autorizat. Șabloanele Meta aprobate avy_order_received, avy_order_ready și avy_order_refunded folosesc limbile ro/en_US și trei variabile în corp (numele articolului, referința comenzii, linkul). Starea accepted indică acceptarea de către Meta. Costurile și aprobarea șabloanelor se verifică separat. Distribuirea manuală de pe pagina privată rămâne disponibilă.
 
 În AVY Travel Memories, titlurile de capitol pot fi completate manual și sunt opționale în albumul HTML. Clienții au acces la sugestii AI pentru etapele selectate după configurarea agentului și a bugetului în AVYRON OS.
+
+## Catalog și fluxuri publice · 3 decembrie 2026
+
+Registrul Studio păstrează 4 familii, 16 servicii publice și 13 servicii în dezvoltare. Fiecare pagină RO/EN duce direct la atelier, configurator sau cererea de ofertă. Imaginile de distribuire folosesc titlul și fotografia serviciului. Versiunea curentă elimină descărcările și datele demonstrative din paginile de serviciu.
+
+| Serviciu | Parcurs și livrare |
+|---|---|
+| Logo profesional | Atelierele 2D și 3D păstrează propriile fluxuri. Oferta separată de logotip tipografic citește numele și culoarea alese. |
+| Carte de vizită | Configurator cu față, verso, dimensiuni, orientare, bleed, font și accent. Codul QR folosește contactul introdus. Oferta de tipar preia dimensiunea aleasă. |
+| Meniuri digitale | Preparate, prețuri, ordine și aspect. Stilul se regăsește în HTML, iar TXT păstrează ordinea pentru distribuire. |
+| Marketing & Branding Evenimente | Format publicitar, amplasament, dimensiuni și tiraj, cu recapitulare înainte de trimitere. |
+| Branding Auto & Flote | Vehicul, grad de acoperire, număr de vehicule și localitate pentru montaj. |
+| Studio Ambalaje & Etichete | Recipient, dimensiuni, material și tiraj într-o cerere care ajunge în fluxul de leaduri. |
+| Studio Produse & Cataloage Digitale | Catalog configurabil pentru browser, listă CSV și fișier JSON de import. |
+| Card Digital | Smart Card pentru contacte cu QR și livrare comercială. Modul de urgență are propria ordine de apelare și propriile exporturi VCF și HTML din cont. |
+| Passport Home | Dosar pentru instalații, garanții și intervenții cu versiune editabilă pentru actualizări. |
+| Passport Pet | Profil de identificare, semne distinctive, contact și instrucțiuni de predare. Cererea pentru medalion se face separat. |
+| Evenimente Digitale | Invitație ICS și text. Clientul alege între un eveniment de o zi și o oră cu decalaj UTC și durată. |
+| Cadouri Digitale Interactive | Album de dedicații cu ordinea aleasă, HTML și EPUB. |
+| Pagini Comemorative Digitale | Album de mărturii cu ordine editabilă, HTML și EPUB. |
+| Fidelizare Digitală | Registru cu export CSV. Soldurile grupează punctele întregi cu semn după codul exact al cardului. Înregistrările vechi cu descrieri textuale rămân editabile. |
+| Manager Aprobări & Urmărire Lucrări | Cerere personalizată pe etape, roluri și responsabilități. |
+| Teste & Evaluări Profesionale | Cerere de evaluare pe domeniu, nivel, format și punctare. |
+
+### Cont și administrare
+
+Configuratoarele de card, meniu, invitație și catalog pot salva și redeschide versiuni în Workspace când acesta este configurat pentru client. Spațiul existent păstrează proprietarul, cotele și accesul privat. Tipul versiunii stabilește pagina și modul de redeschidere, inclusiv pentru cardul de urgență. Salvarea este explicită. Pentru documentele gratuite, utilizatorul intră în cont înainte de descărcare sau distribuire. Plățile pentru produse tarifate folosesc oferta din API și fișierele rezultate din datele comenzii.
+
+În AVYRON OS, „Catalog AVY Studio” și catalogul din „Produse AVYRON” citesc aceeași listă. Echipa poate căuta un serviciu, filtra după vizibilitate și verifica oferta la cerere. Rolurile cu acces pot trece la leaduri, finanțe, coduri comerciale și producție. O ofertă inactivă și o eroare de verificare au stări distincte. Descărcările din comenzi istorice păstrează regulile tranzacției inițiale.
+
+Asistentul acceptă serviciul public, limba, tipul rezultatului și o direcție creativă predefinită pentru familia serviciului. Nu primește câmpurile personale din configurator. Cotele existente pe cont, abonament și buget global se aplică înaintea apelului. Imaginile generate la cerere pot fi salvate prin mecanismul de export din cont.
+
+### Acceptanță comercială
+
+Cererile de ofertă sunt disponibile independent de checkout. Fiecare preț de vânzare, regimul fiscal și furnizorul de plată necesită configurare comercială. Verificarea cu roluri reale, plăți și rambursări de test, factură, livrare prin Resend și verificarea manuală pe dispozitive fizice completează testele locale. Pentru producția fizică, registrul de furnizori și dependențele pentru comenzi reale sunt în [procedura de producție](./PHYSICAL_FULFILLMENT.md).

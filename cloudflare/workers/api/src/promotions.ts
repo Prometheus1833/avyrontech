@@ -1,6 +1,9 @@
 import { Hono, type Context, type Next } from "hono";
 import { COMMERCE_CATALOG, commerceItemBySku, serviceMatchesSubscription } from "../../../../src/data/commerceCatalog";
 import type { AppBindings } from "./types";
+import {guestDigitalOffer} from "./guestDigital";
+import { bodyLimit } from "hono/body-limit";
+import { guestRoot, guestScope, checkoutContact, isGuestCheckout, prepareGuest } from "./checkoutGuest";
 import { now } from "./security";
 import { platformRoleForUser } from "./authorization";
 import { FALLBACK_RON_PER_EUR, getPublicExchangeRate, type ExchangeRateStatus } from "./exchangeRate";
@@ -200,6 +203,15 @@ const needsEurRate = (value: unknown) => Array.isArray(value) && value.some((raw
 });
 
 async function priceRequest(c: Context<AppBindings>, value: unknown) {
+  if(Array.isArray(value) && value.length===1 && typeof value[0]?.sku==="string" && value[0].sku.startsWith("partnership-")){
+    const id=value[0].sku.slice("partnership-".length);
+    if(isGuestCheckout(c) || value[0].quantity!==1)return {priced:null,exchangeRate:null};
+    const plan=await c.env.DB.prepare("SELECT name,price_ron_cents,sku,accounting_code,invoice_provider,vat_basis_points,unit_label FROM avy_product_plan_offers WHERE id=?").bind(id).first<{name:string;price_ron_cents:number;sku:string;accounting_code:string;invoice_provider:string;vat_basis_points:number;unit_label:string}>();
+    if(!plan)return {priced:null,exchangeRate:null};
+    const amount=plan.price_ron_cents;
+    const line={kind:"plan",id,type:"partnership",sku:plan.sku,name:plan.name+" · acces 12 luni",quantity:1,period:null,billingMonths:1,unitPriceCents:amount,lineTotalCents:amount,referenceUnitPriceCents:amount,referenceCurrency:"RON",accountingCode:plan.accounting_code,invoiceProvider:plan.invoice_provider,vatBasisPoints:plan.vat_basis_points,unitLabel:plan.unit_label,description:null,notes:null,serviceKey:null,productSlug:null};
+    return {priced:{items:[line],subtotalCents:amount,requiresManualQuote:false},exchangeRate:null};
+  }
   let exchangeRate: { rate: number; referenceDate: string; status: ExchangeRateStatus } | null = null;
   if (needsEurRate(value)) {
     const snapshot = await getPublicExchangeRate(c.env);
@@ -207,6 +219,12 @@ async function priceRequest(c: Context<AppBindings>, value: unknown) {
   }
   const requestedSkus = Array.isArray(value) ? [...new Set(value.map((raw) => {const sku=String((raw as OrderItemInput)?.sku ?? "").trim();return commerceItemBySku(sku)?.sku??sku;}).filter(Boolean))].slice(0, MAX_ORDER_ITEMS) : [];
   const commercialItems = requestedSkus.length ? (await c.env.DB.prepare(`SELECT c.sku,c.entity_key,c.entity_type,c.display_name,c.accounting_code,c.base_price_minor,c.currency,c.price_model,c.billing_cycle,c.tax_status,c.payment_status,c.active,c.invoice_provider,c.vat_basis_points,c.unit_label,s.license_name,s.license_terms,s.delivery_mode FROM commercial_catalog_codes c LEFT JOIN product_sales_profiles s ON c.entity_type='product' AND s.slug=c.entity_key LEFT JOIN product_items p ON c.entity_type='product' AND p.slug=c.entity_key WHERE c.category!='studio-export' AND c.sku IN (${requestedSkus.map(() => "?").join(",")}) AND (c.entity_type!='product' OR (p.status='live' AND s.license_approved=1 AND c.base_price_minor=p.price_ron_cents))`).bind(...requestedSkus).all<CommercialItem>()).results : [];
+  if(isGuestCheckout(c)){
+    for(const item of commercialItems){
+      if(item.entity_type==="product" && !await guestDigitalOffer(c.env,item.entity_key)) item.payment_status="needs_configuration";
+    }
+  }
+  if(isGuestCheckout(c) && commercialItems.some(item=>item.entity_type==="service" && !commerceItemBySku(item.entity_key) && !SERVICE_COMMERCIAL_SOURCES.some(source=>source.entity_key===item.entity_key))) return {priced:null,exchangeRate};
   return { priced: priceOrderItems(value, exchangeRate?.rate, commercialItems), exchangeRate };
 }
 
@@ -263,7 +281,8 @@ const quoteResponse = (
 
 export const promotionsRouter = new Hono<AppBindings>();
 
-promotionsRouter.get("/api/commerce/catalog", async (c) => {
+promotionsRouter.use(guestRoot + "/*", bodyLimit({maxSize:32768}), guestScope);
+async function checkoutCatalog(c: Context<AppBindings>) {
   const [codes, products] = await Promise.all([
     c.env.DB.prepare("SELECT entity_type,entity_key,sku,base_price_minor,currency,price_model,billing_cycle,tax_status,payment_status,active FROM commercial_catalog_codes WHERE entity_type='service' OR (entity_type='product' AND active=1)").all<Pick<CommercialItem, "entity_type" | "entity_key" | "sku" | "base_price_minor" | "currency" | "price_model" | "tax_status" | "payment_status" | "active"> & { billing_cycle: string }>(),
     c.env.DB.prepare("SELECT slug,name_ro,type,price_ron_cents,status,EXISTS(SELECT 1 FROM product_sales_profiles s WHERE s.slug=product_items.slug AND s.license_approved=1) license_approved FROM product_items WHERE status='live' AND price_ron_cents IS NOT NULL ORDER BY name_ro").all<{ slug: string; name_ro: string; type: string; price_ron_cents: number | null; license_approved:number; status: string }>(),
@@ -306,7 +325,9 @@ promotionsRouter.get("/api/commerce/catalog", async (c) => {
     return [{...item, unitPriceCents:payable?code.base_price_minor:null}];
   });
   return c.json({ services, products: availableProducts, subscriptions });
-});
+}
+promotionsRouter.get("/api/commerce/catalog",checkoutCatalog);
+promotionsRouter.get(guestRoot + "/catalog",checkoutCatalog);
 
 promotionsRouter.get("/api/commerce/favorites/services", async (c) => {
   const { results } = await c.env.DB.prepare("SELECT service_key FROM account_service_favorites WHERE user_id=? ORDER BY created_at DESC").bind(c.get("userId")).all<{ service_key: string }>();
@@ -325,7 +346,7 @@ promotionsRouter.delete("/api/commerce/favorites/services/:key", async (c) => {
   return c.json({ ok: true });
 });
 
-promotionsRouter.post("/api/commerce/quote", async (c) => {
+async function checkoutQuote(c: Context<AppBindings>) {
   const body = await c.req.json().catch(() => ({})) as { items?: unknown; promotionCode?: unknown };
   const { priced, exchangeRate } = await priceRequest(c, body.items);
   if (!priced) return c.json({ error: { code: "invalid_order_items", message: "Elementele comenzii nu sunt valide" } }, 400);
@@ -334,6 +355,7 @@ promotionsRouter.post("/api/commerce/quote", async (c) => {
   if (code) {
     if (!isValidPromotionCode(code)) return c.json({ error: { code: "invalid_promotion" } }, 400);
     promotion = await promotionForQuote(c, code);
+    if (isGuestCheckout(c) && (promotion?.registration_required || promotion?.per_user_limit != null)) return c.json({error:{code:"member_discount",message:"Autentifică-te pentru a utiliza acest cod personal."}},409);
     const unavailable = promotionUnavailable(promotion, now());
     if (unavailable) return c.json({ error: { code: unavailable, message: "Codul promoțional nu este disponibil pentru acest cont" } }, 409);
     if (promotion?.discount_scope === "annual_subscription" && promotionDiscountFor(priced, promotion.discount_percent, promotion.discount_scope).discountBaseCents === 0) {
@@ -341,14 +363,18 @@ promotionsRouter.post("/api/commerce/quote", async (c) => {
     }
   }
   return c.json({ quote: quoteResponse(priced, promotion, exchangeRate) });
-});
+}
+promotionsRouter.post("/api/commerce/quote",checkoutQuote);
+promotionsRouter.post(guestRoot + "/quote",checkoutQuote);
 
-promotionsRouter.post("/api/commerce/orders", async (c) => {
-  const body = await c.req.json().catch(() => ({})) as { items?: unknown; promotionCode?: unknown; clientRequestId?: unknown };
+async function checkoutOrder(c: Context<AppBindings>) {
+  const body = await c.req.json().catch(() => ({})) as { items?: unknown; promotionCode?: unknown; clientRequestId?: unknown; expectedTotal?:unknown; contact?:unknown };
   const userId = c.get("userId");
   const clientRequestId = typeof body.clientRequestId === "string" && /^[a-f0-9]{64}$/.test(body.clientRequestId) ? body.clientRequestId : null;
   if (body.clientRequestId !== undefined && !clientRequestId) return c.json({ error: { code: "invalid_request_id" } }, 400);
-  const clientRequestJson = clientRequestId ? JSON.stringify({ items: body.items, promotionCode: normalizePromotionCode(body.promotionCode) }) : null;
+  const contact=body.contact===undefined?null:checkoutContact.safeParse(body.contact);
+  if(contact && !contact.success) return c.json({error:{code:"invalid_billing_contact"}},400);
+  const clientRequestJson = clientRequestId ? JSON.stringify({ items: body.items, promotionCode: normalizePromotionCode(body.promotionCode),...(contact?.success?{contact:contact.data}:{}) }) : null;
   const previous = clientRequestId ? await c.env.DB.prepare("SELECT id,status,total_cents,currency,client_request_json FROM commerce_orders WHERE user_id=? AND client_request_id=?")
     .bind(userId, clientRequestId).first<{ id: string; status: string; total_cents: number; currency: string; client_request_json: string }>() : null;
   if (previous) {
@@ -362,6 +388,7 @@ promotionsRouter.post("/api/commerce/orders", async (c) => {
   let promotion: PromotionRow | null = null;
   if (code) {
     promotion = await promotionForQuote(c, code);
+    if (isGuestCheckout(c) && (promotion?.registration_required || promotion?.per_user_limit != null)) return c.json({error:{code:"member_discount",message:"Autentifică-te pentru a utiliza acest cod personal."}},409);
     const unavailable = promotionUnavailable(promotion, timestamp);
     if (unavailable) return c.json({ error: { code: unavailable, message: "Codul promoțional nu mai este disponibil" } }, 409);
     if (promotion?.discount_scope === "annual_subscription" && promotionDiscountFor(priced, promotion.discount_percent, promotion.discount_scope).discountBaseCents === 0) {
@@ -370,6 +397,8 @@ promotionsRouter.post("/api/commerce/orders", async (c) => {
   }
 
   const quote = quoteResponse(priced, promotion, exchangeRate);
+  if ((isGuestCheckout(c) || body.expectedTotal !== undefined) && quote.totalCents !== body.expectedTotal) return c.json({error:{code:"quote_changed",message:"Totalul s-a modificat. Verifică din nou comanda."}},409);
+  if (isGuestCheckout(c) && (!clientRequestId || !await prepareGuest(c, body.contact))) return c.json({error:{code:"invalid_guest_contact"}},400);
   const orderId = crypto.randomUUID();
   const orderInsert = promotion
     ? c.env.DB.prepare(
@@ -401,6 +430,9 @@ promotionsRouter.post("/api/commerce/orders", async (c) => {
       quote.totalCents, quote.requiresManualQuote ? 1 : 0, timestamp, timestamp, clientRequestId, clientRequestJson,
     );
   const statements = [orderInsert];
+  if(contact?.success){
+    const v=contact.data;statements.push(c.env.DB.prepare("INSERT INTO checkout_order_contacts(order_id,name,email,address,tax_id) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM commerce_orders WHERE id=?)").bind(orderId,v.name,v.email,v.address,v.taxId,orderId));
+  }
   if (promotion) {
     statements.push(c.env.DB.prepare(
       `INSERT INTO promotion_redemptions (id,promotion_id,user_id,order_id,discount_cents,created_at)
@@ -425,7 +457,16 @@ promotionsRouter.post("/api/commerce/orders", async (c) => {
     return c.json({ error: { code: "promotion_unavailable", message: "Codul promoțional a atins limita sau nu mai este activ" } }, 409);
   }
   return c.json({ order: { id: orderId, status: "requested", ...quote } }, 201);
-});
+}
+promotionsRouter.post("/api/commerce/orders",checkoutOrder);
+promotionsRouter.post(guestRoot + "/orders",checkoutOrder);
+
+async function checkoutDetails(c:Context<AppBindings>) {
+  const order = await c.env.DB.prepare("SELECT id,items_json,subtotal_cents,discount_cents,total_cents,currency,CASE WHEN EXISTS(SELECT 1 FROM checkout_receipts WHERE order_id=commerce_orders.id AND refunded_at IS NOT NULL) THEN 'refunded' ELSE status END status,requires_manual_quote,(SELECT tender FROM checkout_tenders WHERE order_id=commerce_orders.id) tender FROM commerce_orders WHERE id=? AND user_id=?").bind(c.req.param("id"),c.get("userId")).first();
+  return order ? c.json({order}) : c.json({error:{code:"unknown_order"}},404);
+}
+promotionsRouter.get("/api/commerce/orders/:id",checkoutDetails);
+promotionsRouter.get(guestRoot + "/orders/:id",checkoutDetails);
 
 promotionsRouter.get("/api/commerce/orders", async (c) => {
   const { results } = await c.env.DB.prepare(

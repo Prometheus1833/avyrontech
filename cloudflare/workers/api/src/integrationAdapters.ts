@@ -9,6 +9,7 @@ export const integrationProviders = {
   google_drive: { name: 'Google Drive', description: 'Verificare cont și cotă prin Drive API, fără scanarea sau transferul fișierelor', documentation: 'https://developers.google.com/workspace/drive/api/reference/rest/v3/about/get' },
 } as const;
 export type IntegrationProvider = keyof typeof integrationProviders;
+export const verificationOnlyProvider = (provider: string) => provider === 'supabase' || provider === 'google_drive';
 export type IntegrationAccount = {id:string;provider:IntegrationProvider;environment:'test'|'live';secret_reference:string|null;revision:number;status:string;config_json?:string|null};
 const encoder = new TextEncoder();
 const encoded = (bytes:Uint8Array) => btoa(String.fromCharCode(...bytes));
@@ -32,6 +33,13 @@ export async function openCredential(ciphertext:string,master:string,reference:s
 export class ProviderError extends Error {
   constructor(readonly code:string){super(code);}
 }
+const driveScope = 'https://www.googleapis.com/auth/drive.file';
+
+function assertDriveScope(scope: unknown) {
+  if (typeof scope !== 'string' || scope.trim() !== driveScope)
+    throw new ProviderError('google_oauth_scope_invalid');
+}
+
 type GoogleOAuthCredential={type:'google_oauth_v1';access_token:string;refresh_token:string;expires_at:number;scope:string};
 const googleCredential=(value:string):GoogleOAuthCredential=>{try{const parsed=JSON.parse(value) as Partial<GoogleOAuthCredential>;if(parsed.type!=='google_oauth_v1'||typeof parsed.access_token!=='string'||typeof parsed.refresh_token!=='string'||typeof parsed.expires_at!=='number'||typeof parsed.scope!=='string')throw new Error();return parsed as GoogleOAuthCredential;}catch{throw new ProviderError('google_oauth_required');}};
 async function googleTokenRequest(env:Env,body:URLSearchParams,fetcher:typeof fetch){
@@ -49,17 +57,18 @@ export async function googleOAuthAuthorization(env:Env,accountId:string,userId:s
   const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(verifier)));
   const challenge=encoded(digest).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   await env.KV.put(`google-oauth-state:${state}`,JSON.stringify({accountId,userId,revision,verifier,expiresAt:Date.now()+600000}),{expirationTtl:600});
-  const query=new URLSearchParams({client_id:env.GOOGLE_OAUTH_CLIENT_ID,redirect_uri:googleOAuthRedirectUri(env),response_type:'code',scope:'https://www.googleapis.com/auth/drive.file',access_type:'offline',prompt:'consent',include_granted_scopes:'true',state,code_challenge:challenge,code_challenge_method:'S256',login_hint:'avyrontech@gmail.com'});
+  const query=new URLSearchParams({client_id:env.GOOGLE_OAUTH_CLIENT_ID,redirect_uri:googleOAuthRedirectUri(env),response_type:'code',scope:driveScope,access_type:'offline',prompt:'consent',state,code_challenge:challenge,code_challenge_method:'S256',login_hint:'avyrontech@gmail.com'});
   return `https://accounts.google.com/o/oauth2/v2/auth?${query}`;
 }
 export async function completeGoogleOAuth(env:Env,state:string,code:string,fetcher:typeof fetch=fetch){
   const key=`google-oauth-state:${state}`,raw=await env.KV.get(key);await env.KV.delete(key);if(!raw)throw new ProviderError('google_oauth_state_invalid');
   const saved=object(JSON.parse(raw));if(typeof saved.accountId!=='string'||typeof saved.userId!=='string'||typeof saved.revision!=='number'||typeof saved.verifier!=='string'||typeof saved.expiresAt!=='number'||saved.expiresAt<Date.now())throw new ProviderError('google_oauth_state_invalid');
   const token=await googleTokenRequest(env,new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:googleOAuthRedirectUri(env),code_verifier:saved.verifier}),fetcher);
-  if(typeof token.refresh_token!=='string'||typeof token.scope!=='string'||!token.scope.split(' ').includes('https://www.googleapis.com/auth/drive.file'))throw new ProviderError('google_oauth_scope_invalid');
+  assertDriveScope(token.scope);
+  if(typeof token.refresh_token!=='string'||!token.refresh_token)throw new ProviderError('google_oauth_scope_invalid');
   const access=String(token.access_token),about=object(await boundedProviderJson('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress%2CdisplayName)%2CstorageQuota(limit%2Cusage%2CusageInDrive)',access,'google_drive',fetcher));
   const user=object(about.user),email=text(user.emailAddress)?.toLowerCase();if(email!=='avyrontech@gmail.com')throw new ProviderError('google_account_mismatch');
-  return {accountId:saved.accountId,userId:saved.userId,revision:saved.revision,credential:JSON.stringify({type:'google_oauth_v1',access_token:access,refresh_token:token.refresh_token,expires_at:Date.now()+Number(token.expires_in)*1000,scope:token.scope} satisfies GoogleOAuthCredential),summary:{account_email:email,display_name:text(user.displayName),storage_limit_bytes:text(object(about.storageQuota).limit),storage_usage_bytes:text(object(about.storageQuota).usage),storage_usage_drive_bytes:text(object(about.storageQuota).usageInDrive),mode:'verification_only'}};
+  return {accountId:saved.accountId,userId:saved.userId,revision:saved.revision,credential:JSON.stringify({type:'google_oauth_v1',access_token:access,refresh_token:token.refresh_token,expires_at:Date.now()+Number(token.expires_in)*1000,scope:driveScope} satisfies GoogleOAuthCredential),summary:{account_email:email,display_name:text(user.displayName),storage_limit_bytes:text(object(about.storageQuota).limit),storage_usage_bytes:text(object(about.storageQuota).usage),storage_usage_drive_bytes:text(object(about.storageQuota).usageInDrive),mode:'verification_only'}};
 }
 export async function boundedProviderJson(url:string,token:string,provider:IntegrationProvider,fetcher:typeof fetch=fetch):Promise<unknown> {
   const allowed:Record<Exclude<IntegrationProvider,'supabase'>,string[]>={github:['api.github.com'],stripe:['api.stripe.com'],cloudflare:['api.cloudflare.com'],revolut:[],google_drive:['www.googleapis.com']};
@@ -94,13 +103,30 @@ const jwtRole=(token:string)=>{try{const part=token.split('.')[1];if(!part)retur
 const assertSafeSupabaseKey=(token:string)=>{if(token.startsWith('sb_secret_')||token.includes('service_role')||jwtRole(token)==='service_role')throw new ProviderError('supabase_privileged_key_denied');};
 export async function readIntegration(env:Env,account:IntegrationAccount,sync:boolean,fetcher:typeof fetch=fetch) {
   if(account.provider==='revolut')throw new ProviderError('bank_connection_not_required_for_checkout');
+  if(sync && verificationOnlyProvider(account.provider))
+    throw new ProviderError('data_operations_disabled');
   if(!account.secret_reference||account.status==='disconnected')throw new ProviderError('account_not_activated');
   const encrypted=await env.KV.get(account.secret_reference);
   if(!encrypted)throw new ProviderError('credential_unavailable');
   let token=await openCredential(encrypted,env.MFA_ENCRYPTION_KEY,account.secret_reference);
   if(account.provider==='google_drive'){
     let credential=googleCredential(token);
-    if(credential.expires_at<=Date.now()+60000){const refreshed=await googleTokenRequest(env,new URLSearchParams({grant_type:'refresh_token',refresh_token:credential.refresh_token}),fetcher);credential={...credential,access_token:String(refreshed.access_token),expires_at:Date.now()+Number(refreshed.expires_in)*1000,scope:typeof refreshed.scope==='string'?refreshed.scope:credential.scope};await env.KV.put(account.secret_reference,await sealCredential(JSON.stringify(credential),env.MFA_ENCRYPTION_KEY,account.secret_reference));}
+    assertDriveScope(credential.scope);
+    if (credential.expires_at <= Date.now() + 60000) {
+      const refreshed = await googleTokenRequest(env, new URLSearchParams({
+        grant_type: 'refresh_token', refresh_token: credential.refresh_token,
+      }), fetcher);
+      assertDriveScope(refreshed.scope === undefined ? credential.scope : refreshed.scope);
+      credential = {
+        ...credential, access_token: String(refreshed.access_token),
+        expires_at: Date.now() + Number(refreshed.expires_in) * 1000,
+        refresh_token: typeof refreshed.refresh_token === 'string' && refreshed.refresh_token
+          ? refreshed.refresh_token : credential.refresh_token,
+      };
+      await env.KV.put(account.secret_reference, await sealCredential(
+        JSON.stringify(credential), env.MFA_ENCRYPTION_KEY, account.secret_reference,
+      ));
+    }
     token=credential.access_token;
   }
   const read=(url:string)=>boundedProviderJson(url,token,account.provider,fetcher);
@@ -127,14 +153,12 @@ export async function readIntegration(env:Env,account:IntegrationAccount,sync:bo
     const schema=object(await read(`${projectUrl}/rest/v1/`));
     if(!schema.openapi&&!schema.swagger)throw new ProviderError('provider_invalid_response');
     summary={project_host:new URL(projectUrl).hostname,data_api_available:true,mode:'verification_only'};
-    if(sync)throw new ProviderError('data_operations_disabled');
   } else {
     const about=object(await read('https://www.googleapis.com/drive/v3/about?fields=user(displayName%2CemailAddress)%2CstorageQuota(limit%2Cusage%2CusageInDrive)'));
     const user=object(about.user),quota=object(about.storageQuota);
     const email=text(user.emailAddress)?.toLowerCase();
     if(email!=='avyrontech@gmail.com')throw new ProviderError('google_account_mismatch');
     summary={account_email:email,display_name:text(user.displayName),storage_limit_bytes:text(quota.limit),storage_usage_bytes:text(quota.usage),storage_usage_drive_bytes:text(quota.usageInDrive),mode:'verification_only'};
-    if(sync)throw new ProviderError('data_operations_disabled');
   }
   return {summary:{...summary,documents:documents.length},documents};
 }

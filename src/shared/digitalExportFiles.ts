@@ -1,3 +1,4 @@
+import { designOptionKeys, isPrintStyle, offsetLabel, printStyles, validDesignOption } from "./studioDesignOptions";
 import { configuredCardDesign, cardOrnament, cardGeometry, cardTextLines, validCardOption, validCardContact } from "./cardTemplates";
 import {
   calendarEvent,
@@ -13,7 +14,7 @@ export function validFields(
 ) {
   const fields = studioExports[key].fields;
   if (
-    Object.keys(data).some(id => !fields.some(field => field[0] === id) && !(key === "carte-de-vizita" && validCardOption(id, data[id]))) ||
+    Object.keys(data).some(id => !fields.some(field => field[0] === id) && !validDesignOption(key, id, data[id]) && !(key === "carte-de-vizita" && validCardOption(id, data[id]))) ||
     !fields.every(
       ([id]) =>
         typeof data[id] === "string" &&
@@ -33,6 +34,8 @@ export function validFields(
   if (key === "carte-de-vizita")
     return validCardContact(data);
   if (key === "evenimente-digitale") {
+    const timing = designOptionKeys(key).filter(id => id in data).length;
+    if (timing !== 0 && timing !== 3) return false;
     const d = new Date(data.date + "T00:00:00Z");
     return (
       /^\d{4}-\d{2}-\d{2}$/.test(data.date) &&
@@ -84,7 +87,7 @@ export function generateDigitalFile(
     return {type:"application/json",content:JSON.stringify({name:data.name,products},null,2)};
   }
   if (key === "evenimente-digitale" && format === "txt")
-    return {type:"text/plain",content:[data.name,data.date,data.location].join("\r\n")};
+    return {type:"text/plain",content:[data.name,data.date,...(data.startTime ? [data.startTime + " " + offsetLabel(Number(data.utcOffset)), data.minutes + " min"] : []),data.location].join("\r\n")};
   if (key === "meniu-digital" && format === "txt")
     return {type:"text/plain",content:[data.name,"",...rows].join("\r\n")};
   const design = configuredCardDesign(data);
@@ -134,6 +137,7 @@ export function generateDigitalFile(
         content: calendarFile([
           calendarEvent(order, stamp, data.name, data.date, {
             location: data.location,
+            ...(data.startTime && { startUtc: Date.parse(data.date + "T" + data.startTime + ":00Z") - Number(data.utcOffset) * 60000, minutes: Number(data.minutes) }),
           }),
         ]),
       };
@@ -148,11 +152,14 @@ export function generateDigitalFile(
           ].join("\r\n") +
           "\r\n",
       };
-    default:
+    default: {
+      const style = isPrintStyle(data.layout) ? printStyles[data.layout] : undefined;
+      const theme = style ? "body{background:" + style.paper + ";color:" + style.ink + ";font-family:" + style.font + "}h1{color:" + style.accent + ";font-family:inherit}@media print{body{background:white;color:black}h1{color:black}}" : "";
       return {
         type: "text/html",
-        content: `<!doctype html><html lang="${lang === "en" ? "en" : "ro"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${n}</title><style>body{max-width:48rem;margin:auto;padding:2rem;color:#172135;font:1.15rem/1.6 system-ui}h1{font-family:Georgia,serif}li{padding:.5rem;border-bottom:1px solid #ccc;break-inside:avoid}</style><main><h1>${n}</h1><ul>${rows.map((row) => "<li>" + escapeMarkup(key === "studio-produse" ? row.split("|").join(" · ") : row) + "</li>").join("")}</ul></main></html>`,
+        content: `<!doctype html><html lang="${lang === "en" ? "en" : "ro"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${n}</title><style>body{max-width:48rem;margin:auto;padding:2rem;color:#172135;font:1.15rem/1.6 system-ui}h1{font-family:Georgia,serif}li{padding:.5rem;border-bottom:1px solid #ccc;break-inside:avoid}${theme}</style><main><h1>${n}</h1><ul>${rows.map((row) => "<li>" + escapeMarkup(key === "studio-produse" ? row.split("|").join(" · ") : row) + "</li>").join("")}</ul></main></html>`,
       };
+    }
   }
 }
 

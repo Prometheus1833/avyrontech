@@ -307,9 +307,10 @@ for (const width of [320,1440]) test(`meniul personal păstrează ordinea cerut�
   await page.goto("/");
   await page.locator("header").first().getByRole("button", { name: "Profil", exact: true }).click();
   const menu = page.getByRole("menu");
-  const entries=[["AVY Studio",null],["Profil","profile"],["Servicii","catalog"],["Mentenanță / Abonamente","subscriptions"],["Plăți și Facturi","payments"],["Produse Development","collection"],["Documentele Mele","documents"],["Creează Logo",null],["Coș","cart"],["Suport Staff","tickets"]];
+  const entries=[["AVY Studio",null],["Profil","profile"],["Servicii","catalog"],["Mentenanță / Abonamente","subscriptions"],["Plăți și Facturi","payments"],["Produse Development","collection"],["Documentele Mele","documents"],["Creează Logo",null],["Coș",null],["Suport Staff","tickets"]];
   expect((await menu.getByRole("menuitem").allTextContents()).slice(0,entries.length).map(t=>t.trim())).toEqual(entries.map(([label])=>label));
   await expect(menu.getByRole("menuitem", { name: "AVY Studio", exact: true })).toHaveAttribute("href", "https://avyron.ro/studio");
+  await expect(menu.getByRole("menuitem", { name: "Coș", exact: true })).toHaveAttribute("href", "/checkout");
   for(const [label,tab] of entries)if(tab)await expect(menu.getByRole("menuitem",{name:label!,exact:true})).toHaveAttribute("href",`/profil?tab=${tab}`);
   await expect(menu.getByRole("menuitem", { name: /AVY Core|Bibliotecă Agenție|AI AVY Prod|Proiecte AI|Financiar/ })).toHaveCount(0);
   // The opening animation briefly scales 36px rows below their final height.

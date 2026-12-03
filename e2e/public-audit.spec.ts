@@ -1,3 +1,4 @@
+import { registerStudioSession } from "./studio-account";
 import { test, expect } from "@playwright/test";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -17,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 
 for (const width of [320, 390, 768, 1440]) test(`public layouts and intrinsic social image at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });
-  for (const path of ["/", "/servicii", "/configurator", "/blog", "/biblioteca"]) {
+  for (const path of ["/", "/servicii", "/configurator", "/blog", "/parteneri"]) {
     await page.goto(path);
     await page.waitForFunction(() => Object.keys(window).some(key => key.startsWith("ga-disable-")));
     await page.waitForLoadState("networkidle");
@@ -29,8 +30,9 @@ for (const width of [320, 390, 768, 1440]) test(`public layouts and intrinsic so
   await expect(page.locator('meta[property="og:image:type"]')).toHaveAttribute("content", "image/webp");
 });
 
-for (const path of ["/", "/servicii", "/configurator", "/biblioteca"]) test(`accessible controls and contrast: ${path}`, async ({ page }) => {
+for (const path of ["/", "/servicii", "/configurator", "/parteneri", "/biblioteca", "/auth", "/auth?tab=register"]) test(`accessible controls and contrast: ${path}`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
+  if (path === "/biblioteca") await registerStudioSession(page);
   await page.goto(path);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("main")).toHaveCount(1);
@@ -84,6 +86,7 @@ test("cookie settings remain scrollable on a short viewport and restore the cont
 });
 
 test("library quote works before any effects are selected and traps keyboard focus", async ({ page }) => {
+  await registerStudioSession(page);
   await page.goto("/biblioteca#brief");
   const quote = page.locator("#brief").getByRole("button", { name: "Cere ofertă", exact: true });
   await quote.click();

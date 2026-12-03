@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from "react";
+import { WarrantyCertificate } from "./WarrantyCertificate";
 import { SmartLink } from "./SmartLink";
 import { useFreeExport } from "./freeExportContext";
 
@@ -82,6 +83,7 @@ export default function ProductPassport({ ro }: { ro: boolean }) {
           <div className="py-3" key={id}><dt className="text-sm font-semibold text-muted-foreground">{ro ? labelRo : labelEn}</dt><dd className="mt-1 whitespace-pre-wrap">{values[id].trim()}</dd></div>)}</dl>
       </article>
     </div>
+    <WarrantyCertificate ro={ro} />
     <SmartLink service="pasaport-produs" ro={ro} source={{title:name ?? "",content:fields.slice(1).filter(([id]) => id !== "gtin" || !invalidGtin).flatMap(([id,labelRo,labelEn])=>values[id]?.trim() ? [(ro?labelRo:labelEn)+" — "+values[id].trim()] : []).join("\n")}}/>
   </section>;
 }

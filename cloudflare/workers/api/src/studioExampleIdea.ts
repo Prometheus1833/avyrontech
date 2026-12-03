@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { studioCategories } from "../../../../src/features/avyStudio/registry";
+import { studioDirections } from "../../../../src/shared/studioCreativeDirection";
+import { publicStudioCategories } from "../../../../src/features/avyStudio/registry";
 import { decodedGeneratedImage } from "./skillImages";
 import {
   studioIdeaLimits,
@@ -17,6 +18,7 @@ const inputSchema = z
   .object({
     service: z.string().max(80),
     lang: z.enum(["ro", "en"]),
+    direction: z.string().max(24).optional(),
     format: z.enum(["text", "image"]).default("text"),
   })
   .strict();
@@ -29,8 +31,11 @@ studioIdeaRouter.post("/api/studio/example-idea", async (c) => {
   if (!parsed.success)
     return c.json({ error: { code: "invalid_example" } }, 400);
   const { lang, service } = parsed.data;
-  const category = studioCategories.find((row) => row.id === service);
+  const category = publicStudioCategories.find((row) => row.id === service);
   if (!category) return c.json({ error: { code: "unknown_service" } }, 400);
+  const choices = Object.entries(studioDirections[category.division]);
+  const focus = parsed.data.direction === undefined ? choices[0] : choices.find(([key]) => key === parsed.data.direction);
+  if (!focus) return c.json({ error: { code: "invalid_direction" } }, 400);
   const account = await c.env.DB.prepare(
     "SELECT 1 FROM users WHERE id=? AND email_verified=1 AND disabled_at IS NULL",
   )
@@ -53,16 +58,16 @@ studioIdeaRouter.post("/api/studio/example-idea", async (c) => {
     return c.json({ error: { code: "rate_limited" }, limit }, 429);
   }
   const prompt =
-    "Write a concrete fictional project example for " +
+    "Help the user configure their own project for " +
     category[lang] +
     " in " +
     (lang === "ro" ? "Romanian" : "English") +
-    ". In 2 short sentences give a specific design choice and how to use the result. Plain text, no URL, personal contact details, prices, medical advice or claims about a real person.";
+    ". Focus on " + focus[1][1] + ". Address the user directly with two practical steps. Do not invent a client, sample project or project data. Use plain text. Omit URLs, contact details, prices and medical advice.";
   try {
     if (visual) {
       const description =
         "Cinematic editorial product photograph illustrating " +
-        category.en +
+        category.en + ", with emphasis on " + focus[1][1] +
         ". Focus on one tangible design object, realistic materials, side lighting. No people, personal details, legible text, logos, barcodes or watermarks.";
       const form = new FormData();
       form.set("prompt", description);

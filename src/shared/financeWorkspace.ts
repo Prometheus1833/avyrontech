@@ -7,7 +7,7 @@ export const FINANCE_GROUPS = [
   {
     id: "income",
     label: "Venituri și încasări",
-    views: ["revenues", "receipts"],
+    views: ["revenues", "receipts", "checkout"],
   },
   {
     id: "planning",

@@ -77,7 +77,7 @@ for (const state of ["visitor", "client", "staff"] as const) {
       const footer = await showFooter(page);
       const actions = footer.getByTestId("footer-contact-actions").locator("a");
       const navigation = footer.locator(".avy-footer-pills");
-      await expect(navigation.getByRole("link")).toHaveText(["AVY Studio", "Blog", "Produse", "Servicii", "Despre Noi", "Abonamente", "Bibliotecă", "Portofoliu", "Contact"]);
+      await expect(navigation.getByRole("link")).toHaveText(["AVY Studio", "Blog", "Produse", "Servicii", "Despre Noi", "Abonamente", "Bibliotecă", "Parteneri", "Portofoliu", "Contact"]);
       await expect(footer.locator(".avy-footer-login")).toHaveCount(state === "visitor" ? 1 : 0);
       expect(await actions.evaluateAll(links => links.map(link => link.getAttribute("href")))).toEqual([
         "https://wa.me/40734605055", "tel:+40734605055", "mailto:contact@avyron.ro",

@@ -22,12 +22,12 @@ const readJsonc = (file: string) => JSON.parse(
 
 describe("multi-domain demo registry", () => {
   it("contains every requested hostname once and keeps all demos non-indexable by default", () => {
-    expect(DEMO_SITES).toHaveLength(16);
+    expect(DEMO_SITES).toHaveLength(26);
     expect(new Set(DEMO_SITES.map((site) => site.hostname)).size).toBe(DEMO_SITES.length);
     expect(DEMO_SITES.filter((site) => site.hostname.endsWith(".avyron.ro")).map((site) => site.hostname))
       .toEqual(["exemplu1.avyron.ro", "exemplu2.avyron.ro", "exemplu3.avyron.ro"]);
     expect(DEMO_SITES.filter((site) => /^demo\d+\.avyron\.eu$/.test(site.hostname))).toHaveLength(10);
-    expect(DEMO_SITES.flatMap((site) => site.aliases).filter((hostname) => /^exemplu\d+\.avyron\.eu$/.test(hostname)))
+    expect(DEMO_SITES.map((site) => site.hostname).filter((hostname) => /^exemplu\d+\.avyron\.eu$/.test(hostname)))
       .toHaveLength(10);
     expect(DEMO_SITES.map((site) => site.hostname)).toEqual(expect.arrayContaining([
       "salaforza.avyron.eu",
@@ -40,8 +40,9 @@ describe("multi-domain demo registry", () => {
   it("normalises DNS hostnames without treating unrelated .ro hosts as demos", () => {
     expect(resolveHostname("EXEMPLU1.AVYRON.EU.")).toMatchObject({
       kind: "demo",
-      site: { project: "demo-eu-1", hostname: "demo1.avyron.eu" },
+      site: { project: "exemplu-eu-1", hostname: "exemplu1.avyron.eu" },
     });
+    expect(resolveHostname("demo1.avyron.eu")).toMatchObject({site: {project: "demo-eu-1", aliases: []}});
     expect(resolveHostname("app.avyron.ro")).toEqual({ kind: "main" });
     expect(resolveHostname("restaurant.avyron.eu")).toEqual({ kind: "unknown-demo" });
   });

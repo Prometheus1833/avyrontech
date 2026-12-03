@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Input } from "@/components/ui/input";
@@ -14,7 +15,9 @@ import PageBackLink from "@/components/site/PageBackLink";
 type Input = z.infer<typeof forgotSchema>;
 
 const ForgotPassword = () => {
-  const { t } = useLang();
+  const { t, lang } = useLang();
+  const location = useLocation();
+  const previous = forgotSchema.safeParse({ email: location.state?.email });
   const [sent, setSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -31,7 +34,7 @@ const ForgotPassword = () => {
 
   const form = useForm<Input>({
     resolver: zodResolver(forgotSchema),
-    defaultValues: { email: "" },
+    defaultValues: { email: previous.success ? previous.data.email : "" },
   });
 
   const onSubmit = async (data: Input) => {
@@ -54,7 +57,9 @@ const ForgotPassword = () => {
 
         <div className="space-y-2">
           <h1 className="font-display text-3xl font-bold">{t.auth.forgot}</h1>
-          <p className="text-sm text-muted-foreground">{t.auth.resetSent}</p>
+          <p className="text-sm text-muted-foreground">{lang === "ro"
+            ? "Introdu adresa contului ca să primești un link de resetare."
+            : "Enter your account email to request a reset link."}</p>
         </div>
 
         {sent ? (
@@ -65,7 +70,7 @@ const ForgotPassword = () => {
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="fp-email">{t.auth.email}</Label>
-              <Input id="fp-email" type="email" {...form.register("email")} />
+              <Input id="fp-email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} {...form.register("email")} />
               {form.formState.errors.email && (
                 <p className="text-xs text-destructive">{form.formState.errors.email.message}</p>
               )}
