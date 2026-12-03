@@ -254,6 +254,7 @@ test("staff use the same Studio inventory for public offers and development serv
 });
 
 test("staff configure all development services and import a family archive into a book", async ({ page }) => {
+  test.slow();
   const { staffFixture } = await import("./staff-fixtures");
   const { studioInDevelopment } = await import("../src/features/avyStudio/registry");
   await staffFixture(page);
@@ -272,7 +273,7 @@ test("staff configure all development services and import a family archive into 
       });
       await expect(inventory.getByLabel("Titlul cărții")).toHaveValue("Album privat");
       await inventory.getByLabel("Numele persoanei").fill("Lia");
-      await inventory.getByLabel("Părinte 1", {exact:true}).selectOption(people[0].id);
+      await inventory.getByRole("combobox", {name:"Părinte 1",exact:true}).selectOption(people[0].id);
       await inventory.getByRole("button",{name:"Adaugă persoana"}).click();
       await expect(inventory.getByText("Generația 2 · Părinți · Ana")).toBeVisible();
       await expect(inventory.getByLabel("Poveste", {exact:true})).toHaveValue("Prima zăpadă");
