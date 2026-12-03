@@ -28,8 +28,37 @@ for (const identifier of ["ana-studio", "ana@example.test"]) test(`customer logi
   await page.getByRole("checkbox", { name: "Menține-mă conectat" }).check();
   await password.press("Enter");
   await expect(page).toHaveURL(/\/profil$/);
-  expect(loginPayload).toEqual({ identifier, password: "FixturePassword123", remember: true, portal: "customer" });
+  await expect(page.getByRole("button", { name: "Deschide Avy Cont" })).toBeVisible();
+  expect(loginPayload).toEqual({ identifier, password: "FixturePassword123", remember: true });
 });
+
+for (const role of ["staff", "admin"] as const) {
+  test(`shared login opens AVYRON OS for a verified ${role} account`, async ({ page }) => {
+    const identifier = role === "staff" ? "+40700000001" : "admin@example.test";
+    const user = { id: "team-member", email: "team@example.test", roles: ["user", role] };
+    const session = { access_token: "fixture-session", expires_in: 900, user };
+    await page.route("**/api/auth/me", route => route.fulfill({
+      json: { user, profile: { display_name: "Membru de test" }, roles: user.roles },
+    }));
+    await page.route("**/api/auth/login", route => {
+      expect(route.request().postDataJSON()).toEqual({ identifier, password: "FixturePassword123", remember: false });
+      return route.fulfill({ json: role === "admin" ? { mfa_required: true, challenge_token: "fixture-challenge" } : session });
+    });
+    await page.goto("/auth");
+    await page.getByLabel("E-mail sau nume de utilizator").fill(identifier);
+    await page.locator("#li-pass").fill("FixturePassword123");
+    await page.getByRole("button", { name: "Conectează-te", exact: true }).click();
+    if (role === "admin") {
+      await expect(page).toHaveURL(/\/auth$/);
+      await page.route("**/api/auth/mfa/challenge", route => route.fulfill({ json: session }));
+      await page.getByLabel("Cod de securitate").fill("123456");
+      await page.getByRole("button", { name: "Confirmă accesul" }).click();
+    }
+    await expect(page).toHaveURL(/\/profil\?tab=overview$/);
+    await expect(page.getByTestId("page-back-link")).toHaveAttribute("aria-label", "Înapoi la site");
+    await expect(page.getByRole("button", { name: "Deschide Avy Cont" })).toHaveCount(0);
+  });
+}
 
 test("an unverified customer can resend confirmation and recover the same email", async ({ page }) => {
   await page.route("**/api/auth/login", route => route.fulfill({

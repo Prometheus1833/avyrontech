@@ -1,7 +1,6 @@
 export const authCopy = {
   ro: {
-    customerIdentifier: "E-mail sau nume de utilizator",
-    customerIdentifierRequired: "Introdu e-mailul sau numele de utilizator.",
+    sharedIdentifier: "E-mail sau nume de utilizator (telefon pentru membrii echipei)",
     missingVerification: "Nu ai primit confirmarea?",
     verificationRequired: "Confirmă adresa de e-mail înainte să intri în cont.",
     invalidVerification: "Linkul de confirmare nu mai este valabil. Poți solicita un link nou.",
@@ -15,7 +14,7 @@ export const authCopy = {
     accountSection: "Autentificare și înregistrare", staffSection: "Autentificare staff",
     verified: "Adresa a fost confirmată. Te poți autentifica.", emailChanged: "Adresa de email a fost schimbată. Autentifică-te din nou cu noua adresă.", emailUpdated: "Adresa de email a fost actualizată.",
     resend: "Retrimite emailul de confirmare", resendSuccess: "Dacă adresa are un cont neconfirmat, am retrimis linkul.", resendError: "Nu am putut retrimite mesajul acum. Încearcă din nou mai târziu.",
-    useStaffLogin: "Folosește pagina de autentificare a echipei.", clientWarning: "Ești conectat cu un cont de client.", clientOpen: "Deschide contul de client", or: "sau", signOut: "deconectează-te", clientStaffOnly: "Acest cont este de client. Intră din pagina pentru clienți.",
+    clientWarning: "Ești conectat cu un cont de client.", clientOpen: "Deschide contul de client", or: "sau", signOut: "deconectează-te", clientStaffOnly: "Acest cont este de client. Intră din pagina pentru clienți.",
     mfaTitle: "Confirmare în doi pași", mfaIntro: "Introdu codul din aplicația de autentificare sau un cod de recuperare.", securityCode: "Cod de securitate", confirmAccess: "Confirmă accesul", backToLogin: "Revino la autentificare", mfaError: "Codul MFA nu este valid.", mfaEnroll: "Activează autentificarea în doi pași ca să deschizi zonele echipei.",
     identifier: "Email, username sau telefon", remember: "Reține identificatorul", staySignedIn: "Menține-mă conectat", staffSessionDuration: "Pe acest dispozitiv, sesiunea staff expiră după cel mult 7 zile. O poți închide oricând din cont.", invalidCredentials: "Datele de autentificare nu sunt corecte.", loginError: "Autentificarea nu a reușit.",
     registerAs: "Înregistrezi contul ca", yourName: "Numele tău", contactName: "Persoană de contact", contactPlaceholder: "Numele persoanei de contact", organization: "Nume organizație / brand", taxId: "CUI / identificator fiscal", taxHint: "Pentru SRL, PFA și întreprindere individuală.", partnerHint: "Tipul Avyron Partner descrie contul; accesul echipei se atribuie separat de un administrator.",
@@ -27,8 +26,7 @@ export const authCopy = {
     metaStaff: "Acces echipă", metaDescription: "Autentificare și înregistrare în contul Avyron — accesează panoul de proiecte, facturi și mesaje.",
   },
   en: {
-    customerIdentifier: "Email or username",
-    customerIdentifierRequired: "Enter your email or username.",
+    sharedIdentifier: "Email or username (team members can also use their phone)",
     missingVerification: "Didn’t get a verification email?",
     verificationRequired: "Verify your email address before signing in.",
     invalidVerification: "This verification link is no longer valid. You can request a new one.",
@@ -42,7 +40,7 @@ export const authCopy = {
     accountSection: "Sign in and sign up", staffSection: "Team sign in",
     verified: "Your email is verified. You can sign in.", emailChanged: "Your email address has changed. Sign in again with the new address.", emailUpdated: "Your email address has been updated.",
     resend: "Resend verification email", resendSuccess: "If this address has an unverified account, we sent another link.", resendError: "We could not resend the email right now. Please try again later.",
-    useStaffLogin: "Use the staff sign-in page.", clientWarning: "You are signed in with a customer account.", clientOpen: "Open your customer account", or: "or", signOut: "sign out", clientStaffOnly: "This is a customer account. Use the customer sign-in page.",
+    clientWarning: "You are signed in with a customer account.", clientOpen: "Open your customer account", or: "or", signOut: "sign out", clientStaffOnly: "This is a customer account. Use the customer sign-in page.",
     mfaTitle: "Two-step verification", mfaIntro: "Enter the code from your authenticator app or a recovery code.", securityCode: "Security code", confirmAccess: "Confirm access", backToLogin: "Back to sign in", mfaError: "The MFA code is invalid.", mfaEnroll: "Set up two-step verification to access team areas.",
     identifier: "Email, username or phone number", remember: "Remember identifier", staySignedIn: "Keep me signed in", staffSessionDuration: "On this device, a staff session expires after at most 7 days. You can sign out at any time.", invalidCredentials: "These sign-in details are incorrect.", loginError: "Sign-in failed.",
     registerAs: "Create an account as", yourName: "Your name", contactName: "Contact person", contactPlaceholder: "Contact person's name", organization: "Organization / brand name", taxId: "Tax ID / registration number", taxHint: "Required for an LLC, sole trader or individual enterprise.", partnerHint: "Avyron Partner describes your account type; a team administrator grants staff access separately.",

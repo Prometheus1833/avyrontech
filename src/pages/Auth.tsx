@@ -72,8 +72,7 @@ const Auth = ({ staffPage = false }: { staffPage?: boolean }) => {
   const [mfaCode, setMfaCode] = useState("");
   const [initialIdentifier] = useState(storedIdentifier);
   const [rememberIdentifier, setRememberIdentifier] = useState(() => Boolean(initialIdentifier));
-  // Staff use the dedicated /staff entry and normally need the session after
-  // closing or restarting their computer. The visible checkbox remains opt-out.
+  // The dedicated team entry defaults to a persistent session.
   const [keepSignedIn, setKeepSignedIn] = useState(staffPage);
   const [verificationEmail, setVerificationEmail] = useState("");
   const [turnstileEnabled, setTurnstileEnabled] = useState(false);
@@ -119,8 +118,8 @@ const Auth = ({ staffPage = false }: { staffPage?: boolean }) => {
   }, [copy, lang, t.auth.login, staffPage]);
 
   useEffect(() => {
-    if (!loading && user && !emailChangeToken && (!staffPage || isStaff)) navigate(destination(isStaff), { replace: true });
-  }, [user, loading, isStaff, destination, navigate, emailChangeToken, staffPage]);
+    if (!loading && !submitting && user && !emailChangeToken && (!staffPage || isStaff)) navigate(destination(isStaff), { replace: true });
+  }, [user, loading, submitting, isStaff, destination, navigate, emailChangeToken, staffPage]);
 
   useEffect(() => {
     if (!user || !emailChangeToken) return;
@@ -173,7 +172,7 @@ const Auth = ({ staffPage = false }: { staffPage?: boolean }) => {
     setLoginIssue("");
     setSubmitting(true);
     try {
-      const result = await cfAuth.login(data.identifier, data.password, keepSignedIn, staffPage ? "staff" : "customer");
+      const result = await cfAuth.login(data.identifier, data.password, keepSignedIn, staffPage ? "staff" : undefined);
       if ("mfa_required" in result) {
         setMfaChallenge(result.challenge_token);
         setMfaCode("");
@@ -203,7 +202,7 @@ const Auth = ({ staffPage = false }: { staffPage?: boolean }) => {
         setResendFeedback("");
         setShowResend(true);
       } else {
-        const problem = message === "login_portal_mismatch" ? (staffPage ? copy.clientStaffOnly : copy.useStaffLogin)
+        const problem = staffPage && message === "login_portal_mismatch" ? copy.clientStaffOnly
           : message === "invalid_credentials" ? copy.invalidCredentials
           : message === "rate_limited" ? copy.rateLimited
           : message === "account_disabled" ? copy.accountDisabled : copy.loginError;
@@ -369,11 +368,11 @@ const Auth = ({ staffPage = false }: { staffPage?: boolean }) => {
               <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-3">
                 {loginIssue && <p role="alert" className="auth-feedback">{loginIssue}</p>}
                 <div className="space-y-1.5">
-                  <Label htmlFor="li-identifier">{staffPage ? copy.identifier : copy.customerIdentifier}</Label>
+                  <Label htmlFor="li-identifier">{staffPage ? copy.identifier : copy.sharedIdentifier}</Label>
                   <Input id="li-identifier" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false}
                     aria-invalid={Boolean(loginForm.formState.errors.identifier)} aria-describedby={loginForm.formState.errors.identifier ? "li-identifier-error" : undefined} {...loginForm.register("identifier")} />
                   {loginForm.formState.errors.identifier && (
-                    <p id="li-identifier-error" className="text-xs text-destructive">{staffPage ? authValidationMessage(loginForm.formState.errors.identifier.message, lang) : copy.customerIdentifierRequired}</p>
+                    <p id="li-identifier-error" className="text-xs text-destructive">{authValidationMessage(loginForm.formState.errors.identifier.message, lang)}</p>
                   )}
                 </div>
                 <div className="space-y-1.5">
