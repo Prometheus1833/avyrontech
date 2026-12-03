@@ -19,6 +19,8 @@ Configuratoarele sunt prima secțiune de lucru pentru cele 16 servicii publice. 
 | 8. Extindere comercială | Parteneri, AI Core, cost guard, Brand Kit, Smart Packs și AVY Connect | EXTEND. Fiecare furnizor, cost, integrare și parteneriat necesită dovezi de funcționare. |
 | 9. Lansare etapizată | Build static, Pages, Worker, teste, review GitHub și GSC | VERIFY. După publicarea autorizată, verifică răspunsurile reale și rezultatele recrawl pe cohorta publică. |
 
+Arhiva de familie și cartea de povești păstrează în aceeași copie privată membrii, părinții declarați, fotografiile și conținutul editorial. Legăturile circulare, duplicate și referințele orfane sunt respinse. Generațiile derivă numai din relațiile introduse. Edițiile HTML și EPUB includ arborele. O carte nouă poate importa arborele, fotografiile și poveștile din arhivă. Colaborarea prin invitație și revocare necesită încă implementare.
+
 ## Proprietatea datelor și verificarea integrărilor
 
 | Domeniu | Referință în repository | Decizie |

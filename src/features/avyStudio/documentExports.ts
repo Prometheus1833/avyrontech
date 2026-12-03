@@ -1,4 +1,5 @@
 import { zipSync, strToU8 } from "fflate";
+import { familyRecords } from "./familyTree";
 import { fold, calendarText } from "@/shared/calendarFiles";
 import { csvCell, escapeMarkup } from "@/shared/digitalExportFiles";
 import {
@@ -80,6 +81,16 @@ export function additionalDocumentFile(
       )
       .join(""),
   }));
+  if (doc.family?.length) {
+    if (!doc.photos?.some(Boolean) && doc.entries.every(row => row.every(value => !value.trim()))) chapters.length = 0;
+    const ro = lang === "ro";
+    chapters.unshift({
+      id:"family-tree", title:ro ? "Arbore genealogic" : "Family tree", image:null,
+      body:"<ol>" + familyRecords(doc.family,ro).map(({title,parents,generation}) =>
+        "<li>" + (ro ? "Generația " : "Generation ") + generation + " · " + xml(title) +
+        (parents ? " · " + (ro ? "Părinți" : "Parents") + " · " + xml(parents) : "") + "</li>").join("") + "</ol>",
+    });
+  }
   const contents = lang === "ro" ? "Cuprins" : "Contents";
   const nav = base(
     doc.title,
