@@ -74,3 +74,41 @@ describe("private warranty certificate", () => {
     expect(passport.body.textContent).not.toContain("00019");
   });
 });
+
+describe("local service request", () => {
+  it.each([true, false])("exports the request separately from the certificate and QR source (ro=%s)", async ro => {
+    const deliver = vi.fn<(name: string, file: Blob) => void>();
+    const page = render(<FreeExportContext.Provider value={deliver}>
+      <ProductPassport ro={ro} />
+    </FreeExportContext.Provider>);
+    const details = page.getByText(ro ? "Solicitare de service" : "Service request", {selector: "summary"}).closest("details")!;
+    details.open = true;
+    const request = within(details);
+    const fill = (label: string, value: string) =>
+      fireEvent.change(request.getByLabelText(label), {target: {value}});
+    fill(ro ? "Produs și model" : "Product and model", "Model A");
+    fill(ro ? "Emitent" : "Issuer", "Example Co");
+    fill(ro ? "Beneficiar" : "Warranty holder", "Customer B");
+    fill(ro ? "Data solicitării" : "Request date", "2026-12-03");
+    const issue = ro ? "Problema observată" : "Observed problem";
+    fill(issue, "   ");
+    const download = request.getByRole("button");
+    expect(download).toBeDisabled();
+    fill(issue, "Panel <A>\nLoose hinge");
+    fireEvent.click(download);
+    expect(deliver).toHaveBeenCalledTimes(1);
+    const [filename, file] = deliver.mock.calls[0];
+    expect(filename).toBe(ro ? "solicitare-service.html" : "service-request.html");
+    const doc = new DOMParser().parseFromString(await readFile(file), "text/html");
+    expect(doc.documentElement.lang).toBe(ro ? "ro" : "en");
+    expect(Array.from(doc.querySelectorAll("dd"), el => el.textContent)).toEqual([
+      "Model A", "Example Co", "Customer B", "2026-12-03", "Panel <A>\nLoose hinge",
+    ]);
+    const cert = page.getByText(ro ? "Certificat de garanție" : "Warranty certificate", {selector: "summary"}).closest("details")!;
+    cert.open = true;
+    expect(within(cert).getByLabelText(ro ? "Beneficiar" : "Warranty holder")).toHaveValue("");
+    expect(within(cert).getByRole("button")).toBeDisabled();
+    expect(page.getByTestId("qr-source")).not.toHaveTextContent("Loose hinge");
+    expect(page.container.querySelector("article")).not.toHaveTextContent("Customer B");
+  });
+});
