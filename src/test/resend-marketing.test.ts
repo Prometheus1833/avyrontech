@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { randomBytes } from "node:crypto";
+import { Webhook } from "svix";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   campaignHtml,
@@ -6,6 +8,7 @@ import {
   resendMarketingStatus,
   suppressResendContact,
   syncResendContact,
+  verifyResendWebhook,
 } from "../../cloudflare/workers/api/src/resendMarketing";
 import type { Env } from "../../cloudflare/workers/api/src/types";
 
@@ -19,6 +22,25 @@ const env = {
 afterEach(() => vi.restoreAllMocks());
 
 describe("Resend marketing transport", () => {
+  it("reads a signed delivery event when Svix verifies without returning the payload", () => {
+    const secret = "whsec_" + randomBytes(32).toString("base64");
+    const now = new Date();
+    const payload = JSON.stringify({ type: "email.delivered", data: { email_id: "mail-1" } });
+    const headers = new Headers({
+      "svix-id": "evt-test",
+      "svix-timestamp": String(Math.floor(now.getTime() / 1000)),
+      "svix-signature": new Webhook(secret).sign("evt-test", now, payload),
+    });
+    const verify = Webhook.prototype.verify;
+    vi.spyOn(Webhook.prototype, "verify").mockImplementation(function (this: Webhook, ...args) {
+      verify.apply(this, args);
+      return undefined;
+    });
+    const configured = { ...env, RESEND_WEBHOOK_SECRET: secret };
+    expect(verifyResendWebhook(configured, payload, headers)).toEqual(JSON.parse(payload));
+    expect(() => verifyResendWebhook(configured, "{}", headers)).toThrow();
+  });
+
   it("reports configuration without exposing secret values", () => {
     expect(resendMarketingStatus(env)).toMatchObject({ configured: true, apiKey: true, segment: true, sender: true, webhook: false, isolatedSender: true });
     expect(JSON.stringify(resendMarketingStatus(env))).not.toContain("test-key");

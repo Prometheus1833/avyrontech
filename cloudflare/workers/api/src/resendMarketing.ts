@@ -166,13 +166,16 @@ export type ResendWebhookEvent = {
 
 export function verifyResendWebhook(env: Env, payload: string, headers: Headers): ResendWebhookEvent {
   if (!env.RESEND_WEBHOOK_SECRET) throw new ResendMarketingError("Webhook Resend neconfigurat", 503);
-  const verified = new Webhook(env.RESEND_WEBHOOK_SECRET).verify(payload, {
+  new Webhook(env.RESEND_WEBHOOK_SECRET).verify(payload, {
     "svix-id": headers.get("svix-id") || "",
     "svix-timestamp": headers.get("svix-timestamp") || "",
     "svix-signature": headers.get("svix-signature") || "",
   });
-  if (!verified || typeof verified !== "object") throw new Error("Invalid webhook payload");
-  return verified as ResendWebhookEvent;
+  const event: unknown = JSON.parse(payload);
+  if (!event || typeof event !== "object" || !("type" in event) || typeof event.type !== "string") {
+    throw new Error("Invalid webhook payload");
+  }
+  return event as ResendWebhookEvent;
 }
 
 /** Read only the native campaign's provider record. Never import or send unrelated broadcasts. */

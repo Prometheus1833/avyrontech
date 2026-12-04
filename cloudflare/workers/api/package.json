@@ -28,6 +28,9 @@
   },
   "overrides": {
     "sharp": "0.35.5",
+    "standardwebhooks": {
+      "@stablelib/ed25519": "2.1.1"
+    },
     "ws": "8.23.1"
   }
 }
