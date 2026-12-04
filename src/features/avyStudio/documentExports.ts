@@ -67,6 +67,7 @@ export function additionalDocumentFile(
   const chapters = doc.entries.map((row, i) => ({
     id: "chapter-" + (i + 1),
     title: row[0],
+    image: doc.photos?.[i],
     body: row
       .slice(1)
       .map((text, j) =>
@@ -84,18 +85,20 @@ export function additionalDocumentFile(
     doc.title,
     `<h1>${xml(doc.title)}</h1><nav epub:type="toc"><h2>${contents}</h2><ol>${chapters.map((c) => `<li><a href="${c.id}.xhtml">${xml(c.title)}</a></li>`).join("")}</ol></nav>`,
   );
-  const pkg = `<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="book-id">urn:uuid:${crypto.randomUUID()}</dc:identifier><dc:title>${xml(doc.title)}</dc:title><dc:language>${lang}</dc:language><meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d{3}Z$/, "Z")}</meta></metadata><manifest><item id="toc" href="contents.xhtml" media-type="application/xhtml+xml" properties="nav"/>${chapters.map((c) => `<item id="${c.id}" href="${c.id}.xhtml" media-type="application/xhtml+xml"/>`).join("")}</manifest><spine><itemref idref="toc"/>${chapters.map((c) => `<itemref idref="${c.id}"/>`).join("")}</spine></package>`;
+  const photoManifest = chapters.filter(c=>c.image).map(c=>`<item id="photo-${c.id}" href="${c.id}.jpg" media-type="image/jpeg"/>`).join("");
+  const pkg = `<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="book-id">urn:uuid:${crypto.randomUUID()}</dc:identifier><dc:title>${xml(doc.title)}</dc:title><dc:language>${lang}</dc:language><meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d{3}Z$/, "Z")}</meta></metadata><manifest>${photoManifest}<item id="toc" href="contents.xhtml" media-type="application/xhtml+xml" properties="nav"/>${chapters.map((c) => `<item id="${c.id}" href="${c.id}.xhtml" media-type="application/xhtml+xml"/>`).join("")}</manifest><spine><itemref idref="toc"/>${chapters.map((c) => `<itemref idref="${c.id}"/>`).join("")}</spine></package>`;
   const archive = zipSync({
     mimetype: [strToU8("application/epub+zip"), { level: 0 }],
     "META-INF/container.xml": strToU8(
       '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="Book/package.opf" media-type="application/oebps-package+xml"/></rootfiles></container>',
     ),
+    ...Object.fromEntries(chapters.filter(c=>c.image).map(c=>["Book/"+c.id+".jpg", Uint8Array.from(atob(c.image!), char=>char.charCodeAt(0))])),
     "Book/package.opf": strToU8(pkg),
     "Book/contents.xhtml": strToU8(nav),
     ...Object.fromEntries(
       chapters.map((c) => [
         "Book/" + c.id + ".xhtml",
-        strToU8(base(c.title, "<h1>" + xml(c.title) + "</h1>" + c.body)),
+        strToU8(base(c.title, "<h1>" + xml(c.title) + "</h1>" + (c.image ? `<img src="${c.id}.jpg" alt="${xml(c.title)}" style="max-width:100%;height:auto"/>` : "") + c.body)),
       ]),
     ),
   });

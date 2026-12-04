@@ -215,6 +215,12 @@ leadsRouter.get("/api/leads", async (c) => {
   const filters: string[] = ["lead.deleted_at IS NULL", archived === "1" ? "lead.archived_at IS NOT NULL" : "lead.archived_at IS NULL"];
   if (organizationId) { filters.push("lead.organization_id = ?"); values.push(organizationId); }
   if (stage) { filters.push("lead.lifecycle_stage = ?"); values.push(stage); }
+  const sourceGroup = c.req.query("sourceGroup");
+  if (sourceGroup !== undefined) {
+    if (sourceGroup !== "studio-print" && sourceGroup !== "studio-quote") return c.json({error:{code:"invalid_filter"}},400);
+    filters.push("lead.source GLOB ?");
+    values.push("website:" + sourceGroup + "-*");
+  }
   const visibility=leadReadPredicate(userId,!!platformRole||capabilityRead);
   filters.push(visibility.sql);values.push(...visibility.values);
   const where = filters.length ? `WHERE ${filters.join(" AND ")}` : "";

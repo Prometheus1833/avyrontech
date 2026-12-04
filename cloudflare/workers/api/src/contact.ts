@@ -1,3 +1,4 @@
+import { isPrintEnquiryService, parsePrintRequest, printRequestSummary } from "../../../../src/shared/studioPrintRequest";
 import { isStudioQuoteService } from "../../../../src/shared/studioQuoteServices";
 import { scanUpload, antivirusFailure, putScannedObject } from "./malware";
 // Formularul public „Vreau exemplu gratuit”.
@@ -46,15 +47,16 @@ contactRouter.post("/api/contact/demo", async (c) => {
   const business = clean(form.get("business"), 80);
   const phone = clean(form.get("phone"), 30);
   const email = clean(form.get("email"), 120);
-  const description = clean(form.get("description"), 2000);
+  let description = clean(form.get("description"), 2000);
   const website = clean(form.get("website"), 200);
   const lang = clean(form.get("lang"), 5) || "ro";
   // Configuratoarele de produs (ex: blog profesional) trimit și oferta calculată.
   const product = clean(form.get("product"), 60);
   const studioQuote = product.startsWith("studio-quote-") && isStudioQuoteService(product.slice("studio-quote-".length));
+  const printService = product.startsWith("studio-print-") ? product.slice("studio-print-".length) : null;
   const partnership = product === "avy-partner";
-  const requestTitle = partnership ? "Propunere de parteneriat AVY Partner" : studioQuote ? "Cerere de ofertă AVY Studio" : "Cerere exemplu gratuit";
-  const configJson = clean(form.get("config"), 4000);
+  const requestTitle = partnership ? "Propunere de parteneriat AVY Partner" : printService !== null ? "Cerere de tipar AVY Studio" : studioQuote ? "Cerere de ofertă AVY Studio" : "Cerere exemplu gratuit";
+  let configJson = clean(form.get("config"), 4000);
   const estimateRon = Number.parseInt(clean(form.get("estimate"), 12), 10);
 
   // 1) Honeypot — botul completează câmpul ascuns, omul nu.
@@ -93,8 +95,8 @@ contactRouter.post("/api/contact/demo", async (c) => {
 
   const errors: string[] = [];
   if (name.length < 2) errors.push("name");
-  if (business.length < 2) errors.push("business");
-  if (!partnership && phone.length < 6) errors.push("phone");
+  if (printService === null && business.length < 2) errors.push("business");
+  if (!partnership && (printService === null || phone) && phone.length < 6) errors.push("phone");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) errors.push("email");
   if (partnership && description.length < 10) errors.push("description");
   if (errors.length) return c.json({ error: "Câmpuri invalide", fields: errors }, 400);
@@ -105,7 +107,25 @@ contactRouter.post("/api/contact/demo", async (c) => {
   const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
   if (files.length > MAX_FILES) return c.json({ error: `Maxim ${MAX_FILES} fișiere` }, 400);
 
-  const leadId = crypto.randomUUID();
+  if (product.startsWith("studio-quote-") && !studioQuote) return c.json({error:"unknown_studio_service"},400);
+  let leadId: string = crypto.randomUUID();
+  if (printService !== null) {
+    const requestId = form.get("request_id");
+    if (!isPrintEnquiryService(printService) || files.length || website || typeof requestId !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+      return c.json({error:"invalid_print_request"},400);
+    }
+    let raw: unknown;
+    try { raw = JSON.parse(configJson); } catch { return c.json({error:"invalid_configuration"},400); }
+    const config = parsePrintRequest(printService, raw);
+    if (!config) return c.json({error:"invalid_configuration"},400);
+    configJson = JSON.stringify(config);
+    description = printRequestSummary(printService, config, lang === "en");
+    // Opaque stable reference for an exact retry. Never write the same inquiry or send its notification twice.
+    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([product, requestId, email.toLowerCase(), name, business, phone, lang, config])));
+    const hex = [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+    leadId = [hex.slice(0,8),hex.slice(8,12),"8"+hex.slice(13,16),"8"+hex.slice(17,20),hex.slice(20,32)].join("-");
+  }
   const attachments: Attachment[] = [];
   let total = 0;
 
@@ -178,15 +198,20 @@ contactRouter.post("/api/contact/demo", async (c) => {
 
   // D1 is the source of truth; R2 stores only the attachment objects.
   try {
-    await c.env.DB.prepare(
+    const inserted = await c.env.DB.prepare(
       `INSERT INTO leads (id,source,name,business,phone,email,message,website,language,attachments_json,product,config_json,estimate_ron,status,delivery_status,created_at,updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?, 'new','pending',?,?)`,
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?, 'new','pending',?,?) ${printService === null ? "" : "ON CONFLICT(id) DO NOTHING"}`,
     ).bind(
       leadId, product ? `website:${product}` : "website:cta-demo", name, business, phone, email.toLowerCase(),
       description || null, website || null, lang, JSON.stringify(stored),
-      product || null, configJson || null, Number.isFinite(estimateRon) ? estimateRon : null,
+      product || null, configJson || null, printService === null && Number.isFinite(estimateRon) ? estimateRon : null,
       Date.now(), Date.now(),
     ).run();
+    if (printService !== null && inserted.meta.changes === 0) {
+      const row = await c.env.DB.prepare("SELECT delivery_status FROM leads WHERE id=?").bind(leadId).first<{delivery_status:string}>();
+      if (!row) return c.json({error:"request_unconfirmed"},503);
+      return c.json({ok:true,saved:true,leadId,delivered:row.delivery_status === "sent"});
+    }
   } catch (error) {
     await Promise.all(stored.map((key) => c.env.FILES.delete(key).catch((cleanupError) =>
       console.error(JSON.stringify({ event: "lead_r2_orphan_cleanup_failed", leadId, code: "storage_unavailable" })),
@@ -206,7 +231,7 @@ contactRouter.post("/api/contact/demo", async (c) => {
     description,
     files: attachments.map((a) => a.filename),
     lang,
-    source: studioQuote || partnership ? `website:${product}` : "website:cta-demo",
+    source: studioQuote || printService !== null || partnership ? `website:${product}` : "website:cta-demo",
   });
   c.executionCtx?.waitUntil?.(sinkPromise.then(() => undefined));
 
@@ -240,7 +265,7 @@ contactRouter.post("/api/contact/demo", async (c) => {
     from: c.env.SMTP_FROM ? `Avyron Website <${c.env.SMTP_FROM}>` : undefined,
     to,
     replyTo: email,
-    subject: `${requestTitle} — ${name} (${business})`,
+    subject: `${requestTitle} — ${name}${business ? " (" + business + ")" : ""}`,
     text: lines.join("\n"),
     html,
     attachments,

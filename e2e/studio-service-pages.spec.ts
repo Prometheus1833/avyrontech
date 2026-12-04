@@ -1,4 +1,4 @@
-import {registerStudioSession,confirmFile} from "./studio-account";
+import {prepareStudioContact,registerStudioSession,confirmFile} from "./studio-account";
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { categoryPaths, publicStudioCategories, studioInDevelopment } from "../src/features/avyStudio/registry";
@@ -24,6 +24,7 @@ test("every service has a bilingual public page and a working primary destinatio
           mainHeadings: document.querySelectorAll("main h1").length,
           action: header?.querySelector("a[href^='#']")?.textContent?.trim(),
           alternates: ["ro", "en"].map(lang => document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`)?.getAttribute("href")),
+          genericNavOffer: !!document.querySelector("header a[title][href$='#cta']"),
           example: header?.querySelector("aside h2")?.textContent,
           title: document.title,
           noindex: /\bnoindex\b/.test(document.querySelector('meta[name="robots"]')?.getAttribute("content") ?? ""),
@@ -52,6 +53,7 @@ test("every service has a bilingual public page and a working primary destinatio
         description,
         answer: question,
         example: undefined,
+        genericNavOffer: false,
         canonical: "https://avyron.ro" + path,
         socialImage: expect.stringMatching(/^https:\/\/avyron\.ro\/images\/avy-studio\//),
         destination: true,
@@ -63,20 +65,7 @@ test("every service has a bilingual public page and a working primary destinatio
 
 test("packaging quote reviews the selected material and submits it once to the lead pipeline", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.addInitScript(() => {
-    window.turnstile = {
-      render: (_element, options) => {
-        expectAction(options.action);
-        queueMicrotask(() => (options.callback as (value: string) => void)("playwright-quote"));
-        return "quote-widget";
-      },
-      remove: () => undefined,
-      reset: () => undefined,
-    };
-    function expectAction(action: unknown) {
-      if (action !== "contact-demo") throw new Error("Unexpected test widget action");
-    }
-  });
+  await prepareStudioContact(page);
   let submissions = 0;
   await page.route("**/api/public/digital/offers/service-studio-assisted-ambalaje-personalizate", route => route.fulfill({ json: {
     offer: { name: "Personalizare etichetă", amount: 8000, terms: "", revision: "a".repeat(64), formats: ["svg"], assisted: true, whatsapp: false }
@@ -143,7 +132,7 @@ test("a home record round trips through an editable backup and printable HTML", 
   await registerStudioSession(page);
   await page.goto("/pasaport-locuinta");
   const editor=page.getByRole("region",{name:"Dosarul locuinței"});
-  await editor.getByRole("button",{name:"Pornește de la un model"}).click();
+  await editor.getByRole("button",{name:"Adaugă rubricile"}).click();
   await expect(editor.getByLabel("Echipament și amplasare").first()).toHaveValue("Sistem de încălzire");
   await editor.getByLabel("Machetă pentru documentul imprimabil").selectOption("register");
   await editor.getByLabel("Numele dosarului").fill("Istoric apartament");
@@ -259,6 +248,7 @@ test("staff use the same Studio inventory for public offers and development serv
   await registry.getByLabel("Caută un serviciu").fill("calculator");
   await expect(registry.getByText("În dezvoltare", {exact:true})).toBeVisible();
   await expect(registry.getByRole("link")).toHaveCount(0);
+  await expect(registry.getByRole("button", {name:"Deschide configuratorul intern"})).toHaveCount(0);
 });
 
 test("loyalty totals follow the customer's card codes and signed entries", async ({page}) => {
@@ -272,4 +262,66 @@ test("loyalty totals follow the customer's card codes and signed entries", async
   await expect(editor.getByRole("region",{name:"Solduri pe card"})).toContainText("23 puncte");
   await editor.getByLabel("Puncte acordate sau utilizate").last().fill("de verificat");
   await expect(editor.getByRole("region",{name:"Solduri pe card"})).not.toContainText("23 puncte");
+});
+
+test("an album page keeps its own photo in the offline edition",async({page})=>{
+  await registerStudioSession(page);
+  await page.goto("/cadouri-digitale");
+  const editor=page.locator("#service-editor");
+  await editor.getByRole("textbox").first().fill("Cadoul nostru");
+  await editor.getByLabel("Titlul dedicației",{exact:false}).fill("Fotografie de familie");
+  const pixels=await page.evaluate(()=>{
+    const canvas=document.createElement("canvas");
+    canvas.width=64; canvas.height=64;
+    const context=canvas.getContext("2d")!;
+    context.fillStyle="#315767"; context.fillRect(0,0,64,64);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  await editor.getByLabel("Fotografie pentru această pagină").setInputFiles({name:"familie.png",mimeType:"image/png",buffer:Buffer.from(pixels,"base64")});
+  await expect(editor.getByRole("img",{name:"Fotografie de familie"})).toHaveAttribute("src",/^data:image\/jpeg;base64,/);
+  const event=page.waitForEvent("download");
+  await editor.getByRole("button",{name:"Descarcă albumul pentru browser"}).click();
+  await confirmFile(page);
+  const html=await readFile((await (await event).path())!,"utf8");
+  expect(html).toContain('src="data:image/jpeg;base64,');
+  expect(html).not.toContain("familie.png");
+});
+
+test("assessments recalculate the score when questions are moved and removed",async({page})=>{
+  await page.goto("/teste-profesionale");
+  const form=page.locator("#studio-quote");
+  await form.getByLabel("Întrebare 1",{exact:true}).fill("Când se aprobă documentul?");
+  await form.getByLabel("Punctaj maxim 1",{exact:true}).fill("25");
+  await form.getByRole("button",{name:"Adaugă o întrebare"}).click();
+  await form.getByLabel("Întrebare 2",{exact:true}).fill("Cine semnează?");
+  await form.getByLabel("Punctaj maxim 2",{exact:true}).fill("10");
+  await expect(form.locator("output")).toContainText("35");
+  await form.getByRole("button",{name:"Mută mai sus · 2"}).click();
+  await expect(form.getByLabel("Întrebare 1",{exact:true})).toHaveValue("Cine semnează?");
+  await form.getByRole("button",{name:"Elimină · 2"}).click();
+  await expect(form.locator("output")).toContainText("10");
+});
+
+test("keeps the prerendered card configurator visible while the Studio module downloads",async({page})=>{
+  let release!:()=>void;
+  const gate = new Promise<void>(resolve=>{release=resolve;});
+  let intercepted!:()=>void;
+  const requested = new Promise<void>(resolve=>{intercepted=resolve;});
+  await page.route(/\/assets\/Studio-[\w-]+\.js$/,async route=>{
+    intercepted();
+    await gate;
+    await route.continue();
+  });
+  const navigation=page.goto("/carte-de-vizita/",{waitUntil:"commit"});
+  try {
+    await navigation;
+    await requested;
+    await expect(page.locator("#card-designer")).toBeVisible();
+    await expect(page.locator("#card-designer").getByLabel("Nume",{exact:true})).toBeDisabled();
+    await expect(page.getByText("Se încarcă pagina…",{exact:true})).toHaveCount(0);
+    await expect(page.locator('link[rel="modulepreload"][href*="/Studio-"]')).toHaveCount(1);
+  } finally {release();}
+  const card=page.locator("#card-designer");
+  await card.getByLabel("Nume",{exact:true}).fill("Card personal");
+  await expect(card.locator("svg text").filter({hasText:"Card personal"}).first()).toBeVisible();
 });

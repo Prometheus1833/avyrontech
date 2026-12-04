@@ -156,10 +156,10 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
   const primaryId = isCard ? "card-designer" : digitalItem ? "digital-designer" : isLogo ? "logo-workshops" : quoteService ? "studio-quote" : "service-editor";
   return (
     <>
-      <Nav />
+      <Nav cta={null} />
       <main data-studio-section={division?.id ?? "studio"} data-studio-formats={category ? publicStudioFormats(category.id).join(" ") : undefined} className="mx-auto max-w-6xl px-4 pb-20 pt-24 sm:px-7">
         {category && (
-          <nav aria-label={ro ? "Înapoi la servicii" : "Back to services"} className="mb-2 pl-14 sm:pl-0">
+          <nav aria-label={ro ? "Înapoi la servicii" : "Back to services"} className="mb-2 pl-14 sm:pl-20 2xl:pl-0">
             {state?.studioOrigin === true
               ? <button type="button" className={linkStyle} onClick={() => navigate(-1)}>
                   <ArrowLeft size={17} aria-hidden />{ro ? "Înapoi" : "Back"}
@@ -218,7 +218,12 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
               <a href={"#" + primaryId} onClick={event => {
                 if (!state?.studioOrigin) return;
                 event.preventDefault();
-                document.getElementById(primaryId)?.scrollIntoView();
+                const target = document.getElementById(primaryId);
+                if (target) {
+                  target.tabIndex = -1;
+                  target.focus({preventScroll:true});
+                  target.scrollIntoView();
+                }
               }} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-semibold text-slate-950 hover:bg-cyan-100">
                 {isDigitalCard ? smartCard ? (ro ? "Configurează Smart Card" : "Set up your smart card") : (ro ? "Adaugă contactele de urgență" : "Add emergency contacts") : pageCopy?.[2]} <ArrowRight size={16} aria-hidden/>
               </a>
@@ -233,7 +238,6 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
         )}
         {category ? (
           <>
-            <StudioWorkflow service={category.id} lang={lang} cardType={cardType} />
             {quoteService && <StudioQuote item={quoteService} heading={heading} lang={lang} />}
             {artifact && (!smartCard || emergencyOpened) && <div hidden={smartCard}><ServiceDocumentEditor service={artifact} ro={ro} /></div>}
             {isCard && <fieldset disabled={workspaceBusy} className="min-w-0"><CardDesigner fields={cardFields} onChange={setCardFields} lang={lang} mode={cardFormat} /></fieldset>}
@@ -273,7 +277,10 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
               </p>}
             </div>}
             {!smartCard && <ProductionEnquiry item={category.id} en={!ro} cardFields={isBusinessCard ? cardFields : undefined} />}
-            {pageCopy && (
+            <details className="my-5 border-y py-2">
+              <summary className="min-h-11 cursor-pointer py-3 font-semibold">{ro ? "Utilizare și formate" : "Usage and file formats"}</summary>
+              <StudioWorkflow service={category.id} lang={lang} cardType={cardType} />
+              {pageCopy && (
               <section aria-labelledby="studio-answer" className="my-6 rounded-2xl border bg-muted/40 p-5 sm:p-7">
                 <h2 id="studio-answer" className="font-display text-xl font-bold">{pageCopy[3]}</h2>
                 <p className="mt-2 max-w-3xl leading-relaxed text-muted-foreground">{pageCopy[4]}</p>
@@ -282,6 +289,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
                 </Link>}
               </section>
             )}
+            </details>
             <StudioExampleIdea service={category.id} division={category.division} lang={lang} />
 
           </>

@@ -116,6 +116,18 @@ test("provider catalog routes use documented hosts, refuse redirects and screen 
   expect(adapters.printoteca.listCatalog).toBeUndefined();
   expect(adapters.printurionline.listCatalog).toBeUndefined();
 });
+test("technical lookups check the mapped print configuration and exact regional stock",async()=>{
+  const send = vi.fn<typeof fetch>();
+  const json = (body:unknown)=>new Response(JSON.stringify(body));
+  send.mockResolvedValueOnce(json({properties:[{title:"Stock",locked:false,options:[{name:"Matte"}]}]}));
+  expect(await adapters.printcom.getTechnicalDetails!({STUDIO_PRINTCOM_STAGING_KEY:"test"},"cards",send)).toEqual({kind:"configuration",groups:[{title:"Stock",locked:false,options:["Matte"]}]});
+  expect(send.mock.calls[0]).toMatchObject(["https://api.stg.print.com/products/cards",{method:"GET",redirect:"error",headers:{Authorization:"PrintApiKey test"}}]);
+  const stock = {productsAvailability:[{productUid:"book",availability:[{stockRegionUid:"EU",status:"non-stockable"}]}]};
+  send.mockResolvedValueOnce(json(stock)).mockResolvedValueOnce(json(stock));
+  expect(await adapters.gelato.getTechnicalDetails!({STUDIO_GELATO_CATALOG_KEY:"test"},"book",send)).toEqual({kind:"eu-stock",status:"non-stockable",replenishment:null});
+  expect(send.mock.calls[1]).toMatchObject(["https://product.gelatoapis.com/v3/stock/region-availability",{method:"POST",body:JSON.stringify({products:["book"]})}]);
+  await expect(adapters.gelato.getTechnicalDetails!({STUDIO_GELATO_CATALOG_KEY:"test"},"frame",send)).rejects.toThrow("stock_unverified");
+});
 test("admin rehearsals are isolated, idempotent, expire and record each successful state change once", async () => {
   const db = new DatabaseSync(":memory:");
   try {
@@ -140,6 +152,7 @@ test("admin rehearsals are isolated, idempotent, expire and record each successf
         "utf8",
       ),
     );
+    db.exec(readFileSync("cloudflare/d1/migrations/0132_studio_supplier_qualification.sql","utf8"));
     const env = {
       DB: {
         prepare: (sql: string) => ({
@@ -185,6 +198,7 @@ test("admin rehearsals are isolated, idempotent, expire and record each successf
         costs,
       };
     expect((await call("rehearsals", draft)).status).toBe(403);
+    expect((await call("variants/history")).status).toBe(403);
     actor = "a";
     const variant = {
       sku: "TEST-PRODUCT",
@@ -205,17 +219,46 @@ test("admin rehearsals are isolated, idempotent, expire and record each successf
     ).toBe(409);
     expect((await call("variants", variant)).status).toBe(200);
     expect(await (await call("catalog/gelato", {})).json()).toEqual({items:[{key:"test-sku",label:"carte-de-vizita"}]});
+    const qualification = {sku:variant.sku,supplier:variant.supplier,key:variant.key,revision:1};
+    const queryQualification=(revision:number)=>"qualification?"+new URLSearchParams({...qualification,revision:String(revision)});
+    const approve=(scope:string,revision:number,expected=0)=>call("qualification",{...qualification,revision,scope,decision:"approved",evidence:"FIXTURE-APPROVAL",expected,confirmed:true});
+    actor="visitor";
+    expect((await call(queryQualification(1))).status).toBe(403);
+    expect((await call("suppliers")).status).toBe(403);
+    expect((await approve("supplier",1)).status).toBe(403);
+    actor="a";
+    expect(await (await call(queryQualification(1))).json()).toMatchObject({qualified:false,checks:Array(4).fill({decision:"pending",revision:0})});
+    expect((await approve("variant",1)).status).toBe(409);
+    for(const scope of ["supplier","division","service"]) expect((await approve(scope,1)).status).toBe(200);
+    expect((await approve("supplier",1)).status).toBe(409);
+    const registry=await (await call("suppliers")).json() as {items:Record<string,unknown>[]};
+    expect(registry.items).toHaveLength(4);
+    expect(registry.items.find(row=>row.id==="gelato")).toMatchObject({technicalLookup:true,credentialConfigured:false,decision:"approved",productionOrders:false});
+    expect(registry.items.find(row=>row.id==="printoteca")).toMatchObject({technicalLookup:false,credentialConfigured:null,decision:"pending",productionOrders:false});
     expect((await call("variants", variant)).status).toBe(409);
     expect(
       (await call("variants", { ...variant, version: 1, stage: "suspended" }))
         .status,
     ).toBe(200);
     expect(await (await call("catalog/gelato", {})).json()).toEqual({items:[]});
+    const historyUrl = "variants/history?sku=TEST-PRODUCT&supplier=gelato&key=test-mat";
+    expect(await (await call(historyUrl)).json()).toMatchObject({items:[{stage:"suspended",revision:2},{stage:"documented",revision:1}],next:null});
+    expect(await (await call(historyUrl + "&before=2")).json()).toMatchObject({items:[{revision:1}]});
+    expect((await call("variants?before=0")).status).toBe(400);
+    expect((await call("catalog/gelato/test-sku/details",{})).status).toBe(409);
     expect((await call("rehearsals", { ...draft, quantity:99 })).status).toBe(400);
     expect(await (await call("variants")).json()).toMatchObject({
       items: [{ stage: "suspended", revision: 2, accounting_code: "TEST-ART" }],
     });
 
+    expect((await call("variants",{...variant,version:2,stage:"sample_verified"})).status).toBe(200);
+    expect((await call(queryQualification(2))).status).toBe(409);
+    expect((await approve("variant",3)).status).toBe(200);
+    expect(await (await call(queryQualification(3))).json()).toMatchObject({qualified:true});
+    expect((await call("qualification",{...qualification,revision:3,scope:"supplier",decision:"suspended",evidence:"FIXTURE-SUSPENSION",expected:1,confirmed:true})).status).toBe(200);
+    expect(await (await call(queryQualification(3))).json()).toMatchObject({qualified:false});
+    expect((await call("variants",{...variant,version:3,stage:"documented"})).status).toBe(200);
+    expect(await (await call(queryQualification(4))).json()).toMatchObject({checks:[{decision:"suspended"},{decision:"approved"},{decision:"approved"},{decision:"pending"}]});
     expect((await call("rehearsals", draft)).status).toBe(200);
     expect((await call("rehearsals", draft)).status).toBe(200);
     expect((await call("rehearsals", { ...draft, quantity: 101 })).status).toBe(

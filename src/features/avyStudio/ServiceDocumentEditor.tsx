@@ -1,16 +1,19 @@
-import { documentStarters, passportOutlines } from "./documentStarters";
+import { passportOutlines } from "./documentStarters";
 import { documentLayouts, isDocumentLayout, type DocumentLayout } from "./documentLayouts";
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import WorkspaceVersions from "./WorkspaceVersions";
 import { useFreeExport } from "./freeExportContext";
 import {
   documentFormat,
+  validAlbumPhotos,
   parseServiceDocument,
   serviceDocuments,
   type DocumentService,
   type ServiceDocument,
 } from "./serviceDocuments";
+
+const LoyaltyLedger = lazy(() => import("./LoyaltyLedger"));
 
 const artifactLabels: Partial<Record<DocumentService, readonly [string, string, string, string]>> = {
   "pasaport-locuinta": ["Numele dosarului", "Home record name", "Adaugă echipamentele în dosar, apoi completează garanția și reviziile acolo unde le ai.", "Add equipment to the record, then fill in warranty and maintenance details where available."],
@@ -29,12 +32,25 @@ export default function ServiceDocumentEditor({
   service: DocumentService;
   ro: boolean;
 }) {
-  const { user } = useAuth();
+  const { user, isStaff } = useAuth();
+  const [ledger, setLedger] = useState(() => typeof window !== "undefined" && window.location.hash !== "#document-workspace");
+  if (service === "carduri-fidelitate" && user && !isStaff && import.meta.env.VITE_STUDIO_PUBLISHABLE_KEY?.startsWith("sb_publishable_")) {
+    return <div id={ledger ? "service-editor" : undefined} className="scroll-mt-24">
+      <button type="button" className="min-h-11 rounded-lg border px-4" onClick={() => setLedger(value => !value)}>
+        {ledger ? (ro ? "Deschide registrul editabil pentru export" : "Open the editable register for export")
+          : (ro ? "Deschide soldurile din cont" : "Open account balances")}
+      </button>
+      {ledger && <Suspense fallback={<p role="status">{ro ? "Se deschide registrul…" : "Opening the ledger…"}</p>}>
+        <LoyaltyLedger owner={user.id} ro={ro} key={user.id} />
+      </Suspense>}
+      <div hidden={ledger}><Editor key={user.id} showAnchor={!ledger} service={service} ro={ro} /></div>
+    </div>;
+  }
   return (
     <Editor key={service + (user?.id ?? "guest")} service={service} ro={ro} />
   );
 }
-function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
+function Editor({ service, ro, showAnchor = true }: { service: DocumentService; ro: boolean; showAnchor?: boolean }) {
   const { user, isStaff } = useAuth();
   const exportFile = useFreeExport();
   const layout = serviceDocuments[service];
@@ -42,6 +58,8 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
   const emptyRow = () => layout.fields.map(() => "");
   const [documentLayout, setDocumentLayout] = useState<DocumentLayout>("classic");
   const [title, setTitle] = useState("");
+  const [photos,setPhotos] = useState<(string|null)[]>([]);
+  const album = service === "cadouri-digitale" || service === "pagini-comemorative";
   const [outlineIndex, setOutlineIndex] = useState(0);
   const [entries, setEntries] = useState<string[][]>(() => [emptyRow()]);
   const [showPreview, setShowPreview] = useState(false);
@@ -49,7 +67,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
   const [reading, setReading] = useState(false);
   const readingFile = useRef(false);
   const t = (romanian: string, english: string) => (ro ? romanian : english);
-  const hasContent = entries.some((row) => row.some((value) => value.trim()));
+  const hasContent = photos.some(Boolean) || entries.some((row) => row.some((value) => value.trim()));
   const emergency = service === "card-digital-urgenta";
   const validPhone = (value: string) => /^\+?[0-9 ().-]{6,30}$/.test(value.trim()) && /^\d{6,15}$/.test(value.replace(/\D/g, ""));
   const loyalty = service === "carduri-fidelitate";
@@ -62,11 +80,11 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
     else incompleteBalance = true;
   }
   const complete = !!title.trim() && entries.every(row => row[0].trim() && (!emergency || validPhone(row[1])));
-  const state: ServiceDocument = { version: 1, service, title, entries, ...(documentLayout !== "classic" && {layout: documentLayout}) };
+  const state: ServiceDocument = { version: 1, service, title, entries, ...(photos.some(Boolean) && {photos:entries.map((_,i)=>photos[i] ?? null)}), ...(documentLayout !== "classic" && {layout: documentLayout}) };
   const documentName = layout.document[lang];
   const labels = artifactLabels[service];
   const outlines = passportOutlines[service];
-  const starterRows = outlines?.[outlineIndex]?.rows[lang] ?? documentStarters[service][lang];
+  const starterRows = outlines?.[outlineIndex]?.rows[lang] ?? [];
 
   const htmlAction = ({
     "cadouri-digitale": t("Descarcă albumul pentru browser", "Download your gift album for the browser"),
@@ -99,10 +117,18 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
     }
     add(doc.body, "p", "AVY Studio · " + documentName);
     add(doc.body, "h1", title.trim() || documentName);
-    for (const row of entries.filter(row => row.some(value => value.trim()))) {
+    for (const [index,row] of entries.entries()) {
+      if (!photos[index] && !row.some(value=>value.trim())) continue;
       const section = doc.createElement("section");
       doc.body.appendChild(section);
       add(section, "h2", row[0].trim());
+      if (photos[index]) {
+        const image = doc.createElement("img");
+        image.alt = row[0].trim();
+        image.src = "data:image/jpeg;base64,"+photos[index];
+        image.style.cssText = "display:block;max-width:100%;max-height:70vh;object-fit:contain;margin:1rem auto";
+        section.appendChild(image);
+      }
       const list = doc.createElement("dl");
       section.appendChild(list);
       layout.fields.forEach((label, index) => {
@@ -137,6 +163,27 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
       );
     }
   }
+  async function addPhoto(file: File | undefined, index: number) {
+    if (!file || readingFile.current) return;
+    readingFile.current = true;
+    setReading(true);
+    try {
+      if (!["image/jpeg","image/png","image/webp"].includes(file.type)) throw Error();
+      const {readTravelMedia} = await import("./travelAlbum");
+      const photo = await readTravelMedia(file);
+      if (photo?.type !== "image/jpeg") throw Error();
+      const next = entries.map((_,i)=>i===index ? photo.data : photos[i] ?? null);
+      if (!validAlbumPhotos(next,entries.length)) throw Error();
+      setPhotos(next);
+      setNotice(t("Fotografia a fost adăugată.", "Photo added."));
+    } catch {
+      setNotice(t("Alege o fotografie JPG, PNG sau WebP de cel mult 8 MB. Dacă albumul este plin, elimină o imagine sau alege o rezoluție mai mică.", "Choose a JPG, PNG or WebP up to 8 MB. If the album is full, remove a photo or choose a smaller image."));
+    } finally {
+      readingFile.current = false;
+      setReading(false);
+    }
+  }
+
   async function restore(file?: File) {
     if (!file || readingFile.current) return;
     readingFile.current = true;
@@ -147,6 +194,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
       setDocumentLayout(saved.layout ?? "classic");
       setTitle(saved.title);
       setEntries(saved.entries);
+      setPhotos(saved.photos ?? []);
       setNotice(t("Copia a fost deschisă.", "Backup opened."));
     } catch {
       setNotice(
@@ -163,7 +211,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
   const button =
     "min-h-11 rounded-xl border bg-background px-4 font-medium disabled:opacity-50";
   return (
-    <section id="service-editor"
+    <section id={showAnchor ? "service-editor" : undefined}
       aria-label={documentName}
       className="scroll-mt-24 my-8 max-w-3xl rounded-2xl border bg-card p-5 sm:p-8"
     >
@@ -182,18 +230,6 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
           className="h-80 w-full rounded-xl border bg-white" />}
       </div>
       <fieldset disabled={reading} className="grid min-w-0 grid-cols-1 gap-4">
-        {!hasContent && outlines && <label className="grid gap-1">
-          {t("Model de pornire", "Starter outline")}
-          <select className="min-h-11 rounded-lg border bg-background px-3" value={outlineIndex}
-            onChange={event => setOutlineIndex(Number(event.target.value))}>
-            {outlines.map((outline, index) => <option key={outline.name[1]} value={index}>{outline.name[lang]}</option>)}
-          </select>
-        </label>}
-        {!hasContent && !loyalty && <button type="button" className={button + " justify-self-start"} onClick={() => {
-          setTitle(current => current || documentName);
-          setEntries(starterRows.map(first => [first, ...emptyRow().slice(1)]));
-          setNotice(t("Model încărcat. Poți edita fiecare rubrică.", "Outline loaded. You can edit each entry."));
-        }}>{t("Pornește de la un model", "Start from an outline")}</button>}
         <label className="grid min-w-0 grid-cols-1 gap-1">
           {labels?.[lang] ?? t("Titlul documentului", "Document title")}
           <input
@@ -203,6 +239,18 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
             onChange={(e) => setTitle(e.target.value)}
           />
         </label>
+        {!hasContent && outlines && <label className="grid gap-1">
+          {t("Rubrici pentru acest dosar", "Sections for this record")}
+          <select className="min-h-11 rounded-lg border bg-background px-3" value={outlineIndex}
+            onChange={event => setOutlineIndex(Number(event.target.value))}>
+            {outlines.map((outline, index) => <option key={outline.name[1]} value={index}>{outline.name[lang]}</option>)}
+          </select>
+        </label>}
+        {!hasContent && outlines && <button type="button" className={button + " justify-self-start"} onClick={() => {
+          setTitle(current => current || documentName);
+          setEntries(starterRows.map(first => [first, ...emptyRow().slice(1)]));
+          setNotice(t("Rubricile sunt gata de completat.", "The sections are ready to fill in."));
+        }}>{t("Adaugă rubricile", "Add sections")}</button>}
         <label className="grid gap-1">
           {t("Machetă pentru documentul imprimabil", "Printable document layout")}
           <select className="min-h-11 rounded-lg border bg-background px-3" value={documentLayout} onChange={event => {
@@ -242,15 +290,29 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
                 )}
               </label>
             ))}
+            {album && <div className="grid gap-2">
+              <label className="grid gap-1">{t("Fotografie pentru această pagină","Photo for this page")}
+                <input type="file" accept="image/jpeg,image/png,image/webp" className="min-w-0 max-w-full" onChange={event=>{
+                  const file=event.target.files?.[0]; event.target.value=""; void addPhoto(file,i);
+                }}/>
+              </label>
+              {photos[i] && <>
+                <img src={"data:image/jpeg;base64,"+photos[i]} alt={row[0]} className="max-h-48 max-w-full rounded-lg object-contain"/>
+                <button type="button" className={button+" justify-self-start"} onClick={()=>setPhotos(photos.map((photo,n)=>n===i?null:photo))}>{t("Elimină fotografia","Remove photo")}</button>
+              </>}
+            </div>}
             {entries.length > 1 && (
               <div className="flex flex-wrap justify-end gap-2">
                 {i > 0 && <button type="button" className={button} onClick={() => {
                   const next = [...entries];
                   [next[i - 1], next[i]] = [next[i], next[i - 1]];
+                  const reordered = entries.map((_,n)=>photos[n] ?? null);
+                  [reordered[i-1],reordered[i]]=[reordered[i],reordered[i-1]];
+                  setPhotos(reordered);
                   setEntries(next);
                   setNotice(t("Ordinea a fost actualizată.", "Order updated."));
                 }}>{t("Mută mai sus", "Move up")} · {layout.entry[lang]} {i + 1}</button>}
-                <button className={button} type="button" onClick={() => setEntries(entries.filter((_, n) => n !== i))}>
+                <button className={button} type="button" onClick={() => {setEntries(entries.filter((_, n) => n !== i)); setPhotos(photos.filter((_,n)=>n!==i));}}>
                   {t("Elimină", "Remove")} · {i + 1}
                 </button>
               </div>
@@ -340,6 +402,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
               setDocumentLayout(doc.layout ?? "classic");
               setTitle(doc.title);
               setEntries(doc.entries);
+              setPhotos(doc.photos ?? []);
             }}
           />
         )}

@@ -4,9 +4,9 @@ import { LeadDeleteDialog,LeadDeletionLogDialog } from "@/components/dashboard/l
 import { LeadDetailDialog } from "@/components/dashboard/leads/LeadDetailDialog";
 import { NewLeadDialog } from "@/components/dashboard/leads/NewLeadDialog";
 import { Button } from "@/components/ui/button";
-import { leadsApi,type LeadDeletionReasonCode,type LeadListRow,type LeadStage } from "@/lib/leadsApi";
+import { leadsApi,type StudioLeadSource,type LeadDeletionReasonCode,type LeadListRow,type LeadStage } from "@/lib/leadsApi";
 import { AlertCircle,Archive,ArrowRight,CalendarDays,Columns3,History,List,Mail,Phone,Plus,RefreshCw,Search,Star,Trash2,UserRound } from "lucide-react";
-import { useCallback,useEffect,useMemo,useState } from "react";
+import { useCallback,useEffect,useMemo,useRef,useState } from "react";
 import { toast } from "sonner";
 import LeadPipeline from "./leads/LeadPipeline";
 import {useSearchParams} from 'react-router-dom';
@@ -44,6 +44,8 @@ export const StaffLeadsTab = ({
   const [archiveRevision, setArchiveRevision] = useState(0);
   const [rows, setRows] = useState<LeadListRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sourceGroup, setSourceGroup] = useState<StudioLeadSource>();
+  const loadId = useRef(0);
   const [query, setQuery] = useState("");
   const [leadFilter, setLeadFilter] = useState<LeadFilter>("all");
   const [saving, setSaving] = useState<string | null>(null);
@@ -59,19 +61,21 @@ export const StaffLeadsTab = ({
   const [previewLeadId, setPreviewLeadId] = useState<string | null>(null);
 
   const load = useCallback(async (showLoading = true) => {
+    const id = ++loadId.current;
     if (showLoading) setLoading(true);
     try {
-      const result = await leadsApi.list();
+      const result = await leadsApi.list(sourceGroup);
+      if (id !== loadId.current) return;
       const next = (sourceFilter ? result.data.filter(sourceFilter) : result.data).sort((a, b) => b.created_at - a.created_at);
       setRows(next);
       setPreviewLeadId((current) => current && next.some((lead) => lead.id === current) ? current : next[0]?.id || null);
       setPlatformRole(result.platformRole);
     } catch {
-      if (showLoading) toast.error("Nu am putut încărca pipeline-ul Leads. Verifică sesiunea MFA.");
+      if (id === loadId.current && showLoading) toast.error("Nu am putut încărca pipeline-ul Leads. Verifică sesiunea MFA.");
     } finally {
-      if (showLoading) setLoading(false);
+      if (id === loadId.current) setLoading(false);
     }
-  }, [sourceFilter]);
+  }, [sourceFilter,sourceGroup]);
 
   useEffect(() => {
     void load();
@@ -152,6 +156,14 @@ export const StaffLeadsTab = ({
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Caută după client, contact, serviciu sau sursă…"
             className="w-full rounded-xl border border-border/60 bg-background/80 py-2.5 pl-9 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/40" />
         </label>
+        {!sourceFilter && <select className={field} aria-label="Sursa cererii" value={sourceGroup ?? ""} onChange={event=>{
+          setRows([]);
+          setSourceGroup(event.target.value as StudioLeadSource || undefined);
+        }}>
+          <option value="">Toate sursele</option>
+          <option value="studio-quote">Configurări AVY Studio</option>
+          <option value="studio-print">Cereri de tipar AVY Studio</option>
+        </select>}
         <div className="inline-flex self-start rounded-xl border border-border/60 bg-card p-1" aria-label="Mod de afișare">
           <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs ${view === "list" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}><List className="size-3.5" /> Listă</button>
           <button type="button" aria-pressed={view === "pipeline"} onClick={() => setView("pipeline")} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs ${view === "pipeline" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}><Columns3 className="size-3.5" /> Pipeline</button>

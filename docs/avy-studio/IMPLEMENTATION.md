@@ -2,6 +2,10 @@
 
 30 noiembrie 2026. Bază verificată în GitHub: main la 56783d6f. Specificația celor 29 de categorii, 44 de concepte, șapte module, adrese propuse și criterii de acceptanță se află în [Product Specifications](./PRODUCT_SPECIFICATIONS.md). Ordinea de mai jos urmărește dependențele. O adresă propusă devine publică după verificarea produsului respectiv.
 
+### Actualizare din 4 decembrie 2026
+
+Configuratoarele sunt prima secțiune de lucru pentru cele 16 servicii publice. Serviciile asistate pot păstra versiuni private ale configurației. AVYRON OS distinge solicitările de configurare de cererile de tipar și păstrează reviziile specificațiilor furnizorilor. Registrul de calificare D1 0132 documentează separat furnizorul, divizia, serviciul și revizia variantei. Albumele editoriale acceptă fotografii proprii cu export offline în HTML și EPUB. Detaliile și pașii de acceptare sunt în [Livrare digitală](./DIGITAL_DELIVERY.md) și [Producție fizică](./PHYSICAL_FULFILLMENT.md).
+
 | Fază | Componente de reutilizat | Stare și criteriu de ieșire |
 |---|---|---|
 | 0. Inventar și indexare | src/seo/publicRoutes.ts, scripts/prerender.mjs, audit-seo, routerul Pages/Worker, Search Console | IMPROVE. Corectează adresa serviciului, clasifică vechiul catalog și verifică HTML, linkuri și sitemap în ambele limbi. |
@@ -14,6 +18,8 @@
 | 7. Business Tools | Rezervări, aprobări, notificări, formulare | CREATE / EXTEND. Opt categorii. Verifică fluxul complet și efectele operațiunilor concurente. |
 | 8. Extindere comercială | Parteneri, AI Core, cost guard, Brand Kit, Smart Packs și AVY Connect | EXTEND. Fiecare furnizor, cost, integrare și parteneriat necesită dovezi de funcționare. |
 | 9. Lansare etapizată | Build static, Pages, Worker, teste, review GitHub și GSC | VERIFY. După publicarea autorizată, verifică răspunsurile reale și rezultatele recrawl pe cohorta publică. |
+
+Pentru Cadouri Digitale Interactive și Pagini Comemorative Digitale, proprietarul poate acorda citirea unei versiuni din Workspace. Accesul expiră după șapte zile și poate fi retras separat pentru fiecare dintre cei cel mult opt cititori pe versiune. În Fidelizare Digitală, registrul comerciantului înregistrează acordările și utilizările de puncte. Cele 13 servicii ascunse păstrează starea „În dezvoltare” în inventarul intern.
 
 ## Proprietatea datelor și verificarea integrărilor
 
@@ -253,3 +259,7 @@ Fișa de produs RO/EN aflată în dezvoltare acceptă SKU, EAN/GTIN, model, lot 
 ### Smart Warranty · certificatul local al beneficiarului
 
 În editorul pașaportului de produs, formularul de garanție RO/EN generează un document HTML imprimabil cu produs și model, serie opțională, emitent, beneficiar, data achiziției, durată și condiții. Datele formularului se păstrează în memoria componentei. Descărcarea folosește fluxul comun de export. Fișa publică, JSON-LD și sursa linkului QR primesc exclusiv datele editorului de produs. Ruta rămâne în dezvoltare. Verificarea certificatului prin QR, solicitările de service, istoricul și notificările rămân deschise.
+
+### Smart Warranty · pregătirea solicitării de service
+
+Beneficiarul poate completa separat produsul, seria opțională, emitentul, numele beneficiarului, data solicitării și problema observată. Formularul RO/EN generează un document HTML imprimabil prin fluxul de export existent. Beneficiarul îl transmite apoi emitentului. Câmpurile cererii rămân în memoria formularului. Înregistrarea la emitent, numărul de caz, istoricul, notificările și verificarea QR rămân deschise.

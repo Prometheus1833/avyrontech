@@ -35,6 +35,9 @@ const subscriptionModules = readdirSync(resolve(distDir, "assets")).filter((file
 );
 if (subscriptionModules.length !== 1) throw new Error("Expected one built website subscription module for route preloading");
 
+const studioModules = readdirSync(resolve(distDir, "assets")).filter(file => /^Studio-[\w-]+\.js$/.test(file));
+if (studioModules.length !== 1) throw new Error("Expected one AVY Studio module for route preloading");
+
 const outDir = resolve(root, "node_modules/.avyron-prerender");
 
 // 1. Bundle the app for Node (single React instance, CJS deps interop handled
@@ -186,6 +189,16 @@ async function renderRoute(route) {
   }
   await tick(120);
 
+  const studioMain = container.querySelector("main[data-studio-section]");
+  if (studioMain) {
+    // The static document cannot save edits. React creates the live controls once the module is ready.
+    for (const control of studioMain.querySelectorAll("input,textarea,select,button")) control.disabled = true;
+    const preload = doc.createElement("link");
+    preload.rel = "modulepreload";
+    preload.setAttribute("crossorigin", "");
+    preload.href = `/assets/${studioModules[0]}`;
+    doc.head.appendChild(preload);
+  }
   if (route === "/portofoliu" || route === "/en/portfolio") {
     const preload = doc.createElement("link");
     preload.rel = "modulepreload";

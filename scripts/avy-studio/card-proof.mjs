@@ -20,11 +20,6 @@ for await (const chunk of process.stdin) {
     throw new Error("Input exceeds the card field limit");
 }
 const fields = JSON.parse(input);
-if (
-  (fields.size && fields.size !== "standard") ||
-  (fields.orientation && fields.orientation !== "landscape")
-)
-  throw new Error("This preset supports only 90 × 50 mm landscape");
 const dir = await mkdtemp(join(tmpdir(), "avy-prepress-"));
 let server, browser;
 try {
@@ -38,11 +33,13 @@ try {
   const { generateDigitalFile } = await server.ssrLoadModule(
     "/src/shared/digitalExportFiles.ts",
   );
+  const { cardGeometry, validCardOption } = await server.ssrLoadModule("/src/shared/cardTemplates.ts");
+  if (["size", "orientation"].some(key => fields[key] !== undefined && !validCardOption(key,fields[key])))
+    throw new Error("Unrecognised trim size or orientation");
+  const {w,h,bleed,stacked} = cardGeometry({...fields,bleed:"3"});
+  const viewport = {width:(w+2*bleed)*1.5,height:(h+2*bleed)*1.5};
   browser = await chromium.launch();
-  const page = await browser.newPage({
-    viewport: { width: 1440, height: 840 },
-    deviceScaleFactor: 1,
-  });
+  const page = await browser.newPage({viewport,deviceScaleFactor:1});
   await page.route("**/*", (route) => route.abort());
   for (const [side, format] of [
     ["front", "svg"],
@@ -57,31 +54,33 @@ try {
       "ro",
     );
     await page.setContent(
-      "<style>*{margin:0}body>svg{display:block;width:1440px;height:840px}</style>" +
+      `<style>*{margin:0}body>svg{display:block;width:${viewport.width}px;height:${viewport.height}px}</style>` +
         file.content,
     );
-    await page.evaluate(() => {
+    await page.evaluate(({w,h,stacked}) => {
       const svg = document.querySelector("body > svg");
       // 10 SVG units per mm. Keep a 5 mm trim inset on the production proof.
       const qr = svg.querySelector(
         ':scope > svg[shape-rendering="crispEdges"]',
       );
-      if (qr) qr.setAttribute("x", "500");
+      const qrWidth = qr ? Number(qr.getAttribute("width")) : 0;
+      if (qr && !stacked) qr.setAttribute("x", String(w - 50 - qrWidth));
+      if (qr && stacked) qr.setAttribute("y", String(h - 50 - qrWidth));
       for (const text of svg.querySelectorAll("text")) {
         if (qr) text.setAttribute("x", "52");
         const box = text.getBBox(),
-          bound = qr ? 485 : 850;
+          bound = qr && !stacked ? Number(qr.getAttribute("x")) - 12 : w - 50;
         if (
           box.x < 50 ||
           box.y < 50 ||
           box.x + box.width > bound ||
-          box.y + box.height > 450
+          box.y + box.height > (qr && stacked ? Number(qr.getAttribute("y"))-12 : h-50)
         )
           throw new Error(
             "Text outside the safe area. Shorten the line or revise the layout.",
           );
       }
-    });
+    },{w,h,stacked});
     await page.screenshot({ path: join(dir, side + ".png") });
   }
   const vcf = generateDigitalFile(
@@ -102,6 +101,7 @@ try {
       join(dir, "back.png"),
       resolve(profile),
       resolve(output),
+      "--trim", String(w/10), String(h/10),
       "--assume-srgb",
       "--qr-sha256",
       expectedQr,
