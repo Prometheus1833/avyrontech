@@ -19,7 +19,7 @@ Configuratoarele sunt prima secțiune de lucru pentru cele 16 servicii publice. 
 | 8. Extindere comercială | Parteneri, AI Core, cost guard, Brand Kit, Smart Packs și AVY Connect | EXTEND. Fiecare furnizor, cost, integrare și parteneriat necesită dovezi de funcționare. |
 | 9. Lansare etapizată | Build static, Pages, Worker, teste, review GitHub și GSC | VERIFY. După publicarea autorizată, verifică răspunsurile reale și rezultatele recrawl pe cohorta publică. |
 
-Arhiva de familie și cartea de povești păstrează în aceeași copie privată membrii, părinții declarați, fotografiile și conținutul editorial. Legăturile circulare, duplicate și referințele orfane sunt respinse. Generațiile derivă numai din relațiile introduse. Edițiile HTML și EPUB includ arborele. O carte nouă poate importa arborele, fotografiile și poveștile din arhivă. În Workspace → Fișiere private → Invitații pentru albume, proprietarul acordă citirea unei versiuni unui cont identificat prin codul său. Accesul expiră după 7 zile și poate fi retras separat pentru fiecare dintre cei cel mult 8 cititori pe versiune. Copiile descărcate rămân la destinatar. Permisiunea se aplică numai descărcării autentificate a obiectului. Migrarea Supabase 20261203232737_album_readers.sql trebuie aplicată înaintea interfeței. Testul PostgreSQL acoperă proprietarul, colaboratorul, al treilea cont, emitentul, expirarea și revocarea. Editarea simultană și reconcilierea contribuțiilor rămân deschise. [Operații Storage și politici de acces](https://supabase.com/docs/guides/storage/schema/helper-functions)
+Pentru Cadouri Digitale Interactive și Pagini Comemorative Digitale, proprietarul poate acorda citirea unei versiuni din Workspace. Accesul expiră după șapte zile și poate fi retras separat pentru fiecare dintre cei cel mult opt cititori pe versiune. În Fidelizare Digitală, registrul comerciantului înregistrează acordările și utilizările de puncte. Cele 13 servicii ascunse păstrează starea „În dezvoltare” în inventarul intern.
 
 ## Proprietatea datelor și verificarea integrărilor
 
@@ -243,8 +243,6 @@ Registrul consumat de site și AVYRON OS marchează serviciile în dezvoltare.
 Aceste pagini răspund cu 404 la edge și sunt excluse din prerandare, sitemap și
 navigarea publică. Catalogul intern afișează starea „În dezvoltare” pentru ele.
 Păstrăm identificatorii comerciali și înregistrările existente.
-
-În AVYRON OS, inventarul permite echipei să deschidă configuratorul fiecăruia dintre cele 13 servicii în dezvoltare. Editoarele se încarcă la cerere și folosesc controalele de acces existente. Scenariile calculatorului intern există numai în memoria sesiunii. Deschiderea unui configurator nu schimbă vizibilitatea serviciului sau starea aprobărilor comerciale.
 
 Design și identitate vizuală pornește cu Logo Profesional, Carte de vizită și Meniuri digitale. Lista extinsă continuă cu Marketing & Branding Evenimente, Branding Auto & Flote, Studio Ambalaje & Etichete și Studio Produse & Cataloage Digitale. Passport afișează Card Digital, Passport Home și Passport Pet. Pașaportul lucrării rămâne în dezvoltare.
 

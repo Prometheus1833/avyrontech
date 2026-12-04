@@ -1,3 +1,4 @@
+import { publicStudioCategories } from "../../../../../src/features/avyStudio/registry";
 import { qualificationRouter } from "./qualification";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -48,6 +49,9 @@ physicalRouter.get(base + "/suppliers", async c=>{
   }))});
 });
 
+const publicServices = publicStudioCategories.map(service => service.id);
+const publicVariant = `v.service IN (${publicServices.map(() => "?").join(",")})`;
+
 const selectedVariants = `SELECT DISTINCT v.supplier_sku AS key, v.service AS label
     FROM studio_physical_variant_revisions v
     WHERE v.supplier=? AND v.stage!='suspended'
@@ -67,7 +71,7 @@ physicalRouter.post(base + "/catalog/:supplier/:sku/details", async c => {
   const inspect = adapters[id.data].getTechnicalDetails;
   if (!inspect) return c.json({error:{code:"unsupported_capability"}},409);
   const sku = c.req.param("sku") ?? "";
-  const mapped = await c.env.DB.prepare(selectedVariants + " AND v.supplier_sku=? LIMIT 1").bind(id.data,sku).first();
+  const mapped = await c.env.DB.prepare(selectedVariants + " AND v.supplier_sku=? AND " + publicVariant + " LIMIT 1").bind(id.data,sku,...publicServices).first();
   if (!mapped) return c.json({error:{code:"unmapped_sku"}},409);
   if (!(id.data === "gelato" ? c.env.STUDIO_GELATO_CATALOG_KEY : c.env.STUDIO_PRINTCOM_STAGING_KEY))
     return c.json({error:{code:"credential_missing"}},503);
@@ -400,8 +404,8 @@ physicalRouter.get(base + "/variants/history", async c => {
   if (!params.success) return c.json({error:{code:"invalid_variant"}},400);
   const {sku, supplier:id, key, before} = params.data;
   const {results} = await c.env.DB.prepare(variantSelect +
-    " WHERE cc.sku=? AND v.supplier=? AND v.variant_key=? AND v.revision<? ORDER BY v.revision DESC LIMIT 26")
-    .bind(sku,id,key,before).all<{revision:number}>();
+    " WHERE cc.sku=? AND v.supplier=? AND v.variant_key=? AND v.revision<? AND " + publicVariant + " ORDER BY v.revision DESC LIMIT 26")
+    .bind(sku,id,key,before,...publicServices).all<{revision:number}>();
   const items = results.slice(0,25);
   return c.json({items,next:results.length > items.length ? items[items.length - 1].revision : null});
 });

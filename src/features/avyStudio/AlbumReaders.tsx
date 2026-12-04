@@ -4,7 +4,7 @@ import { readWorkspaceFile, type WorkspaceFile } from "./workspaceFilesApi";
 import { downloadStudioFile } from "./downloadStudioFile";
 import { parseServiceDocument } from "./serviceDocuments";
 
-const albumName = /^avy-document--(arhiva-familiei|carti-personalizate-copii|cadouri-digitale|pagini-comemorative)--.+\.json$/;
+const albumName = /^avy-document--(cadouri-digitale|pagini-comemorative)--.+\.json$/;
 const uuid = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i;
 const endpoint = "/rest/v1/avy_studio_album_readers";
 type Invitation = {
@@ -71,7 +71,7 @@ export default function AlbumReaders({ owner, files, ro }: {owner:string; files:
   }
   async function download(row:Invitation,signal:AbortSignal) {
     const service=albumName.exec(row.original_name)?.[1];
-    if (service !== "arhiva-familiei" && service !== "carti-personalizate-copii" && service !== "cadouri-digitale" && service !== "pagini-comemorative") throw Error();
+    if (service !== "cadouri-digitale" && service !== "pagini-comemorative") throw Error();
     const blob = await readWorkspaceFile(row.owner_id,{...row,request_id:row.file_id,state:"ready"},signal);
     const album=parseServiceDocument(await blob.text(),service);
     if (!signal.aborted) downloadStudioFile(service+".json",new Blob([JSON.stringify(album)],{type:"application/json"}));

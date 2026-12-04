@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { AppBindings } from "../types";
 import { readJsonBodyUpTo } from "../requestBody";
-import { studioCategories } from "../../../../../src/features/avyStudio/registry";
+import { publicStudioCategories } from "../../../../../src/features/avyStudio/registry";
 
 const base = "/api/produse/admin/physical/qualification";
 const scopes = ["supplier", "division", "service", "variant"] as const;
@@ -36,7 +36,7 @@ async function context(db: D1Database, t: z.infer<typeof target>) {
       service: string;
     }>();
   if (!v || v.revision !== t.revision) return;
-  const product = studioCategories.find((s) => s.id === v.service);
+  const product = publicStudioCategories.find((s) => s.id === v.service);
   if (!product) return;
   const keys = {
     supplier: t.supplier,

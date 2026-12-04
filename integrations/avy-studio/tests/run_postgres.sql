@@ -31,7 +31,10 @@ $$;
 \ir ../supabase/migrations/20261130235500_compact_storage.sql
 \ir ../supabase/migrations/20261201010000_studio_public_links.sql
 \ir ../supabase/migrations/20261203232737_album_readers.sql
+\ir ../supabase/migrations/20261204000200_loyalty_ledger.sql
 savepoint owner_cases;
+\ir loyalty_ledger.sql
+rollback to savepoint owner_cases;
 \ir album_readers.sql
 rollback to savepoint owner_cases;
 \ir public_links.sql

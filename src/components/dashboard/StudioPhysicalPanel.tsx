@@ -2,7 +2,7 @@ import { minimumPrintRun } from "@/shared/studioPrintBriefs";
 import PhysicalMappings from "./PhysicalMappings";
 import { useState, type FormEvent } from "react";
 import { cfAuth } from "@/lib/cfAuth";
-import { studioCategories } from "@/features/avyStudio/registry";
+import { studioCategories, studioInDevelopment } from "@/features/avyStudio/registry";
 import {
   physicalUses,
   quoteFields,
@@ -376,7 +376,7 @@ export default function StudioPhysicalPanel() {
             {catalog.map((p) => (
               <li key={p.label + ":" + p.key}>
                 {p.label} · {p.key}
-                {(provider === "gelato" || provider === "printcom") && <button className={button+" ml-2"} disabled={busy} type="button" onClick={()=>void perform(async ()=>{
+                {!studioInDevelopment.has(p.label) && (provider === "gelato" || provider === "printcom") && <button className={button+" ml-2"} disabled={busy} type="button" onClick={()=>void perform(async ()=>{
                   setSpec(undefined);
                   const detail = await cfAuth.request<{kind:"configuration";groups:{title:string;locked:boolean;options:string[]}[]} | {kind:"eu-stock";status:string;replenishment:string|null}>(base+"/catalog/"+provider+"/"+encodeURIComponent(p.key)+"/details",{method:"POST"});
                   if(detail.kind === "configuration") setSpec({sku:p.key,groups:detail.groups});

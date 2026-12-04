@@ -1,4 +1,3 @@
-import { parseFamilyTree, type FamilyMember } from "./familyTree";
 import { isDocumentLayout, type DocumentLayout } from "./documentLayouts";
 type Labels = readonly [ro: string, en: string];
 type Layout = { document: Labels; entry: Labels; fields: readonly Labels[] };
@@ -211,7 +210,6 @@ export type ServiceDocument = {
   version: 1;
   layout?: DocumentLayout;
   photos?: (string | null)[];
-  family?: FamilyMember[];
   service: DocumentService;
   title: string;
   entries: string[][];
@@ -254,10 +252,8 @@ export function parseServiceDocument(
     )
   )
     throw Error("invalid_document");
-  if (data.photos !== undefined && (documentFormat(service) !== "epub" || !validAlbumPhotos(data.photos,data.entries.length))) throw Error("invalid_photos");
-  const family = data.family === undefined ? undefined : parseFamilyTree(data.family);
-  if (family && service !== "arhiva-familiei" && service !== "carti-personalizate-copii") throw Error("invalid_family_service");
-  return { version: 1, ...(family && {family}), service, title: data.title, entries: data.entries, ...(data.photos && {photos:data.photos}), ...(data.layout && { layout: data.layout }) };
+  if (data.photos !== undefined && ((service !== "cadouri-digitale" && service !== "pagini-comemorative") || !validAlbumPhotos(data.photos,data.entries.length))) throw Error("invalid_photos");
+  return { version: 1, service, title: data.title, entries: data.entries, ...(data.photos && {photos:data.photos}), ...(data.layout && { layout: data.layout }) };
 }
 
 export function documentFormat(
@@ -274,10 +270,4 @@ export function documentFormat(
   )
     return "epub";
   return "csv";
-}
-
-export function familyArchiveToBook(text: string): ServiceDocument {
-  const archive = parseServiceDocument(text, "arhiva-familiei");
-  return {...archive, service:"carti-personalizate-copii",
-    entries:archive.entries.map(([title, , story]) => [title, story, ""])};
 }

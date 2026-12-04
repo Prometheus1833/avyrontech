@@ -24,7 +24,7 @@ create policy studio_album_participants on public.avy_studio_album_readers for s
 );
 create policy studio_album_invitation on public.avy_studio_album_readers for insert to authenticated with check (
   (select auth.jwt()->>'iss') = 'https://auth.avyron.ro' and owner_id = (select auth.uid())
-  and original_name ~ '^avy-document--(arhiva-familiei|carti-personalizate-copii|cadouri-digitale|pagini-comemorative)--.+[.]json$'
+  and original_name ~ '^avy-document--(cadouri-digitale|pagini-comemorative)--.+[.]json$'
   and exists (select from public.avy_studio_files f where f.owner_id = (select auth.uid()) and f.request_id = file_id
     and f.state = 'ready' and f.original_name = avy_studio_album_readers.original_name
     and f.expected_bytes = avy_studio_album_readers.expected_bytes)

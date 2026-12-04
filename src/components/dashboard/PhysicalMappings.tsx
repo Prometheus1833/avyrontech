@@ -1,7 +1,7 @@
 import PhysicalQualification from "./PhysicalQualification";
 import { useRef, useState } from "react";
 import { cfAuth } from "@/lib/cfAuth";
-import { studioCategories } from "@/features/avyStudio/registry";
+import { studioCategories, studioInDevelopment } from "@/features/avyStudio/registry";
 import {
   physicalUses,
   suppliers,
@@ -307,8 +307,10 @@ export default function PhysicalMappings() {
             >
               Revizuiește varianta
             </button>
-            <PhysicalQualification key={"qualification-"+r.revision} row={r}/>
-            <VariantHistory key={r.revision} row={r} />
+            {!studioInDevelopment.has(r.service) && <>
+              <PhysicalQualification key={"qualification-"+r.revision} row={r}/>
+              <VariantHistory key={r.revision} row={r} />
+            </>}
           </li>
         ))}
       </ul>

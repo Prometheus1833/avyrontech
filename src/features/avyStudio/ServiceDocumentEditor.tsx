@@ -1,4 +1,3 @@
-import { familyRecords, type FamilyMember } from "./familyTree";
 import { passportOutlines } from "./documentStarters";
 import { documentLayouts, isDocumentLayout, type DocumentLayout } from "./documentLayouts";
 import { lazy, Suspense, useRef, useState } from "react";
@@ -7,7 +6,6 @@ import WorkspaceVersions from "./WorkspaceVersions";
 import { useFreeExport } from "./freeExportContext";
 import {
   documentFormat,
-  familyArchiveToBook,
   validAlbumPhotos,
   parseServiceDocument,
   serviceDocuments,
@@ -15,15 +13,13 @@ import {
   type ServiceDocument,
 } from "./serviceDocuments";
 
-const FamilyTreeEditor = lazy(() => import("./FamilyTreeEditor"));
+const LoyaltyLedger = lazy(() => import("./LoyaltyLedger"));
 
 const artifactLabels: Partial<Record<DocumentService, readonly [string, string, string, string]>> = {
   "pasaport-locuinta": ["Numele dosarului", "Home record name", "Adaugă echipamentele în dosar, apoi completează garanția și reviziile acolo unde le ai.", "Add equipment to the record, then fill in warranty and maintenance details where available."],
   "pasaport-lucrare": ["Numele lucrării", "Project name", "Grupează etapele și materialele pentru predare, în ordinea în care vor fi verificate.", "Organise stages and materials in the order they will be checked at handover."],
   "identificare-animale": ["Titlul profilului", "Profile title", "Alege semne distinctive și datele de contact pe care vrei să le faci publice dacă animalul se pierde.", "Choose distinguishing marks and the contact information you are willing to share if the pet goes missing."],
   "card-digital-urgenta": ["Titlul cardului", "Card title", "Adaugă persoanele desemnate în ordinea în care pot fi contactate.", "Add designated contacts in the order they should be contacted."],
-  "arhiva-familiei": ["Numele arhivei", "Archive name", "Leagă membrii familiei și adună fotografiile și amintirile în paginile arhivei.", "Connect family members and collect photographs and memories in your archive."],
-  "carti-personalizate-copii": ["Titlul cărții", "Book title", "Scrie o poveste pe fiecare pagină sau pornește dintr-o arhivă de familie. Adaugă fotografiile și activitățile cititorului.", "Write a story on each page or start from your family archive. Add photographs and reader activities."],
   "cadouri-digitale": ["Numele cadoului", "Gift name", "Adaugă câte o dedicație pentru fiecare persoană care contribuie și verifică ordinea mesajelor.", "Add one dedication for each contributor and review the order of the messages."],
   "pagini-comemorative": ["Titlul albumului", "Album title", "Adaugă amintirile în ordinea lecturii. Verifică numele, datele și acordul familiei înainte de distribuire.", "Arrange memories in reading order. Check names, dates, and the family's permission before sharing."],
   "carduri-fidelitate": ["Numele programului", "Programme name", "Înregistrează punctele câștigate cu plus și punctele folosite cu minus. Soldul se calculează separat pentru fiecare cod de card.", "Enter points earned as positive numbers and points spent as negative numbers. Each card has its own balance."],
@@ -36,12 +32,25 @@ export default function ServiceDocumentEditor({
   service: DocumentService;
   ro: boolean;
 }) {
-  const { user } = useAuth();
+  const { user, isStaff } = useAuth();
+  const [ledger, setLedger] = useState(() => typeof window !== "undefined" && window.location.hash !== "#document-workspace");
+  if (service === "carduri-fidelitate" && user && !isStaff && import.meta.env.VITE_STUDIO_PUBLISHABLE_KEY?.startsWith("sb_publishable_")) {
+    return <div id={ledger ? "service-editor" : undefined} className="scroll-mt-24">
+      <button type="button" className="min-h-11 rounded-lg border px-4" onClick={() => setLedger(value => !value)}>
+        {ledger ? (ro ? "Deschide registrul editabil pentru export" : "Open the editable register for export")
+          : (ro ? "Deschide soldurile din cont" : "Open account balances")}
+      </button>
+      {ledger && <Suspense fallback={<p role="status">{ro ? "Se deschide registrul…" : "Opening the ledger…"}</p>}>
+        <LoyaltyLedger owner={user.id} ro={ro} key={user.id} />
+      </Suspense>}
+      <div hidden={ledger}><Editor key={user.id} showAnchor={!ledger} service={service} ro={ro} /></div>
+    </div>;
+  }
   return (
     <Editor key={service + (user?.id ?? "guest")} service={service} ro={ro} />
   );
 }
-function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
+function Editor({ service, ro, showAnchor = true }: { service: DocumentService; ro: boolean; showAnchor?: boolean }) {
   const { user, isStaff } = useAuth();
   const exportFile = useFreeExport();
   const layout = serviceDocuments[service];
@@ -50,9 +59,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
   const [documentLayout, setDocumentLayout] = useState<DocumentLayout>("classic");
   const [title, setTitle] = useState("");
   const [photos,setPhotos] = useState<(string|null)[]>([]);
-  const [family, setFamily] = useState<FamilyMember[]>([]);
-  const familyAlbum = service === "arhiva-familiei" || service === "carti-personalizate-copii";
-  const album = documentFormat(service) === "epub";
+  const album = service === "cadouri-digitale" || service === "pagini-comemorative";
   const [outlineIndex, setOutlineIndex] = useState(0);
   const [entries, setEntries] = useState<string[][]>(() => [emptyRow()]);
   const [showPreview, setShowPreview] = useState(false);
@@ -60,7 +67,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
   const [reading, setReading] = useState(false);
   const readingFile = useRef(false);
   const t = (romanian: string, english: string) => (ro ? romanian : english);
-  const hasContent = family.length > 0 || photos.some(Boolean) || entries.some((row) => row.some((value) => value.trim()));
+  const hasContent = photos.some(Boolean) || entries.some((row) => row.some((value) => value.trim()));
   const emergency = service === "card-digital-urgenta";
   const validPhone = (value: string) => /^\+?[0-9 ().-]{6,30}$/.test(value.trim()) && /^\d{6,15}$/.test(value.replace(/\D/g, ""));
   const loyalty = service === "carduri-fidelitate";
@@ -72,9 +79,8 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
     if (pointsValid(points)) balances.set(card.trim(), (balances.get(card.trim()) ?? 0) + Number(points));
     else incompleteBalance = true;
   }
-  const treeOnly = family.length > 0 && !photos.some(Boolean) && entries.every(row => row.every(value => !value.trim()));
-  const complete = !!title.trim() && (treeOnly || entries.every(row => row[0].trim() && (!emergency || validPhone(row[1]))));
-  const state: ServiceDocument = { version: 1, service, title, entries, ...(family.length && {family}), ...(photos.some(Boolean) && {photos:entries.map((_,i)=>photos[i] ?? null)}), ...(documentLayout !== "classic" && {layout: documentLayout}) };
+  const complete = !!title.trim() && entries.every(row => row[0].trim() && (!emergency || validPhone(row[1])));
+  const state: ServiceDocument = { version: 1, service, title, entries, ...(photos.some(Boolean) && {photos:entries.map((_,i)=>photos[i] ?? null)}), ...(documentLayout !== "classic" && {layout: documentLayout}) };
   const documentName = layout.document[lang];
   const labels = artifactLabels[service];
   const outlines = passportOutlines[service];
@@ -111,12 +117,6 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
     }
     add(doc.body, "p", "AVY Studio · " + documentName);
     add(doc.body, "h1", title.trim() || documentName);
-    if (family.length) {
-      add(doc.body, "h2", t("Arbore genealogic", "Family tree"));
-      for (const {title, parents, generation} of familyRecords(family, ro)) {
-        add(doc.body, "p", t("Generația ", "Generation ") + generation + " · " + title + (parents ? " · " + t("Părinți", "Parents") + " · " + parents : ""));
-      }
-    }
     for (const [index,row] of entries.entries()) {
       if (!photos[index] && !row.some(value=>value.trim())) continue;
       const section = doc.createElement("section");
@@ -184,15 +184,13 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
     }
   }
 
-  async function restore(file?: File, fromFamilyArchive = false) {
+  async function restore(file?: File) {
     if (!file || readingFile.current) return;
     readingFile.current = true;
     setReading(true);
     try {
       if (file.size > 2500000) throw Error();
-      const text = await file.text();
-      const saved = fromFamilyArchive ? familyArchiveToBook(text) : parseServiceDocument(text, service);
-      setFamily(saved.family ?? []);
+      const saved = parseServiceDocument(await file.text(), service);
       setDocumentLayout(saved.layout ?? "classic");
       setTitle(saved.title);
       setEntries(saved.entries);
@@ -213,7 +211,7 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
   const button =
     "min-h-11 rounded-xl border bg-background px-4 font-medium disabled:opacity-50";
   return (
-    <section id="service-editor"
+    <section id={showAnchor ? "service-editor" : undefined}
       aria-label={documentName}
       className="scroll-mt-24 my-8 max-w-3xl rounded-2xl border bg-card p-5 sm:p-8"
     >
@@ -241,13 +239,6 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
             onChange={(e) => setTitle(e.target.value)}
           />
         </label>
-        {familyAlbum && <Suspense fallback={null}><FamilyTreeEditor people={family} onChange={setFamily} ro={ro}/></Suspense>}
-        {service === "carti-personalizate-copii" && !title && !hasContent && <label className="grid gap-1">
-          {t("Importă poveștile, fotografiile și arborele din arhiva de familie (JSON)", "Import stories, photos and the family tree from your archive (JSON)")}
-          <input type="file" accept=".json,application/json" onChange={event => {
-            const file=event.target.files?.[0]; event.target.value=""; void restore(file,true);
-          }} />
-        </label>}
         {!hasContent && outlines && <label className="grid gap-1">
           {t("Rubrici pentru acest dosar", "Sections for this record")}
           <select className="min-h-11 rounded-lg border bg-background px-3" value={outlineIndex}
@@ -412,7 +403,6 @@ function Editor({ service, ro }: { service: DocumentService; ro: boolean }) {
               setTitle(doc.title);
               setEntries(doc.entries);
               setPhotos(doc.photos ?? []);
-              setFamily(doc.family ?? []);
             }}
           />
         )}

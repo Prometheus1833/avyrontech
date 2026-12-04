@@ -1,7 +1,8 @@
 insert into public.avy_studio_workspaces(owner_id,display_name) values ('beef0000-0000-4000-8000-000000000001','Album');
 insert into public.avy_studio_files(owner_id,request_id,original_name,expected_bytes,charged_bytes,state)
   values ('beef0000-0000-4000-8000-000000000001','feed0000-0000-4000-8000-000000000001','avy-document--cadouri-digitale--one.json',32,32,'ready'),
-         ('beef0000-0000-4000-8000-000000000001','feed0000-0000-4000-8000-000000000002','private.pdf',32,32,'ready');
+         ('beef0000-0000-4000-8000-000000000001','feed0000-0000-4000-8000-000000000002','private.pdf',32,32,'ready'),
+         ('beef0000-0000-4000-8000-000000000001','feed0000-0000-4000-8000-000000000003','avy-document--arhiva-familiei--private.json',32,32,'ready');
 insert into storage.objects(bucket_id,name,owner_id)
   select 'avy-studio-clients',object_name,owner_id::text from public.avy_studio_files;
 set local role authenticated;
@@ -9,6 +10,11 @@ select set_config('request.jwt.claims','{"sub":"beef0000-0000-4000-8000-00000000
 insert into public.avy_studio_album_readers(file_id,reader_id,slot,original_name,expected_bytes)
 values ('feed0000-0000-4000-8000-000000000001','beef0000-0000-4000-8000-000000000002',1,'avy-document--cadouri-digitale--one.json',32);
 do $$ begin
+  begin
+    insert into public.avy_studio_album_readers(file_id,reader_id,slot,original_name,expected_bytes)
+      values ('feed0000-0000-4000-8000-000000000003','beef0000-0000-4000-8000-000000000002',1,'avy-document--arhiva-familiei--private.json',32);
+    raise exception 'Unexpected sharing of a hidden service';
+  exception when insufficient_privilege then null; end;
   begin
     insert into public.avy_studio_album_readers(file_id,reader_id,slot,original_name,expected_bytes)
       values ('feed0000-0000-4000-8000-000000000002','beef0000-0000-4000-8000-000000000002',1,'avy-document--cadouri-digitale--one.json',32);

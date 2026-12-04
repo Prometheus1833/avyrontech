@@ -6,7 +6,7 @@ Inventar al înregistrărilor din cod la 1 decembrie 2026. Catalogul public, bib
 
 Cele cinci servicii asistate păstrează configurația în spațiul privat al clientului când integrarea este configurată. Titlul, opțiunile, cantitatea, destinația și termenul pot fi redeschise din versiunea salvată. Datele de contact se introduc la trimiterea cererii. Pentru fluxuri, clientul stabilește etapele, ordinea și responsabilii. Pentru evaluări, definește întrebările și punctajele. O configurație asistată trimisă intră în pipeline-ul de leaduri pentru ofertare.
 
-Albumele, cărțile și cadourile editoriale acceptă o fotografie proprie pe pagină. Browserul redimensionează fotografia la maximum 1440 de pixeli pe latura lungă și regenerează JPEG-ul. Ordinea imaginilor urmează paginile în HTML, EPUB și copia privată JSON. Bugetul total de imagini este de 1.200.000 de caractere base64 per album. Cererea de tipar transferă separat doar parametrii de producție.
+Cadourile digitale și paginile comemorative acceptă o fotografie proprie pe pagină. Browserul redimensionează fotografia la maximum 1440 de pixeli pe latura lungă și regenerează JPEG-ul. Ordinea imaginilor urmează paginile în HTML, EPUB și copia privată JSON. Bugetul total de imagini este de 1.200.000 de caractere base64 per album. Cererea de tipar transferă separat doar parametrii de producție.
 
 La cele unsprezece servicii cu cerere de tipar, clientul verifică formatul, cantitatea, destinația și specificațiile, apoi primește o referință. Serverul verifică pragul produsului și reconstruiește cererea. Pentru cartea de vizită transmite dimensiunile. Conținutul privat al cardurilor, al albumelor și al dosarelor rămâne în editor. AVYRON OS filtrează solicitările de tipar și de configurare în pipeline-ul existent, cu drepturile operatorului. Un retry identic al unei cereri de tipar păstrează aceeași referință și aceeași notificare.
 
@@ -226,9 +226,15 @@ Registrul Studio păstrează 4 familii, 16 servicii publice și 13 servicii în 
 | Evenimente Digitale | Invitație ICS și text. Clientul alege între un eveniment de o zi și o oră cu decalaj UTC și durată. |
 | Cadouri Digitale Interactive | Album de dedicații cu ordinea aleasă, HTML și EPUB. |
 | Pagini Comemorative Digitale | Album de mărturii cu ordine editabilă, HTML și EPUB. |
-| Fidelizare Digitală | Registru cu export CSV. Soldurile grupează punctele întregi cu semn după codul exact al cardului. Înregistrările vechi cu descrieri textuale rămân editabile. |
+| Fidelizare Digitală | Comerciantul autentificat deschide un card, acordă și utilizează puncte și verifică istoricul. Registrul editabil pentru export CSV rămâne disponibil separat. |
 | Manager Aprobări & Urmărire Lucrări | Cerere personalizată pe etape, roluri și responsabilități. |
 | Teste & Evaluări Profesionale | Cerere de evaluare pe domeniu, nivel, format și punctare. |
+
+### Fidelizare · registrul comerciantului
+
+În contul cu Workspace configurat, programul și codul de card identifică soldul. O înregistrare cere o referință de bon sau de operațiune. PostgreSQL serializează scrierile aceluiași comerciant și recalculează soldul înaintea fiecărei inserări. O încercare repetată cu aceeași referință și același punctaj returnează confirmarea originală. Un punctaj diferit pe aceeași referință sau un consum peste sold se respinge. Corecțiile se înregistrează printr-o operațiune compensatorie cu referință nouă. Datele din fișierele editabile vechi se deschid în registrul pentru export; nu se creditează automat.
+
+Migrarea Supabase `20261204000200_loyalty_ledger.sql` păstrează proprietarul, programul, cardul, referința, punctele, soldul rezultat și data operațiunii. Clientul poate citi doar rândurile proprii. Funcția verifică emitentul AVYRON și identitatea sesiunii. Pragul tehnic inițial este de 250 de operațiuni noi per comerciant într-un interval mobil de 24 h. Operatorul poate stabili un prag specific în `avy_studio_private.loyalty_limits` după validarea capacității. Reîncercările identice nu consumă o poziție. Recompensele comerciale, campaniile, personalul delegat și regulile de acumulare au nevoie de configurare suplimentară. [Controlul accesului PostgreSQL în Supabase](https://supabase.com/docs/guides/database/postgres/row-level-security)
 
 ### Cont și administrare
 
