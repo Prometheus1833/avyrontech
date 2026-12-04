@@ -259,3 +259,7 @@ Fișa de produs RO/EN aflată în dezvoltare acceptă SKU, EAN/GTIN, model, lot 
 ### Smart Warranty · certificatul local al beneficiarului
 
 În editorul pașaportului de produs, formularul de garanție RO/EN generează un document HTML imprimabil cu produs și model, serie opțională, emitent, beneficiar, data achiziției, durată și condiții. Datele formularului se păstrează în memoria componentei. Descărcarea folosește fluxul comun de export. Fișa publică, JSON-LD și sursa linkului QR primesc exclusiv datele editorului de produs. Ruta rămâne în dezvoltare. Verificarea certificatului prin QR, solicitările de service, istoricul și notificările rămân deschise.
+
+### Smart Warranty · pregătirea solicitării de service
+
+Beneficiarul poate completa separat produsul, seria opțională, emitentul, numele beneficiarului, data solicitării și problema observată. Formularul RO/EN generează un document HTML imprimabil prin fluxul de export existent. Beneficiarul îl transmite apoi emitentului. Câmpurile cererii rămân în memoria formularului. Înregistrarea la emitent, numărul de caz, istoricul, notificările și verificarea QR rămân deschise.
