@@ -9,6 +9,8 @@ for (const lang of ["ro", "en"] as const) {
     "service artwork and public example access in " + lang,
     async ({ page }) => {
       test.setTimeout(240_000);
+      // This journey exercises the signed-out public UI in a local preview.
+      await page.route("**/api/auth/refresh", route => route.fulfill({ status: 204 }));
       await page.addInitScript(() =>
         localStorage.setItem(
           "avyron-cookie-consent-v2",
