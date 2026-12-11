@@ -28,13 +28,24 @@ export async function operationPreview(env:Env,action:OperationAction) {
   ]);
   return {generated_at:timestamp,open_leads:leads,approvals,receipts_30_days:receipts.results,work:work.results,records:records.results,source:'D1',limit_per_collection:100};
 }
+const dueAutomation = "enabled=1 AND next_run_at<=?";
+const dueOperationJob = "(status='queued' AND available_at<=?) OR (status='running' AND locked_until<?)";
+
+export async function hasDueOperationJobs(db: Env["DB"], at = Date.now()) {
+  const due = await db.prepare(`SELECT 1 WHERE
+    EXISTS (SELECT 1 FROM operation_automations WHERE ${dueAutomation}) OR
+    EXISTS (SELECT 1 FROM operation_jobs WHERE ${dueOperationJob})`)
+    .bind(at, at, at).first();
+  return due !== null;
+}
+
 /** Claims use compare-and-swap; only the current lease may publish its result.
  * Jobs have no external writes. An expired lease may safely retry a read probe.
  */
 export async function runOperationJobs(env:Env) {
   // Keep each drain bounded even on plans with a small D1 subrequest quota.
   const timestamp=Date.now();
-  const due=await env.DB.prepare('SELECT id,action,next_run_at,interval_minutes FROM operation_automations WHERE enabled=1 AND next_run_at<=? ORDER BY next_run_at LIMIT 3').bind(timestamp).all<{id:string;action:OperationAction;next_run_at:number;interval_minutes:number}>();
+  const due=await env.DB.prepare(`SELECT id,action,next_run_at,interval_minutes FROM operation_automations WHERE ${dueAutomation} ORDER BY next_run_at LIMIT 3`).bind(timestamp).all<{id:string;action:OperationAction;next_run_at:number;interval_minutes:number}>();
   for(const item of due.results){
     await env.DB.batch([
       env.DB.prepare("INSERT OR IGNORE INTO operation_jobs(id,automation_id,action,deduplication_key,available_at,created_at) SELECT ?,id,action,?, ?,? FROM operation_automations WHERE id=? AND enabled=1 AND next_run_at=?")
@@ -42,7 +53,7 @@ export async function runOperationJobs(env:Env) {
       env.DB.prepare('UPDATE operation_automations SET next_run_at=?,updated_at=? WHERE id=? AND enabled=1 AND next_run_at=?').bind(timestamp+item.interval_minutes*60000,timestamp,item.id,item.next_run_at),
     ]);
   }
-  const jobs=await env.DB.prepare("SELECT id,action,attempts,automation_id FROM operation_jobs WHERE (status='queued' AND available_at<=?) OR (status='running' AND locked_until<?) ORDER BY created_at LIMIT 3").bind(timestamp,timestamp).all<{id:string;action:OperationAction;attempts:number;automation_id:string|null}>();
+  const jobs=await env.DB.prepare(`SELECT id,action,attempts,automation_id FROM operation_jobs WHERE ${dueOperationJob} ORDER BY created_at LIMIT 3`).bind(timestamp,timestamp).all<{id:string;action:OperationAction;attempts:number;automation_id:string|null}>();
   for(const job of jobs.results){
     const lease=crypto.randomUUID();
     const claim=await env.DB.prepare("UPDATE operation_jobs SET status='running',lease_token=?,locked_until=?,attempts=attempts+1 WHERE id=? AND attempts<3 AND ((status='queued' AND available_at<=?) OR (status='running' AND locked_until<?))").bind(lease,timestamp+120000,job.id,timestamp,timestamp).run();

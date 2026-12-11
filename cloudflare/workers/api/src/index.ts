@@ -46,7 +46,7 @@ import { cors } from "hono/cors";
 import { cleanupAvyronEditorialContent } from "./aiContentRetention";
 import { funnelSummary,leadPipeline,recordPageEvent } from "./analytics";
 import { checkRateLimit,clientIp,hashKey,verifyTurnstile } from "./antispam";
-import { publicApiCacheRequest } from "./apiCache";
+import { isPublicApiCacheable, publicApiCacheRequest } from "./apiCache";
 import { API_VERSION,apiDiscovery,isApiHostname,isApiSurfaceRequest,normalizeVersionedApiRequest,openApiDocument } from "./apiGateway";
 import { hasCapability,isReservedPlatformEmail,platformRoleForUser } from "./authorization";
 import { forcedPasswordAllowedPath,mfaAuthEnabled,normalizeLoginPhone,normalizeUsername,sessionLifetimeSeconds,turnstileAuthEnabled,uniqueStaffPhoneMatch } from "./authPolicy";
@@ -164,7 +164,7 @@ app.use("/api/*", async (c, next) => {
   const edgeCache = (caches as unknown as { default: Cache }).default;
   try {
     const cached = await edgeCache.match(cacheKey);
-    if (cached) {
+    if (cached && isPublicApiCacheable(cached)) {
       const headers = new Headers(cached.headers);
       headers.set("X-Avyron-Cache", "HIT");
       return new Response(cached.body, { status: cached.status, headers });
@@ -174,8 +174,7 @@ app.use("/api/*", async (c, next) => {
   }
 
   await next();
-  const cacheControl = c.res.headers.get("cache-control") || "";
-  if (c.res.ok && /^public\b/i.test(cacheControl) && !c.res.headers.has("set-cookie")) {
+  if (isPublicApiCacheable(c.res)) {
     const stored = c.res.clone();
     c.executionCtx.waitUntil(edgeCache.put(cacheKey, stored).catch((error) =>
       console.warn(JSON.stringify({ event: "api_cache_write_failed", path: c.req.path, error: String(error) })),
@@ -1770,8 +1769,7 @@ import { adminOperationsRouter } from "./adminOperations";
 import { aiOsRouter } from "./aiOs";
 import { aiProjectsRouter } from "./aiProjects";
 import { skillsRouter } from "./skills";
-import { shouldQueueSurveyDelivery } from "./surveys/deliverySchedule";
-import { consumeAsyncJobs,enqueueAsyncJobs } from "./asyncJobs";
+import { consumeAsyncJobs, enqueueAsyncJobs, enqueueScheduledDrains } from "./asyncJobs";
 import { billingRouter } from "./billing";
 import { blogRouter,getBlogSitemapEntries,getPublishedBlogPost } from "./blog";
 import {checkoutCreditsRouter} from "./checkoutCredits";
@@ -2137,10 +2135,7 @@ export default {
       ctx.waitUntil(sendGuestMail(env).catch(()=>console.error("guest_delivery_retry_failed")));
       ctx.waitUntil((async()=>{if(await nativeBillingDue(env))await enqueueAsyncJobs(env,["billing_reconcile"]);})().catch(()=>console.error(JSON.stringify({event:"billing_schedule_unavailable",code:"reconciliation_unavailable"}))));
       ctx.waitUntil(maintainMalwareScans(env).catch(() => console.error(JSON.stringify({event:"antivirus_poll_failed",code:"maintenance_unavailable"}))));
-      ctx.waitUntil(shouldQueueSurveyDelivery(env.DB).then(due => enqueueAsyncJobs(env, [
-        "operation_drain", "social_drain", ...(due ? ["survey_delivery" as const] : []),
-        "survey_ai", "lead_follow_up_drain", "future_lead_reminders",
-      ])));
+      ctx.waitUntil(enqueueScheduledDrains(env));
       ctx.waitUntil((async()=>{
         const pending=await env.DB.prepare("SELECT 1 FROM avy_skill_runs WHERE status='queued' OR (status='preparing' AND started_at<?) LIMIT 1").bind(Date.now()-15*60_000).first();
         if(pending)await enqueueAsyncJobs(env,["skills_drain"]);

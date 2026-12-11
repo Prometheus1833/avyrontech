@@ -8,7 +8,7 @@ import {
   normalizeVersionedApiRequest,
   openApiDocument,
 } from "../../cloudflare/workers/api/src/apiGateway";
-import { publicApiCacheRequest } from "../../cloudflare/workers/api/src/apiCache";
+import { isPublicApiCacheable, publicApiCacheRequest } from "../../cloudflare/workers/api/src/apiCache";
 import { lookupDomain, normalizeDomain, officialDomainVerificationUrl } from "../../cloudflare/workers/api/src/domain";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -62,6 +62,20 @@ describe("public API cache policy", () => {
     expect(publicApiCacheRequest(new Request("https://api.avyron.ro/api/blog/media/00000000-0000-0000-0000-000000000001.png"))).toBeNull();
     expect(publicApiCacheRequest(new Request("https://api.avyron.ro/api/profile/avatar/user-123?v=1"))).toBeNull();
   });
+  it("only shares guest prompt settings on the verified anonymous origins", () => {
+    const url = "https://api.avyron.ro/api/notifications/config";
+    expect(publicApiCacheRequest(new Request(url + "?utm_source=test"))?.url).toBe(url + "?_av_cache=guest-v1");
+    expect(publicApiCacheRequest(new Request(url, { headers: { cookie: "sid=fixture" } }))).toBeNull();
+    expect(publicApiCacheRequest(new Request(url, { headers: { origin: "https://avyron.ro" } }))).toBeNull();
+    expect(publicApiCacheRequest(new Request(url.replace("api.", "app.")))).toBeNull();
+    const publicHeaders = { "cache-control": "public, max-age=45" };
+    expect(isPublicApiCacheable(new Response("{}", { headers: publicHeaders }))).toBe(true);
+    for (const extra of [{ vary: "Origin" }, { vary: "Accept-Language" }, { "set-cookie": "sid=fixture" },
+      { "cache-control": "public, private" }, { "cache-control": "public, no-store" }]) {
+      expect(isPublicApiCacheable(new Response("{}", { headers: { ...publicHeaders, ...extra } }))).toBe(false);
+    }
+  });
+
   it("never caches authenticated or mutating requests", () => {
     expect(publicApiCacheRequest(new Request("https://api.avyron.ro/api/blog/posts", { headers: { authorization: "Bearer x" } }))).toBeNull();
     expect(publicApiCacheRequest(new Request("https://api.avyron.ro/api/public/domain-check?domain=avyron.ro", { method: "POST" }))).toBeNull();

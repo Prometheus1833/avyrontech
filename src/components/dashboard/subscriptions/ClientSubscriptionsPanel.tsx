@@ -72,7 +72,7 @@ export default function ClientSubscriptionsPanel({
   onDocuments?: (subscriptionId: string) => void;
 }) {
   const loader = useCallback(() => api.clients(clientId), [clientId]);
-  const { data, error, loading, refresh } = useSubscriptionData(loader),
+  const { data, error, loading, refresh, refreshAfterMutation } = useSubscriptionData(loader),
     [query, setQuery] = useState(""),
     [filter, setFilter] = useState("active"),
     [open, setOpen] = useState(false),
@@ -222,8 +222,7 @@ export default function ClientSubscriptionsPanel({
     confirmed: true,
   });
   const changed = async () => {
-    await refresh();
-    window.dispatchEvent(new Event("avyron:subscriptions-changed"));
+    await refreshAfterMutation();
     onChanged?.();
   };
   const allocate = async () => {

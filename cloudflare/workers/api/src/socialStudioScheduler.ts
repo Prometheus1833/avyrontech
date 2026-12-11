@@ -552,27 +552,37 @@ export async function enqueueDueJobs(
   let created = 0;
   for (const policy of policies.results) {
     const jobs = plannedSocialWindow(policy, timestamp);
-    for (const job of jobs) {
-      const result = await env.DB.prepare(
-        `INSERT OR IGNORE INTO ai_social_jobs
-          (id,project_id,schedule_key,kind,format,primary_channel,topic,brief_json,status,due_at,created_at,updated_at)
-         VALUES (?,?,?,?,?,?,?,?, 'queued',?,?,?)`,
-      )
-        .bind(
-          identifier("asj"),
-          policy.project_id,
-          job.key,
-          job.kind,
-          job.format,
-          job.channel,
-          job.topic,
-          JSON.stringify(job.brief),
-          job.dueAt,
-          timestamp,
-          timestamp,
+    // Keep batches below D1's bound parameter limit. The unique constraint
+    // remains the final guard when another planner creates a candidate first.
+    for (let offset = 0; offset < jobs.length; offset += 80) {
+      const candidates = jobs.slice(offset, offset + 80);
+      const existing = await env.DB.prepare(
+        `SELECT schedule_key FROM ai_social_jobs WHERE schedule_key IN (${candidates.map(() => "?").join(",")})`,
+      ).bind(...candidates.map(job => job.key)).all<{ schedule_key: string }>();
+      const existingKeys = new Set(existing.results.map(row => row.schedule_key));
+      for (const job of candidates) {
+        if (existingKeys.has(job.key)) continue;
+        const result = await env.DB.prepare(
+          `INSERT OR IGNORE INTO ai_social_jobs
+            (id,project_id,schedule_key,kind,format,primary_channel,topic,brief_json,status,due_at,created_at,updated_at)
+           VALUES (?,?,?,?,?,?,?,?, 'queued',?,?,?)`,
         )
-        .run();
-      created += Number(result.meta.changes || 0);
+          .bind(
+            identifier("asj"),
+            policy.project_id,
+            job.key,
+            job.kind,
+            job.format,
+            job.channel,
+            job.topic,
+            JSON.stringify(job.brief),
+            job.dueAt,
+            timestamp,
+            timestamp,
+          )
+          .run();
+        created += Number(result.meta.changes || 0);
+      }
     }
     await env.DB.prepare(
       "UPDATE ai_social_policies SET last_planned_at=?,updated_at=? WHERE project_id=?",

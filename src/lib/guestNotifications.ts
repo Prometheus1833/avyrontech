@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiUrl } from "./apiBase";
+import { observeVisiblePolling } from "./visiblePolling";
 import {
   notificationSettingsSchema,
   type NotificationSettings,
@@ -13,6 +14,7 @@ export function fetchGuestNotificationConfig() {
   if (!pending)
     pending = fetch(apiUrl("/api/notifications/config"), {
       headers: { accept: "application/json" },
+      credentials: "omit",
     })
       .then(async (r) => {
         if (!r.ok) return null;
@@ -21,7 +23,7 @@ export function fetchGuestNotificationConfig() {
           body.data,
         );
         if (!result.success) return null;
-        cached = { until: Date.now() + 60_000, data: result.data };
+        cached = { until: Date.now() + 180_000, data: result.data };
         return result.data;
       })
       .catch(() => null)
@@ -40,22 +42,20 @@ export function useGuestNotificationConfig(enabled: boolean) {
       return;
     }
     let active = true;
-    const load = () => {
+    const load = async () => {
       if (document.hidden) return;
-      void fetchGuestNotificationConfig().then((next) => {
+      await fetchGuestNotificationConfig().then((next) => {
         if (active)
           setConfig((current) =>
             JSON.stringify(current) === JSON.stringify(next) ? current : next,
           );
       });
     };
-    load();
-    const timer = window.setInterval(load, 60_000);
-    document.addEventListener("visibilitychange", load);
+    void load();
+    const stop = observeVisiblePolling(load, 180_000);
     return () => {
       active = false;
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", load);
+      stop();
     };
   }, [enabled]);
   return config;

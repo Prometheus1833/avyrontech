@@ -2,9 +2,10 @@ import { runFutureLeadReminders } from "./futureLeadReminders";
 import type { Env } from "./types";
 import { refreshExchangeRate } from "./exchangeRate";
 import { runBillingReconciliation } from "./billing";
-import { runOperationJobs } from "./operationJobs";
+import { hasDueOperationJobs, runOperationJobs } from "./operationJobs";
 import { runSocialStudioScheduler } from "./socialStudioScheduler";
 import { cleanupSurveys, processSurveyAiJobs, processSurveyEvents } from "./surveys/tasks";
+import { hasDueSurveyAi, shouldQueueSurveyDelivery } from "./surveys/deliverySchedule";
 import { runLeadFollowUpScheduler } from "./leadFollowUps";
 import { drainSkillRuns } from "./skillRuntime";
 
@@ -37,16 +38,22 @@ async function execute(job: AsyncJob, env: Env) {
 export async function consumeAsyncJobs(batch: MessageBatch<unknown>, env: Env) {
   for (const message of batch.messages) {
     if (!validJob(message.body)) {
-      console.error(JSON.stringify({ event: "async_job_invalid", messageId: message.id }));
-      message.ack();
+      console.error(JSON.stringify({ event: "async_job_invalid", messageId: message.id, attempt: message.attempts }));
+      message.retry({ delaySeconds: 300 });
       continue;
     }
     try {
       await execute(message.body, env);
       message.ack();
-    } catch (error) {
-      console.error(JSON.stringify({ event: "async_job_failed", jobId: message.body.id, kind: message.body.kind, error: String(error) }));
-      message.retry();
+    } catch {
+      console.error(JSON.stringify({
+        event: "async_job_failed",
+        messageId: message.id,
+        kind: message.body.kind,
+        attempt: message.attempts,
+      }));
+      const base = 30 * 2 ** Math.min(4, Math.max(0, message.attempts - 1));
+      message.retry({ delaySeconds: base + Math.floor(Math.random() * base / 2) });
     }
   }
 }
@@ -57,4 +64,24 @@ export async function enqueueAsyncJobs(env: Env, kinds: AsyncJob["kind"][]) {
     body: { id: `job_${crypto.randomUUID().replace(/-/g, "")}`, kind, requestedAt } satisfies AsyncJob,
     contentType: "json" as const,
   })));
+}
+
+export async function enqueueScheduledDrains(env: Env) {
+  const probes = await Promise.allSettled([
+    hasDueOperationJobs(env.DB),
+    shouldQueueSurveyDelivery(env.DB),
+    hasDueSurveyAi(env.DB),
+  ]);
+  const [operations, delivery, surveyAi] = probes.map(result =>
+    result.status === "rejected" || result.value,
+  );
+  // If a probe fails, keep the existing consumer retry and DLQ path.
+  await enqueueAsyncJobs(env, [
+    ...(operations ? ["operation_drain" as const] : []),
+    "social_drain",
+    ...(delivery ? ["survey_delivery" as const] : []),
+    ...(surveyAi ? ["survey_ai" as const] : []),
+    "lead_follow_up_drain",
+    "future_lead_reminders",
+  ]);
 }

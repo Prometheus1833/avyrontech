@@ -1,3 +1,4 @@
+import { observeVisiblePolling } from "@/lib/visiblePolling";
 import { LeadArchiveDialog, LeadArchiveList } from "./leads/LeadArchivePanels";
 import LeadWhatsApp from "./leads/LeadWhatsApp";
 import { LeadDeleteDialog,LeadDeletionLogDialog } from "@/components/dashboard/leads/LeadDeletionDialogs";
@@ -79,8 +80,7 @@ export const StaffLeadsTab = ({
 
   useEffect(() => {
     void load();
-    const interval = window.setInterval(() => void load(false), 20_000);
-    return () => window.clearInterval(interval);
+    return observeVisiblePolling(() => load(false), 60_000);
   }, [load]);
 
   const update = async (lead: LeadListRow, patch: { lifecycleStage?: LeadStage; urgent?: boolean }) => {

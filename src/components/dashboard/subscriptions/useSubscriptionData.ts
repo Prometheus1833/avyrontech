@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { observeVisiblePolling } from "@/lib/visiblePolling";
+
+const subscriptionsChanged = "avyron:subscriptions-changed";
 export function useSubscriptionData<T>(loader: () => Promise<T>) {
   const { user } = useAuth(),
     [data, setData] = useState<T | null>(null),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true),
     sequence = useRef(0),
-    alive = useRef(false);
+    alive = useRef(false),
+    refreshSource = useRef({});
   const refresh = useCallback(async () => {
     const seq = ++sequence.current;
     try {
@@ -35,18 +39,18 @@ export function useSubscriptionData<T>(loader: () => Promise<T>) {
     setData(null);
     setLoading(true);
     void refresh();
-    const update = () => {
-      if (document.visibilityState === "visible") void refresh();
-    };
-    const timer = setInterval(update, 30000);
-    window.addEventListener("focus", update);
-    window.addEventListener("avyron:subscriptions-changed", update);
+    const stop = observeVisiblePolling(refresh, 60_000, {
+      event: subscriptionsChanged,
+      source: refreshSource.current,
+    });
     return () => {
       deactivate();
-      clearInterval(timer);
-      window.removeEventListener("focus", update);
-      window.removeEventListener("avyron:subscriptions-changed", update);
+      stop();
     };
   }, [refresh, user?.id, deactivate]);
-  return { data, error, loading, refresh };
+  const refreshAfterMutation = async () => {
+    await refresh();
+    window.dispatchEvent(new CustomEvent(subscriptionsChanged, { detail: refreshSource.current }));
+  };
+  return { data, error, loading, refresh, refreshAfterMutation };
 }
