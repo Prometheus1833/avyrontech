@@ -8,7 +8,7 @@ afterEach(() => {
 
 it("pauses while hidden, coalesces invalidations during a read and skips its own event", async () => {
   vi.useFakeTimers();
-  const visibility = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
   let resolve!: () => void;
   const refresh = vi.fn()
     .mockImplementationOnce(() => new Promise<void>(done => { resolve = done; }))
@@ -20,7 +20,7 @@ it("pauses while hidden, coalesces invalidations during a read and skips its own
   try {
     await vi.advanceTimersByTimeAsync(120_000);
     expect(refresh).not.toHaveBeenCalled();
-    visibility.mockReturnValue(false);
+    visibility.mockReturnValue("visible");
     document.dispatchEvent(new Event("visibilitychange"));
     window.dispatchEvent(new CustomEvent(event, { detail: source }));
     expect(refresh).toHaveBeenCalledTimes(1);
@@ -32,7 +32,7 @@ it("pauses while hidden, coalesces invalidations during a read and skips its own
     await vi.advanceTimersByTimeAsync(0);
     expect(refresh).toHaveBeenCalledTimes(2);
 
-    visibility.mockReturnValue(true);
+    visibility.mockReturnValue("hidden");
     document.dispatchEvent(new Event("visibilitychange"));
     await vi.advanceTimersByTimeAsync(60_000);
     expect(refresh).toHaveBeenCalledTimes(2);

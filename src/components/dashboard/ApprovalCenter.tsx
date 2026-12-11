@@ -85,7 +85,7 @@ export default function ApprovalCenter({
     }
     void load();
     const stop = authorized
-      ? observeVisiblePolling(() => load(), 60_000, { event: "avyron:approvals-changed" })
+      ? observeVisiblePolling(() => load(), 30_000, { event: "avyron:approvals-changed" })
       : undefined;
     return () => {
       alive.current = false;

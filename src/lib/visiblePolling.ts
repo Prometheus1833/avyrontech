@@ -11,12 +11,12 @@ export function observeVisiblePolling(
 
   const schedule = () => {
     window.clearTimeout(timer);
-    if (!disposed && !document.hidden) timer = window.setTimeout(run, intervalMs);
+    if (!disposed && document.visibilityState === "visible") timer = window.setTimeout(run, intervalMs);
   };
 
   function run() {
     window.clearTimeout(timer);
-    if (disposed || document.hidden || running) return;
+    if (disposed || document.visibilityState !== "visible" || running) return;
     running = true;
     invalidated = false;
     const settled = () => {
