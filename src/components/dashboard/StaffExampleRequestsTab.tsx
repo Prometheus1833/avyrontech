@@ -1,3 +1,4 @@
+import { observeVisiblePolling } from "@/lib/visiblePolling";
 import { useEffect, useMemo, useState } from "react";
 import { cfAuth } from "@/lib/cfAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -92,8 +93,7 @@ export const StaffExampleRequestsTab = () => {
 
   useEffect(() => {
     void load();
-    const interval = window.setInterval(() => void load(false), 20_000);
-    return () => window.clearInterval(interval);
+    return observeVisiblePolling(() => load(false), 60_000);
   }, []);
 
   const filtered = useMemo(() => {

@@ -64,7 +64,9 @@ export async function notificationSettings(db: D1Database) {
 }
 notificationsRouter.get("/api/notifications/config", async (c) => {
   const { config } = await notificationSettings(c.env.DB);
-  c.header("Cache-Control", "no-store");
+  // This public DTO contains both languages and has no account-specific fields.
+  const hasCredentials = c.req.header("authorization") !== undefined || c.req.header("cookie") !== undefined;
+  c.header("Cache-Control", hasCredentials ? "private, no-store" : "public, max-age=45");
   return c.json({ data: config.guest });
 });
 notificationsRouter.get("/api/notifications/admin", async (c) => {

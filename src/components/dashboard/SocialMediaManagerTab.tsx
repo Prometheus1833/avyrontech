@@ -1,3 +1,4 @@
+import { observeVisiblePolling } from "@/lib/visiblePolling";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Archive,
@@ -200,19 +201,10 @@ export default function SocialMediaManagerTab() {
     alive.current = true;
     setData(null);
     void load();
-    const refresh = () => {
-      if (document.visibilityState === "visible") void load();
-    };
-    const timer = setInterval(refresh, 30000);
-    window.addEventListener("focus", refresh);
-    window.addEventListener("avyron:approvals-changed", refresh);
-    document.addEventListener("visibilitychange", refresh);
+    const stop = observeVisiblePolling(() => load(), 60_000, { event: "avyron:approvals-changed" });
     return () => {
       alive.current = false;
-      clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-      window.removeEventListener("avyron:approvals-changed", refresh);
-      document.removeEventListener("visibilitychange", refresh);
+      stop();
     };
   }, [load]);
   useEffect(() => {

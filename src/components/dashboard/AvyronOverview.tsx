@@ -1,3 +1,4 @@
+import { observeVisiblePolling } from "@/lib/visiblePolling";
 import OverviewAiProjects from "./OverviewAiProjects";
 import OperationalPriorities from "./OperationalPriorities";
 import { Link } from "react-router-dom";
@@ -114,12 +115,11 @@ export default function AvyronOverview({ access, displayName, onOpenSection, onO
   useEffect(() => {
     alive.current = true;
     void load();
-    const refresh = () => { if (document.visibilityState === "visible") void load(true); };
-    const timer = window.setInterval(refresh, 60000);
-    window.addEventListener("focus", refresh);
-    window.addEventListener("avyron:approvals-changed", refresh);
-    document.addEventListener("visibilitychange", refresh);
-    return () => { alive.current = false; clearInterval(timer); window.removeEventListener("focus", refresh); window.removeEventListener("avyron:approvals-changed", refresh); document.removeEventListener("visibilitychange", refresh); };
+    const stop = observeVisiblePolling(() => load(true), 60_000, { event: "avyron:approvals-changed" });
+    return () => {
+      alive.current = false;
+      stop();
+    };
   }, [load]);
 
   const metrics = useMemo(() => {

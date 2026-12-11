@@ -16,3 +16,16 @@ export async function shouldQueueSurveyDelivery(db: Env["DB"], at = Date.now()) 
     return true;
   }
 }
+
+export const surveyAiEnabled = "id='global' AND ai_enabled<>0";
+export const dueSurveyAi = `event_type='survey.ai_requested' AND attempts<3 AND
+  ((status='pending' AND available_at<=?) OR (status='processing' AND locked_at<=?))`;
+export const surveyAiLeaseMs = 15 * 60_000;
+
+export async function hasDueSurveyAi(db: Env["DB"], at = Date.now()) {
+  const due = await db.prepare(`SELECT 1 WHERE
+    EXISTS (SELECT 1 FROM survey_settings WHERE ${surveyAiEnabled}) AND
+    EXISTS (SELECT 1 FROM outbox_events WHERE ${dueSurveyAi})`)
+    .bind(at, at - surveyAiLeaseMs).first();
+  return due !== null;
+}

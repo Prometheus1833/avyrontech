@@ -23,17 +23,16 @@ export default {
   async email(message: ForwardableEmailMessage, env: Env) {
     const destination = env.FORWARD_TO?.trim().toLowerCase();
     if (!destination || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(destination)) {
-      console.error(JSON.stringify({ event: "email_routing_invalid_destination", recipient: message.to }));
+      console.error(JSON.stringify({ event: "email_routing_invalid_destination" }));
       message.setReject("Email routing destination is not configured");
       return;
     }
     // 1) Forward către cutia internă (păstrează headerele originale)
     try {
       await message.forward(destination);
-      console.log(JSON.stringify({ event: "email_forwarded", from: message.from, to: message.to, destination, size: message.rawSize }));
-    } catch (err) {
-      console.error(JSON.stringify({ event: "email_forward_failed", from: message.from, to: message.to, destination, error: String(err) }));
-      throw err;
+    } catch {
+      console.error(JSON.stringify({ event: "email_forward_failed" }));
+      throw new Error("email_forward_failed");
     }
 
     // 2) Exemplu auto-reply (dezactivat by default).

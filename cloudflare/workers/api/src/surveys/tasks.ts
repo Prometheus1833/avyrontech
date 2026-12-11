@@ -1,4 +1,4 @@
-import { dueSurveyDelivery, surveyDeliveryLeaseMs } from "./deliverySchedule";
+import { dueSurveyAi, dueSurveyDelivery, surveyAiEnabled, surveyAiLeaseMs, surveyDeliveryLeaseMs } from "./deliverySchedule";
 import { z } from 'zod';
 import type { Env } from '../types';
 import { surveyCostEstimate,surveyFx,surveyModelPricing } from './cost';
@@ -82,8 +82,8 @@ export async function processSurveyEvents(env:Env){
 
 // Scheduled invocations have a longer lifetime than HTTP waitUntil. Email never waits for inference.
 export async function processSurveyAiJobs(env:Env){
- if(!(await env.DB.prepare("SELECT ai_enabled FROM survey_settings WHERE id='global'").first<{ai_enabled:number}>())?.ai_enabled)return;
- const timestamp=Date.now(),events=await env.DB.prepare("SELECT id,aggregate_id,attempts,payload_json FROM outbox_events WHERE event_type='survey.ai_requested' AND attempts<3 AND ((status='pending' AND available_at<=?) OR(status='processing' AND locked_at<=?)) ORDER BY created_at LIMIT 3").bind(timestamp,timestamp-900000).all<{id:string;aggregate_id:string;attempts:number;payload_json:string}>();
+ if (!await env.DB.prepare(`SELECT 1 FROM survey_settings WHERE ${surveyAiEnabled}`).first()) return;
+ const timestamp=Date.now(),events=await env.DB.prepare(`SELECT id,aggregate_id,attempts,payload_json FROM outbox_events WHERE ${dueSurveyAi} ORDER BY created_at LIMIT 3`).bind(timestamp,timestamp-surveyAiLeaseMs).all<{id:string;aggregate_id:string;attempts:number;payload_json:string}>();
  for(const e of events.results){
   const lease=id(),claim=await env.DB.prepare("UPDATE outbox_events SET status='processing',lease_token=?,locked_at=?,attempts=attempts+1 WHERE id=? AND attempts<3 AND ((status='pending' AND available_at<=?) OR(status='processing' AND locked_at<=?))").bind(lease,timestamp,e.id,timestamp,timestamp-900000).run();if(!claim.meta.changes)continue;
   try{

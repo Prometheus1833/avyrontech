@@ -1,3 +1,4 @@
+import { observeVisiblePolling } from "@/lib/visiblePolling";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { RefreshCw, ShieldCheck } from "lucide-react";
@@ -83,19 +84,12 @@ export default function ApprovalCenter({
       setExpanded(false);
     }
     void load();
-    const refresh = () => {
-      if (document.visibilityState === "visible") void load();
-    };
-    const timer = window.setInterval(refresh, 30000);
-    window.addEventListener("focus", refresh);
-    window.addEventListener("avyron:approvals-changed", refresh);
-    document.addEventListener("visibilitychange", refresh);
+    const stop = authorized
+      ? observeVisiblePolling(() => load(), 60_000, { event: "avyron:approvals-changed" })
+      : undefined;
     return () => {
       alive.current = false;
-      clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-      window.removeEventListener("avyron:approvals-changed", refresh);
-      document.removeEventListener("visibilitychange", refresh);
+      stop?.();
     };
   }, [load, authorized]);
   const review = async (item: ApprovalItem,nextIntent:'review'|'approve'|'withdraw'='review') => {

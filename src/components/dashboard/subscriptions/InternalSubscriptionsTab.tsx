@@ -52,7 +52,7 @@ const presets = [
   { label: "GitHub", vendor: "GitHub", service: "GitHub" },
 ];
 export default function InternalSubscriptionsTab() {
-  const { data, error, loading, refresh } = useSubscriptionData(api.internal),
+  const { data, error, loading, refresh, refreshAfterMutation } = useSubscriptionData(api.internal),
     [query, setQuery] = useState(""),
     [filter, setFilter] = useState("all"),
     [open, setOpen] = useState(false),
@@ -160,8 +160,7 @@ export default function InternalSubscriptionsTab() {
       await api.saveInternal(value, retry.current.key, editing?.id);
       setOpen(false);
       toast.success("Evidența abonamentului a fost salvată.");
-      await refresh();
-      window.dispatchEvent(new Event("avyron:subscriptions-changed"));
+      await refreshAfterMutation();
     } catch (e) {
       setFormError(
         e instanceof Error ? e.message : "Abonamentul nu poate fi salvat.",

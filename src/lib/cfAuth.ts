@@ -82,6 +82,9 @@ export type MfaFactor = {
 class CfAuth {
   private accessToken: string | null = null;
   private expiresAt = 0;
+  private refreshInFlight: Promise<boolean> | null = null;
+  private sessionVersion = 0;
+  private sessionAbsentUntil = 0;
   private listeners = new Set<Listener>();
 
   onChange(l: Listener) {
@@ -100,18 +103,17 @@ class CfAuth {
     const headers = new Headers(init.headers);
     if (token) headers.set("authorization", `Bearer ${token}`);
     const send = () => fetch(destination, { ...init, headers, credentials: "include", redirect: "error" });
-    let response = await send();
-    if (response.status === 401) {
-      this.clearSession();
-      if (await this.refresh()) {
-        headers.set("authorization", `Bearer ${this.accessToken}`);
-        response = await send();
-      }
-    }
-    return response;
+    return this.retryUnauthorized(send, token, headers);
   }
 
   private setSession(access: string, expiresIn: number) {
+    ++this.sessionVersion;
+    this.sessionAbsentUntil = 0;
+    this.refreshInFlight = null;
+    this.storeSession(access, expiresIn);
+  }
+
+  private storeSession(access: string, expiresIn: number) {
     this.accessToken = access;
     this.expiresAt = Date.now() + (expiresIn - 30) * 1000;
     this.emit();
@@ -122,6 +124,8 @@ class CfAuth {
     // guard, a 401 for an anonymous visitor triggers emit() -> reload ->
     // 401 -> emit() ... in an endless request loop.
     const hadSession = this.accessToken !== null || this.expiresAt !== 0;
+    ++this.sessionVersion;
+    this.refreshInFlight = null;
     this.accessToken = null;
     this.expiresAt = 0;
     if (hadSession) this.emit();
@@ -140,17 +144,8 @@ class CfAuth {
     if (init.body && !headers.has("content-type") && !(init.body instanceof FormData) && !(init.body instanceof Blob)) {
       headers.set("content-type", "application/json");
     }
-    const res = await fetch(destination, { ...init, headers, credentials: "include", redirect: "error" });
-    if (res.status === 401) {
-      this.clearSession();
-      const refreshed = await this.refresh();
-      if (refreshed) {
-        headers.set("authorization", `Bearer ${this.accessToken}`);
-        const retry = await fetch(destination, { ...init, headers, credentials: "include", redirect: "error" });
-        if (!retry.ok) throw await this.errorFrom(retry);
-        return retry;
-      }
-    }
+    const send = () => fetch(destination, { ...init, headers, credentials: "include", redirect: "error" });
+    const res = await this.retryUnauthorized(send, token, headers);
     if (!res.ok) throw await this.errorFrom(res);
     return res;
   }
@@ -172,13 +167,44 @@ class CfAuth {
     return (await this.refresh()) ? this.accessToken : null;
   }
 
-  async refresh(): Promise<boolean> {
+  private async retryUnauthorized(send: () => Promise<Response>, token: string | null, headers: Headers) {
+    const version = this.sessionVersion;
+    const response = await send();
+    if (response.status !== 401 || !token || version !== this.sessionVersion) return response;
+    const current = this.getToken();
+    const refreshed = current && current !== token ? current : (await this.refresh() ? this.getToken() : null);
+    if (version !== this.sessionVersion) return response;
+    if (!refreshed) {
+      this.clearSession();
+      return response;
+    }
+    headers.set("authorization", `Bearer ${refreshed}`);
+    return send();
+  }
+
+  refresh(): Promise<boolean> {
+    if (this.refreshInFlight) return this.refreshInFlight;
+    if (this.sessionAbsentUntil > Date.now()) return Promise.resolve(false);
+    const version = this.sessionVersion;
+    const pending = this.fetchSession(version).finally(() => {
+      if (this.refreshInFlight === pending) this.refreshInFlight = null;
+    });
+    this.refreshInFlight = pending;
+    return pending;
+  }
+
+  private async fetchSession(version: number): Promise<boolean> {
     try {
       const res = await fetch(authUrl("/api/auth/refresh"), { method: "POST", credentials: "include" });
-      if (res.status === 204) return false;
+      if (version !== this.sessionVersion) return false;
+      if (res.status === 204) {
+        this.sessionAbsentUntil = Date.now() + 30_000;
+        return false;
+      }
       if (!res.ok) return false;
       const j = await res.json() as SessionResponse;
-      this.setSession(j.access_token, j.expires_in);
+      if (version !== this.sessionVersion) return false;
+      this.storeSession(j.access_token, j.expires_in);
       return true;
     } catch {
       return false;
