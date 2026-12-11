@@ -11,7 +11,7 @@
 
 `scripts/check-cloudflare-consumption.mjs` citește contul prin GraphQL și Queue Metrics. Pentru conectorii selectați citește `last_sync_at` din D1, actualizat de reconcilierea de referințe numai după încheierea cu succes. Diferențele, lipsa unui succes și lipsa accesului apar distinct. Verificarea stării unei integrări manuale are sens numai când aceasta are un interval de operare stabilit. Semnalul Stripe nu măsoară livrarea webhookurilor sau încasarea.
 
-Configurează în executorul de monitorizare existent un token dedicat, cu acces la datele analitice și la metricile cozilor din contul țintă. Adaugă D1 Read dacă folosești verificarea opțională `sync`. Toate datele de configurare private rămân în executor. Structura fișierului primit de script este următoarea.
+Configurează în executorul de monitorizare existent un token dedicat, cu acces la datele analitice și la metricile cozilor din contul țintă. Adaugă D1 Read pentru verificările opționale `sync` și `trendyol`. Păstrează datele de configurare private în executor. Structura fișierului primit de script este următoarea.
 
 ```json
 {
@@ -23,22 +23,33 @@ Configurează în executorul de monitorizare existent un token dedicat, cu acces
   "sync": {
     "databaseId": "<uuid D1>",
     "maxAgeMinutes": { "stripe": 1440 }
+  },
+  "trendyol": {
+    "databaseId": "<uuid D1 Cutiuța Magică>",
+    "orders": { "warnMinutes": 30, "criticalMinutes": 60 },
+    "finance": { "warnMinutes": 360, "criticalMinutes": 540 }
   }
 }
 ```
 
-Pornește scriptul cu secretul `AVY_CF_MONITOR_TOKEN` în mediu și calea configurării ca argument. Rulează întâi manual. Programează-l la 15 minute în executorul existent și trimite către canalul intern confirmat numai incidentele noi și rezolvările. Deduplică după cont, metrică și Worker/coadă/furnizor. Codul 0 indică toate măsurătorile cerute disponibile și sub prag, 1 indică prag atins, iar 2 o măsurătoare indisponibilă. Pierderea execuției monitorului însuși necesită alertă de tip heartbeat în executor. Codul nu creează resurse Cloudflare.
+Pornește scriptul cu secretul `AVY_CF_MONITOR_TOKEN` în mediu și calea configurării ca argument. Rulează întâi manual. Programează-l la 5 minute în executorul existent. Trimite către canalul intern confirmat incidentele noi și rezolvările, cu deduplicare după cont, metrică și Worker, coadă sau furnizor. Codul 0 indică măsurători disponibile și sub prag, 1 indică prag atins, iar 2 indică o măsurătoare indisponibilă. Pierderea execuției monitorului însuși necesită un heartbeat în executor. Citirile monitorului folosesc API-ul de administrare Cloudflare și rulează independent de Worker.
 
 | Semnal | Atenționare | Urgent |
 | --- | --- | --- |
 | Invocări Workers, zi UTC | 25.000 | 80.000 |
 | Operațiuni Queue, zi UTC | 6.500 | 8.500 |
+| Operațiuni Queue, ultimele 5 minute | 750 | 1.500 |
 | D1 rânduri citite, zi UTC | 2 milioane | 4 milioane |
 | D1 rânduri scrise, zi UTC | 40.000 | 80.000 |
 | Limită CPU / cron eșuat, o oră | 1 | 3 |
 | Cel mai vechi mesaj AVYRON | 15 min | 30 min |
+| Cel mai vechi mesaj comercial Cutiuța Magică | 60 min | 75 min |
 | DLQ | Orice mesaj | Orice mesaj persistent în DLQ |
 | Ultimul sync reușit | După intervalul operațional asumat per integrare | Conform impactului comercial |
+| Ultima fereastră completă Trendyol, comenzi | 30 min | 60 min |
+| Ultimul ciclu complet Trendyol, deconturi | 6 h | 9 h |
+
+La 11 decembrie 2026, cota a crescut de la aproximativ 79% la 100% în cinci minute. Alerta de vârf include primele trei cozi după numărul de operațiuni. Pragurile de vârf sunt provizorii și se ajustează după o săptămână fără incidente. Vârsta comercială include marja pentru livrările intenționat amânate până la 50 de minute. Pragurile de sincronizare se aplică numai automatizărilor Trendyol active. Verificarea comenzilor urmărește finalizarea întregii ferestre, inclusiv în timpul recuperării istorice.
 
 Pragurile de volum folosesc săptămâna auditată și lasă marjă sub limitele Free. Pragurile de vechime sunt inițiale, ancorate în cadența de 15 minute și într-un backlog observat gol la verificare. Recalibrează-le după o săptămână de vârstă măsurată. Pentru o coadă comercială cu confirmare în câteva secunde, pornește cu 5 și 15 minute. Inspecția DLQ se face fără ack automat. Corelează cu outboxul și confirmarea furnizorului înainte de replay, apoi refolosește cheia de idempotency a evenimentului existent. Păstrează evidența și a evenimentelor care necesită intervenție înainte de expirarea retenției. Cererile webhook rămân autentificate prin mecanismul furnizorului și trec fără provocări interactive.
 

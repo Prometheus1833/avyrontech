@@ -8,7 +8,7 @@ if (!configPath || !token) {
 }
 
 const config = JSON.parse(await readFile(configPath, "utf8"));
-const { accountId, queues, sync } = config;
+const { accountId, queues, sync, trendyol } = config;
 const isId = value => /^[a-f0-9]{32}$/i.test(value);
 const positive = value => Number.isFinite(value) && value > 0;
 const providers = ["oblio", "netopia", "revolut_merchant", "stripe"];
@@ -17,7 +17,10 @@ if (!isId(accountId) || !Array.isArray(queues) || !queues.length ||
       (!queue.deadLetter && (!positive(queue.warnMinutes) || !(queue.criticalMinutes > queue.warnMinutes)))) ||
     (sync && (!/^[a-f0-9-]{36}$/i.test(sync.databaseId) ||
       !Object.keys(sync.maxAgeMinutes ?? {}).length ||
-      Object.entries(sync.maxAgeMinutes).some(([provider, age]) => !providers.includes(provider) || !positive(age))))) {
+      Object.entries(sync.maxAgeMinutes).some(([provider, age]) => !providers.includes(provider) || !positive(age)))) ||
+    (trendyol && (!/^[a-f0-9-]{36}$/i.test(trendyol.databaseId) ||
+      ![trendyol.orders, trendyol.finance].every(threshold => positive(threshold?.warnMinutes) &&
+        Number.isFinite(threshold.criticalMinutes) && threshold.criticalMinutes > threshold.warnMinutes)))) {
   throw new Error("invalid_monitor_config");
 }
 
@@ -26,6 +29,7 @@ const now = Date.now();
 const at = new Date(now).toISOString();
 const utcToday = `${at.slice(0, 10)}T00:00:00Z`;
 const recent = new Date(now - 60 * 60_000).toISOString();
+const recentBurst = new Date(now - 5 * 60_000).toISOString();
 const alerts = [];
 const unavailable = [];
 const measurements = {};
@@ -64,17 +68,24 @@ async function monitorUsage() {
       dimensions{scriptName status eventType} sum{errors requests}
     }
     queues:queueMessageOperationsAdaptiveGroups(limit:1,filter:{datetime_geq:"${utcToday}",datetime_lt:"${at}"}) {sum{billableOperations}}
+    queueBurst:queueMessageOperationsAdaptiveGroups(limit:100,filter:{datetime_geq:"${recentBurst}",datetime_lt:"${at}"}) {dimensions{queueId} sum{billableOperations}}
     d1:d1AnalyticsAdaptiveGroups(limit:1,filter:{datetime_geq:"${utcToday}",datetime_lt:"${at}"}) {sum{rowsRead rowsWritten}}
   } } }`;
   const data = (await read("/graphql", { query }))?.viewer?.accounts?.[0];
-  if (!data || ![data.workers, data.runtime, data.queues, data.d1].every(Array.isArray) ||
-      data.runtime.length === 500) throw new Error("analytics_unavailable");
+  if (!data || ![data.workers, data.runtime, data.queues, data.queueBurst, data.d1].every(Array.isArray) ||
+      data.runtime.length === 500 || data.queueBurst.length === 100) throw new Error("analytics_unavailable");
   const workers = data.workers[0]?.sum.requests ?? 0;
   const queueOperations = data.queues[0]?.sum.billableOperations ?? 0;
+  const queueBreakdown5m = data.queueBurst.map(({ dimensions: { queueId }, sum }) => ({
+    queue: queues.find(queue => queue.id === queueId)?.name ?? queueId,
+    operations: sum.billableOperations,
+  })).sort((a, b) => b.operations - a.operations);
+  const queueOperations5m = queueBreakdown5m.reduce((total, entry) => total + entry.operations, 0);
   const rowsRead = data.d1[0]?.sum.rowsRead ?? 0;
   const rowsWritten = data.d1[0]?.sum.rowsWritten ?? 0;
   checkLimit("workers_invocations_utc_day", workers, 25_000, 80_000);
   checkLimit("queue_operations_utc_day", queueOperations, 6_500, 8_500);
+  checkLimit("queue_operations_5m", queueOperations5m, 750, 1_500, { queues: queueBreakdown5m.slice(0, 3) });
   checkLimit("d1_rows_read_utc_day", rowsRead, 2_000_000, 4_000_000);
   checkLimit("d1_rows_written_utc_day", rowsWritten, 40_000, 80_000);
   for (const { dimensions: { scriptName, status, eventType }, sum } of data.runtime) {
@@ -84,19 +95,20 @@ async function monitorUsage() {
       checkLimit("cron_errors_1h", sum.errors, 1, 3, { scriptName, status });
     }
   }
-  return { utcToday, workers, queueOperations, rowsRead, rowsWritten };
+  return { utcToday, workers, queueOperations, queueOperations5m, queueBreakdown5m, rowsRead, rowsWritten };
 }
 
 async function monitorQueue(queue) {
   const metrics = await read(`${account}/queues/${queue.id}/metrics`);
+  const measuredAt = Date.now();
   const count = metrics?.backlog_count;
   if (!Number.isInteger(count) || count < 0) throw new Error("queue_backlog_unavailable");
   if (queue.deadLetter) checkLimit("dead_letter_count", count, 1, 1, { queue: queue.name });
   if (!count) return { count, ageMinutes: null };
-  if (!positive(metrics.oldest_message_timestamp_ms) || metrics.oldest_message_timestamp_ms > now) {
+  if (!positive(metrics.oldest_message_timestamp_ms) || metrics.oldest_message_timestamp_ms > measuredAt) {
     throw new Error("oldest_queue_message_timestamp_unavailable");
   }
-  const ageMinutes = (now - metrics.oldest_message_timestamp_ms) / 60_000;
+  const ageMinutes = (measuredAt - metrics.oldest_message_timestamp_ms) / 60_000;
   if (!queue.deadLetter) {
     checkLimit("oldest_queue_message_minutes", ageMinutes, queue.warnMinutes, queue.criticalMinutes, { queue: queue.name });
   }
@@ -111,9 +123,10 @@ async function monitorSync() {
     sql: statement, params: monitored.map(([provider]) => provider),
   });
   if (!result?.[0]?.success || !Array.isArray(result[0].results)) throw new Error("sync_read_unavailable");
+  const measuredAt = Date.now();
   return monitored.map(([provider, maxAge]) => {
     const row = result[0].results.find(entry => entry.provider === provider);
-    const ageMinutes = row?.last_sync_at && row.last_sync_at <= now ? (now - row.last_sync_at) / 60_000 : null;
+    const ageMinutes = row?.last_sync_at && row.last_sync_at <= measuredAt ? (measuredAt - row.last_sync_at) / 60_000 : null;
     const state = !row ? "missing" : row.has_error ? "error" : row.status !== "connected"
       ? "disconnected" : ageMinutes === null ? "no_success" : ageMinutes >= maxAge ? "stale" : "fresh";
     if (state !== "fresh") alerts.push({ metric: "last_successful_sync", level: "warning", provider, state });
@@ -121,10 +134,37 @@ async function monitorSync() {
   });
 }
 
+async function monitorTrendyol() {
+  const result = await read(`${account}/d1/database/${trendyol.databaseId}/query`, {
+    sql: "SELECT enabled, verified_at IS NOT NULL AS verified, last_order_sync_at, last_finance_sync_at " +
+      "FROM trendyol_sync_state WHERE id=1",
+  });
+  if (!result?.[0]?.success || !Array.isArray(result[0].results)) throw new Error("sync_read_unavailable");
+  const row = result[0].results[0];
+  if (!row) throw new Error("trendyol_sync_state_missing");
+  if (row.enabled !== 1) return { state: "disabled" };
+  if (row.verified !== 1) alerts.push({ metric: "trendyol_connection_unverified", level: "critical" });
+  const measuredAt = Date.now();
+  const phases = {};
+  for (const [phase, timestamp] of [["orders", row.last_order_sync_at], ["finance", row.last_finance_sync_at]]) {
+    const successTime = Date.parse(timestamp);
+    const ageMinutes = (measuredAt - successTime) / 60_000;
+    const { warnMinutes, criticalMinutes } = trendyol[phase];
+    if (!Number.isFinite(ageMinutes) || ageMinutes < 0) {
+      alerts.push({ metric: "trendyol_sync_checkpoint_invalid", level: "warning", phase });
+    } else {
+      checkLimit("trendyol_last_success_minutes", ageMinutes, warnMinutes, criticalMinutes, { phase });
+    }
+    phases[phase] = { lastSuccessfulAt: timestamp, ageMinutes: ageMinutes >= 0 ? ageMinutes : null };
+  }
+  return { state: row.verified === 1 ? "enabled" : "unverified", ...phases };
+}
+
 await Promise.all([
   probe("usage", monitorUsage),
   ...queues.map(queue => probe(`queue:${queue.name}`, () => monitorQueue(queue))),
   ...(sync ? [probe("sync", monitorSync)] : []),
+  ...(trendyol ? [probe("trendyol", monitorTrendyol)] : []),
 ]);
 console.log(JSON.stringify({ checkedAt: at, measurements, alerts, unavailable }, null, 2));
 process.exitCode = unavailable.length ? 2 : alerts.length ? 1 : 0;
