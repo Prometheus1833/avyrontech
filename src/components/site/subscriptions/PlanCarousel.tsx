@@ -20,24 +20,25 @@ export default function PlanCarousel({ category, prices, onSelect }: Props) {
   const { lang } = useLang();
   const ro = lang === "ro";
   const { primary, secondary, converted } = prices;
-  const [openPlan, setOpenPlan] = useState<SubscriptionPlan | null>(null);
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const openPlan = category.plans.find(plan => plan.key === openKey);
   const trigger = useRef<HTMLElement | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const panelId = `plan-details-${category.key}`;
 
   const showDetails = (plan: SubscriptionPlan, element: HTMLElement) => {
     if (openPlan?.key === plan.key) {
-      setOpenPlan(null);
+      setOpenKey(null);
       return;
     }
     trigger.current = element;
-    setOpenPlan(plan);
+    setOpenKey(plan.key);
     // The panel itself renders immediately, even before the details chunk arrives.
     requestAnimationFrame(() => panel.current?.focus());
   };
 
   const closeDetails = () => {
-    setOpenPlan(null);
+    setOpenKey(null);
     trigger.current?.focus();
   };
 

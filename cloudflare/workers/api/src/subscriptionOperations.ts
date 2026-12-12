@@ -8,7 +8,7 @@ import { readJsonBodyUpTo } from "./requestBody";
 import { sha256 } from "./security";
 import { subscriptionPlans } from "./maintenance";
 import { normalizeExternalLink } from "../../../../src/shared/externalUrl";
-import { nextSubscriptionMonth } from "../../../../src/shared/subscriptionOperations";
+import { nextSubscriptionMonth, supportsSubscriptionCalendar } from "../../../../src/shared/subscriptionOperations";
 
 type Ctx = Context<AppBindings>;
 const stamp = z.number().int().min(0).max(4102444800000);
@@ -310,10 +310,8 @@ subscriptionOperationsRouter.post(
       clientId = b.clientId || crypto.randomUUID(),
       projectId = b.projectId || crypto.randomUUID(),
       serviceId = crypto.randomUUID();
-    if (
-      b.planSku &&
-      !(await subscriptionPlans(c.env.DB)).some((p) => p.sku === b.planSku)
-    )
+    const plan = b.planSku ? (await subscriptionPlans(c.env.DB)).find(p => p.sku === b.planSku) : null;
+    if (b.planSku && !plan)
       return fail(c, "invalid_plan");
     if (
       b.clientId &&
@@ -421,8 +419,8 @@ subscriptionOperationsRouter.post(
       );
     writes.push(
       c.env.DB.prepare(
-        "INSERT INTO services(id,project_id,service_name,price,billing_cycle) VALUES(?,?,?,?,'monthly')",
-      ).bind(serviceId, projectId, b.name, b.priceMinor / 100),
+        "INSERT INTO services(id,project_id,service_name,price,billing_cycle) VALUES(?,?,?,?,?)",
+      ).bind(serviceId, projectId, b.name, b.priceMinor / 100, plan?.billingCycle ?? "monthly"),
       c.env.DB.prepare(
         "INSERT INTO subscriptions(id,client_id,service_id,next_billing_date,status,plan_sku,specifications_json,product_slug,external_url,target_label,allocation_key,created_at,updated_at) VALUES(?,?,?,?,'active',?,?,?,?,?,?,?,?)",
       ).bind(
@@ -478,7 +476,7 @@ subscriptionOperationsRouter.put(
     const replay = await previousMutation(c, b);
     if (replay) return replay;
     const sub = await c.env.DB.prepare(
-      "SELECT s.client_id,s.next_billing_date,(SELECT anchor_day FROM subscription_billing_settings WHERE subscription_id=s.id) anchor_day,v.billing_cycle FROM subscriptions s JOIN services v ON v.id=s.service_id JOIN projects p ON p.id=v.project_id WHERE s.id=? AND p.client_id=s.client_id",
+      "SELECT s.client_id,s.plan_sku,s.next_billing_date,(SELECT anchor_day FROM subscription_billing_settings WHERE subscription_id=s.id) anchor_day,v.billing_cycle FROM subscriptions s JOIN services v ON v.id=s.service_id JOIN projects p ON p.id=v.project_id WHERE s.id=? AND p.client_id=s.client_id",
     )
       .bind(id)
       .first<{
@@ -486,11 +484,12 @@ subscriptionOperationsRouter.put(
         next_billing_date: number;
         anchor_day: number | null;
         billing_cycle: string;
+        plan_sku: string | null;
       }>();
     if (!sub) return fail(c, "not_found", 404);
     if(await c.env.DB.prepare("SELECT 1 FROM billing_recurring_agreements WHERE subscription_id=? AND closed_at IS NULL").bind(id).first())return fail(c,"provider_managed_recurring_subscription",409,"Gestionează debitarea în Stripe; condițiile acceptate nu se suprascriu manual.");
     if(await c.env.DB.prepare("SELECT 1 FROM website_subscription_projects WHERE subscription_id=?").bind(id).first()) return fail(c,"provider_managed_website_subscription",409,"Folosește Site-uri prin abonament pentru date și portalul Stripe pentru anulare. Scadența și starea se confirmă prin procesator.");
-    if (sub.billing_cycle !== "monthly")
+    if (!supportsSubscriptionCalendar(sub.billing_cycle, sub.plan_sku))
       return fail(
         c,
         "monthly_required",
@@ -557,7 +556,7 @@ subscriptionOperationsRouter.post(
     if (existing)
       return c.json({ id: existing.revenue_id, prepared: true, reused: true });
     const row = await c.env.DB.prepare(
-      `SELECT s.revision,s.client_id,s.status,s.next_billing_date,v.service_name,v.price,v.billing_cycle,p.id project_id,b.client_id billing_client_id,b.anchor_day,b.payment_terms_days FROM subscriptions s JOIN services v ON v.id=s.service_id JOIN projects p ON p.id=v.project_id JOIN subscription_billing_settings b ON b.subscription_id=s.id WHERE s.id=? AND p.client_id=s.client_id`,
+      `SELECT s.revision,s.client_id,s.plan_sku,s.status,s.next_billing_date,v.service_name,v.price,v.billing_cycle,p.id project_id,b.client_id billing_client_id,b.anchor_day,b.payment_terms_days FROM subscriptions s JOIN services v ON v.id=s.service_id JOIN projects p ON p.id=v.project_id JOIN subscription_billing_settings b ON b.subscription_id=s.id WHERE s.id=? AND p.client_id=s.client_id`,
     )
       .bind(id)
       .first<{
@@ -568,6 +567,7 @@ subscriptionOperationsRouter.post(
         service_name: string;
         price: number;
         billing_cycle: string;
+        plan_sku: string | null;
         project_id: string;
         billing_client_id: string;
         anchor_day: number;
@@ -576,11 +576,11 @@ subscriptionOperationsRouter.post(
     if (!row) return fail(c, "billing_not_configured", 409);
     if (row.client_id !== row.billing_client_id)
       return fail(c, "beneficiary_changed", 409);
-    if (row.status !== "active" || row.billing_cycle !== "monthly")
+    if (row.status !== "active" || !supportsSubscriptionCalendar(row.billing_cycle, row.plan_sku) || (row.billing_cycle === "yearly" && row.price <= 0))
       return fail(c, "subscription_inactive", 409);
     if (row.revision !== b.revision || row.next_billing_date !== b.billingDate)
       return fail(c, "revision_conflict", 409);
-    const next = nextSubscriptionMonth(b.billingDate, row.anchor_day),
+    const next = nextSubscriptionMonth(b.billingDate, row.anchor_day, row.billing_cycle === "yearly" ? 12 : 1),
       due = b.billingDate + row.payment_terms_days * 86400000,
       revenueId = crypto.randomUUID(),
       t = Date.now(),
@@ -609,7 +609,7 @@ subscriptionOperationsRouter.post(
         due,
         amount,
         amount,
-        "Ciornă de facturare lunară. Verifică regimul fiscal și aprobă în Financiar înainte de emitere.",
+        "Ciornă pentru perioada de facturare a abonamentului. Verifică regimul fiscal și aprobă în Financiar înainte de emitere.",
         c.get("userId"),
         c.get("userId"),
         t,

@@ -181,8 +181,8 @@ const PlanCheckout = ({ selection, pagePath, onClose }: Props) => {
 
   const theme = category.theme;
   const localTotal = plan.priceCents * period.months;
-  const subtotal = quote?.subtotalCents ?? localTotal;
-  const total = quote?.totalCents ?? localTotal;
+  const subtotal = quote && !quote.requiresManualQuote ? quote.subtotalCents : localTotal;
+  const total = quote && !quote.requiresManualQuote ? quote.totalCents : localTotal;
 
   return (
     <Dialog open={Boolean(selection)} onOpenChange={(open) => !open && onClose()}>
@@ -261,8 +261,8 @@ const PlanCheckout = ({ selection, pagePath, onClose }: Props) => {
               <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-foreground/65">
                 {ro ? "Ritm de facturare" : "Billing rhythm"}
               </p>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                {BILLING_PERIODS.map((option) => (
+              <div className={`mt-2 grid gap-2 ${category.monthlyOnly ? "" : "grid-cols-2"}`}>
+                {BILLING_PERIODS.filter(option => !category.monthlyOnly || option.value === "monthly").map((option) => (
                   <button
                     key={option.value}
                     type="button"
@@ -306,7 +306,7 @@ const PlanCheckout = ({ selection, pagePath, onClose }: Props) => {
               )}
               <div className="mt-3 flex items-end justify-between gap-3 border-t border-foreground/10 pt-3">
                 <div>
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-foreground/65">{ro ? "Total" : "Total"}</p>
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-foreground/65">{quote?.requiresManualQuote ? (ro ? "Estimare pentru ofertă" : "Quote estimate") : "Total"}</p>
                   <p className="text-[11px] text-foreground/65">{converted ? `${ro ? "facturat" : "billed"} ` : "≈ "}{secondary(total)}</p>
                 </div>
                 <div className="text-right">
@@ -335,7 +335,7 @@ const PlanCheckout = ({ selection, pagePath, onClose }: Props) => {
             </div>
 
             <div className="space-y-2">
-              {providers?.revolut.enabled && (
+              {quote && !quote.requiresManualQuote && providers?.revolut.enabled && (
                 <button
                   type="button"
                   onClick={() => void submitOrder("revolut")}
@@ -346,7 +346,7 @@ const PlanCheckout = ({ selection, pagePath, onClose }: Props) => {
                   {ro ? "Abonează-te cu plata online" : "Subscribe with online payment"}
                 </button>
               )}
-              {providers?.stripe.enabled && (
+              {quote && !quote.requiresManualQuote && providers?.stripe.enabled && (
                 <button
                   type="button"
                   onClick={() => void submitOrder("stripe")}
@@ -357,7 +357,7 @@ const PlanCheckout = ({ selection, pagePath, onClose }: Props) => {
                   {ro ? "Abonează-te cu cardul" : "Subscribe by card"}
                 </button>
               )}
-              {providers && !providers.revolut.enabled && !providers.stripe.enabled && (
+              {(quote?.requiresManualQuote || (providers && !providers.revolut.enabled && !providers.stripe.enabled)) && (
                 <p className="rounded-xl border border-foreground/10 bg-foreground/[0.03] px-3 py-2 text-xs leading-relaxed text-foreground/70">
                   {ro ? "Plata online nu este activă pentru acest abonament. Înregistrează comanda, iar echipa îți confirmă oferta și proforma." : "Online payment is not active for this subscription. Record the order and the team will confirm the quote and pro forma."}
                 </p>

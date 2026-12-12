@@ -21,6 +21,15 @@ it("keeps the actual reference currency when a commercial price needs a manual q
 import { ANNUAL_DISCOUNT_PERCENT, annualSubscriptionTotal } from "@/lib/subscriptionCheckout";
 import type { AppBindings } from "../../cloudflare/workers/api/src/types";
 
+it("prices Social Media Manager monthly and validates the selected service on the server", () => {
+  for (const [sku, amount] of [["sub-social-start", 49900], ["sub-social-growth", 69900], ["sub-social-max", 99900]] as const) {
+    const line = { sku, period: "monthly", quantity: 1, serviceKey: "social-media-manager" };
+    expect(priceOrderItems([line])?.subtotalCents).toBe(amount);
+    expect(priceOrderItems([{ ...line, period: "annual" }])).toBeNull();
+    expect(priceOrderItems([{ ...line, serviceKey: "marketing-ads" }])).toBeNull();
+  }
+});
+
 describe("server-authoritative commerce pricing", () => {
   it("uses catalog prices and never accepts a browser supplied price", () => {
     const quote = priceOrderItems([{ sku: "website-starter", quantity: 2, price: 1 }]);

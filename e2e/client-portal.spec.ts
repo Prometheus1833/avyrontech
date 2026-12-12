@@ -339,8 +339,8 @@ test("clientul poate citi documentul fără permisiune de descărcare", async ({
   await expect(page.getByRole("button", { name: "Descarcă Word", exact: true })).toHaveCount(0);
   expect(state.requests.some(p => p.includes("/export/"))).toBe(false);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  for (const label of ["Servicii", "Coș", "Produse"]) {
-    const caption = page.getByRole("navigation", { name: "Navigare mobilă", exact: true }).getByRole("button", { name: label, exact: true }).locator("span").last();
+  for (const label of ["Servicii", "Abonamente"]) {
+    const caption = page.getByRole("navigation", { name: "Navigare rapidă cont", exact: true }).getByRole("button", { name: label, exact: true }).locator("span").last();
     const metrics = await caption.evaluate(el => ({ fits: el.scrollWidth <= el.clientWidth + 1, text: el.textContent, scroll: el.scrollWidth, width: el.clientWidth, font: getComputedStyle(el).font, padding: getComputedStyle(el.parentElement!).padding }));
     expect(metrics.fits, JSON.stringify(metrics)).toBe(true);
   }

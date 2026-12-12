@@ -63,7 +63,7 @@ export const TECH_LABEL: Record<Tech, string> = {
 export const ACCESS_LABEL: Record<Access, L> = {
   free: { ro: "Gratuit", en: "Free" },
   pro: { ro: "Pro", en: "Pro" },
-  studio: { ro: "Studio", en: "Studio" },
+  studio: { ro: "Max", en: "Max" },
 };
 
 /** Echivalentul în euro al treptelor de preț. Fix, ca să nu „sară” cu cursul. */

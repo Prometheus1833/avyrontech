@@ -1,7 +1,7 @@
 import type { Lang } from "../i18n/translations";
 import type { ServiceKey } from "../shared/serviceTypes";
 import { subscriptionPriceCents } from "./commerceCatalog";
-import { ADS_MONTHLY_OFFERS, SEO_MONTHLY_OFFERS, type GrowthOffer } from "./growthOffers";
+import { ADS_MONTHLY_OFFERS, SOCIAL_MONTHLY_OFFERS, SEO_MONTHLY_OFFERS, type GrowthOffer } from "./growthOffers";
 
 /**
  * Abonamentele de mentenanță și colaborare Avyron.
@@ -14,7 +14,7 @@ import { ADS_MONTHLY_OFFERS, SEO_MONTHLY_OFFERS, type GrowthOffer } from "./grow
 
 export type PlanTier = "plus" | "pro" | "proactiv";
 
-export type PlanCategoryKey = "site" | "shop" | "blog" | "ai" | "app" | "seo" | "ads";
+export type PlanCategoryKey = "site" | "shop" | "blog" | "ai" | "app" | "seo" | "social" | "ads";
 
 export type SpecKey =
   | "response"
@@ -86,7 +86,7 @@ export type CategoryTheme = {
 
 export type SubscriptionCategory = {
   key: PlanCategoryKey;
-  icon: "globe" | "store" | "pen" | "cpu" | "smartphone" | "search" | "chart";
+  icon: "globe" | "store" | "pen" | "cpu" | "smartphone" | "search" | "chart" | "social";
   /**
    * Tipurile de proiect din platforma internă acoperite de categorie
    * (`projects.kind`). Valoarea `agent_ai` nu există încă în
@@ -98,6 +98,7 @@ export type SubscriptionCategory = {
   services: string[];
   /** Growth plans are scoped with a proposal; no automatic annual discount or checkout. */
   inquiryOnly?: boolean;
+  monthlyOnly?: boolean;
   servicePath: { ro: string; en: string } | null;
   theme: CategoryTheme;
   copy: Record<Lang, {
@@ -1172,15 +1173,17 @@ const APP: SubscriptionCategory = {
   ],
 };
 
-const growthPlan = (offer: GrowthOffer, index: number, kind: "seo" | "ads"): SubscriptionPlan => {
+const growthPlan = (offer: GrowthOffer, index: number, kind: "seo" | "ads" | "social"): SubscriptionPlan => {
   const featureText = (lang: Lang) => offer.features.map((feature) => feature[lang]);
   const ro = featureText("ro");
   const en = featureText("en");
   const details = kind === "seo"
     ? { ro: ["SEO tehnic și verificarea indexării Google", "Performanță web, SEO local și conținut, după nivelul ales", "AI Visibility, monitorizare și rapoarte"], en: ["Technical SEO and Google indexing review", "Web performance, local SEO and content, according to tier", "AI Visibility, monitoring and reports"] }
+    : kind === "social"
+    ? { ro: ["Aprobarea conținutului înainte de publicare", "Canalele și calendarul se stabilesc la preluare"], en: ["Content approval before publishing", "Channels and calendar agreed at onboarding"] }
     : { ro: ["Bugetul media este achitat separat", "Configurare inițială Ads de la 590 lei", "Monitorizare AI și raportare incluse"], en: ["Media spend is paid separately", "Initial Ads setup from 590 RON", "AI-assisted monitoring and reporting included"] };
   const copy = (lang: Lang): PlanText => ({
-    level: `${lang === "ro" ? "Nivel" : "Tier"} ${index + 1} · ${kind === "seo" ? "SEO & AI" : "Marketing & Ads"}`,
+    level: `${lang === "ro" ? "Nivel" : "Tier"} ${index + 1} · ${kind === "social" ? "Social Media Manager" : kind === "seo" ? "SEO & AI" : "Marketing & Ads"}`,
     tagline: index === 1 ? (lang === "ro" ? "Pentru creștere" : "For growth") : "",
     bestFor: lang === "ro" ? "Oferta se adaptează obiectivelor și stării actuale a proiectului." : "Scope is adapted to your objectives and current project state.",
     summary: featureText(lang).join(". ") + ".",
@@ -1196,7 +1199,7 @@ const growthPlan = (offer: GrowthOffer, index: number, kind: "seo" | "ads"): Sub
     priceCents: offer.priceCents,
     startingAt: offer.startingAt,
     recommended: index === 1,
-    specs: kind === "seo"
+    specs: kind === "social" ? [{ key: "reports", ro: "Sumar lunar", en: "Monthly summary" }] : kind === "seo"
       ? [{ key: "monitoring", ro: "Lunar", en: "Monthly" }, { key: "reports", ro: "Incluse", en: "Included" }]
       : [{ key: "monitoring", ro: "AI inclusă", en: "AI included" }, { key: "reports", ro: "Incluse", en: "Included" }],
     copy: { ro: copy("ro"), en: copy("en") },
@@ -1225,7 +1228,31 @@ const ADS: SubscriptionCategory = {
   plans: ADS_MONTHLY_OFFERS.map((item, index) => growthPlan(item, index, "ads")),
 };
 
-export const SUBSCRIPTION_CATEGORIES: SubscriptionCategory[] = [SITE, SHOP, BLOG, AI, APP, SEO, ADS];
+const SOCIAL: SubscriptionCategory = {
+  key: "social", icon: "social", monthlyOnly: true,
+  services: ["social-media-manager"], internProjectKinds: [], servicePath: null,
+  theme: { from: "from-fuchsia-500", to: "to-violet-600", text: "text-fuchsia-700 dark:text-fuchsia-300", border: "border-fuchsia-400/30", glow: "bg-fuchsia-400/15", ring: "ring-fuchsia-400/40", hue: "294 68% 52%", backdrop: "editorial" },
+  copy: {
+    ro: { title: "Social Media Manager", kicker: "Comunicare editorială", lead: "De la calendarul editorial la postările publicate. Alege acoperirea potrivită pentru brandul tău și urmărește ce conținut aduce conversații cu publicul.", note: "Conținutul trece prin aprobarea ta înainte de publicare. Bugetele pentru reclame se stabilesc separat." },
+    en: { title: "Social Media Manager", kicker: "Editorial management", lead: "From editorial planning to published posts. Choose the coverage your brand needs and see which content starts conversations with your audience.", note: "You approve content before publication. Advertising budgets are agreed separately." },
+  },
+  plans: SOCIAL_MONTHLY_OFFERS.map((offer, index) => growthPlan(offer, index, "social")),
+};
+
+export const SUBSCRIPTION_CATEGORIES: SubscriptionCategory[] = [SITE, SHOP, BLOG, APP, SEO, SOCIAL, ADS, AI];
+
+export type SocialPlanRate = { sku: string; priceMinor: number };
+
+/** A rate in the published registry is required for each live Social Media Manager tier. */
+export function categoriesWithSocialRates(rates: SocialPlanRate[] | null): SubscriptionCategory[] {
+  if (rates === null) return SUBSCRIPTION_CATEGORIES;
+  const prices = new Map(rates.map(rate => [rate.sku, rate.priceMinor]));
+  const plans = SOCIAL.plans.flatMap(plan => {
+    const price = prices.get(plan.sku);
+    return price !== undefined && Number.isSafeInteger(price) && price >= 0 ? [{ ...plan, priceCents: price }] : [];
+  });
+  return SUBSCRIPTION_CATEGORIES.flatMap(category => category.key !== "social" ? [category] : plans.length ? [{ ...category, plans }] : []);
+}
 
 export const categoryByKey = (key: PlanCategoryKey) =>
   SUBSCRIPTION_CATEGORIES.find((c) => c.key === key) ?? null;

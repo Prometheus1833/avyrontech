@@ -28,7 +28,7 @@ const BUCKETS: Array<{ id: LimitBucket; label: string }> = [
 const PLAN_LABEL: Record<AccountState["plan"], string> = {
   free: "AVY Partener Free",
   pro: "AVY Partener Pro",
-  studio: "AVY Studio",
+  studio: "Avy Partner Max",
 };
 
 // Lista de rute e fișierul „prost" al paginii (slug + segment de tip), deci

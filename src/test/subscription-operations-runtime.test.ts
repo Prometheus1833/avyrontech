@@ -184,6 +184,18 @@ describe("Subscription operations: real handlers, SQLite migrations and existing
   };
   const count = (table: string) =>
     Number(db.prepare(`SELECT count(*) n FROM ${table}`).get()!.n);
+  it("preserves annual Partner Max billing when allocated through OS and advances by one year", async () => {
+    const billingDate = Date.UTC(2028, 1, 29, 12);
+    const sub = await create({ planSku: "studio", name: "Avy Partner Max", priceMinor: 52000, nextBillingDate: billingDate });
+    expect(db.prepare("SELECT billing_cycle,price FROM services WHERE service_name='Avy Partner Max'").get()).toMatchObject({ billing_cycle: "yearly", price: 520 });
+    const body = { revision: 1, billingDate, confirmed: true };
+    const prepare = () => request(`/api/admin/client-subscriptions/${sub.id}/prepare-invoice`, body, "POST", "partner-max-annual-draft");
+    expect((await prepare()).status).toBe(200);
+    expect((await prepare()).status).toBe(200);
+    expect(db.prepare("SELECT period_end FROM subscription_invoice_periods WHERE subscription_id=?").get(sub.id)?.period_end).toBe(Date.UTC(2029, 1, 28, 12));
+    expect(db.prepare("SELECT status,gross_amount_minor FROM financial_revenues").all()).toEqual([{ status: "draft", gross_amount_minor: 52000 }]);
+    expect(count("billing_subscriptions")).toBe(0);
+  });
   it("allocates using existing CRM/project/service records and exposes only the correct client account", async () => {
     const value = await create();
     expect(count("subscriptions")).toBe(1);

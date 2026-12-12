@@ -67,7 +67,7 @@ const PlanCard = ({ plan, category, active, detailsId, price, annualPrice, secon
         <p className="relative mt-1 text-[11px] text-foreground/65">
           {converted ? `${ro ? "facturat" : "billed"} ` : "≈ "}{secondaryPrice} {ro ? "pe lună" : "per month"}
         </p>
-        {!category.inquiryOnly && <p className={`relative mt-2 text-xs font-semibold ${theme.text}`}>
+        {!category.inquiryOnly && !category.monthlyOnly && <p className={`relative mt-2 text-xs font-semibold ${theme.text}`}>
           {ro ? `Anual: ${annualPrice} · economisești ${ANNUAL_DISCOUNT_PERCENT}%` : `Annual: ${annualPrice} · save ${ANNUAL_DISCOUNT_PERCENT}%`}
         </p>}
 

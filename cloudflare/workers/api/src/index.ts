@@ -1,3 +1,4 @@
+import { socialPlanRates } from "./maintenance";
 import {nativeBillingDue} from "./billingRecurring";
 import { securityReportsRouter } from "./securityReports";
 import { studioDiscovery, issueStudioToken } from "./studioIdentity";
@@ -268,6 +269,11 @@ async function rolesFor(db: D1Database, userId: string): Promise<Role[]> {
   const { results } = await db.prepare("SELECT role FROM user_roles WHERE user_id = ?").bind(userId).all<{ role: Role }>();
   return results.map((r) => r.role);
 }
+
+app.get("/api/public/subscriptions/social-plans", async c => {
+  c.header("Cache-Control", "no-store");
+  return c.json({ plans: await socialPlanRates(c.env.DB) });
+});
 
 // Public reviews are read from an approved-only projection. Contact details never leave staff routes.
 app.get("/api/public/reviews", async (c) => {

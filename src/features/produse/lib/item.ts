@@ -34,12 +34,12 @@ export function progressionNote(item: CatalogItem, lang: Lang, today = new Date(
   const days = Math.max(0, Math.round(PROGRESSION.proAfterDays - (today.getTime() - new Date(item.released).getTime()) / 86400000));
   if (item.access === "studio" && days > 0) {
     return lang === "ro"
-      ? `Intră automat în Pro în ${days} de zile. Partenerii Studio îl au de azi.`
-      : `Moves into Pro automatically in ${days} days. Studio partners have it today.`;
+      ? `Intră automat în Pro în ${days} de zile. Partenerii Max îl au de azi.`
+      : `Moves into Pro automatically in ${days} days. Max partners have it today.`;
   }
   return lang === "ro"
-    ? "Inclus în Pro și Studio. Produsele de bază coboară în Free după un an."
-    : "Included in Pro and Studio. Foundation products move to Free after a year.";
+    ? "Inclus în Pro și Max. Produsele de bază coboară în Free după un an."
+    : "Included in Pro and Max. Foundation products move to Free after a year.";
 }
 
 /** Sortările disponibile în grilă. */

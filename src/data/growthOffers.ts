@@ -39,6 +39,24 @@ export const SEO_ONE_TIME_OFFERS = [
   offer("seo-opt-30-50", "AVY-SEO-050", "30–50", [{ ro: "Optimizare unică pentru 30–50 pagini", en: "One-time optimization for 30–50 pages" }]),
 ] as const;
 
+export const SOCIAL_MONTHLY_OFFERS = [
+  offer("sub-social-start", "AVY-SMM-STR", "Start", [
+    { ro: "Plan editorial pentru un canal social", en: "Editorial calendar for one social channel" },
+    { ro: "Texte și vizualuri pentru postările aprobate", en: "Copy and visuals for approved posts" },
+    { ro: "Programarea publicării și sumar lunar", en: "Scheduled publishing and a monthly summary" },
+  ]),
+  offer("sub-social-growth", "AVY-SMM-GRW", "Growth", [
+    { ro: "Calendar coordonat pentru două canale", en: "Coordinated calendar for two channels" },
+    { ro: "Texte și vizualuri adaptate fiecărui canal", en: "Channel-specific copy and visuals" },
+    { ro: "Programare și analiză lunară a interacțiunilor", en: "Scheduling and monthly engagement analysis" },
+  ]),
+  offer("sub-social-max", "AVY-SMM-MAX", "Max", [
+    { ro: "Plan editorial multicanal și campanii tematice", en: "Multichannel editorial planning and themed campaigns" },
+    { ro: "Conținut adaptat pe canal și coordonarea publicării", en: "Channel-specific content and coordinated publishing" },
+    { ro: "Analiza rezultatelor și priorități pentru luna următoare", en: "Performance review and priorities for the next month" },
+  ]),
+] as const;
+
 export const ADS_MONTHLY_OFFERS = [
   offer("sub-ads-start", "AVY-ADS-STR", "Ads Start", [
     { ro: "1 platformă · 2 campanii · 2 materiale creative", en: "1 platform · 2 campaigns · 2 creative assets" },

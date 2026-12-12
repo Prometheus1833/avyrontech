@@ -1,7 +1,7 @@
 /** Lightweight service identities shared with the API Worker; keep aligned with SERVICES. */
 import { COMMERCE_CATALOG } from "./commerceCatalog";
 import { WEBSITE_PLAN_DEFAULTS } from "../shared/websiteSubscriptions";
-import { ADS_MONTHLY_OFFERS, ADS_SETUP, SEO_MONTHLY_OFFERS, SEO_ONE_TIME_OFFERS } from "./growthOffers";
+import { SOCIAL_MONTHLY_OFFERS, ADS_MONTHLY_OFFERS, ADS_SETUP, SEO_MONTHLY_OFFERS, SEO_ONE_TIME_OFFERS } from "./growthOffers";
 
 const growthCode = (entity_key: string, display_name: string, category: string, base_price_minor: number | null, sku: string, accounting_code: string, price_model: "fixed" | "starting_at" | "quote", billing_cycle: "monthly" | "one_time") =>
   ({ entity_key, display_name, category, base_price_minor, sku, accounting_code, price_model, billing_cycle });
@@ -22,6 +22,8 @@ const CORE_SERVICE_SOURCES = [
   growthCode("seo-ai-audit", "Audit SEO & AI inițial", "growth", 0, "seo-ai-audit", "AVY-SEO-AUD", "fixed", "one_time"),
   ...SEO_MONTHLY_OFFERS.map((item) => growthCode(item.sku, `SEO & AI Performance and Visibility — ${item.name}`, "growth", item.priceCents, item.sku, item.accountingCode, "fixed", "monthly")),
   ...SEO_ONE_TIME_OFFERS.map((item) => growthCode(item.sku, `Optimizare SEO unică — ${item.name} pagini`, "growth", item.priceCents, item.sku, item.accountingCode, "fixed", "one_time")),
+  growthCode("social-media-manager", "Social Media Manager", "growth", null, "svc-social-media-manager", "AVY-SMM-SVC", "quote", "monthly"),
+  ...SOCIAL_MONTHLY_OFFERS.map(item => growthCode(item.sku, `Social Media Manager — ${item.name}`, "growth", item.priceCents, item.sku, item.accountingCode, "fixed", "monthly")),
   ...ADS_MONTHLY_OFFERS.map((item) => growthCode(item.sku, `Digital Marketing & Ads — ${item.name}`, "growth", item.priceCents, item.sku, item.accountingCode, item.startingAt ? "starting_at" : "fixed", "monthly")),
   growthCode(ADS_SETUP.sku, ADS_SETUP.name, "growth", ADS_SETUP.priceCents, ADS_SETUP.sku, ADS_SETUP.accountingCode, "starting_at", "one_time"),
 ] as const;

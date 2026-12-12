@@ -1,3 +1,4 @@
+import { commerceItemBySku } from "@/data/commerceCatalog";
 import {
   defaultCheckoutPage,
   type CheckoutPageSettings,
@@ -251,7 +252,7 @@ function Cart({
                           }
                         >
                           <option value="monthly">Lunar</option>
-                          <option value="annual">Anual</option>
+                          {!commerceItemBySku(i.sku)?.monthlyOnly && <option value="annual">Anual</option>}
                         </select>
                       </label>
                     )}

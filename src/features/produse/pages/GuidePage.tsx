@@ -97,7 +97,7 @@ export default function GuidePage({ lang }: { lang: Lang }) {
                   "Contrast, focus vizibil și „mișcare redusă” sunt tratate din start.",
                   "Codul e TypeScript comentat, fără dependențe ascunse.",
                   "Ce preluăm din surse cu licență permisivă rămâne gratuit, cu atribuire.",
-                  "Produsele intră singure în parteneriate: Studio azi, Pro în 60 de zile.",
+                  "Produsele intră singure în parteneriate: Max azi, Pro în 60 de zile.",
                 ]
               : [
                   "Every product states its weight in kB and its GPU needs.",
@@ -105,7 +105,7 @@ export default function GuidePage({ lang }: { lang: Lang }) {
                   "Contrast, visible focus and reduced motion are handled from the start.",
                   "The code is commented TypeScript with no hidden dependencies.",
                   "Anything taken from permissively licensed sources stays free, with attribution.",
-                  "Products enter plans on their own: Studio today, Pro in 60 days.",
+                  "Products enter plans on their own: Max today, Pro in 60 days.",
                 ]
             ).map((line) => (
               <li key={line} className="flex gap-2">
@@ -151,12 +151,12 @@ export default function GuidePage({ lang }: { lang: Lang }) {
                   ? [
                       "Să revinzi sau să redistribui produsele ca atare, într-un kit sau pe un marketplace.",
                       "Să publici codul produselor plătite într-un depozit public.",
-                      "Să dai acces la contul tău altor persoane (echipele au AVY Studio).",
+                      "Să dai acces la contul tău altor persoane (echipele au Avy Partner Max).",
                     ]
                   : [
                       "Resell or redistribute the products as such, in a kit or on a marketplace.",
                       "Publish the code of paid products in a public repository.",
-                      "Share your account with other people (teams have AVY Studio).",
+                      "Share your account with other people (teams have Avy Partner Max).",
                     ]
                 ).map((line) => (
                   <li key={line}>— {line}</li>

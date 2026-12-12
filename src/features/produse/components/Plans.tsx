@@ -111,8 +111,8 @@ export default function Plans({ lang }: { lang: Lang }) {
           <p className="text-sm font-semibold text-foreground">{ro ? "Intră acum și păstrezi prețul de azi" : "Join now and keep today's price"}</p>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
             {ro
-              ? `Prețul rămâne al tău cât timp parteneriatul e activ, în timp ce adăugăm produse noi. Produsele apărute după ce te-ai abonat intră singure în planul tău: imediat în Studio, după ${PROGRESSION.proAfterDays} de zile în Pro, iar cele de bază devin gratuite după un an.`
-              : `Your price stays yours while the partnership is active, as we keep adding products. New products enter your plan on their own: instantly in Studio, after ${PROGRESSION.proAfterDays} days in Pro, and foundation products become free after a year.`}
+              ? `Prețul rămâne al tău cât timp parteneriatul e activ, în timp ce adăugăm produse noi. Produsele apărute după ce te-ai abonat intră singure în planul tău: imediat în Max, după ${PROGRESSION.proAfterDays} de zile în Pro, iar cele de bază devin gratuite după un an.`
+              : `Your price stays yours while the partnership is active, as we keep adding products. New products enter your plan on their own: instantly in Max, after ${PROGRESSION.proAfterDays} days in Pro, and foundation products become free after a year.`}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Pill tone="free">{ro ? "Gratuit: fără card" : "Free: no card"}</Pill>

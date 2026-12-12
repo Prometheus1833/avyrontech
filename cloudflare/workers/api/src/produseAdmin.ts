@@ -211,6 +211,13 @@ produseAdminRouter.patch("/api/produse/admin/plans/:id", async (c) => {
   if (!parsed.success) return c.json({ error: { code: "invalid_request" } }, 400);
   const plan = parsed.data, now = Date.now();
   await c.env.DB.batch([
+    c.env.DB.prepare(`UPDATE commercial_catalog_codes
+      SET display_name=?, base_price_minor=?,
+          payment_status=CASE WHEN base_price_minor IS NOT ? THEN 'needs_configuration' ELSE payment_status END,
+          updated_by=?, updated_at=?
+      WHERE entity_type='service' AND entity_key=? AND currency='RON' AND billing_cycle='annual' AND price_model='fixed'
+        AND (display_name<>? OR base_price_minor IS NOT ?)`)
+      .bind(plan.name, plan.priceRonCents, plan.priceRonCents, c.get("userId"), now, `studio-plan-${id}`, plan.name, plan.priceRonCents),
     c.env.DB.prepare("UPDATE partnership_plans SET name=?,price_ron_cents=?,price_eur_cents=?,components_per_day=?,sections_per_day=?,templates_per_day=?,updated_at=? WHERE id=?")
       .bind(plan.name, plan.priceRonCents, plan.priceEurCents, plan.componentsPerDay, plan.sectionsPerDay, plan.templatesPerDay, now, id),
     c.env.DB.prepare("INSERT INTO audit_log (user_id,action,meta_json,created_at) VALUES (?,?,?,?)")

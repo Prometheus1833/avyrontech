@@ -1,3 +1,4 @@
+import { supportsSubscriptionCalendar } from "@/shared/subscriptionOperations";
 import type { AdminSubscription } from "@/lib/adminOperationsApi";
 import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
 import { Plus, RefreshCw, Search } from "lucide-react";
@@ -234,7 +235,7 @@ export default function ClientSubscriptionsPanel({
       await api.allocate(value, keyFor(value), clientId);
       setOpen(false);
       toast.success(
-        "Abonamentul a fost alocat. Calendarul lunar este pregătit.",
+        "Abonamentul a fost alocat. Calendarul de facturare este pregătit.",
       );
       await changed();
     } catch (e) {
@@ -405,7 +406,7 @@ export default function ClientSubscriptionsPanel({
             className={panelClass}
           >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-semibold">Monitorizare lunară</h2>
+              <h2 className="font-semibold">Monitorizare abonamente</h2>
               <div className="flex min-w-0 flex-wrap gap-2">
                 <label className="relative min-w-0 flex-1">
                   <span className="sr-only">Caută abonament</span>
@@ -490,7 +491,7 @@ export default function ClientSubscriptionsPanel({
                       ))}
                     </dl>
                     <div className="flex flex-wrap gap-2">
-                      {s.billing_cycle === "monthly" && (
+                      {supportsSubscriptionCalendar(s.billing_cycle, s.plan_sku) && (
                         <Button
                           size="sm"
                           variant="outline"
@@ -531,8 +532,8 @@ export default function ClientSubscriptionsPanel({
                           Documente
                         </Link>
                       )}
-                      {s.status === "active" &&
-                        s.billing_cycle === "monthly" && (
+                      {s.status === "active" && (s.billing_cycle !== "yearly" || s.price > 0) &&
+                        supportsSubscriptionCalendar(s.billing_cycle, s.plan_sku) && (
                           <Button
                             size="sm"
                             disabled={
@@ -603,10 +604,10 @@ export default function ClientSubscriptionsPanel({
                   key={p.sku}
                   className="rounded-xl border border-white/10 p-3"
                 >
-                  <p className="text-xs text-slate-500">{p.category}</p>
+                  <p className="text-xs text-slate-400">{p.category} · <code>{p.commercialSku || p.sku}</code></p>
                   <h3 className="mt-1 text-sm font-semibold">{p.name}</h3>
                   <p className="mt-1 text-xs text-slate-400">
-                    {money(p.priceMinor)} / lună
+                    {money(p.priceMinor)} / {p.billingCycle === "yearly" ? "an" : "lună"}
                   </p>
                   <Button
                     className="mt-2"
@@ -842,7 +843,7 @@ export default function ClientSubscriptionsPanel({
                     }
                   />
                 </Field>
-                <Field label="Tarif lunar RON">
+                <Field label={plan?.billingCycle === "yearly" ? "Tarif anual RON" : "Tarif lunar RON"}>
                   <input
                     required
                     min="0"
@@ -1013,7 +1014,7 @@ export default function ClientSubscriptionsPanel({
                   <dt className="text-slate-500">Plan</dt>
                   <dd>
                     {plan?.name || draft.name} ·{" "}
-                    {money(Math.round(Number(draft.price) * 100))}/lună
+                    {money(Math.round(Number(draft.price) * 100))}/{plan?.billingCycle === "yearly" ? "an" : "lună"}
                   </dd>
                 </div>
                 <div>
@@ -1037,7 +1038,7 @@ export default function ClientSubscriptionsPanel({
                 {draft.projectId
                   ? "Proiectul existent va primi abonamentul."
                   : "Se va crea un proiect dedicat în sistemul existent."}{" "}
-                Drepturile de utilizare AVY Studio și debitarea automată se
+                Drepturile de utilizare și debitarea automată se
                 activează separat, prin fluxurile autorizate.
               </p>
               <label className="flex items-start gap-2 text-sm">
@@ -1047,7 +1048,7 @@ export default function ClientSubscriptionsPanel({
                   onChange={(e) => setConfirmed(e.target.checked)}
                   className="mt-1"
                 />
-                Confirm beneficiarul, contul autorizat și condițiile lunare.
+                Confirm beneficiarul, contul autorizat și condițiile abonamentului.
                 Asocierea contului acordă acces la fișa acestui client conform
                 politicilor existente.
               </label>
@@ -1141,14 +1142,14 @@ export default function ClientSubscriptionsPanel({
       >
         <DialogContent className="dark border-white/10 bg-[#10162a] text-slate-100">
           <DialogHeader>
-            <DialogTitle>Pregătește ciorna lunară</DialogTitle>
+            <DialogTitle>Pregătește ciorna pentru perioada de facturare</DialogTitle>
             <DialogDescription>
               {prepare?.company_name} · {prepare?.service_name}
             </DialogDescription>
           </DialogHeader>
           <p className="text-sm">
             {money(prepare ? Math.round(prepare.price * 100) : 0)} ·{" "}
-            {date(prepare?.next_billing_date)}. Calendarul avansează la luna
+            {date(prepare?.next_billing_date)}. Calendarul avansează la perioada
             următoare după pregătirea ciornei.
           </p>
           <p className="text-xs text-slate-400">

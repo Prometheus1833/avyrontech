@@ -128,15 +128,19 @@ export type InternalSubscriptionList = {
   staff: { id: string; name: string }[];
 };
 /** Keep the original anchor through short months: Jan 31 -> Feb 28 -> Mar 31. */
-export function nextSubscriptionMonth(timestamp: number, anchorDay: number) {
+export function supportsSubscriptionCalendar(cycle: string, planSku?: string | null) {
+  return cycle === "monthly" || (cycle === "yearly" && ["free", "pro", "studio"].includes(planSku ?? ""));
+}
+
+export function nextSubscriptionMonth(timestamp: number, anchorDay: number, months = 1) {
   const d = new Date(timestamp);
   return Date.UTC(
     d.getUTCFullYear(),
-    d.getUTCMonth() + 1,
+    d.getUTCMonth() + months,
     Math.min(
       anchorDay,
       new Date(
-        Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 2, 0),
+        Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months + 1, 0),
       ).getUTCDate(),
     ),
     12,
