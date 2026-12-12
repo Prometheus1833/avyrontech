@@ -1,0 +1,196 @@
+.tool-shell {
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  min-height: 100vh;
+}
+.tool-wrap,
+.tool-top {
+  width: min(74rem, calc(100% - 2.5rem));
+  margin-inline: auto;
+}
+.tool-top,
+.tool-langs,
+.tool-jumps,
+.tool-card-text span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.tool-top {
+  min-height: 4.5rem;
+  justify-content: space-between;
+  padding-block: 0.7rem;
+  border-bottom: 1px solid hsl(var(--foreground) / 0.14);
+}
+.tool-wordmark {
+  font-weight: 850;
+  letter-spacing: 0.12em;
+}
+.tool-langs a,
+.tool-jumps a {
+  padding: 0.5rem 0.65rem;
+  border-radius: 1rem;
+  font-size: 0.8rem;
+}
+.tool-langs a[aria-current],
+.tool-jumps a:hover {
+  background: hsl(var(--foreground));
+  color: hsl(var(--background));
+}
+.tool-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  align-items: center;
+  gap: 2rem;
+  padding: clamp(3rem, 7vw, 6rem) 0;
+}
+.tool-hero h1 {
+  font-family: var(--font-display, inherit);
+  font-size: clamp(3.2rem, 7vw, 6rem);
+  letter-spacing: -0.065em;
+  line-height: 1.04;
+  font-weight: 750;
+}
+.tool-hero p,
+.tool-intro {
+  max-width: 42rem;
+  margin-block: 1.15rem;
+  color: hsl(var(--muted-foreground));
+  line-height: 1.65;
+  font-size: 1.09rem;
+}
+.tool-jumps {
+  margin-top: 1.6rem;
+}
+.tool-jumps a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid hsl(var(--foreground) / 0.18);
+  font-weight: 600;
+}
+.tool-art {
+  position: relative;
+  height: clamp(12rem, 21vw, 18rem);
+  background: radial-gradient(ellipse, hsl(255 65% 52%/0.24), transparent 68%);
+}
+.tool-art img {
+  position: absolute;
+  width: 62%;
+  border-radius: 1.1rem;
+  border: 1px solid hsl(var(--foreground) / 0.2);
+  box-shadow: 0 20px 36px -24px #121323;
+  transform: rotate(-8deg);
+  top: 4%;
+  left: 3%;
+}
+.tool-art img + img {
+  left: auto;
+  top: auto;
+  bottom: 2%;
+  right: 2%;
+  transform: rotate(6deg);
+}
+.tool-group {
+  border-top: 1px solid hsl(var(--foreground) / 0.16);
+  padding: 2.6rem 0;
+  scroll-margin-top: 1rem;
+}
+.tool-group h2 {
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  margin-bottom: 1.3rem;
+}
+.tool-grid {
+  display: grid;
+  gap: 1.1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
+}
+.tool-grid article {
+  min-width: 0;
+  border: 1px solid hsl(var(--foreground) / 0.15);
+  border-radius: 1.15rem;
+  background: linear-gradient(
+    145deg,
+    hsl(var(--hue) 65% 55%/0.065),
+    transparent 70%
+  );
+}
+.tool-grid article a {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  border-radius: inherit;
+}
+.tool-grid article:hover {
+  border-color: hsl(var(--hue) 65% 55%/0.6);
+}
+.tool-poster {
+  aspect-ratio: 2.5;
+  overflow: hidden;
+  border-radius: 1.1rem 1.1rem 0 0;
+}
+.tool-card-text {
+  padding: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  align-items: flex-start;
+}
+.tool-card-text h3 {
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+.tool-card-text p {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.92rem;
+  margin: 0.5rem 0;
+  line-height: 1.55;
+}
+.tool-card-text span {
+  font-size: 0.8rem;
+  font-weight: 650;
+  margin-top: auto;
+  padding-top: 0.8rem;
+}
+.tool-workspace {
+  background: #0d101b;
+  color: white;
+  padding: clamp(1rem, 3vw, 2.2rem);
+  border: 1px solid #39394e;
+  border-radius: 1.25rem;
+  min-width: 0;
+}
+.tool-workspace :where(input, textarea, select, button):focus-visible {
+  outline: 2px solid #90e7ff;
+  outline-offset: 2px;
+}
+@media (max-width: 680px) {
+  .tool-wrap,
+  .tool-top {
+    width: calc(100% - 2rem);
+  }
+  .tool-top {
+    gap: 0.15rem;
+  }
+  .tool-langs {
+    gap: 0;
+  }
+  .tool-langs a {
+    padding: 0.55rem 0.38rem;
+  }
+  .tool-hero {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .tool-art {
+    display: none;
+  }
+  .tool-hero h1 {
+    font-size: 3.4rem;
+  }
+}

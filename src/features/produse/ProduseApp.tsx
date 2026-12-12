@@ -1,10 +1,10 @@
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { Suspense, useMemo } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { useLang } from "@/i18n/LanguageContext";
 import { ITEM_BY_SLUG } from "./data/items";
 import Shell from "./components/Shell";
-import { homePath, langOfPath, parseRoute } from "./lib/paths";
+import { typePath, itemPath, homePath, langOfPath, parseRoute } from "./lib/paths";
 import "./produse.css";
 
 const Home = lazyWithRetry(() => import("./pages/Home"));
@@ -26,11 +26,15 @@ const CollectionsIndex = lazyWithRetry(() => import("./pages/CollectionPage").th
  */
 export default function ProduseApp() {
   const { lang } = useLang();
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
   // URL-ul decide limba: /en/... e engleză chiar dacă preferința din context întârzie.
   const effective = langOfPath(pathname) ?? lang;
   const route = useMemo(() => parseRoute(pathname, effective), [pathname, effective]);
 
+  if ((route.kind === "type" || route.kind === "item") && route.type === "tool") {
+    const target = route.kind === "type" ? typePath(effective, "tool") : itemPath(effective, route);
+    return <Navigate replace to={target + search + hash} />;
+  }
   return (
     <Shell lang={effective}>
       <Suspense fallback={<div className="min-h-[50vh]" aria-hidden />}>

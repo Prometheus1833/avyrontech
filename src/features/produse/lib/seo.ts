@@ -208,12 +208,12 @@ export const STATS = {
 
 export const homeTitle = (lang: Lang) =>
   lang === "ro"
-    ? "Logo și instrumente digitale online | Avyron"
-    : "Online logo and digital tools | Avyron";
+    ? "Produse de identitate vizuală și Logo Studio | Avyron"
+    : "Visual identity products and Logo Studio | Avyron";
 
 export const homeDescription = (lang: Lang) =>
   lang === "ro"
-    ? "Creează un logo sau un favicon, convertește imagini în WebP și generează date structurate. Deschide instrumentul pentru a vedea opțiunile și formatele de export."
-    : "Create a logo or favicon, convert images to WebP and generate structured data. Open a tool to explore its settings and available export formats.";
+    ? "Explorează Logo Studio, configurează identitatea proiectului tău și compară opțiunile de personalizare, licențiere și acces la produsele digitale AVYRON."
+    : "Explore Logo Studio, shape the visual identity of your project and compare customization, licensing and access options for AVYRON digital products.";
 
 export const homeUrl = (lang: Lang) => homePath(lang);

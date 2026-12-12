@@ -47,6 +47,10 @@ const LogoStudio = lazyWithRetry(() => import("./pages/services/LogoStudioPage.t
 const GrowthService = lazyWithRetry(() => import("./pages/services/GrowthServicePage.tsx"));
 const AiOsConsole = lazyWithRetry(() => import("./pages/intern/AiOs.tsx"));
 const LazyAvyStudio = lazyWithRetry(() => import("./features/avyStudio/Studio"));
+import { TOOL_PATHS } from "./features/tools/locales";
+import type { ProductHubLocale } from "./features/produse/data/productLocales";
+const ToolHub = lazyWithRetry(() => import("./features/tools/ToolHub"));
+const ToolDetail = lazyWithRetry(() => import("./features/tools/ToolDetail"));
 const ProduseApp = lazyWithRetry(() => import("./features/produse/ProduseApp.tsx"));
 const InternationalProductsHome = lazyWithRetry(() => import("./features/produse/pages/InternationalHome.tsx"));
 const AiProjects = lazyWithRetry(() => import("./pages/intern/AiProjects.tsx"));
@@ -214,6 +218,9 @@ const App = ({AvyStudio = LazyAvyStudio}: {AvyStudio?: ComponentType} = {}) => {
                     poate retrage temporar din prerender, sitemap și hreflang. */}
                 {FEATURES.produse && (
                   <>
+                    {(Object.keys(TOOL_PATHS) as ProductHubLocale[]).map(lang => <Route key={lang} path={TOOL_PATHS[lang]} element={<ToolHub lang={lang} />} />)}
+                    <Route path="/unelte/:slug" element={<ToolDetail lang="ro" />} />
+                    <Route path="/en/tools/:slug" element={<ToolDetail lang="en" />} />
                     <Route path="/produse/*" element={<ProduseApp />} />
                     <Route path="/en/products/*" element={<ProduseApp />} />
                     <Route path="/it/prodotti" element={<InternationalProductsHome lang="it" />} />

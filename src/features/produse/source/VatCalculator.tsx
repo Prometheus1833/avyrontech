@@ -8,10 +8,10 @@ import { useMemo, useState } from "react";
  * Licență: utilizare nelimitată în proiecte proprii și ale clienților.
  */
 
-const money = (value: number) =>
-  new Intl.NumberFormat("ro-RO", { style: "currency", currency: "RON", maximumFractionDigits: 2 }).format(Number.isFinite(value) ? value : 0);
+const money = (value: number, lang: string) =>
+  new Intl.NumberFormat(lang === "en" ? "en-GB" : "ro-RO", { style: "currency", currency: "RON", maximumFractionDigits: 2 }).format(Number.isFinite(value) ? value : 0);
 
-export function VatCalculator({ rate: initialRate = 21, amount: initialAmount = 1000 }: { rate?: number; amount?: number }) {
+export function VatCalculator({ lang = "ro", rate: initialRate = 21, amount: initialAmount = 1000 }: { lang?: "ro" | "en"; rate?: number; amount?: number }) {
   const [rate, setRate] = useState(initialRate);
   const [amount, setAmount] = useState(String(initialAmount));
   const [mode, setMode] = useState<"add" | "extract">("add");
@@ -42,8 +42,8 @@ export function VatCalculator({ rate: initialRate = 21, amount: initialAmount = 
       <div style={{ display: "flex", gap: 6 }}>
         {(
           [
-            ["add", "Adaugă TVA"],
-            ["extract", "Extrage TVA"],
+            ["add", (lang === "en" ? "Add VAT" : "Adaugă TVA")],
+            ["extract", (lang === "en" ? "Extract VAT" : "Extrage TVA")],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -70,11 +70,11 @@ export function VatCalculator({ rate: initialRate = 21, amount: initialAmount = 
 
       <div style={{ display: "flex", gap: 8 }}>
         <label style={{ flex: 2, fontSize: 11, color: "rgba(255,255,255,.6)" }}>
-          {mode === "add" ? "Preț fără TVA" : "Preț cu TVA"}
+          {mode === "add" ? (lang === "en" ? "Net price" : "Preț fără TVA") : (lang === "en" ? "Gross price" : "Preț cu TVA")}
           <input value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" style={{ ...field, marginTop: 4 }} />
         </label>
         <label style={{ flex: 1, fontSize: 11, color: "rgba(255,255,255,.6)" }}>
-          Cota (%)
+          {(lang === "en" ? "Rate (%)" : "Cota (%)")}
           <input
             type="number"
             min={0}
@@ -91,19 +91,19 @@ export function VatCalculator({ rate: initialRate = 21, amount: initialAmount = 
         <dl style={{ margin: 0, display: "grid", gap: 4, fontSize: 12.5 }}>
           {(
             [
-              ["Bază (fără TVA)", result.net],
-              [`TVA ${rate}%`, result.vat],
-              ["Total (cu TVA)", result.gross],
+              [(lang === "en" ? "Net amount" : "Bază (fără TVA)"), result.net],
+              [`${lang === "en" ? "VAT" : "TVA"} ${rate}%`, result.vat],
+              [(lang === "en" ? "Total including VAT" : "Total (cu TVA)"), result.gross],
             ] as const
           ).map(([label, value], index) => (
             <div key={label} style={{ display: "flex", justifyContent: "space-between", gap: 10, paddingTop: index === 2 ? 6 : 0, borderTop: index === 2 ? "1px solid rgba(255,255,255,.12)" : "none" }}>
               <dt style={{ color: "rgba(255,255,255,.65)" }}>{label}</dt>
-              <dd style={{ margin: 0, fontWeight: index === 2 ? 700 : 500, fontVariantNumeric: "tabular-nums" }}>{money(value)}</dd>
+              <dd style={{ margin: 0, fontWeight: index === 2 ? 700 : 500, fontVariantNumeric: "tabular-nums" }}>{money(value, lang)}</dd>
             </div>
           ))}
         </dl>
       )}
-      <p style={{ margin: 0, fontSize: 11, color: "rgba(255,255,255,.45)" }}>Cota implicită e doar o valoare de start. Pune cota în vigoare la data facturii.</p>
+      <p style={{ margin: 0, fontSize: 11, color: "rgba(255,255,255,.45)" }}>{(lang === "en" ? "Enter the rate applicable to your invoice." : "Introdu cota aplicabilă facturii tale.")}</p>
     </div>
   );
 }

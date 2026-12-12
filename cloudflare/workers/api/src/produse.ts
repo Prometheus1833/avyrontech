@@ -20,6 +20,15 @@ export const produseRouter = new Hono<{ Bindings: Env }>();
 const clean = (value: unknown, max: number) => String(value ?? "").trim().slice(0, max);
 const esc = (value: string) => value.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
+// The public directory and OS editors read the same catalog rows.
+produseRouter.get("/api/produse/tools", async (c) => {
+  const { results } = await c.env.DB.prepare(
+    "SELECT slug, name_ro, name_en, access, price_ron_cents FROM product_items WHERE type = 'tool' AND status = 'live' ORDER BY slug"
+  ).all();
+  c.header("Cache-Control", "public, max-age=60");
+  return c.json({ tools: results });
+});
+
 const KINDS = new Set(["feature", "brief"]);
 
 produseRouter.post("/api/produse/requests", async (c) => {

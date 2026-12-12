@@ -199,14 +199,15 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
   });
 
   it("ships distinct product content and reciprocal URLs for the favicon editor", () => {
-    const ro = "/produse/unelte/generator-favicon";
-    const en = "/en/products/tools/generator-favicon";
+    const ro = "/unelte/generator-favicon";
+    const en = "/en/tools/generator-favicon";
     expect(head(read(ro))).toContain("Generator favicon online gratuit");
     expect(head(read(en))).toContain("Free online favicon generator");
     expect(head(read(ro))).toContain(`hreflang="en" href="https://avyron.ro${en}"`);
     expect(head(read(en))).toContain(`hreflang="ro" href="https://avyron.ro${ro}"`);
     expect(read(ro)).toContain("Ce fișier favicon folosești pentru fiecare dispozitiv?");
-    expect(read("/produse")).toContain(`href="${ro}"`);
+    expect(read("/unelte")).toContain(`href="${ro}"`);
+    expect(read("/produse")).not.toContain(`href="${ro}"`);
   });
 
   it("keeps public metadata free of private implementation details", () => {

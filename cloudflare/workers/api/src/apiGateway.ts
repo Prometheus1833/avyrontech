@@ -106,6 +106,9 @@ export const openApiDocument = {
     "/logo-studio/orders": {
       post: { tags: ["Public"], summary: "Logo Studio: comandă pentru livrarea plătită a unui logo creat de client (lead în CRM)", responses: { "201": { description: "Comandă înregistrată" }, "400": { $ref: "#/components/responses/Problem" }, "429": { $ref: "#/components/responses/Problem" } } },
     },
+    "/produse/tools": {
+      get: { tags: ["Public"], summary: "Unelte publicate din catalogul AVYRON OS", responses: { "200": { description: "Identificatori și denumiri localizate" } } },
+    },
     "/produse/requests": {
       post: { tags: ["Public"], summary: "Trimite o cerere de funcție sau o selecție din pagina Produse Avyron", responses: { "201": { description: "Cerere salvată și notificată" }, "400": { $ref: "#/components/responses/Problem" }, "429": { $ref: "#/components/responses/Problem" } } },
     },

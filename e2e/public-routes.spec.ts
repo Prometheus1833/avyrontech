@@ -128,7 +128,7 @@ test.describe("public SEO routes", () => {
 
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     const desktopNav = page.locator("header[data-home-header] nav ul");
-    await expect(desktopNav.locator("li")).toHaveText(["Servicii", "Studio Brand", "Produse", "Abonamente", "Despre noi", "Blog"]);
+    await expect(desktopNav.locator("li")).toHaveText(["Servicii", "Studio", "Produse", "Abonamente", "Unelte", "Despre noi", "Blog"]);
     await expect(page.locator("header").getByRole("link", { name: "Exemplu Gratuit", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Messenger Facebook" })).toHaveCount(0);
 
@@ -583,10 +583,10 @@ test.describe("public SEO routes", () => {
     await page.getByRole("button", { name: "Meniu" }).click();
     const menu = page.getByTestId("mobile-nav-menu");
     await expect(menu.getByRole("link", { name: "Produse" })).toHaveAttribute("href", "/produse");
-    await expect(menu.getByRole("link", { name: /Exemplu Gratuit.*Personalizat/ })).toBeVisible();
+    await expect(menu.getByRole("link", { name: /Exemplu Gratuit.*Personalizat/ })).toHaveCount(0);
     await expect(menu.getByRole("link", { name: "Despre noi", exact: true })).toHaveAttribute("href", "/despre-noi");
     const menuLabels = await menu.locator("a").evaluateAll((links) => links.map((link) => link.textContent?.trim()).filter(Boolean));
-    expect(menuLabels.slice(0, 6)).toEqual(["Servicii", "Studio Brand", "Produse", "Abonamente", "Despre noi", "Blog"]);
+    expect(menuLabels.slice(0, 7)).toEqual(["Servicii", "Studio", "Produse", "Abonamente", "Unelte", "Despre noi", "Blog"]);
     await expect(menu.getByRole("link").last()).toHaveAttribute("href", "/auth");
     expect(menuLabels).not.toContain("FAQ");
 
@@ -594,7 +594,9 @@ test.describe("public SEO routes", () => {
     await expect(menu).toBeHidden();
     await page.getByRole("button", { name: "Meniu" }).click();
 
-    await menu.getByRole("link", { name: /Exemplu Gratuit.*Personalizat/ }).click();
+    await menu.getByRole("link", { name: "Unelte", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Unelte", exact: true })).toBeVisible();
+    await page.goto("/#cta");
     await expect(page.getByTestId("floating-contact-bar").getByRole("link")).toHaveCount(3);
     const background = await page.getByTestId("cta-visual-panel").evaluate((node) => getComputedStyle(node).backgroundImage);
     expect(background).toContain("gradient");

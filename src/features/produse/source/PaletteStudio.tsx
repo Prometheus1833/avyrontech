@@ -35,7 +35,7 @@ const ratio = (a: number[], b: number[]) => {
 /** Treptele paletei, de la cea mai deschisă la cea mai închisă. */
 const STEPS = [95, 85, 72, 60, 48, 38, 28, 18];
 
-export function PaletteStudio({ brand = "#8b5cf6" }: { brand?: string }) {
+export function PaletteStudio({ lang = "ro", brand = "#8b5cf6" }: { lang?: "ro" | "en"; brand?: string }) {
   const [color, setColor] = useState(brand);
 
   const scale = useMemo(() => {
@@ -52,8 +52,8 @@ export function PaletteStudio({ brand = "#8b5cf6" }: { brand?: string }) {
   return (
     <div style={{ display: "grid", gap: 10, color: "#fff", width: "100%" }}>
       <label style={{ fontSize: 11, color: "rgba(255,255,255,.6)", display: "flex", alignItems: "center", gap: 8 }}>
-        Culoarea de brand
-        <input type="color" value={color} onChange={(event) => setColor(event.target.value)} aria-label="Culoarea de brand" />
+        {(lang === "en" ? "Brand color" : "Culoarea de brand")}
+        <input type="color" value={color} onChange={(event) => setColor(event.target.value)} aria-label={(lang === "en" ? "Brand color" : "Culoarea de brand")} />
         <code style={{ fontSize: 12 }}>{color}</code>
       </label>
       <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 4 }}>
@@ -62,8 +62,8 @@ export function PaletteStudio({ brand = "#8b5cf6" }: { brand?: string }) {
             <span style={{ width: 48, height: 20, borderRadius: 6, background: entry.hex, border: "1px solid rgba(255,255,255,.14)" }} />
             <code style={{ width: 64 }}>{entry.hex}</code>
             {/* Verde = trece pragul 4.5:1 pentru text normal. */}
-            <span style={{ color: entry.white >= 4.5 ? "#a3e635" : "rgba(255,255,255,.45)" }}>alb {entry.white.toFixed(1)}</span>
-            <span style={{ color: entry.black >= 4.5 ? "#a3e635" : "rgba(255,255,255,.45)" }}>negru {entry.black.toFixed(1)}</span>
+            <span style={{ color: entry.white >= 4.5 ? "#a3e635" : "rgba(255,255,255,.45)" }}>{(lang === "en" ? "white" : "alb")} {entry.white.toFixed(1)}</span>
+            <span style={{ color: entry.black >= 4.5 ? "#a3e635" : "rgba(255,255,255,.45)" }}>{(lang === "en" ? "black" : "negru")} {entry.black.toFixed(1)}</span>
           </li>
         ))}
       </ul>

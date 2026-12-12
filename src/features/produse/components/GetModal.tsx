@@ -198,6 +198,7 @@ Follow my project structure, use TypeScript and add no dependencies beyond: ${(i
                 </button>
               )}
             </div>
+            {item.type === "tool" && inCart && <Link to="/checkout" className="mt-3 inline-flex rounded-full border px-4 py-2 text-sm" onClick={onClose}>{ro ? "Deschide coșul" : "Open cart"}</Link>}
             <p className="mt-3 text-[11px] text-muted-foreground/80">
               {ro ? "Pentru comenzi asistate, echipa confirmă disponibilitatea și modalitatea de livrare." : "For assisted orders, our team confirms availability and delivery."}
             </p>

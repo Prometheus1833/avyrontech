@@ -64,8 +64,8 @@ export function commercialContext(message: string, history: { role: string; cont
       } else {
         const entry = SERVICE_PAGES.find(entry => entry.key !== 'overview' && (entry.ro === path || entry.en === path));
         if (entry) { question += ` ${entry.name}`; keys = [entry.key]; }
-        else if (/^\/(?:produse|en\/products)(?:\/|$)/.test(path)) {
-          const slug = path.match(/^\/(?:produse|en\/products)\/[a-z0-9-]+\/([a-z0-9-]+)$/)?.[1];
+        else if (/^\/(?:produse|en\/products|unelte|en\/tools)(?:\/|$)/.test(path)) {
+          const slug = path.match(/^\/(?:(?:produse|en\/products)\/[a-z0-9-]+|unelte|en\/tools)\/([a-z0-9-]+)$/)?.[1];
           question += ` produs ${slug ? slug.replace(/-/g, ' ') : ''}`; product = true;
         }
       }

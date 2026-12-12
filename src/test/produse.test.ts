@@ -220,8 +220,8 @@ describe("rutele paginii", () => {
     // acasă + pagini statice + tipuri + colecții + produse
     expect(pairs.length).toBe(1 + PRODUSE_STATIC_SEGMENTS.length + TYPES.length + PRODUSE_COLLECTION_SEGMENTS.length + ITEMS.length);
     for (const pair of pairs) {
-      expect(pair.ro.startsWith("/produse")).toBe(true);
-      expect(pair.en.startsWith("/en/products")).toBe(true);
+      expect(/^\/(produse|unelte)(\/|$)/.test(pair.ro)).toBe(true);
+      expect(/^\/en\/(products|tools)(\/|$)/.test(pair.en)).toBe(true);
     }
     expect(new Set(pairs.map((pair) => pair.ro)).size).toBe(pairs.length);
   });
@@ -231,7 +231,7 @@ describe("rutele paginii", () => {
     const utility = produseUtilityRoutePairs();
     const all = produseRoutePairs();
 
-    expect(indexable).toHaveLength(8);
+    expect(indexable).toHaveLength(16);
     expect(new Set([...indexable, ...utility].map((pair) => pair.ro)).size).toBe(all.length);
     expect(isProduseIndexablePath("/produse")).toBe(true);
     expect(isProduseIndexablePath("/en/products/faq")).toBe(true);
@@ -239,7 +239,7 @@ describe("rutele paginii", () => {
       "/produse/template-uri", "/en/products/components", "/produse/efecte-3d/particle-lab",
       "/en/products/templates/template-landing-saas",
     ]) expect(isProduseIndexablePath(path)).toBe(false);
-    expect(isProduseIndexablePath("/en/products/tools/generator-favicon")).toBe(true);
+    expect(isProduseIndexablePath("/en/tools/generator-favicon")).toBe(true);
     expect(isProduseIndexablePath("/produse/componente/buton-magnetic")).toBe(false);
     expect(isProduseIndexablePath("/en/products/collections/landing-page-kit")).toBe(false);
   });

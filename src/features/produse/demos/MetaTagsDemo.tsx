@@ -4,7 +4,7 @@ import type { DemoProps } from "./registry";
 export default function MetaTagsDemo({ lang }: DemoProps) {
   return (
     <div className="h-full w-full overflow-auto p-4">
-      <MetaTagsStudio
+      <MetaTagsStudio lang={lang}
         initial={
           lang === "ro"
             ? undefined

@@ -1089,8 +1089,8 @@ export const ITEMS: CatalogItem[] = [
       en: "Drop a CSV, see the table, pick columns and export JSON (or the reverse) — all local, no server upload.",
     },
     desc: {
-      ro: "Detectează separatorul (virgulă, punct și virgulă, tab), păstrează diacriticele și ghicește tipurile (număr, dată, boolean). Componenta e gata de pus în panoul de admin al unui client.",
-      en: "Detects the delimiter (comma, semicolon, tab), keeps diacritics and infers types (number, date, boolean). The component is ready for a client's admin panel.",
+      ro: "Detectează separatorul (virgulă, punct și virgulă, tab), păstrează diacriticele și ghicește tipurile (număr, text, boolean). Componenta e gata de pus în panoul de admin al unui client.",
+      en: "Detects the delimiter (comma, semicolon, tab), keeps diacritics and infers types (number, text, boolean). The component is ready for a client's admin panel.",
     },
     features: {
       ro: ["Detectare separator și tipuri", "Previzualizare tabel", "Export JSON / CSV / descărcare", "Procesare 100% locală"],
@@ -2017,6 +2017,7 @@ export const ITEMS: CatalogItem[] = [
       ro: ["optimizare imagini", "webp", "comprimare poze", "redimensionare imagini", "performanta site"],
       en: ["image optimisation", "webp", "image compression", "resize images", "site performance"],
     },
+    deps: ["@jsquash/webp"],
     demo: "image-optimizer",
     source: true,
     props: [
@@ -2478,7 +2479,8 @@ export const ITEMS: CatalogItem[] = [
 ];
 
 /** Standalone tools and identity products offered on the public storefront. */
-export const STOREFRONT_ITEMS = ITEMS.filter(item => item.type === "tool" || item.type === "logo");
+export const TOOL_ITEMS = ITEMS.filter(item => item.type === "tool");
+export const STOREFRONT_ITEMS = ITEMS.filter(item => item.type === "logo");
 
 export const ITEM_BY_SLUG = new Map(ITEMS.map((item) => [item.slug, item]));
 

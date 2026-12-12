@@ -1,3 +1,4 @@
+import { TOOL_PATHS } from "../features/tools/locales";
 import { studioLegacyRedirects } from "../features/avyStudio/registry";
 import { searchExcludedPaths } from "./searchSelection";
 /**
@@ -26,6 +27,7 @@ export const STANDALONE_PUBLIC_ROUTES = [
   "/blog",
   "/en/blog",
   ...INTERNATIONAL_PRODUCT_HUB_ROUTES,
+  ...Object.entries(TOOL_PATHS).filter(([lang]) => lang !== "ro" && lang !== "en").map(([, path]) => path),
   ...BLOG_SLUGS.map((slug) => `/blog/${slug}`),
   ...BLOG_SLUGS_EN.map((slug) => `/en/blog/${slug}`),
   ...EXAMPLE_SLUGS.map((s) => `/examples/${s}`),
@@ -93,6 +95,10 @@ export const REDIRECTS: Record<string, string> = {
 
 /** Legacy catalog namespaces; the complete suffix is preserved. */
 export const PREFIX_REDIRECTS: ReadonlyArray<readonly [string, string]> = [
+  ["/produse-avyron/unelte", "/unelte"],
+  ["/en/avyron-products/tools", "/en/tools"],
+  ["/produse/unelte", "/unelte"],
+  ["/en/products/tools", "/en/tools"],
   ["/produse-avyron", "/produse"],
   ["/en/avyron-products", "/en/products"],
 ];

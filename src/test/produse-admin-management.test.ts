@@ -4,6 +4,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import type { DatabaseSync as SqliteDatabase, SQLInputValue } from "node:sqlite";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it } from "vitest";
+import { produseRouter } from "../../cloudflare/workers/api/src/produse";
+import { TOOL_SLUGS } from "../features/produse/data/routes";
 import { produseAdminRouter } from "../../cloudflare/workers/api/src/produseAdmin";
 import { catalogCodesRouter } from "../../cloudflare/workers/api/src/catalogCodes";
 import { SERVICE_COMMERCIAL_SOURCES } from "../data/serviceCommercialSources";
@@ -47,6 +49,7 @@ describe("administrarea produselor și parteneriatelor", () => {
     actor = "owner";
     app = new Hono();
     app.use("*", async (c, next) => { c.set("userId", actor); await next(); });
+    app.route("/", produseRouter);
     app.route("/", produseAdminRouter);
     app.route("/", catalogCodesRouter);
   });
@@ -62,6 +65,17 @@ describe("administrarea produselor și parteneriatelor", () => {
     const publicBody = await publicResponse.json() as { data: Array<Record<string, unknown>> };
     expect(publicBody.data).toHaveLength(3);
     expect(publicBody.data[0]).not.toHaveProperty("created_by");
+  });
+
+  it("sincronizează publicarea și denumirile uneltelor din OS cu directorul public", async () => {
+    const read = async () => (await (await send("/api/produse/tools")).json()).tools as {slug:string; name_ro:string; name_en:string}[];
+    const before = await read();
+    expect(before.map(entry => entry.slug).sort()).toEqual([...TOOL_SLUGS].sort());
+    const config = {slug:"generator-favicon",type:"tool",category:"brand",nameRo:"Favicon personalizat",nameEn:"Custom favicon",access:"free",priceRonCents:null,status:"live"};
+    expect((await send("/api/produse/admin/items", config)).status).toBe(200);
+    expect((await read()).find(entry => entry.slug === config.slug)).toEqual({slug:config.slug,name_ro:config.nameRo,name_en:config.nameEn, access:"free", price_ron_cents:null});
+    expect((await send("/api/produse/admin/items",{...config,status:"archived"})).status).toBe(200);
+    expect((await read()).some(entry => entry.slug === config.slug)).toBe(false);
   });
 
   it("păstrează identitatea serviciilor identică cu paginile publice", () => {

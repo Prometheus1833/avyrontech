@@ -47,7 +47,7 @@ for (const item of ITEMS) {
     dependencies: item.deps ?? [],
     files: [{ path: `components/avyron/${file}`, type: REGISTRY_TYPE[item.type] ?? "registry:component", content }],
     meta: {
-      docs: `${BASE}/produse/${segmentFor(item.type)}/${item.slug}`,
+      docs: item.type === "tool" ? `${BASE}/unelte/${item.slug}` : `${BASE}/produse/${segmentFor(item.type)}/${item.slug}`,
       licence: "Utilizare nelimitată în proiecte proprii și ale clienților.",
       weightKb: item.weightKb,
     },

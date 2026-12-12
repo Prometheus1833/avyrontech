@@ -34,27 +34,27 @@ const mod97 = (digits: string) => {
   return remainder;
 };
 
-export function checkIban(input: string): { ok: boolean; reason?: string; country?: string; bank?: string; pretty: string } {
+export function checkIban(input: string, lang: "ro" | "en" = "ro"): { ok: boolean; reason?: string; country?: string; bank?: string; pretty: string } {
   const raw = input.replace(/\s+/g, "").toUpperCase();
   const pretty = raw.replace(/(.{4})/g, "$1 ").trim();
-  if (raw.length < 5) return { ok: false, reason: "prea scurt", pretty };
-  if (!/^[A-Z]{2}[0-9]{2}[A-Z0-9]+$/.test(raw)) return { ok: false, reason: "format invalid", pretty };
+  if (raw.length < 5) return { ok: false, reason: (lang === "en" ? "too short" : "prea scurt"), pretty };
+  if (!/^[A-Z]{2}[0-9]{2}[A-Z0-9]+$/.test(raw)) return { ok: false, reason: (lang === "en" ? "invalid format" : "format invalid"), pretty };
 
   const country = raw.slice(0, 2);
   const expected = LENGTHS[country];
-  if (expected && raw.length !== expected) return { ok: false, reason: `pentru ${country} sunt ${expected} caractere`, country, pretty };
+  if (expected && raw.length !== expected) return { ok: false, reason: lang === "en" ? `${country} requires ${expected} characters` : `pentru ${country} sunt ${expected} caractere`, country, pretty };
 
   const rearranged = raw.slice(4) + raw.slice(0, 4);
   const digits = [...rearranged].map((character) => (/[A-Z]/.test(character) ? String(character.charCodeAt(0) - 55) : character)).join("");
-  if (mod97(digits) !== 1) return { ok: false, reason: "cifra de control nu se verifică", country, pretty };
+  if (mod97(digits) !== 1) return { ok: false, reason: (lang === "en" ? "checksum mismatch" : "cifra de control nu se verifică"), country, pretty };
 
-  const bank = country === "RO" ? (RO_BANKS[raw.slice(4, 8)] ?? `cod bancă ${raw.slice(4, 8)}`) : undefined;
+  const bank = country === "RO" ? (RO_BANKS[raw.slice(4, 8)] ?? `${lang === "en" ? "bank code" : "cod bancă"} ${raw.slice(4, 8)}`) : undefined;
   return { ok: true, country, bank, pretty };
 }
 
-export function IbanValidator({ initial = "" }: { initial?: string }) {
+export function IbanValidator({ lang = "ro", initial = "" }: { lang?: "ro" | "en"; initial?: string }) {
   const [value, setValue] = useState(initial);
-  const result = useMemo(() => (value.trim() ? checkIban(value) : null), [value]);
+  const result = useMemo(() => (value.trim() ? checkIban(value, lang) : null), [value, lang]);
 
   return (
     <div style={{ display: "grid", gap: 10, width: "100%", color: "#fff" }}>
@@ -81,11 +81,11 @@ export function IbanValidator({ initial = "" }: { initial?: string }) {
 
       {result && (
         <p style={{ margin: 0, fontSize: 12.5, color: result.ok ? "#a3e635" : "#fca5a5" }} role="status">
-          {result.ok ? `IBAN valid${result.bank ? ` · ${result.bank}` : ""}` : `Invalid: ${result.reason}`}
+          {result.ok ? `${lang === "en" ? "Valid IBAN" : "IBAN valid"}${result.bank ? ` · ${result.bank}` : ""}` : `Invalid: ${result.reason}`}
         </p>
       )}
       <p style={{ margin: 0, fontSize: 11, color: "rgba(255,255,255,.45)" }}>
-        Verificarea e matematică (mod 97). Nu confirmă că contul există sau că aparține cuiva anume.
+        {(lang === "en" ? "Checks the account number format and checksum. Account ownership requires a separate check." : "Verificare matematică a formatului și a cifrelor de control.")}
       </p>
     </div>
   );

@@ -23,8 +23,8 @@ export const FAQ: FaqItem[] = [
     group: "start",
     q: { ro: "Ce sunt Produsele Avyron?", en: "What are Avyron Products?" },
     a: {
-      ro: "O bibliotecă de componente, secțiuni, template-uri, efecte 3D, unelte și integrări API gata de pus în site-uri. Sunt aceleași piese pe care le folosim în proiectele clienților noștri, curățate, documentate și împachetate ca să le poți folosi și tu.",
-      en: "A library of components, sections, templates, 3D effects, tools and API integrations ready to drop into websites. They are the same pieces we use in client projects, cleaned up, documented and packaged so you can use them too.",
+      ro: "Catalogul public prezintă produsele de identitate vizuală și opțiunile de acces. În cont găsești componentele și resursele disponibile prin achiziție sau parteneriat.",
+      en: "The public catalogue presents visual identity products and access options. Your account holds the components and resources available through a purchase or partnership.",
     },
   },
   {

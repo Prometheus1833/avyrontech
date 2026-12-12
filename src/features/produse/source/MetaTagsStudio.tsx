@@ -16,7 +16,7 @@ function measure(text: string, font: string): number {
   return Math.round(ctx.measureText(text).width);
 }
 
-export function MetaTagsStudio({ initial }: { initial?: { title?: string; description?: string; url?: string } }) {
+export function MetaTagsStudio({ lang = "ro", initial }: { lang?: "ro" | "en"; initial?: { title?: string; description?: string; url?: string } }) {
   const [title, setTitle] = useState(initial?.title ?? "Componente React animate și efecte 3D — Avyron");
   const [description, setDescription] = useState(
     initial?.description ?? "Componente, secțiuni și efecte 3D gata de copiat în proiectul tău: React, Tailwind, GSAP și Three.js.",
@@ -28,14 +28,15 @@ export function MetaTagsStudio({ initial }: { initial?: { title?: string; descri
   const titlePx = useMemo(() => measure(title, "400 20px Arial"), [title]);
   const descPx = useMemo(() => measure(description, "400 14px Arial"), [description]);
 
-  const code = `<title>${title}</title>
-<meta name="description" content="${description}" />
-<link rel="canonical" href="${url}" />
+  const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const code = `<title>${escape(title)}</title>
+<meta name="description" content="${escape(description)}" />
+<link rel="canonical" href="${escape(url)}" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="${title}" />
-<meta property="og:description" content="${description}" />
-<meta property="og:url" content="${url}" />
-<meta property="og:image" content="${url.replace(/\/$/, "")}/og.jpg" />
+<meta property="og:title" content="${escape(title)}" />
+<meta property="og:description" content="${escape(description)}" />
+<meta property="og:url" content="${escape(url)}" />
+<meta property="og:image" content="${escape(url).replace(/\/$/, "")}/og.jpg" />
 <meta name="twitter:card" content="summary_large_image" />`;
 
   const bar = (value: number, limit: number) => (
@@ -48,15 +49,15 @@ export function MetaTagsStudio({ initial }: { initial?: { title?: string; descri
 
   return (
     <div style={{ display: "grid", gap: 10, color: "#fff", fontSize: 12 }}>
-      <input value={title} onChange={(e) => setTitle(e.target.value)} style={field} aria-label="Titlu" />
-      <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} style={{ ...field, resize: "vertical" }} aria-label="Descriere" />
+      <input value={title} onChange={(e) => setTitle(e.target.value)} style={field} aria-label={(lang === "en" ? "Title" : "Titlu")} />
+      <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} style={{ ...field, resize: "vertical" }} aria-label={(lang === "en" ? "Description" : "Descriere")} />
       <input value={url} onChange={(e) => setUrl(e.target.value)} style={field} aria-label="URL" />
       <p ref={liveRef} aria-live="polite" style={{ margin: 0, display: "flex", gap: 14, opacity: 0.65 }}>
         <span>
-          Titlu {titlePx}/{LIMITS.titlePx}px {bar(titlePx, LIMITS.titlePx)}
+          {(lang === "en" ? "Title" : "Titlu")} {titlePx}/{LIMITS.titlePx}px {bar(titlePx, LIMITS.titlePx)}
         </span>
         <span>
-          Descriere {descPx}/{LIMITS.descPx}px {bar(descPx, LIMITS.descPx)}
+          {(lang === "en" ? "Description" : "Descriere")} {descPx}/{LIMITS.descPx}px {bar(descPx, LIMITS.descPx)}
         </span>
       </p>
       <div style={{ borderRadius: 14, background: "#fff", padding: 12, color: "#202124", fontFamily: "Arial, sans-serif" }}>
@@ -73,7 +74,7 @@ export function MetaTagsStudio({ initial }: { initial?: { title?: string; descri
         }}
         style={{ justifySelf: "start", borderRadius: 999, border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.05)", color: "#fff", padding: "5px 12px", fontSize: 11.5, cursor: "pointer" }}
       >
-        {copied ? "Copiat" : "Copiază codul"}
+        {copied ? (lang === "en" ? "Copied" : "Copiat") : (lang === "en" ? "Copy tags" : "Copiază codul")}
       </button>
     </div>
   );

@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Blocks, Boxes, Layers, ScrollText, Search, Sparkles } from "lucide-react";
+import { ArrowRight, Blocks, Boxes, Layers, Sparkles } from "lucide-react";
 import type { Lang } from "@/i18n/translations";
 import { FAQ } from "../data/faq";
 import { FEATURED_SLUG, STOREFRONT_ITEMS, ITEM_BY_SLUG } from "../data/items";
-import { INDEXABLE_PRODUCT_SLUGS } from "../data/routes";
-import Catalog from "../components/Catalog";
+
 import DemoStage from "../components/DemoStage";
 import { FeatureRequest, OfferSelector } from "../components/Forms";
 import Plans from "../components/Plans";
@@ -28,9 +27,8 @@ const HOME_CATALOG_ITEMS = sortItems(STOREFRONT_ITEMS, "popular");
 
 export default function Home({ lang }: { lang: Lang }) {
   const ro = lang === "ro";
-  const [query, setQuery] = useState("");
   const featured = ITEM_BY_SLUG.get(FEATURED_SLUG)!;
-  const faqTop = useMemo(() => FAQ.slice(0, 8), []);
+  const faqTop = useMemo(() => FAQ.filter(entry => ["cumparare-separata", "factura-firma", "proiecte-clienti", "echipa"].includes(entry.id)), []);
 
   useEffect(() => {
     void applySeo({
@@ -40,8 +38,8 @@ export default function Home({ lang }: { lang: Lang }) {
       lang,
       image: lang === "ro" ? "/og/produse/logo-studio-3d.jpg" : "/og/produse/logo-studio-3d-en.jpg",
       imageAlt: ro
-        ? "Catalogul Avyron de logo și instrumente digitale"
-        : "Avyron catalogue of logos and digital tools",
+        ? "Catalogul Avyron de identitate vizuală"
+        : "Avyron catalogue of visual identity products",
       jsonLd: [
         ["collection", itemListLd(lang, HOME_CATALOG_ITEMS, homeTitle(lang), homeUrl(lang))],
         ["breadcrumb", breadcrumb(lang, [{ name: ro ? "Produse Avyron" : "Avyron Products", path: homeUrl(lang) }])],
@@ -55,52 +53,14 @@ export default function Home({ lang }: { lang: Lang }) {
       {/* 1 — Hero */}
       <Section id="hero" hue={265} label={ro ? "Produse Avyron" : "Avyron Products"}>
         <Reveal immediate className="text-center">
-          <p className="pa-mono text-[11px] uppercase tracking-[0.28em] text-brand">{ro ? "Artefacte Avyron · produse digitale" : "Avyron Artefacts · digital products"}</p>
+          <p className="pa-mono text-[11px] uppercase tracking-[0.28em] text-brand">{ro ? "Produse digitale AVYRON" : "AVYRON digital products"}</p>
           <h1 className="mx-auto mt-4 max-w-4xl font-display text-[2.1rem] font-extrabold leading-[1.02] tracking-tight sm:text-5xl lg:text-[3.6rem]">
-            {ro ? "Logo și instrumente " : "Logos and tools "}
+            {ro ? "Identitate vizuală " : "Visual identity "}
             <span className="pa-text-grad">{ro ? "pentru proiecte digitale" : "for digital projects"}</span>
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
             {homeDescription(lang)}
           </p>
-        </Reveal>
-
-        <Reveal index={1} className="mx-auto mt-7 max-w-2xl">
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth", block: "start" });
-            }}
-            className="pa-glass pa-edge flex items-center gap-2 rounded-2xl px-4 py-3"
-          >
-            <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={ro ? "Caută logo, favicon, WebP, CSV…" : "Search logos, favicons, WebP, CSV…"}
-              aria-label={ro ? "Caută în catalogul de produse" : "Search the product catalogue"}
-              className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/70"
-            />
-            <button type="submit" className="rounded-xl bg-gradient-to-br from-brand to-brand-2 px-3.5 py-1.5 text-xs font-semibold text-white" data-ripple>
-              {ro ? "Caută" : "Search"}
-            </button>
-          </form>
-        </Reveal>
-
-        <Reveal index={2} className="mt-6">
-          <dl className="mx-auto flex max-w-2xl flex-wrap justify-center gap-x-8 gap-y-3 border-y border-foreground/8 py-4 text-center">
-            {[
-              [STOREFRONT_ITEMS.length, ro ? "produse" : "products"],
-              [STOREFRONT_ITEMS.filter(item => item.access === "free").length, ro ? "gratuite" : "free"],
-
-
-            ].map(([value, label]) => (
-              <div key={String(label)}>
-                <dt className="pa-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">{label}</dt>
-                <dd className="font-display text-xl font-bold tabular-nums text-foreground">{value}</dd>
-              </div>
-            ))}
-          </dl>
         </Reveal>
 
         <Reveal index={3} className="mt-6 flex flex-wrap items-center justify-center gap-2">
@@ -116,10 +76,10 @@ export default function Home({ lang }: { lang: Lang }) {
       <Seam />
 
       {/* 2 — Produsul principal: Logo Studio */}
-      <Section id="logo" hue={330}>
+      <Section id="catalog" hue={330}>
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center">
           <Reveal immediate>
-            <Pill tone="new">{ro ? "Produs principal" : "Flagship product"}</Pill>
+            <span id="logo" className="scroll-mt-24"/><Pill tone="new">{ro ? "Produs principal" : "Flagship product"}</Pill>
             <h2 className="mt-3 font-display text-2xl font-bold leading-tight tracking-tight sm:text-3xl lg:text-[2.4rem]">{featured.name[lang]}</h2>
             <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">{featured.short[lang]}</p>
             <ul className="mt-4 grid list-none gap-1.5 p-0 text-[13px] text-muted-foreground">
@@ -149,35 +109,12 @@ export default function Home({ lang }: { lang: Lang }) {
 
       <Seam />
 
-      {/* 4 — Catalogul */}
-      <Section id="catalog" hue={265}>
-        <SectionHead
-          eyebrow={ro ? "Catalog" : "Catalogue"}
-          title={ro ? "Caută, filtrează, încearcă pe loc" : "Search, filter, try it on the spot"}
-          lead={ro ? "Vezi o ilustrație pe fiecare card. Deschide produsul pentru a încerca demo-ul sau a schimba setările disponibile." : "See an illustration on each card. Open a product to try its demo or change the available settings."}
-          right={
-            <Link to={guidePath(lang, "instalare")} className="pa-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-foreground">
-              <ScrollText className="size-3.5" aria-hidden /> {ro ? "Cum se instalează" : "How to install"}
-            </Link>
-          }
-        />
-        <ul className="mb-5 flex flex-wrap gap-2" aria-label={ro ? "Scurtături către produse" : "Product shortcuts"}>
-          {INDEXABLE_PRODUCT_SLUGS.filter(slug => slug !== FEATURED_SLUG).map(slug => {
-            const item = ITEM_BY_SLUG.get(slug)!;
-            return <li key={slug}><Link to={itemPath(lang, item)} className="pa-glass inline-flex min-h-10 items-center rounded-full px-3.5 text-xs font-semibold hover:underline focus-visible:underline">{item.name[lang]}</Link></li>;
-          })}
-        </ul>
-        <Catalog lang={lang} initialQuery={query} />
-      </Section>
-
-      <Seam />
-
       {/* 8 — Parteneriate */}
       <Section id="parteneriate" hue={150}>
         <SectionHead
           eyebrow={ro ? "Parteneriate AVY" : "AVY partnerships"}
-          title={ro ? "Plătești o dată pe an, biblioteca crește singură" : "Pay once a year, the library grows on its own"}
-          lead={ro ? "Sau cumperi doar produsul de care ai nevoie, între 30 și 150 de lei, cu licență pe viață. Ce plătești separat se scade din primul an de parteneriat, dacă treci în 30 de zile." : "Or buy just the product you need, between 30 and 150 lei, with a lifetime licence. What you pay separately is deducted from your first partnership year if you upgrade within 30 days."}
+          title={ro ? "Alege accesul potrivit proiectului" : "Choose access for your project"}
+          lead={ro ? "Compară planurile după limitele de utilizare și drepturile incluse." : "Compare plans by their usage limits and included access."}
         />
         <Plans lang={lang} />
       </Section>

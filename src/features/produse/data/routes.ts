@@ -149,7 +149,10 @@ export const INDEXABLE_PRODUCT_SLUGS = [
 ] as const;
 const indexedProducts = new Set<string>(INDEXABLE_PRODUCT_SLUGS);
 
-const typePair = ({ ro, en }: ProduseRoutePair) => ({
+export const TOOL_BASE = { ro: "/unelte", en: "/en/tools" } as const;
+export const TOOL_SLUGS = PRODUSE_ITEM_ROUTES.filter(item => item.type === "unelte").map(item => item.slug);
+
+const typePair = ({ ro, en }: ProduseRoutePair) => ro === "unelte" ? TOOL_BASE : ({
   ro: `${PRODUSE_BASE.ro}/${ro}`,
   en: `${PRODUSE_BASE.en}/${en}`,
 });
@@ -163,7 +166,7 @@ export function produseIndexableRoutePairs(): ProduseRoutePair[] {
     PRODUSE_BASE,
     ...PRODUSE_STATIC_SEGMENTS.filter((entry) => entry.ro !== "colectii").map(typePair),
     ...PRODUSE_TYPE_SEGMENTS.filter((entry) => INDEXABLE_TYPES.has(entry.ro)).map(typePair),
-    ...PRODUSE_ITEM_ROUTES.filter((entry) => indexedProducts.has(entry.slug)).map(itemPair),
+    ...PRODUSE_ITEM_ROUTES.filter((entry) => indexedProducts.has(entry.slug) || entry.type === "unelte").map(itemPair),
   ];
 }
 
@@ -176,7 +179,7 @@ export function produseUtilityRoutePairs(): ProduseRoutePair[] {
       ro: `${PRODUSE_BASE.ro}/colectii/${entry.ro}`,
       en: `${PRODUSE_BASE.en}/collections/${entry.en}`,
     })),
-    ...PRODUSE_ITEM_ROUTES.filter((entry) => !indexedProducts.has(entry.slug)).map(itemPair),
+    ...PRODUSE_ITEM_ROUTES.filter((entry) => !indexedProducts.has(entry.slug) && entry.type !== "unelte").map(itemPair),
   ];
 }
 

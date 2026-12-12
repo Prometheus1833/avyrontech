@@ -265,6 +265,7 @@ for (const field of ["title", "description"]) {
 }
 
 const indexedProductRoutes = indexable.filter((page) =>
+  /^\/(unelte|en\/tools)(\/|$)/.test(page.route) ||
   page.route.startsWith("/produse") ||
   page.route.startsWith("/en/products") ||
   /^\/(it\/prodotti|hu\/termekek|de\/produkte|fr\/produits|pl\/produkty)$/.test(page.route),
