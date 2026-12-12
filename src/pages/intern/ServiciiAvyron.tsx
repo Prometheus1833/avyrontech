@@ -1,3 +1,4 @@
+import ComplianceSettings from "@/components/dashboard/ComplianceSettings";
 import CommercialCodeEditor, {
   type CommercialEditorItem,
 } from "@/components/dashboard/CommercialCodeEditor";
@@ -166,6 +167,7 @@ export default function ServiciiAvyron({
           )}
         </nav>
       )}
+      {selectedKey === "audit" && isSuperAdmin && <ComplianceSettings/>}
       {selectedPage && selectedPage.key !== "overview" && isSuperAdmin && (
         <div className="flex flex-wrap gap-2">
           <Button

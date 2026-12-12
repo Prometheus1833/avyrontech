@@ -96,7 +96,10 @@ await mkdir(output, { recursive: true });
 const manifest = {};
 let total = 0;
 for (const entry of SERVICE_SOCIAL) for (const lang of ["ro", "en"]) {
-  const image = await sharp(Buffer.from(outlineText(render(entry, lang)))).jpeg({ quality: 85, progressive: true, chromaSubsampling: "4:4:4" }).toBuffer();
+  const encoding = entry.id === "audit"
+    ? { quality: 68, mozjpeg: true }
+    : { quality: 85, progressive: true, chromaSubsampling: "4:4:4" };
+  const image = await sharp(Buffer.from(outlineText(render(entry, lang)))).jpeg(encoding).toBuffer();
   const hash = createHash("sha256").update(image).digest("hex").slice(0,12);
   const filename = `${entry.id}-${lang}-${hash}.jpg`;
   const target = join(output, filename);

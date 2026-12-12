@@ -57,9 +57,9 @@ export const SERVICE_PAGES = [
   },
   {
     key: "audit",
-    name: "Audit Produs Digital",
-    ro: `${SERVICE_ROUTES.home.ro}#audit`,
-    en: `${SERVICE_ROUTES.home.en}#audit`,
+    name: "Audit de conformitate",
+    ro: SERVICE_ROUTES.audit.ro,
+    en: SERVICE_ROUTES.audit.en,
   },
 ] as const;
 export type ServicePageKey = (typeof SERVICE_PAGES)[number]["key"];

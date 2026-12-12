@@ -453,16 +453,12 @@ test.describe("public SEO routes", () => {
     }
   });
 
-  test("audit remains in the product overview and continues in the request form", async ({ page }) => {
+  test("audit launches the compliance scanner from services and legacy links", async ({ page }) => {
     await page.goto("/servicii");
-    await page.getByRole("link", { name: "Vreau auditul", exact: true }).click();
-    await expect(page).toHaveURL(/\/\?request=audit#cta$/);
-    await expect(page.locator("#cta form")).toBeVisible();
-    await expect(page.locator("#description")).toHaveValue(/audit/i);
-
+    await page.getByRole("link", { name: "Scanează website-ul", exact: true }).click();
+    await expect(page.getByLabel("Adresa website-ului")).toBeVisible();
     await page.goto("/produse/audit-website");
-    await expect(page).toHaveURL(/\/\?request=audit#cta$/);
-    await expect(page.locator("#cta form")).toBeVisible();
+    await expect(page.getByLabel("Adresa website-ului")).toBeVisible();
   });
 
   test("audit and product detail layouts stay compact on mobile", async ({ page }) => {
@@ -470,7 +466,7 @@ test.describe("public SEO routes", () => {
     await page.goto("/servicii");
 
     const audit = page.getByTestId("free-audit-card");
-    await expect(audit.getByRole("heading", { name: "Audit Produs Digital — gratuit", exact: true })).toBeVisible();
+    await expect(audit.getByRole("heading", { name: "Audit de conformitate website", exact: true })).toBeVisible();
     await expect(page.getByTestId("audit-coverage-list").locator("li")).toHaveCount(5);
     expect((await audit.boundingBox())!.height).toBeLessThan(500);
 

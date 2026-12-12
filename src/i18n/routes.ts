@@ -13,6 +13,7 @@ export const ROUTE_ALTERNATES: Array<{ ro: string; en: string }> = [
   { ro: "/", en: "/en" },
   STUDIO_PATH,
   ...studioDetailPaths,
+  { ro: "/servicii/audit-website", en: "/en/services/website-audit" },
   { ro: "/servicii", en: "/en/services" },
   { ro: "/despre-noi", en: "/en/about" },
   { ro: "/portofoliu", en: "/en/portfolio" },

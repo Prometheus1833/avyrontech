@@ -478,7 +478,7 @@ Ierarhia vizuală, contrastul, spațiul și mișcarea au un scop: evidențiază 
 
 Același nume, aceeași descriere de bază, același domeniu și aceleași date de contact ar trebui să apară pe website, Google Business Profile și profilurile sociale. Legăturile reciproce și Schema.org ajută motoarele să coreleze entitatea, dar numai dacă profilurile sunt reale și publice.
 
-Înainte de redesign, un [audit de website](/?request=audit#cta) poate separa problemele de conținut, UX, performanță, SEO și securitate. Pentru un proiect nou, serviciul de [website de prezentare](/servicii/website-prezentare-profesional) pornește de la public și obiective, apoi traduce identitatea într-un sistem coerent.`,
+Înainte de redesign, un [audit de website](/servicii/audit-website) poate separa problemele de conținut, UX, performanță, SEO și securitate. Pentru un proiect nou, serviciul de [website de prezentare](/servicii/website-prezentare-profesional) pornește de la public și obiective, apoi traduce identitatea într-un sistem coerent.`,
     cover_image_url: "/news/identitate-digitala-conversie.webp",
     tags: ["website-profesionist", "identitate-digitala", "web-design", "ux", "conversie"],
     category: "web-design",
@@ -508,7 +508,7 @@ Conținutul original arată experiență: decizii, compromisuri, capturi, rezult
 
 Datele juridice, numele brandului, domeniul, profilurile sociale și Google Business Profile trebuie să fie consecvente. Organization, ProfessionalService, Service, BlogPosting și BreadcrumbList pot clarifica relațiile, dar nu garantează afișarea specială.
 
-După publicare, verifică Page Indexing, sitemapul, canonicalul ales și interogările din Search Console. Google Analytics poate măsura acțiunile de după click, iar Cloudflare Web Analytics poate completa datele agregate de performanță. Un [audit tehnic și SEO](/?request=audit#cta) transformă aceste verificări într-o listă prioritizată.`,
+După publicare, verifică Page Indexing, sitemapul, canonicalul ales și interogările din Search Console. Google Analytics poate măsura acțiunile de după click, iar Cloudflare Web Analytics poate completa datele agregate de performanță. Un [audit tehnic și SEO](/servicii/audit-website) transformă aceste verificări într-o listă prioritizată.`,
     cover_image_url: "/news/seo-google-ai-search-2026.webp",
     tags: ["seo-2026", "google", "ai-search", "indexare", "schema-org"],
     category: "seo",
@@ -550,7 +550,7 @@ Erorile Workerului, încercările de autentificare, emailurile eșuate și modif
 
 Colectează numai datele necesare scopului declarat, stabilește retenția și oferă control asupra cookie-urilor. Minimizarea datelor reduce atât riscul tehnic, cât și obligațiile operaționale.
 
-Pentru o evaluare independentă poți porni cu [testare QA web și mobile](/servicii/qa-testing-web-mobile) sau un [audit de website](/?request=audit#cta). Rezultatul ar trebui să indice severitatea, dovada, impactul și ordinea recomandată a remedierilor.`,
+Pentru o evaluare independentă poți porni cu [testare QA web și mobile](/servicii/qa-testing-web-mobile) sau un [audit de website](/servicii/audit-website). Rezultatul ar trebui să indice severitatea, dovada, impactul și ordinea recomandată a remedierilor.`,
     cover_image_url: "/news/securitate-website-afaceri-mici.webp",
     tags: ["securitate-website", "parole", "backup", "cloudflare", "gdpr"],
     category: "securitate",
@@ -608,7 +608,7 @@ Aceste valori sunt limite legale, nu sancțiuni automate. Evaluarea depinde de n
 
 Transparența trebuie proiectată în interfață, nu adăugată la final ca un paragraf juridic. Un website care include un asistent AI are nevoie de identificare clară, explicații scurte despre date, o cale către suport uman și monitorizarea incidentelor. O platformă care publică imagini sau texte generate are nevoie de metadata, etichete vizibile, versiuni și un traseu editorial verificabil.
 
-Pentru un proiect nou, aceste cerințe pot fi incluse în arhitectură, design și criteriile de acceptare. Pentru un produs existent, un [audit tehnic și de conformitate](/?request=audit#cta) poate separa obligațiile imediate de îmbunătățirile recomandate. Articolul are scop informativ și nu înlocuiește consultanța juridică aplicată situației concrete.`,
+Pentru un proiect nou, aceste cerințe pot fi incluse în arhitectură, design și criteriile de acceptare. Pentru un produs existent, un [audit tehnic și de conformitate](/servicii/audit-website) poate separa obligațiile imediate de îmbunătățirile recomandate. Articolul are scop informativ și nu înlocuiește consultanța juridică aplicată situației concrete.`,
     cover_image_url: "/news/ai-act-transparenta-2-august-2026.webp",
     tags: ["ai-act", "inteligenta-artificiala", "transparenta-ai", "deepfake", "comisia-europeana"],
     category: "technology",
@@ -859,7 +859,7 @@ Visual hierarchy, contrast, space, and motion have a purpose: they make importan
 
 The same name, core description, domain, and contact details should appear on the website, Google Business Profile, and public social profiles. Reciprocal links and Schema.org help systems connect the entity only when the destinations are real and public.
 
-Before a redesign, a [website audit](/en?request=audit#cta) can separate content, UX, performance, SEO, and security problems. For a new project, the [professional website service](/en/services/professional-presentation-website) begins with audience and goals, then turns the identity into a coherent system.`,
+Before a redesign, a [website audit](/en/services/website-audit) can separate content, UX, performance, SEO, and security problems. For a new project, the [professional website service](/en/services/professional-presentation-website) begins with audience and goals, then turns the identity into a coherent system.`,
     tags: ["professional-website", "digital-identity", "web-design", "ux", "conversion"],
   },
   {
@@ -884,7 +884,7 @@ Original content demonstrates experience through decisions, trade-offs, screensh
 
 Legal details, brand name, domain, public profiles, and Google Business Profile should remain consistent. Organization, ProfessionalService, Service, BlogPosting, and BreadcrumbList markup can clarify relationships but cannot guarantee enhanced display.
 
-After publication, monitor Page Indexing, sitemaps, selected canonicals, and queries in Search Console. Google Analytics can measure actions after a click, while Cloudflare Web Analytics can add aggregated performance information. A [technical and SEO audit](/en?request=audit#cta) turns those checks into a prioritized plan.`,
+After publication, monitor Page Indexing, sitemaps, selected canonicals, and queries in Search Console. Google Analytics can measure actions after a click, while Cloudflare Web Analytics can add aggregated performance information. A [technical and SEO audit](/en/services/website-audit) turns those checks into a prioritized plan.`,
     tags: ["seo-2026", "google", "ai-search", "indexing", "schema-org"],
   },
   {
@@ -921,7 +921,7 @@ Worker errors, authentication attempts, failed emails, and administrative change
 
 Collect only what the declared purpose needs, define retention, and give visitors control over optional cookies. Data minimization reduces both technical risk and operational obligations.
 
-For an independent review, start with [web and mobile QA testing](/en/services/web-mobile-qa-testing) or a [website audit](/en?request=audit#cta). Findings should include severity, evidence, impact, and a recommended remediation order.`,
+For an independent review, start with [web and mobile QA testing](/en/services/web-mobile-qa-testing) or a [website audit](/en/services/website-audit). Findings should include severity, evidence, impact, and a recommended remediation order.`,
     tags: ["website-security", "passwords", "backups", "cloudflare", "gdpr"],
   },
   {
@@ -974,7 +974,7 @@ These figures are statutory ceilings, not automatic penalties. Assessment depend
 
 Transparency belongs in the interface, not in a legal paragraph added at the end. A website with an AI assistant needs clear identification, concise data information, a path to human support, and incident monitoring. A platform publishing generated images or text needs metadata, visible labels, versioning, and a verifiable editorial trail.
 
-For a new project, these requirements can become part of architecture, design, and acceptance criteria. For an existing product, a [technical and compliance audit](/en?request=audit#cta) can separate immediate obligations from recommended improvements. This article is informational and does not replace legal advice tailored to a specific situation.`,
+For a new project, these requirements can become part of architecture, design, and acceptance criteria. For an existing product, a [technical and compliance audit](/en/services/website-audit) can separate immediate obligations from recommended improvements. This article is informational and does not replace legal advice tailored to a specific situation.`,
     tags: ["ai-act", "artificial-intelligence", "ai-transparency", "deepfakes", "european-commission"],
   },
 ];
