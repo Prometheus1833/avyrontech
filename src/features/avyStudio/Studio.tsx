@@ -66,7 +66,6 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
   const { lang } = useLang();
   const divisions = studioDivisions[lang];
   const ro = lang === "ro";
-  const [cardFields, setCardFields] = useState<CardFields>(initialCardFields);
   const [workspaceBusy, setWorkspaceBusy] = useState(false);
   const [digitalFields, setDigitalFields] = useState<Record<string, string>>({});
   const { key: locationKey, search, hash, state } = useLocation();
@@ -75,6 +74,8 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
   const category = publicStudioCategories.find((c) =>
     Object.values(categoryPaths(c)).includes(path),
   );
+  const [cardFields, setCardFields] = useState<CardFields>(() =>
+    category?.id === "carte-de-vizita" ? { ...initialCardFields, qrMode: "off" } : initialCardFields);
   const division = divisions.find(d => d.id === category?.division);
   useEffect(() => {
     if (category && !window.location.hash && window.scrollY > 0) window.scrollTo({ top: 0, behavior: "instant" });
@@ -248,13 +249,14 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
               service={category.id}
               fields={isCard ? cardFields : digitalFields} onOpen={isCard ? setCardFields : setDigitalFields}
               lang={lang} busy={workspaceBusy} lock={setWorkspaceBusy} />}
+            <div className={isBusinessCard ? "grid items-start gap-x-4 md:grid-cols-2" : "contents"}>
             {exportItem && <div className="studio-delivery">
               {isLogo && <fieldset className="studio-wordmark my-4 grid max-w-xl gap-3">
                 <legend className="font-semibold">{ro ? "Logotip tipografic în SVG" : "SVG wordmark"}</legend>
                 <label>{ro ? "Nume de marcă" : "Brand name"}<input name="name" form={"purchase-" + exportItem} required maxLength={100} className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3" /></label>
                 <label>{ro ? "Culoarea literelor" : "Letter colour"}<input name="color" form={"purchase-" + exportItem} type="color" defaultValue="#16283c" className="ml-3 h-11 w-16 align-middle" /></label>
               </fieldset>}
-              <GuestDigitalPurchase key={exportItem} item={exportItem} lang={lang} localizedName={smartCard ? (ro ? "Fișiere pentru Smart Card" : "Smart Card files") : undefined} externalEditor cardFields={isCard ? cardFields : undefined} />
+              <GuestDigitalPurchase key={exportItem} item={exportItem} lang={lang} localizedName={isBusinessCard ? (ro ? "Fișierele cărții de vizită" : "Business card files") : smartCard ? (ro ? "Fișiere pentru Smart Card" : "Smart Card files") : undefined} externalEditor cardFields={isCard ? cardFields : undefined} />
               {!isLogo && <p className="studio-enquire my-5 text-sm leading-6">
                 {ro ? "Pentru preț și livrarea fișierelor, " : "For pricing and file delivery, "}
                 <a className="font-semibold text-primary underline" href={"mailto:contact@avyron.ro?subject=" + encodeURIComponent("AVY Studio · " + heading)}>
@@ -262,6 +264,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
               </p>}
             </div>}
             {!smartCard && !isLogo && <ProductionEnquiry item={category.id} en={!ro} cardFields={isBusinessCard ? cardFields : undefined} />}
+            </div>
             <details className="my-5 border-y py-2">
               <summary className="min-h-11 cursor-pointer py-3 font-semibold">{ro ? "Utilizare și formate" : "Usage and file formats"}</summary>
               <StudioWorkflow service={category.id} lang={lang} cardType={cardType} />

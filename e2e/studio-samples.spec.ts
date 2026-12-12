@@ -75,10 +75,12 @@ test("the card designer carries the print selection to the production enquiry an
   await page.goto("/carte-de-vizita", {waitUntil:"domcontentloaded"});
   await page.getByRole("button", { name: "Doar necesare" }).click();
   const designer = page.locator("#card-designer");
-  await designer.getByRole("button", { name: "Alamă gravată" }).click();
+  await designer.getByLabel("Șablon grafic").selectOption("brass");
   await designer.getByLabel("Dimensiune finită").selectOption("compact");
   await designer.getByLabel("Orientare").selectOption("portrait");
-  await designer.getByRole("checkbox").check();
+  await designer.getByRole("checkbox", { name: /3 mm/ }).check();
+  await designer.getByRole("checkbox", { name: "Adaugă un cod QR" }).check();
+  await designer.getByLabel("Link către site sau profil social").fill("https://example.test/atelier");
   await designer.getByLabel("Nume", { exact: true }).fill("Ana Test");
   await designer.getByLabel("Companie").fill("Test Studio");
   await designer.getByLabel("E-mail profesional").fill("ana@example.test");
@@ -105,7 +107,7 @@ test("the card designer carries the print selection to the production enquiry an
   await page.getByLabel(/Am verificat comanda/).check();
   const request = page.waitForRequest(req => req.url().endsWith("/digital/checkout"));
   await page.getByRole("button", { name: /Plătește cu cardul/ }).click();
-  expect((await request).postDataJSON().fields).toEqual({ name: "Ana Test", company: "Test Studio", email: "ana@example.test", phone: "+40712345678", template: "brass", size: "compact", orientation: "portrait", bleed: "3" });
+  expect((await request).postDataJSON().fields).toEqual({ name: "Ana Test", company: "Test Studio", email: "ana@example.test", phone: "+40712345678", template: "brass", size: "compact", orientation: "portrait", bleed: "3", qrMode: "on", qrUrl: "https://example.test/atelier" });
 });
 
 test("Smart Card shows a phone profile and a dynamic contact QR without print settings", async ({ page }) => {
@@ -194,3 +196,40 @@ for (const width of [390, 1440]) {
     await expect(form.getByRole("status")).toContainText("logo-test");
   });
 }
+test("applies a prompted background to both print faces and toggles the QR destination", async ({ page }) => {
+  await page.route("**/api/**", route => route.fulfill({ json: {} }));
+  await registerStudioSession(page);
+  await page.route("**/api/studio/example-idea", route => {
+    expect(route.request().postDataJSON().backgroundPrompt).toBe("Relief cinematic albastru");
+    return route.fulfill({json: {image: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIAAQAAAADcA+lXAAAANklEQVR4nO3BAQEAAACCIP+vbkhAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB8G4IAAAHSeInwAAAAAElFTkSuQmCC"}});
+  });
+  await page.goto("/carte-de-vizita", {waitUntil:"domcontentloaded"});
+  await page.getByRole("button", {name: "Doar necesare"}).click();
+  const designer = page.locator("#card-designer");
+  await designer.getByLabel("Șablon grafic").selectOption("brass");
+  await designer.getByLabel("Fundal cu AI").fill("Relief cinematic albastru");
+  await designer.getByRole("button", {name:"Generează", exact:true}).click();
+  const proof = designer.getByRole("img", {name:/Simulare de tipar/});
+  await expect(proof.locator("image")).toHaveAttribute("href", /^data:image\/jpeg;base64,/);
+  await designer.getByRole("button", {name:"Verso",exact:true}).click();
+  await expect(proof.locator("image")).toHaveCount(1);
+  await designer.getByRole("button", {name:"Verso",exact:true}).click();
+  const toggle = designer.getByRole("checkbox", {name:"Adaugă un cod QR"});
+  await expect(toggle).not.toBeChecked();
+  await toggle.check();
+  const link = designer.getByLabel("Link către site sau profil social");
+  await link.fill("invalid");
+  await expect(link).toHaveAttribute("aria-invalid","true");
+  await link.fill("https://example.test/atelier");
+  const code = proof.locator('svg[shape-rendering="crispEdges"]');
+  await expect(code).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await designer.screenshot({path:test.info().outputPath("card-designer.png")});
+  if ((page.viewportSize()?.width ?? 1440) < 1024) await designer.getByRole("link", {name:"Verifică previzualizarea"}).click();
+  await proof.evaluate(el => el.scrollIntoView({block:"center", behavior:"instant"}));
+  await proof.screenshot({path:test.info().outputPath("card-qr.png")});
+  await toggle.uncheck();
+  await expect(code).toHaveCount(0);
+  await designer.getByRole("button", {name:"Elimină fundalul"}).click();
+  await expect(proof.locator("image")).toHaveCount(0);
+});

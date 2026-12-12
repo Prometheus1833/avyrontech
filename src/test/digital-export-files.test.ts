@@ -68,3 +68,22 @@ it("retains contact data across print layouts and validates optional order field
   expect(validFields("carte-de-vizita", { ...original, bleed: "-1" })).toBe(false);
   expect(validFields("carte-de-vizita", { ...original, other: "extra" })).toBe(false);
 });
+
+it("prints the selected QR destination and honours the off switch", () => {
+  const fields = { name: "Ana", company: "Arțar", email: "ana@example.test", phone: "+40712345678" };
+  const website = { ...fields, qrMode: "on", qrUrl: "https://example.test/profil" };
+  expect(exportFile("carte-de-vizita", "svg", website)).not.toEqual(exportFile("carte-de-vizita", "svg", fields));
+  expect(exportFile("carte-de-vizita", "svg", { ...fields, qrMode: "off" })).not.toContain('shape-rendering="crispEdges"');
+  expect(exportFile("carte-de-vizita", "vcf", website)).toContain("URL:https://example.test/profil");
+  expect(validFields("carte-de-vizita", { ...website, qrUrl: "javascript:alert(1)" })).toBe(false);
+});
+
+it("retains a generated print background on both SVG faces and in a reopened draft", async () => {
+  const { parseDesignDraft } = await import("@/features/avyStudio/designDraft");
+  const fields = { name: "Ana", company: "Arțar", email: "ana@example.test", phone: "+40712345678",
+    qrMode: "on", qrUrl: "https://example.test/atelier", artwork: "data:image/jpeg;base64,/9j/2Q==" };
+  const draft = parseDesignDraft(JSON.stringify({version:1, service:"carte-de-vizita", fields}), "carte-de-vizita");
+  expect(draft.fields).toMatchObject(fields);
+  for (const format of ["svg", "back.svg"]) expect(exportFile("carte-de-vizita", format, draft.fields)).toContain(fields.artwork);
+  expect(validFields("carte-de-vizita", { ...fields, artwork: "https://example.test/image" })).toBe(false);
+});
