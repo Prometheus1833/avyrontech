@@ -16,7 +16,8 @@ export function mergeBlogPosts(
   const bySlug = new Map(local.map((post) => [post.slug, post]));
   for (const post of remote) {
     if (post.language !== language) continue;
-    bySlug.set(post.slug, { ...bySlug.get(post.slug), ...post });
+    const fallback = bySlug.get(post.slug);
+    bySlug.set(post.slug, { ...fallback, ...post, alternate_slug: post.alternate_slug ?? fallback?.alternate_slug ?? null });
   }
   return [...bySlug.values()]
     .filter(

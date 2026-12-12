@@ -1,5 +1,5 @@
 import { searchExcludedPaths } from "../seo/searchSelection";
-import { serviceSocialForPath } from "../seo/serviceSocial";
+import { discoveryCoverForPath, serviceSocialForPath } from "../seo/serviceSocial";
 
 // Route-scoped head management.
 //
@@ -166,14 +166,15 @@ export function setPageMeta({
 
   {
     const social = serviceSocialForPath(path);
-    const resolvedImage = image ?? social?.image ?? "/og/home.jpg";
-    const resolvedAlt = imageAlt ?? social?.imageAlt ?? title;
+    const cover = discoveryCoverForPath(path);
+    const resolvedImage = cover?.image ?? image ?? social?.image ?? "/og/home.jpg";
+    const resolvedAlt = cover?.imageAlt ?? imageAlt ?? social?.imageAlt ?? title;
     const absImage = resolvedImage.startsWith("http") ? resolvedImage : `${BASE}${resolvedImage}`;
     upsertMeta("property", "og:image", absImage);
     upsertMeta("property", "og:image:secure_url", absImage);
     const generatedCover = new URL(absImage).pathname.startsWith("/og/");
-    const width = imageWidth ?? (generatedCover ? 1200 : undefined);
-    const height = imageHeight ?? (generatedCover ? 630 : undefined);
+    const width = cover ? 1200 : imageWidth ?? (generatedCover ? 1200 : undefined);
+    const height = cover ? 630 : imageHeight ?? (generatedCover ? 630 : undefined);
     for (const [key, value] of [["width", width], ["height", height]] as const) {
       if (width && height) upsertMeta("property", `og:image:${key}`, String(value));
       else document.head.querySelector(`meta[property="og:image:${key}"]`)?.remove();

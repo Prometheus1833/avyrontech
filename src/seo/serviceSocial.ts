@@ -1,3 +1,5 @@
+import { discoveryCovers } from "./discoveryCovers";
+export { discoveryCovers };
 import { SERVICE_ROUTES } from "../data/serviceRoutes";
 import images from "./serviceSocialImages.json";
 
@@ -29,4 +31,12 @@ export function serviceSocialForPath(path: string) {
     return image ? { image, imageAlt: `AVYRON — ${entry[lang].join(" ")}. ${entry.caption[lang]}` } : null;
   }
   return null;
+}
+
+
+export function discoveryCoverForPath(path: string) {
+  const cover = discoveryCovers.find(entry => entry.path === path);
+  if (!cover) return null;
+  const image = (images as Record<string, string>)[`${cover.id}:${cover.lang}`];
+  return image ? { image, imageAlt: `${cover.title} · ${cover.topic} | AVYRON` } : null;
 }

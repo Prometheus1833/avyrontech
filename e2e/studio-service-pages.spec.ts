@@ -32,7 +32,7 @@ test("every service has a bilingual public page and a working primary destinatio
           answer: document.querySelector("#studio-answer")?.textContent,
           canonical: document.querySelector("link[rel=canonical]")?.getAttribute("href"),
           socialImage: document.querySelector('meta[property="og:image"]')?.getAttribute("content"),
-          destination: anchor !== "#studio-action" && !!anchor && !!document.getElementById(anchor.slice(1))?.querySelector("input, select, button, a"),
+          destination: document.querySelector("#logo-request form") !== null || anchor !== "#studio-action" && !!anchor && !!document.getElementById(anchor.slice(1))?.querySelector("input, select, button, a"),
           linksResolve: [...header!.querySelectorAll<HTMLAnchorElement>("a[href^='#']")].every(link => document.querySelectorAll(link.hash).length === 1),
         };
       }, { html });
@@ -44,7 +44,7 @@ test("every service has a bilingual public page and a working primary destinatio
       expect(rendered, path).toEqual({
         name: title,
         mainHeadings: 1,
-        action: category.id === "card-digital-urgenta"
+        action: category.id === "logo-profesional" ? undefined : category.id === "card-digital-urgenta"
           ? (lang === "ro" ? "Configurează Smart Card" : "Set up your smart card") : action,
         noindex,
         alternates: noindex ? [undefined, undefined] : Object.values(categoryPaths(category)).map(route => "https://avyron.ro" + route),

@@ -17,10 +17,4 @@ export const BLOG_SLUGS = [
 ] as const;
 
 /** Source-controlled articles that currently have a complete English counterpart. */
-export const BLOG_SLUGS_EN = BLOG_SLUGS.filter(
-  (slug) => ![
-    "php2shell-vulnerabilitati-php-octombrie-2026",
-    "site-pensiune-rezervari-directe-2026",
-    "variante-produs-magazin-online-ux-seo",
-  ].includes(slug),
-);
+export const BLOG_SLUGS_EN = BLOG_SLUGS;

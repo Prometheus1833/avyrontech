@@ -15,8 +15,9 @@ if (sitemap.querySelector("parsererror")) throw new Error("llms.txt: invalid sit
 const studioIndex = [];
 const sections = new Map([
   ["Pagini principale / Main pages", []],
-  ["AVY Studio", []],
   ["Servicii / Services", []],
+  ["Abonamente / Subscriptions", []],
+  ["AVY Studio", []],
   ["Produse / Products", []],
   ["Unelte / Tools", []],
   ["Articole / Articles", []],
@@ -24,6 +25,7 @@ const sections = new Map([
 ]);
 
 function sectionFor(path) {
+  if (["/mentenanta-si-colaborari", "/en/maintenance-and-partnerships"].includes(path)) return "Abonamente / Subscriptions";
   if (/^\/(?:unelte|en\/tools|it\/strumenti|hu\/eszkozok|de\/werkzeuge|fr\/outils|pl\/narzedzia)(?:\/|$)/.test(path)) return "Unelte / Tools";
   if (/^\/(?:servicii|en\/services)(?:\/|$)/.test(path)) return "Servicii / Services";
   if (/^\/(?:en\/)?products(?:\/|$)/.test(path) || /^\/produse(?:\/|$)/.test(path) || /^\/(?:it\/prodotti|hu\/termekek|de\/produkte|fr\/produits|pl\/produkty)$/.test(path)) return "Produse / Products";

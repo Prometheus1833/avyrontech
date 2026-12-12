@@ -647,6 +647,7 @@ test('mentenanța păstrează colaborările autorizate fără butoane duplicate 
 for (const width of [320,390,1280]) test(`catalogul public și contul elimină favoritele și păstrează adăugarea în coș la ${width}px`, async ({page}) => {
   await page.setViewportSize({width,height:900});
   const state=await setup(page);
+  await page.route("**/api/logo-studio/product-price", route => route.fulfill({ json: { priceMinor: 7500, currency: "RON" } }));
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('/profil?tab=catalog');
   await expect(page.getByRole('button',{name:/favorite|colecție/i})).toHaveCount(0);
@@ -658,10 +659,12 @@ for (const width of [320,390,1280]) test(`catalogul public și contul elimină f
   await expect(page.getByRole('link',{name:'Deschide Avy Cont'})).toBeVisible();
   await expect(page.getByRole('button',{name:/favorite|Salvează în colecție/})).toHaveCount(0);
   await expect(page.getByRole('link',{name:'Vezi colecția de componente'})).toHaveCount(0);
-  await expect(page.getByRole('button',{name:'Adaugă în coș',exact:true}).first()).toBeVisible();
-  const itemHref = await page.getByRole('button',{name:'Adaugă în coș',exact:true}).first().locator('xpath=ancestor::article').getByRole('link').first().getAttribute('href');
-  await page.getByRole('button',{name:'Adaugă în coș',exact:true}).first().click();
+  const flagship = page.locator('#catalog a[href="/produse/logo/logo-studio-3d"]');
+  await flagship.click();
+  await expect(page).toHaveURL(/\/produse\/logo\/logo-studio-3d$/);
+  await page.getByRole('button',{name:'Adaugă în coș',exact:true}).click();
   await expect(page.getByRole('button',{name:'Coș (1)',exact:true})).toBeVisible();
+  await page.goto('/produse');
   await expect(page.locator('footer').getByRole('link',{name:/Conectează-te|Înregistrează/})).toHaveCount(0);
   const selector = page.locator('#selector input[type="checkbox"]').first();
   await selector.scrollIntoViewIfNeeded();
@@ -670,8 +673,7 @@ for (const width of [320,390,1280]) test(`catalogul public și contul elimină f
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   await page.screenshot({path:test.info().outputPath(`public-catalog-${width}.png`),animations:'disabled'});
   if (width === 390) {
-    expect(itemHref).toBeTruthy();
-    await page.goto(itemHref!);
+    await flagship.click();
     await expect(page.getByRole('button',{name:'Adaugă în coș',exact:true})).toBeVisible();
     await expect(page.getByRole('button',{name:/Salvează în colecție|favorite/})).toHaveCount(0);
   }

@@ -41,7 +41,7 @@ function outlineText(svg) {
   });
 }
 const bundled = await build({ entryPoints: [join(root, "src/seo/serviceSocial.ts")], bundle: true, write: false, format: "esm", platform: "neutral", logLevel: "silent" });
-const { SERVICE_SOCIAL } = await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString("base64")}`);
+const { SERVICE_SOCIAL, discoveryCovers } = await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString("base64")}`);
 const xml = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const box = (x, y, w, h, body = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" fill="#111827" stroke="#ffffff" stroke-opacity=".18"/>${body}`;
 const bar = (x, y, w, color = "#ffffff", opacity = .3) => `<rect x="${x}" y="${y}" width="${w}" height="9" rx="4.5" fill="${color}" opacity="${opacity}"/>`;
@@ -74,12 +74,12 @@ function render(entry, lang) {
     <rect width="1200" height="630" fill="url(#bg)"/><ellipse cx="956" cy="303" rx="360" ry="340" fill="url(#halo)"/>
     <path d="M66 140H1134M66 548H1134" stroke="#ffffff" stroke-opacity=".12"/>
     <text x="66" y="92" font-family="DejaVu Sans,Arial,sans-serif" font-size="30" font-weight="700" letter-spacing="7" fill="#ffffff">AVYRON</text><path d="M264 96l9-28" stroke="url(#accent)" stroke-width="4"/>
-    <text x="1134" y="89" text-anchor="end" font-family="DejaVu Sans,Arial,sans-serif" font-size="14" letter-spacing="3" fill="#a6afc6">${lang === "ro" ? "SERVICII DIGITALE" : "DIGITAL SERVICES"}</text>
+    <text x="1134" y="89" text-anchor="end" font-family="DejaVu Sans,Arial,sans-serif" font-size="14" letter-spacing="3" fill="#a6afc6">${entry.directory ? "AVYRON.RO" : lang === "ro" ? "SERVICII DIGITALE" : "DIGITAL SERVICES"}</text>
     <text x="68" y="194" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="1.5" fill="url(#accent)">${xml(entry.tags[lang])}</text>
     ${title.map((text,i)=>`<text x="62" y="${284+i*76}" font-family="DejaVu Sans,Arial,sans-serif" font-size="59" font-weight="700" letter-spacing="-2" fill="#f4f6ff">${xml(text)}</text>`).join("")}
     ${wrap(entry.caption[lang],48).map((text,i)=>`<text x="68" y="${440+i*31}" font-family="DejaVu Sans,Arial,sans-serif" font-size="21" fill="#b5bed3">${xml(text)}</text>`).join("")}
     <g transform="translate(760 187)">${art(entry.art)}</g>
-    <rect x="66" y="581" width="64" height="4" rx="2" fill="url(#accent)"/><text x="150" y="589" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" letter-spacing="1" fill="#b5bed3">${lang === "ro" ? "DE LA IDEE LA IMPLEMENTARE" : "FROM IDEA TO IMPLEMENTATION"}</text><text x="1134" y="589" text-anchor="end" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#b5bed3">avyron.ro</text>
+    <rect x="66" y="581" width="64" height="4" rx="2" fill="url(#accent)"/><text x="150" y="589" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" letter-spacing="1" fill="#b5bed3">${entry.directory ? "" : lang === "ro" ? "DE LA IDEE LA IMPLEMENTARE" : "FROM IDEA TO IMPLEMENTATION"}</text><text x="1134" y="589" text-anchor="end" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#b5bed3">avyron.ro</text>
   </svg>`;
 }
 function wrap(text, limit) {
@@ -95,7 +95,13 @@ function wrap(text, limit) {
 await mkdir(output, { recursive: true });
 const manifest = {};
 let total = 0;
-for (const entry of SERVICE_SOCIAL) for (const lang of ["ro", "en"]) {
+const artwork = [
+  ...SERVICE_SOCIAL.flatMap(entry => ["ro", "en"].map(lang => ({ entry, lang }))),
+  ...discoveryCovers.map(({ lang, title, topic, ...cover }) => ({
+    lang, entry: { ...cover, directory: true, [lang]: [title], tags: { [lang]: "" }, caption: { [lang]: topic } },
+  })),
+];
+for (const { entry, lang } of artwork) {
   const encoding = entry.id === "audit"
     ? { quality: 68, mozjpeg: true }
     : { quality: 85, progressive: true, chromaSubsampling: "4:4:4" };
@@ -110,5 +116,5 @@ for (const entry of SERVICE_SOCIAL) for (const lang of ["ro", "en"]) {
 await writeFile(join(root,"src/seo/serviceSocialImages.json"), JSON.stringify(manifest,null,2)+"\n");
 const active = new Set(Object.values(manifest).map(path => path.split("/").at(-1)));
 // Only remove obsolete generator-owned files; never touch other public artwork.
-for (const filename of await readdir(output)) if (/^[a-z]+-(ro|en)-[a-f0-9]{12}\.jpg$/.test(filename) && !active.has(filename)) await unlink(join(output,filename));
+for (const filename of await readdir(output)) if (/^[a-z-]+-(ro|en|hu|fr|pl|it|de)-[a-f0-9]{12}\.jpg$/.test(filename) && !active.has(filename)) await unlink(join(output,filename));
 console.log(`Service previews: ${active.size} JPEG covers, ${(total/1024).toFixed(0)} KiB total; content-addressed URLs.`);

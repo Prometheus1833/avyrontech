@@ -96,3 +96,20 @@ La 14 noiembrie, sitemapul și auditul verificau 20 de URL-uri RO/EN noi din cat
 ## Politica propusă pe 30 noiembrie 2026
 
 Catalogul principal prezintă uneltele autonome și produsele de identitate. Componentele, secțiunile, șabloanele, efectele reutilizabile și integrările de development au acces direct pentru utilizatorii existenți. Rutele eligibile pentru indexare se citesc din registrul de rute al produselor. Exemplele de portofoliu sunt accesibile cu noindex. [Planul AVY Studio și verificările](./avy-studio/IMPLEMENTATION.md).
+
+
+## Verificarea din 13 decembrie 2026
+
+Raportul „Toate paginile cunoscute” pentru proprietatea de domeniu, actualizat de Google la 7 decembrie, indica 39 URL-uri indexate și 126 neindexate.
+
+| Motiv raportat | URL-uri | Verificare |
+| --- | ---: | --- |
+| 404 | 3 | Ambele exemple publice răspundeau cu 200. Vechea adresă `/servicii/website-prezentare` răspundea cu 301 către serviciul actual. Google a confirmat începerea unei noi validări la 13 decembrie, cu trei URL-uri în așteptare. |
+| Blocată de robots.txt | 1 | Adresa istorică `/?q={search_term_string}` răspundea cu 301 către pagina principală. Validarea era deja începută. |
+| Exclusă prin noindex | 53 | Eșantionul conținea pagini de componente și colecții, hostul privat și două adrese vechi de unelte. Calculatorul de proiect și calculatorul TVA au destinații canonice bilingve în noul director. |
+| Redirecționare | 3 | Sitemapul include destinațiile canonice. |
+| Canonică alternativă corectă | 3 | Variantele duplicate rămân în afara sitemapului. |
+| Accesată cu crawlere, neindexată | 6 | Exemplele includeau articolul EN despre SEO, vechiul URL de tarife, documentul de confidențialitate, un host API, biblioteca contului și faviconul. |
+| Descoperită, neindexată | 57 | Exemplele includeau articole publice, Cariere și Configurator. Starea validării categoriei era „A reușit”. Indexarea fiecărui URL se verifică prin inspecție. |
+
+În ultima citire din 9 decembrie, Google raporta 89 URL-uri în sitemapul principal, cu starea „Succes”. Sitemapul Surveys raporta un URL la citirea din 6 decembrie.

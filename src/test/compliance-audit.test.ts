@@ -245,7 +245,7 @@ describe("public scan to paid report", () => {
   it("returns measured DOM checks on Google quota exhaustion and keeps partial scans free", async () => {
     const providers = fetch;
     vi.stubGlobal("fetch", async (raw: string) =>
-      String(raw).includes("googleapis.com")
+      new URL(raw).hostname === "www.googleapis.com"
         ? new Response(null, { status: 429 })
         : providers(raw),
     );

@@ -146,7 +146,7 @@ for (const file of htmlFiles(dist)) {
     recommendations.push({ route, code: "product_schema", recommendation: "Descrie produsul prin Product și adaugă Offer numai pentru prețul afișat." });
   }
   const links = [...document.querySelectorAll("a[href]")].map(link => link.getAttribute("href"));
-  pages.push({ studio: Boolean(document.querySelector("main[data-studio-section]")), articleDates, route, title, description, canonical, robots, noindex, ids, schemaTypes: [...schemaTypes], links });
+  pages.push({ language: document.documentElement.lang, ogImage, studio: Boolean(document.querySelector("main[data-studio-section]")), articleDates, route, title, description, canonical, robots, noindex, ids, schemaTypes: [...schemaTypes], links });
   document.defaultView.close();
 }
 
@@ -231,6 +231,9 @@ for (const route of sitemapRoutes) {
 if (sitemapRoutes.length !== sitemapSet.size) failures.push("sitemap contains duplicate URLs");
 
 for (const entry of sitemapEntries) {
+  for (const language of ["ro", "en", "x-default"]) {
+    if (!entry.links.some(link => link.language === language)) failures.push(`${entry.route}: missing ${language} search alternate`);
+  }
   for (const link of entry.links) {
     const target = sitemapByUrl.get(link.href);
     if (!target) {
@@ -253,6 +256,13 @@ for (const entry of sitemapEntries) {
       failures.push(`${entry.route}: invalid sitemap image URL (${image})`);
     }
   }
+}
+
+const coverOwners = new Map();
+for (const page of indexable.filter(page => sitemapSet.has(page.route))) {
+  const key = page.language + "|" + page.ogImage;
+  if (coverOwners.has(key)) failures.push(`${page.route}: shares its social preview with ${coverOwners.get(key)} in ${page.language}`);
+  coverOwners.set(key, page.route);
 }
 
 for (const field of ["title", "description"]) {

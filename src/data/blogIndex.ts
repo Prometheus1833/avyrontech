@@ -188,7 +188,7 @@ Un website profesional înseamnă design și conversie, dar și ownership, mente
     seo_description: "Ce au însemnat vulnerabilitățile PHP din octombrie 2026, ce trebuie verificat și cum ajută mentenanța AVYRON un website profesional.",
     social_title: "PHP2Shell: lecția despre mentenanța unui website",
     social_description: "Incidentul PHP din octombrie 2026 arată de ce un website profesional are nevoie de update-uri testate, backup, QA și responsabilități clare.",
-    has_translation: false,
+    has_translation: true,
     published_at: "2026-10-31T14:00:00.000+02:00",
     updated_at: "2026-10-31T14:00:00.000+02:00",
   },
@@ -359,7 +359,7 @@ Nu. Ele ajută motoarele să înțeleagă informația, dar [Google precizează](
     seo_description: "Ce trebuie să conțină site-ul unei pensiuni pentru a transforma vizitele din social media și Google în cereri și rezervări directe.",
     social_title: "De la Instagram la rezervare directă",
     social_description: "Șapte elemente care ajută site-ul unei pensiuni să transforme interesul din social media și Google într-un pas clar spre rezervare.",
-    has_translation: false,
+    has_translation: true,
     published_at: "2026-10-16T16:00:00.000+03:00",
     updated_at: "2026-10-16T19:30:00.000+03:00",
   },
@@ -752,7 +752,7 @@ Testează combinații reale și imposibile, linkurile directe, stocul, coșul ș
     seo_description: "Cum organizezi mărimi, culori și configurații într-un magazin online, cu selecție clară, URL-uri coerente, stoc corect și date utile pentru Google.",
     social_title: "Variante de produs: 5 straturi, o singură alegere",
     social_description: "Imaginea, prețul, stocul, URL-ul și coșul trebuie să descrie aceeași combinație. Vezi checklistul AVYRON pentru magazine online.",
-    has_translation: false,
+    has_translation: true,
     published_at: "2026-11-06T20:30:00.000+02:00",
     updated_at: "2026-11-06T20:30:00.000+02:00",
   },
@@ -760,6 +760,103 @@ Testează combinații reale și imposibile, linkurile directe, stocul, coșul ș
 
 /** Full English counterparts use the same stable slugs for reciprocal hreflang. */
 export const BLOG_INDEX_EN: BlogIndexEntry[] = [
+  {
+    ...BLOG_INDEX[0],
+    title: "PHP2Shell and website maintenance after the October 2026 PHP updates",
+    excerpt: "What to ask your hosting provider about the active PHP runtime, security updates, backups and checks after a production release.",
+    seo_title: "Website maintenance and the October 2026 PHP updates",
+    seo_description: "What to ask your hosting provider about the active PHP runtime, security updates, backups and checks after a production release.",
+    social_title: "PHP2Shell and website maintenance after the October 2026 PHP updates",
+    social_description: "What to ask your hosting provider about the active PHP runtime, security updates, backups and checks after a production release.",
+    cover_image_alt: "Technical maintenance of a website running PHP",
+    has_translation: true,
+    updated_at: "2026-12-13T00:00:00+02:00",
+    content: `On 21 October 2026 the PHP project published fixes for two critical vulnerabilities. A business owner could see a perfectly normal shop or booking form on that day and still have a hosting question to resolve. The version that matters is the runtime actually serving customers.
+
+## Find out what runs the website
+
+Ask whoever manages hosting to identify the production PHP version, the applications that use it and the person responsible for updates. Check background jobs, integrations and older sites on the account as well as the main domain. A WordPress theme version or the version installed on a developer’s laptop does not identify the production runtime.
+
+The original fixes shipped in PHP 8.2.35, 8.3.36, 8.4.27 and 8.5.12. These are historical release references. For a current system, check the supported release for its branch and the hosting provider’s security notice. The PHP project documents the affected versions and fixes in its [first advisory](https://github.com/php/php-src/security/advisories/GHSA-w8hw-w9fx-j79w) and [second advisory](https://github.com/php/php-src/security/advisories/GHSA-6wmf-4rv5-p3rp).
+
+## Make the update recoverable
+
+Record what is changing, when it will happen and who can restore service. Verify that a recent backup can actually be restored. Apply the update to a representative test environment and exercise the customer journeys that produce revenue. A shop should test a purchase and confirmation. A guesthouse should test an enquiry from a phone. Check that forms, logins, outgoing mail and background jobs still work.
+
+## Verify the production result
+
+After deployment, confirm the active runtime again. Review errors and unexpected file or account changes with the hosting team. Keep the release reference, the test results and the recovery instructions together. A firewall can help filter traffic, but the vendor update addresses the underlying flaws. A vulnerable version alone does not establish that a site was compromised.
+
+## What to ask a maintenance provider
+
+Who monitors advisories for the software you use? Who approves urgent work? When was the last successful restore test? What evidence will you receive after an update? These questions turn a general promise of maintenance into a service you can check. [Explore website maintenance and support plans](/en/maintenance-and-partnerships).`,
+  },
+  {
+    ...BLOG_INDEX[1],
+    title: "How a guesthouse website turns interest into direct booking enquiries",
+    excerpt: "Help guests choose a room, check dates and enquire directly with mobile-friendly room pages, accurate location details and a clear booking process.",
+    seo_title: "Guesthouse websites for direct booking enquiries",
+    seo_description: "Help guests choose a room, check dates and enquire directly with mobile-friendly room pages, accurate location details and a clear booking process.",
+    social_title: "How a guesthouse website turns interest into direct booking enquiries",
+    social_description: "Help guests choose a room, check dates and enquire directly with mobile-friendly room pages, accurate location details and a clear booking process.",
+    cover_image_alt: "Guesthouse website with rooms and direct booking information",
+    has_translation: true,
+    updated_at: "2026-12-13T00:00:00+02:00",
+    content: `A guest who finds your property on a map or social network usually has a specific question. Will the family fit in one room? Can they arrive late? Is parking close to the entrance? Every unanswered question is another reason to postpone the enquiry.
+
+## Give each room a clear identity
+
+Start with the location, the kind of stay you offer and an obvious route to rooms or availability. Show real photographs of the room being described. Include bed arrangements, occupancy, bathroom facilities, stairs, minimum stay and applicable charges. Distinguish shared facilities from features included in that room. If the view or layout varies, say which room the photograph shows.
+
+## Connect availability to the enquiry
+
+Keep arrival, departure, party size and room choice when the guest moves from a room page to an enquiry. Show whether the result is an instant booking or a request that staff will confirm. Explain the price basis, deposit and cancellation conditions before the guest submits details. If availability is confirmed manually, state when and how guests normally hear back.
+
+## Make the location practical
+
+Give travellers an address they can copy, a map link, directions for the last part of the journey and parking or public transport information. Keep contact details, check-in hours and the property name consistent with the business profile guests find in search. Real local landmarks are more helpful than claims that everything is nearby.
+
+## Try the journey on a phone
+
+Open the site as a first-time guest, select dates, compare two rooms and send a test enquiry. Check that the calendar works with touch, photographs load on a mobile connection, labels remain visible and the guest receives a confirmation. Ask reception whether the request contains enough information to answer without a second round of questions.
+
+## Measure what reaches reception
+
+Track visits to room pages, starts and completions of enquiries, and reservations confirmed by staff. Keep a call or message option for guests who prefer it. The difference between interest and confirmed stays shows where to improve the experience. [Explore a professional presentation website for your property](/en/services/professional-presentation-website).`,
+  },
+  {
+    ...BLOG_INDEX[9],
+    title: "Product variants in an online store: selection, stock and technical SEO",
+    excerpt: "Keep size, colour, photographs, price and inventory aligned from product selection to checkout. Includes a practical mobile and search checklist.",
+    seo_title: "Product variants for ecommerce UX and SEO",
+    seo_description: "Keep size, colour, photographs, price and inventory aligned from product selection to checkout. Includes a practical mobile and search checklist.",
+    social_title: "Product variants in an online store: selection, stock and technical SEO",
+    social_description: "Keep size, colour, photographs, price and inventory aligned from product selection to checkout. Includes a practical mobile and search checklist.",
+    cover_image_alt: "Product page linking colour and size choices to images, stock and price",
+    has_translation: true,
+    updated_at: "2026-12-13T00:00:00+02:00",
+    content: `A shopper selects a blue jacket in medium. If the photograph still shows black, the price belongs to another size or checkout says only “jacket”, confidence falls. The catalogue, product page and order need to describe the same purchasable combination.
+
+## Give each combination a stable identity
+
+Use one product family for shared information and one variant record for each combination you can sell. Store its identifier, attributes, price, inventory and relevant media. Mark combinations you never manufacture separately from combinations that are temporarily out of stock. A colour label by itself is insufficient when the same colour comes in several sizes.
+
+## Make the selection visible and accessible
+
+Give swatches text names, indicate selection in more than colour alone and make each choice operable from a keyboard. Explain an unavailable size where the shopper makes the choice. Update the main photograph, price, delivery information and purchase button together. Keep the selected size visible on mobile after the gallery scrolls out of view.
+
+## Decide what a shared link should open
+
+A link shared with a customer should restore the intended selection. Decide which product families or substantial variants deserve their own discoverable pages. Align internal links, canonical URLs and structured product information with that decision. Avoid generating an indexable page for every temporary filter combination. The price and availability exposed to search should match what a customer sees.
+
+## Carry the selection into the order
+
+Send the variant identifier when adding to the cart. Show its attributes in the basket, order confirmation and fulfilment record. Revalidate availability and price when the order is submitted, especially when two customers can select the last unit.
+
+## Test one product from end to end
+
+Choose a family with more than one size and colour. Change both attributes, open a shared link, add two different variants to the same basket and complete a test order. Compare the order lines with stock and the fulfilment view. Repeat with an unavailable combination and a keyboard. [Explore online store development](/en/services/online-store).`,
+  },
   {
     ...BLOG_INDEX[2],
     title: "Meta subscriptions on Facebook and Instagram: what matters for brands",

@@ -71,7 +71,7 @@ const body = indexableRoutes.map((route) => {
   const alternateXml = alternates
     .map(({ language, href }) => `    <xhtml:link rel="alternate" hreflang="${esc(language)}" href="${esc(href)}" />`)
     .join("\n");
-  const imageXml = image && image !== `${base}/og/home.jpg`
+  const imageXml = image
     ? `    <image:image>\n      <image:loc>${esc(image)}</image:loc>\n    </image:image>`
     : "";
   return [
