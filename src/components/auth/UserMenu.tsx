@@ -1,3 +1,5 @@
+import { portfolioAndPartnerLinks } from "@/components/site/publicMenuLinks";
+import MenuQuote from "@/components/site/MenuQuote";
 import {NOTIFICATIONS_OPEN_EVENT} from "@/lib/dashboardActivity";
 import NotificationCenter from "@/components/dashboard/NotificationCenter";
 import { useNavigate } from "react-router-dom";
@@ -28,7 +30,7 @@ import {
   ShoppingCart,
   BookOpen,
   LibraryBig,
-  PenTool,
+  PenTool, Wrench,
   Bell,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -67,6 +69,7 @@ const UserMenu = ({ showNotificationBell = true, homepage = false }: { showNotif
     {label:lang==='en'?'Profile':'Profil',icon:UserIcon,to:'/profil?tab=profile'},
     {label:lang==='en'?'Services':'Servicii',icon:Package,to:'/profil?tab=catalog'},
     {label:lang==='en'?'Maintenance / Subscriptions':'Mentenanță / Abonamente',icon:CreditCard,to:'/profil?tab=subscriptions'},
+    {label:lang==="en"?"Tools":"Unelte",icon:Wrench,to:publicSiteHref(lang==="en"?"/en/tools":"/unelte")},
     {label:lang==='en'?'Payments and Invoices':'Plăți și Facturi',icon:Wallet,to:'/profil?tab=payments'},
     {label:lang==='en'?'Development Products':'Produse Development',icon:Package,to:'/profil?tab=collection'},
     {label:lang==='en'?'My Documents':'Documentele Mele',icon:FileText,to:'/profil?tab=documents'},
@@ -79,12 +82,13 @@ const UserMenu = ({ showNotificationBell = true, homepage = false }: { showNotif
   const access=buildAccess({roles,superadmin:isSuperAdmin,capabilities});
   const staffItems: MenuItem[] = [
     {label:t.auth.menu.profile,icon:UserIcon,to:"/profil?tab=profile"},
+    {label:lang==="en"?"Tools":"Unelte",icon:Wrench,to:publicSiteHref(lang==="en"?"/en/tools":"/unelte")},
     ...(canOpenSection("ai-projects",access)?[{label:"Proiecte AI",icon:Bot,to:"/profil?tab=ai-projects"}]:[]),
     ...(canOpenSection("finance",access)?[{label:"Financiar",icon:Wallet,to:"/profil?tab=finance"}]:[]),
     {label:t.auth.menu.settings,icon:Settings,to:"/profil?tab=settings"},
   ];
 
-  const items = [{label:"AVY Studio",icon:PenTool,to:publicSiteHref(lang === "en" ? "/en/studio" : "/studio")},...(isStaff ? staffItems : userItems),...(hasCollaborations?[{label:lang==="en"?"My collaborations":"Colaborările mele",icon:UsersRound,to:"/profil?tab=my-collaborations"}]:[])];
+  const items = [{label:"Studio",icon:PenTool,to:publicSiteHref(lang === "en" ? "/en/studio" : "/studio")},...(isStaff ? staffItems : userItems),...(hasCollaborations?[{label:lang==="en"?"My collaborations":"Colaborările mele",icon:UsersRound,to:"/profil?tab=my-collaborations"}]:[])];
 
   const handleSignOut = async () => {
     setMenuOpen(false);
@@ -118,8 +122,9 @@ const UserMenu = ({ showNotificationBell = true, homepage = false }: { showNotif
           collisionPadding={12}
           onPointerDownOutside={() => setMenuOpen(false)}
           onInteractOutside={() => setMenuOpen(false)}
-          className={`z-[70] max-h-[min(var(--radix-dropdown-menu-content-available-height),calc(100dvh-5rem))] max-w-[calc(100vw-1.5rem)] ${isStaff ? "w-64" : "w-72"} overflow-y-auto overscroll-contain ${homepage ? "rounded-2xl border-brand/25 p-2 shadow-xl" : "rounded-xl p-1"}`}
+          className={`avy-menu-glass z-[70] max-h-[min(var(--radix-dropdown-menu-content-available-height),calc(100dvh-5rem))] max-w-[calc(100vw-1.5rem)] ${isStaff ? "w-64" : "w-72"} overflow-y-auto overscroll-contain ${homepage ? "rounded-2xl border-brand/25 p-2 shadow-xl" : "rounded-xl p-1"}`}
         >
+          <MenuQuote lang={lang} />
           <DropdownMenuLabel className={`flex min-w-0 flex-col px-3 py-2 ${homepage ? "rounded-xl bg-gradient-to-br from-brand/15 to-muted" : ""}`}>
             <span data-testid="account-menu-identity" title={accountName} className="line-clamp-2 break-words font-medium leading-5 [overflow-wrap:anywhere]">{accountName}</span>
             {isAgencyPartner&&<span className="mt-1 w-fit rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand">Avy Partner</span>}
@@ -176,6 +181,13 @@ const UserMenu = ({ showNotificationBell = true, homepage = false }: { showNotif
             <DropdownMenuItem asChild className="min-h-9 cursor-pointer rounded-lg px-3 py-2 text-[13px]">
               <Link to={publicSiteHref(lang === "en" ? "/en/blog" : "/blog")} onClick={() => setMenuOpen(false)}><BookOpen className="mr-2 size-4 text-muted-foreground" aria-hidden="true" />{lang === "en" ? "Avyron Blog" : "Blogul Avyron"}</Link>
             </DropdownMenuItem>
+            {portfolioAndPartnerLinks(lang).map(({ label, to, icon: Icon }) => (
+              <DropdownMenuItem key={to} asChild className="min-h-9 cursor-pointer rounded-lg px-3 py-2 text-[13px]">
+                <Link to={publicSiteHref(to)} onClick={() => setMenuOpen(false)}>
+                  <Icon className="mr-2 size-4 text-muted-foreground" aria-hidden />{label}
+                </Link>
+              </DropdownMenuItem>
+            ))}
           </>}
           <DropdownMenuSeparator />
           <DropdownMenuItem

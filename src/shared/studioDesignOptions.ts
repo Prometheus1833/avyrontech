@@ -1,3 +1,5 @@
+import { isMenuFormat } from "./menuFormats";
+import { menuModels } from "./menuModels";
 import type { StudioExportKey } from "./digitalExports";
 
 export const printStyles = {
@@ -12,12 +14,17 @@ export function isPrintStyle(value: string): value is PrintStyle {
   return Object.prototype.hasOwnProperty.call(printStyles, value);
 }
 export function designOptionKeys(item: string): readonly string[] {
-  if (item === "meniu-digital" || item === "studio-produse") return ["layout"];
+  if (item === "meniu-digital") return ["layout","menuFormat","menuQr","menuActivity","menuModel"];
+  if (item === "studio-produse") return ["layout"];
   if (item === "evenimente-digitale") return ["startTime", "utcOffset", "minutes"];
   return [];
 }
 export function validDesignOption(item: StudioExportKey, key: string, value: string) {
   if (!designOptionKeys(item).includes(key)) return false;
+  if (key === "menuFormat") return isMenuFormat(value);
+  if (key === "menuQr") return Boolean(value.trim()) && new TextEncoder().encode(value).length <= 512;
+  if (key === "menuActivity") return Object.prototype.hasOwnProperty.call(menuModels,value);
+  if (key === "menuModel") return /^[0-4]$/.test(value);
   if (key === "layout") return isPrintStyle(value);
   if (key === "startTime") return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
   if (key === "utcOffset") return /^-?\d{1,3}$/.test(value) && Number(value) >= -720 && Number(value) <= 840 && Number(value) % 15 === 0;

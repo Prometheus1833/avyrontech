@@ -102,7 +102,7 @@ export function FeatureRequest({ lang }: { lang: Lang }) {
         {ro ? "Nu găsești ce ai nevoie? Scrie-ne și îl construim." : "Can't find what you need? Tell us and we'll build it."}
       </h3>
       <p className="mt-1 text-xs text-muted-foreground">
-        {ro ? "Cererile cu cele mai multe voturi intră primele în lucru; partenerii Studio au prioritate." : "The most-voted requests are built first; Studio partners get priority."}
+        {ro ? "Cererile cu cele mai multe voturi intră primele în lucru; partenerii Max au prioritate." : "The most-voted requests are built first; Max partners get priority."}
       </p>
 
       <textarea

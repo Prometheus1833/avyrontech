@@ -54,8 +54,8 @@ export const benefits = {
     "Coordinate posters, invitations and event materials.",
   ],
   "meniu-digital": [
-    "Grupează preparatele și prețurile într-un meniu pentru telefon.",
-    "Group dishes and prices in a mobile menu.",
+    "Prezintă preparate, servicii sau experiențe într-un meniu pentru telefon și tipar.",
+    "Present dishes, services or experiences in a menu for phones and print.",
   ],
   "colantari-auto-design": [
     "Pregătește grafica de marcă pentru vehiculele flotei.",

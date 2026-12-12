@@ -53,7 +53,7 @@ export default function HoloCardDemo({ values, lang }: DemoProps) {
         />
         <div className="relative">
           <p className="pa-mono text-[10px] uppercase tracking-[0.3em] text-white/70">Avyron</p>
-          <p className="mt-8 text-lg font-bold text-white">{lang === "ro" ? "Partener Studio" : "Studio partner"}</p>
+          <p className="mt-8 text-lg font-bold text-white">Avy Partner Max</p>
           <p className="pa-mono mt-1 text-[11px] text-white/60">2026 — 2027</p>
         </div>
       </div>

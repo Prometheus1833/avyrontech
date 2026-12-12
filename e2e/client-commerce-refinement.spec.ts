@@ -228,28 +228,18 @@ for (const width of [320, 390, 1440])
     await expect(page).toHaveURL(/\/checkout$/);
     await expect(page.getByRole("heading",{name:"Sumarul comenzii"})).toBeVisible();
     await page.goto("/profil?tab=catalog");
-    const nav = width<1024?page.getByRole("navigation",{name:"Navigare mobilă",exact:true}):page.locator("header").first();
-    await expect(
-      nav.getByRole("button", { name: "Coș, 1 produs în coș", exact: true }),
-    ).toBeVisible();
-    if (width < 1024)
-      await expect(nav.getByRole("button")).toHaveText([
-        "Acasă",
-        "Servicii",
-        "1Coș",
-        "Produse",
-        "Mai multe",
-      ]);
-    await page
-      .getByRole("button", { name: "Adaugă în coș", exact: true })
-      .first()
-      .click();
-    await expect(
-      nav.getByRole("button", { name: "Coș, 1 produs în coș", exact: true }),
-    ).toBeVisible();
-    await nav
-      .getByRole("button", { name: "Coș, 1 produs în coș", exact: true })
-      .click();
+    const header = page.locator("header").first();
+    const nav = page.getByRole("navigation", { name: "Navigare rapidă cont", exact: true });
+    await expect(nav.locator("a,button")).toHaveText(["Servicii", "Abonamente", "Studio", "Unelte", "Mai multe"]);
+    await expect(nav.getByRole("link", { name: "Studio" })).toHaveAttribute("href", "https://avyron.ro/studio");
+    await expect(nav.getByRole("link", { name: "Unelte" })).toHaveAttribute("href", "https://avyron.ro/unelte");
+    if (width >= 1024) await expect(header.getByRole("button", { name: "Coș, 1 produs în coș", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Adaugă în coș", exact: true }).first().click();
+    await expect(page.getByText("Elementul este deja în coș.", { exact: true })).toBeVisible();
+    await nav.getByRole("button", { name: "Deschide mai multe secțiuni" }).click();
+    const cart = page.getByRole("navigation", { name: "Secțiunile contului" }).getByRole("button", { name: /Coș.*1 produs în coș/ });
+    await expect(cart).toBeVisible();
+    await cart.click();
     await expect(
       page.getByRole("heading", {
         name: "Conținutul coșului (1)",
@@ -657,6 +647,7 @@ test('mentenanța păstrează colaborările autorizate fără butoane duplicate 
 for (const width of [320,390,1280]) test(`catalogul public și contul elimină favoritele și păstrează adăugarea în coș la ${width}px`, async ({page}) => {
   await page.setViewportSize({width,height:900});
   const state=await setup(page);
+  await page.route("**/api/logo-studio/product-price", route => route.fulfill({ json: { priceMinor: 7500, currency: "RON" } }));
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('/profil?tab=catalog');
   await expect(page.getByRole('button',{name:/favorite|colecție/i})).toHaveCount(0);
@@ -668,10 +659,12 @@ for (const width of [320,390,1280]) test(`catalogul public și contul elimină f
   await expect(page.getByRole('link',{name:'Deschide Avy Cont'})).toBeVisible();
   await expect(page.getByRole('button',{name:/favorite|Salvează în colecție/})).toHaveCount(0);
   await expect(page.getByRole('link',{name:'Vezi colecția de componente'})).toHaveCount(0);
-  await expect(page.getByRole('button',{name:'Adaugă în coș',exact:true}).first()).toBeVisible();
-  const itemHref = await page.getByRole('button',{name:'Adaugă în coș',exact:true}).first().locator('xpath=ancestor::article').getByRole('link').first().getAttribute('href');
-  await page.getByRole('button',{name:'Adaugă în coș',exact:true}).first().click();
+  const flagship = page.locator('#catalog a[href="/produse/logo/logo-studio-3d"]');
+  await flagship.click();
+  await expect(page).toHaveURL(/\/produse\/logo\/logo-studio-3d$/);
+  await page.getByRole('button',{name:'Adaugă în coș',exact:true}).click();
   await expect(page.getByRole('button',{name:'Coș (1)',exact:true})).toBeVisible();
+  await page.goto('/produse');
   await expect(page.locator('footer').getByRole('link',{name:/Conectează-te|Înregistrează/})).toHaveCount(0);
   const selector = page.locator('#selector input[type="checkbox"]').first();
   await selector.scrollIntoViewIfNeeded();
@@ -680,8 +673,7 @@ for (const width of [320,390,1280]) test(`catalogul public și contul elimină f
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   await page.screenshot({path:test.info().outputPath(`public-catalog-${width}.png`),animations:'disabled'});
   if (width === 390) {
-    expect(itemHref).toBeTruthy();
-    await page.goto(itemHref!);
+    await flagship.click();
     await expect(page.getByRole('button',{name:'Adaugă în coș',exact:true})).toBeVisible();
     await expect(page.getByRole('button',{name:/Salvează în colecție|favorite/})).toHaveCount(0);
   }
@@ -708,7 +700,10 @@ test('Blogul și Biblioteca Artefacte ies din hostul privat către site-ul publi
 
 for(const width of [320,390,1440])test(`contul separă catalogul de achiziții și păstrează meniul compact la ${width}px`,async({page},info)=>{
  await setup(page);await page.setViewportSize({width,height:900});await page.goto('/profil?tab=catalog');await expect(page.getByRole('heading',{name:'Servicii',exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Componentă digitală',exact:true})).toHaveCount(0);
- if(width<1024){await page.getByRole('navigation',{name:'Navigare mobilă',exact:true}).getByRole('button',{name:'Produse',exact:true}).click()}else await page.goto('/profil?tab=product-catalog');
+ if(width<1024){
+   await page.getByRole('navigation',{name:'Navigare rapidă cont'}).getByRole('button',{name:'Deschide mai multe secțiuni'}).click();
+   await page.getByRole('navigation',{name:'Secțiunile contului'}).getByRole('button',{name:'Produse',exact:true}).click();
+ }else await page.goto('/profil?tab=product-catalog');
  await expect(page).toHaveURL(/tab=product-catalog/);await expect(page.getByRole('heading',{name:'Produse',exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Componentă digitală',exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Produse Development',exact:true})).toHaveCount(0);
  await page.getByRole('button',{name:'Adaugă în coș',exact:true}).click();await expect(page.getByText('Adăugat în coșul contului.',{exact:true})).toBeVisible();
  await expect(page).toHaveURL(/\/checkout$/);
@@ -720,7 +715,7 @@ for(const width of [320,390,1440])test(`contul separă catalogul de achiziții �
  for(const label of ['Coș','Notificări','Istoric și plăți','Plăți și facturi'])await expect(nav.getByRole('button',{name:label,exact:true})).toHaveCount(0);
  for(let i=0;i<labels.length;i+=2){const a=await nav.getByRole('button',{name:labels[i],exact:true}).boundingBox(),b=await nav.getByRole('button',{name:labels[i+1],exact:true}).boundingBox();expect(Math.abs(a!.y-b!.y)).toBeLessThan(2)}
  await nav.getByRole('button',{name:'Produsele mele',exact:true}).click();await expect(page).toHaveURL(/tab=collection/);await expect(page.getByRole('heading',{name:'Produse Development',exact:true})).toBeVisible();
- await page.goto('/profil?tab=subscriptions');await expect(page.getByRole('button',{name:'Activități și materiale',exact:true})).toHaveCount(0);await expect(page.getByRole('link',{name:'Plăți și facturi',exact:true})).toHaveCount(0);
+ await page.goto('/profil?tab=subscriptions');await expect(page.getByRole('heading',{name:'Mentenanță / Abonamente',exact:true})).toBeVisible();await expect(page.getByRole('navigation',{name:'Navigare rapidă cont'})).toBeVisible();await expect(page.getByRole('button',{name:'Activități și materiale',exact:true})).toHaveCount(0);await expect(page.getByRole('link',{name:'Plăți și facturi',exact:true})).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:info.outputPath(`simple-account-${width}.png`),fullPage:true});
 });
 for(const width of [320,1440])test(`plățile au cardul sus și istoricul fără filtre la ${width}px`,async({page},info)=>{

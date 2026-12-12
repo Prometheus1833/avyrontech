@@ -657,6 +657,21 @@ describe('Financial configuration and product sales — actual handlers and all 
         id: string;
     }) => r.id === 'fixture')).toBe(false); });
     it('completes missing identities idempotently without modifying reviewed codes or prices', async () => { expect((await sync()).status).toBe(200); const before = db.prepare('SELECT sku,accounting_code,base_price_minor FROM commercial_catalog_codes ORDER BY id').all(); const second = await (await sync()).json(); expect(second.created).toBe(0); expect(second.completed).toBe(0); expect(db.prepare('SELECT sku,accounting_code,base_price_minor FROM commercial_catalog_codes ORDER BY id').all()).toEqual(before); expect(db.prepare("SELECT accounting_code FROM commercial_catalog_codes WHERE entity_type='service' AND entity_key='premium-website'").get()!.accounting_code).toBe('AVS001'); expect(db.prepare("SELECT count(*) n FROM commercial_catalog_codes WHERE entity_type='product' AND accounting_code LIKE 'AVD%' AND sku IS NOT NULL").get()!.n).toBe(87); });
+    it("înregistrează cererea Social Media Manager și păstrează prețul și codul după activarea facturării", async () => {
+      actor = "client";
+      const items = [{ sku: "sub-social-growth", quantity: 1, period: "monthly", serviceKey: "social-media-manager" }];
+      const pending = await request("/api/commerce/quote", { items });
+      expect(pending.status).toBe(200);
+      expect((await pending.json()).quote.requiresManualQuote).toBe(true);
+      const order = await request("/api/commerce/orders", { items });
+      expect(order.status).toBeLessThan(300);
+      const stored = db.prepare("SELECT requires_manual_quote,items_json FROM commerce_orders WHERE user_id='client'").get()!;
+      expect(stored.requires_manual_quote).toBe(1);
+      expect(JSON.parse(String(stored.items_json))[0]).toMatchObject({ sku: "sub-social-growth", period: "monthly" });
+      db.exec("UPDATE commercial_catalog_codes SET payment_status='active',tax_status='verified',invoice_provider='manual' WHERE sku='sub-social-growth'");
+      const quote = await request("/api/commerce/quote", { items });
+      expect((await quote.json()).quote).toMatchObject({ requiresManualQuote: false, totalCents: 69900 });
+    });
     it("serves the current service price and billing cycle without reviving withdrawn prices", async () => {
       actor = "client";
       const readServices = async () => {

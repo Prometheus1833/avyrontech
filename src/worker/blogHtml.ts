@@ -1,3 +1,4 @@
+import { BLOG_SLUGS_EN } from "../data/blogSlugs";
 const SITE_URL = "https://avyron.ro";
 
 export type EdgeBlogPost = {
@@ -161,8 +162,9 @@ export function injectBlogHtml(shell: string, post: EdgeBlogPost) {
   const image = absoluteMedia(post.cover_image_url);
   const published = isoDate(post.published_at);
   const modified = isoDate(post.updated_at);
-  const alternatePath = post.alternate_slug
-    ? `${language === "en" ? "/blog" : "/en/blog"}/${post.alternate_slug}`
+  const alternateSlug = post.alternate_slug ?? ((BLOG_SLUGS_EN as readonly string[]).includes(post.slug) ? post.slug : null);
+  const alternatePath = alternateSlug
+    ? `${language === "en" ? "/blog" : "/en/blog"}/${alternateSlug}`
     : null;
 
   const metaKeys = [

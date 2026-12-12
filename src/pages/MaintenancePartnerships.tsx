@@ -18,12 +18,13 @@ import { trackFunnel } from "@/lib/siteAnalytics";
 import { useDualPrice } from "@/hooks/useDualPrice";
 import { hasStoredCurrency } from "@/hooks/useCurrency";
 import {
-  SUBSCRIPTION_CATEGORIES, SUBSCRIPTION_PATH, lowestPlanPriceCents, planBySku,
-  type SubscriptionCategory, type SubscriptionPlan,
+  categoriesWithSocialRates, SUBSCRIPTION_PATH, type SocialPlanRate,
+  type SubscriptionCategory,
 } from "@/data/subscriptionPlans";
 import { homePath as productsHomePath } from "@/features/produse/lib/paths";
 import { useLivePlans } from "@/features/produse/lib/useLivePlans";
 import SectionBackdrop from "@/components/site/subscriptions/SectionBackdrop";
+import PartnerPlanCarousel from "@/components/site/subscriptions/PartnerPlanCarousel";
 import PlanCarousel from "@/components/site/subscriptions/PlanCarousel";
 import PlanProgressBar from "@/components/site/subscriptions/PlanProgressBar";
 
@@ -34,6 +35,7 @@ const PlanCheckout = lazyWithRetry(() => import("@/components/site/subscriptions
 const WHATSAPP = "https://wa.me/40734605055?text=";
 
 const CATEGORY_ICONS = {
+  social: MessageCircle,
   globe: Globe,
   store: ShoppingBag,
   pen: PenLine,
@@ -45,21 +47,34 @@ const CATEGORY_ICONS = {
 
 const sectionId = (key: string) => `abonamente-${key}`;
 const productPlansId = sectionId("produse-digitale");
-const progressSections = [
-  ...SUBSCRIPTION_CATEGORIES.map(category => ({ id: sectionId(category.key), hue: category.theme.hue })),
-  { id: productPlansId, hue: "264 85% 60%" },
-];
-
 const MaintenancePartnerships = () => {
   const { lang } = useLang();
   const ro = lang === "ro";
   const { pathname, hash } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { primary, secondary, converted, setCurrency } = useDualPrice(ro ? "ro-RO" : "en-IE");
-  const [selection, setSelection] = useState<{ plan: SubscriptionPlan; category: SubscriptionCategory } | null>(null);
+  const [selectedSku, setSelectedSku] = useState<string | null>(null);
   const [comparisonVisible, setComparisonVisible] = useState(false);
+  const [socialRates, setSocialRates] = useState<SocialPlanRate[] | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch("/api/public/subscriptions/social-plans", { signal: controller.signal })
+      .then(response => response.ok ? response.json() as Promise<{ plans?: SocialPlanRate[] }> : null)
+      .then(data => { if (!controller.signal.aborted && Array.isArray(data?.plans)) setSocialRates(data.plans); })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+  const categories = useMemo(() => categoriesWithSocialRates(socialRates), [socialRates]);
+  const displayCategories = useMemo(() => categories.flatMap<SubscriptionCategory | "developer">(category =>
+    category.key === "ai" ? ["developer", category] : [category],
+  ), [categories]);
+  const progressSections = useMemo(() => displayCategories.map(category => category === "developer"
+    ? { id: productPlansId, hue: "264 85% 60%" }
+    : { id: sectionId(category.key), hue: category.theme.hue }), [displayCategories]);
+  const selectedCategory = selectedSku ? categories.find(category => category.plans.some(plan => plan.sku === selectedSku)) : undefined;
+  const selectedPlan = selectedCategory?.plans.find(plan => plan.sku === selectedSku);
   const productPlans = useLivePlans();
-  const productPlansTitle = ro ? "Produse digitale AVYRON" : "AVYRON Digital Products";
+  const productPlansTitle = ro ? "Developer/Agenție Abonament" : "Developer/Agency Subscription";
   const productPlansHref = `${productsHomePath(lang)}#parteneriate`;
   const formatPlanPrice = new Intl.NumberFormat(ro ? "ro-RO" : "en-IE", { maximumFractionDigits: 2 });
   const productPrice = (amount: number) => amount === 0
@@ -68,7 +83,7 @@ const MaintenancePartnerships = () => {
   const productEuroPrice = (amount: number) => `${formatPlanPrice.format(amount)} ${ro ? "€/an" : "€/year"}`;
 
   const path = ro ? SUBSCRIPTION_PATH.ro : SUBSCRIPTION_PATH.en;
-  const cheapest = lowestPlanPriceCents();
+  const cheapest = Math.min(...categories.flatMap(category => category.plans.map(plan => plan.priceCents)));
 
   useEffect(() => {
     trackFunnel("page_view", "abonamente", { language: lang, surface: "maintenance_partnerships" });
@@ -92,12 +107,13 @@ const MaintenancePartnerships = () => {
   useEffect(() => {
     const sku = searchParams.get("plan");
     if (!sku) return;
-    const found = planBySku(sku);
-    if (found && !found.category.inquiryOnly) setSelection({ plan: found.plan, category: found.category });
+    const category = categories.find(item => item.plans.some(plan => plan.sku === sku));
+    const plan = category?.plans.find(item => item.sku === sku);
+    if (category && plan && !category.inquiryOnly) setSelectedSku(plan.sku);
     const next = new URLSearchParams(searchParams);
     next.delete("plan");
     setSearchParams(next, { replace: true });
-  }, [searchParams, setSearchParams]);
+  }, [searchParams, setSearchParams, categories]);
 
   useEffect(() => {
     if (!hash) {
@@ -117,7 +133,7 @@ const MaintenancePartnerships = () => {
         { q: "De ce prețurile sunt afișate în lei?", a: "Facturăm în lei, așa că prețul din abonament este cel real. Poți comuta afișarea în euro oricând — conversia folosește cursul de referință al Băncii Centrale Europene, actualizat zilnic de serverul nostru." },
         { q: "Pot schimba treapta mai târziu?", a: "La abonamentele de mentenanță poți schimba treapta; diferența se calculează proporțional cu zilele rămase din luna curentă, fără taxă de schimbare. Pentru SEO și Ads, modificările se stabilesc în propunere." },
         { q: "Ce câștig dacă plătesc anual?", a: "Opțiunea anuală se aplică abonamentelor de mentenanță: plătești pentru 12 luni, iar reducerea activă apare înainte de confirmare. Pentru SEO și Ads, condițiile se stabilesc în propunere." },
-        { q: "Am mai multe produse. Se cumulează abonamentele?", a: "Pentru mentenanța mai multor produse putem pregăti o ofertă comună. Dacă alegi împreună SEO și Ads, reducerea este de 10% pentru cele două servicii, confirmată în propunere." },
+        { q: "Am mai multe produse. Se cumulează abonamentele?", a: "Pentru mentenanța mai multor produse putem pregăti o ofertă comună. Condițiile fiecărei colaborări sunt indicate în ofertă." },
         { q: "Faceți mentenanță și pentru un produs făcut de altcineva?", a: "Da. Facem întâi o evaluare gratuită, îți spunem exact ce trebuie corectat la preluare și abia apoi pornim abonamentul. Nu preluăm proiecte fără să știm în ce stare sunt." },
         { q: "Ce se întâmplă dacă produsul cade noaptea?", a: "Monitorizarea ne alertează automat. La treptele Pro Activ intervenim și în afara programului, restaurăm din backup dacă e nevoie și îți trimitem un raport cu ce s-a întâmplat și ce am schimbat ca să nu se repete." },
         { q: "Ce înseamnă „modificări nelimitate”?", a: "Înseamnă că nu numărăm cererile obișnuite de conținut și de întreținere. Sunt excluse proiectele noi, refacerea completă a produsului sau funcționalitățile mari, care se estimează separat." },
@@ -127,7 +143,7 @@ const MaintenancePartnerships = () => {
         { q: "Why are prices shown in lei?", a: "We invoice in RON, so the price on the plan is the real one. You can switch the display to euro at any time — the conversion uses the European Central Bank reference rate, refreshed daily by our server." },
         { q: "Can I change tier later?", a: "You can change a maintenance tier; the difference is prorated for the days left in the current month, with no switching fee. Changes to SEO and Ads plans are agreed in the proposal." },
         { q: "What do I gain by paying annually?", a: "Annual billing applies to maintenance plans: you pay for 12 months and see any active discount before confirming. SEO and Ads terms are agreed in the proposal." },
-        { q: "I have several products. Do plans stack?", a: "We can prepare a combined maintenance proposal for multiple products. If you contract SEO and Ads together, the two services receive a 10% discount confirmed in the proposal." },
+        { q: "I have several products. Do plans stack?", a: "We can prepare a combined maintenance proposal for multiple products. Each proposal sets out its own terms." },
         { q: "Do you maintain a product built by someone else?", a: "Yes. We first run a free evaluation, tell you exactly what needs fixing at handover and only then start the subscription. We never take over a project blind." },
         { q: "What happens if the product goes down at night?", a: "Monitoring alerts us automatically. On Pro Activ tiers we step in outside working hours too, restore from backup if needed and send you a report on what happened and what we changed so it doesn't repeat." },
         { q: "What does \"unlimited changes\" mean?", a: "It means we don't count ordinary content and upkeep requests. New projects, full rebuilds or large features are excluded and estimated separately." },
@@ -142,8 +158,8 @@ const MaintenancePartnerships = () => {
       : `Maintenance and partnerships — plans from ${fromPrice} RON/month | Avyron`;
     // Descriere unică pentru această pagină; motoarele de căutare pot alege alt fragment.
     const description = ro
-      ? `Compară mentenanța, SEO și Ads de la ${fromPrice} lei/lună și explorează planurile gratuite și anuale pentru produse digitale AVYRON.`
-      : `Compare maintenance, SEO and Ads plans from ${fromPrice} RON/month and explore free and annual plans for AVYRON digital products.`;
+      ? `Compară mentenanța, SEO, Social Media Manager și Ads de la ${fromPrice} lei/lună și explorează planurile pentru dezvoltatori și agenții.`
+      : `Compare maintenance, SEO, Social Media Manager and Ads plans from ${fromPrice} RON/month and explore plans for developers and agencies.`;
 
     Promise.all([import("@/lib/seo"), import("@/lib/structuredData")]).then(
       ([{ setPageMeta, setJsonLd }, { organizationLd, breadcrumbLd, serviceLd, subscriptionCatalogLd, faqPageLd }]) => {
@@ -163,7 +179,7 @@ const MaintenancePartnerships = () => {
           name: ro ? "Abonamente AVYRON" : "AVYRON plans",
           path,
           currency: "RON",
-          items: SUBSCRIPTION_CATEGORIES.flatMap((category) =>
+          items: categories.flatMap((category) =>
             category.plans.filter((plan) => !plan.startingAt).map((plan) => ({
               name: `${category.copy[lang].title} — ${plan.name}`,
               description: plan.copy[lang].summary,
@@ -181,7 +197,7 @@ const MaintenancePartnerships = () => {
         ]));
       },
     );
-  }, [ro, lang, path, faq, cheapest]);
+  }, [ro, lang, path, faq, cheapest, categories]);
 
   const steps = ro
     ? [
@@ -225,33 +241,33 @@ const MaintenancePartnerships = () => {
 
   const stats = ro
     ? [
-        { value: String(SUBSCRIPTION_CATEGORIES.length), label: "categorii de servicii" },
-        { value: String(SUBSCRIPTION_CATEGORIES.reduce((sum, category) => sum + category.plans.length, 0)), label: "planuri lunare" },
+        { value: String(categories.length), label: "categorii de servicii" },
+        { value: String(categories.reduce((sum, category) => sum + category.plans.length, 0)), label: "planuri lunare" },
         { value: "0 lei", label: "audit SEO & AI inițial" },
-        { value: "10%", label: "reducere SEO + Ads" },
+        { value: String(productPlans.length), label: "planuri pentru dezvoltatori și agenții" },
       ]
     : [
-        { value: String(SUBSCRIPTION_CATEGORIES.length), label: "service categories" },
-        { value: String(SUBSCRIPTION_CATEGORIES.reduce((sum, category) => sum + category.plans.length, 0)), label: "monthly plans" },
+        { value: String(categories.length), label: "service categories" },
+        { value: String(categories.reduce((sum, category) => sum + category.plans.length, 0)), label: "monthly plans" },
         { value: "0 RON", label: "initial SEO & AI audit" },
-        { value: "10%", label: "SEO + Ads discount" },
+        { value: String(productPlans.length), label: "developer and agency plans" },
       ];
 
   const quickNavItems = useMemo<QuickNavItem[]>(() => [
     { id: "prezentare", label: ro ? "Prezentare" : "Overview", icon: HeartHandshake },
     { id: "cum-functioneaza", label: ro ? "Cum funcționează" : "How it works", icon: ListChecks },
-    ...SUBSCRIPTION_CATEGORIES.map((category) => ({
-      id: sectionId(category.key),
+    ...displayCategories.map(category => category === "developer"
+      ? { id: productPlansId, label: productPlansTitle, icon: Boxes }
+      : { id: sectionId(category.key),
       label: category.copy[lang].title,
       icon: CATEGORY_ICONS[category.icon],
-    })),
-    { id: productPlansId, label: productPlansTitle, icon: Boxes },
+    }),
     { id: "comparatie", label: ro ? "Comparație" : "Comparison", icon: BarChart3 },
     { id: "mentenanta-lunara", label: ro ? "Activități lunare" : "Monthly work", icon: Activity },
     { id: "facturare", label: ro ? "Facturare" : "Billing", icon: CreditCard },
     { id: "faq", label: "FAQ", icon: MessageCircle },
     { id: "contact", label: "Contact", icon: ArrowRight },
-  ], [lang, ro, productPlansTitle]);
+  ], [lang, ro, productPlansTitle, displayCategories]);
 
   return (
     <>
@@ -299,8 +315,8 @@ const MaintenancePartnerships = () => {
               </h1>
               <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-foreground/75 md:text-lg">
                 {ro
-                  ? "Compară planurile de mentenanță, SEO și Ads sau alege accesul la biblioteca de produse digitale AVYRON."
-                  : "Compare maintenance, SEO and Ads plans or choose access to the AVYRON digital product library."}
+                  ? "Compară planurile de mentenanță, SEO, Social Media Manager și Ads sau alege accesul la biblioteca de produse digitale AVYRON."
+                  : "Compare maintenance, SEO, Social Media Manager and Ads plans or choose access to the AVYRON digital product library."}
               </p>
 
               <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
@@ -323,7 +339,15 @@ const MaintenancePartnerships = () => {
 
               {/* Sări direct la tipul tău de produs */}
               <div className="mx-auto mt-6 grid max-w-3xl grid-cols-2 gap-2 sm:mt-8 sm:grid-cols-4">
-                {SUBSCRIPTION_CATEGORIES.map((category) => {
+                {displayCategories.map((category) => {
+                  if (category === "developer") return (
+                    <a key="developer" href={`#${productPlansId}`} className="inline-flex items-center gap-2.5 rounded-2xl border border-brand/25 bg-brand/[0.06] px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-brand/10">
+                      <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-brand to-brand-2 text-white">
+                        <Boxes className="size-3.5" aria-hidden />
+                      </span>
+                      {productPlansTitle}
+                    </a>
+                  );
                   const Icon = CATEGORY_ICONS[category.icon];
                   const min = Math.min(...category.plans.map((plan) => plan.priceCents));
                   return (
@@ -344,12 +368,7 @@ const MaintenancePartnerships = () => {
                     </a>
                   );
                 })}
-                <a href={`#${productPlansId}`} className="inline-flex items-center gap-2.5 rounded-2xl border border-brand/25 bg-brand/[0.06] px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-brand/10">
-                  <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-brand to-brand-2 text-white">
-                    <Boxes className="size-3.5" aria-hidden />
-                  </span>
-                  {productPlansTitle}
-                </a>
+
               </div>
 
               <dl className="mx-auto mt-9 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4">
@@ -401,7 +420,24 @@ const MaintenancePartnerships = () => {
         </section>
 
         {/* Abonamente pe tip de produs */}
-        {SUBSCRIPTION_CATEGORIES.map((category) => {
+        {displayCategories.map((category) => {
+          if (category === "developer") return (
+            <section key="developer" id={productPlansId} aria-labelledby="product-plans-title" className="relative mx-auto max-w-6xl scroll-mt-24 px-4 py-10 sm:py-12">
+              <div className="rounded-3xl border border-brand/20 bg-gradient-to-br from-brand/[0.08] to-card p-4 sm:p-7">
+                <h2 id="product-plans-title" className="text-center font-display text-2xl font-extrabold md:text-3xl">{productPlansTitle}</h2>
+                <p className="mx-auto mt-2 max-w-xl text-center text-sm leading-relaxed text-foreground/75">
+                  {ro ? "Acces la componente, secțiuni și șabloane. Începi gratuit sau alegi un plan anual din catalog." : "Access components, sections and templates. Start free or choose an annual plan from the catalogue."}
+                </p>
+                <PartnerPlanCarousel plans={productPlans} lang={lang} />
+                <div className="mt-5 flex justify-center">
+                  <a href={productPlansHref} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-brand/30 px-4 py-2 text-sm font-semibold hover:bg-brand/10">
+                    {ro ? "Detalii și activare în Produse" : "Plan details and activation in Products"}
+                    <ArrowRight className="size-4" aria-hidden />
+                  </a>
+                </div>
+              </div>
+            </section>
+          );
           const Icon = CATEGORY_ICONS[category.icon];
           const copy = category.copy[lang];
           const min = Math.min(...category.plans.map((plan) => plan.priceCents));
@@ -439,7 +475,7 @@ const MaintenancePartnerships = () => {
                       ))}
                       <span className="inline-flex items-center gap-1.5">
                         <Clock className="size-3" aria-hidden />
-                        {ro ? "3 trepte" : "3 tiers"}
+                        {category.plans.length} {ro ? "trepte" : "tiers"}
                       </span>
                     </div>
                   </div>
@@ -450,7 +486,7 @@ const MaintenancePartnerships = () => {
                       prices={{ primary, secondary, converted }}
                       onSelect={(plan, planCategory) => {
                         trackEvent("subscription_select", { sku: plan.sku, category: planCategory.key, tier: plan.tier });
-                        if (!planCategory.inquiryOnly) setSelection({ plan, category: planCategory });
+                        if (!planCategory.inquiryOnly) setSelectedSku(plan.sku);
                       }}
                     />
                   </div>
@@ -467,40 +503,9 @@ const MaintenancePartnerships = () => {
           );
         })}
 
-        <section id={productPlansId} aria-labelledby="product-plans-title" className="relative mx-auto max-w-6xl scroll-mt-24 px-4 py-10 sm:py-12">
-          <div className="rounded-3xl border border-brand/20 bg-gradient-to-br from-brand/[0.08] to-card p-4 sm:p-7">
-            <h2 id="product-plans-title" className="text-center font-display text-2xl font-extrabold md:text-3xl">{productPlansTitle}</h2>
-            <p className="mx-auto mt-2 max-w-xl text-center text-sm leading-relaxed text-foreground/75">
-              {ro ? "Acces la componente, secțiuni și șabloane. Începi gratuit sau alegi un plan anual din catalog." : "Access components, sections and templates. Start free or choose an annual plan from the catalogue."}
-            </p>
-            <ul className="mt-5 grid gap-3 sm:grid-cols-3">
-              {productPlans.map(plan => (
-                <li key={plan.id} className="min-w-0 rounded-2xl border border-foreground/10 bg-background/65 p-4">
-                  <h3 className="font-display font-bold">{plan.name}</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-foreground/75">{plan.tagline[lang]}</p>
-                  <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
-                    <strong className="font-display text-xl tabular-nums">{productPrice(plan.priceRon)}</strong>
-                    {plan.priceEur > 0 && <span className="text-xs tabular-nums text-foreground/70">{productEuroPrice(plan.priceEur)}</span>}
-                  </p>
-                  <p className="mt-2 text-sm text-foreground/75">{plan.access[lang]}</p>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-5 flex justify-center">
-              <a href={productPlansHref} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-brand/30 px-4 py-2 text-sm font-semibold hover:bg-brand/10">
-                {ro ? "Detalii și activare în Produse" : "Plan details and activation in Products"}
-                <ArrowRight className="size-4" aria-hidden />
-              </a>
-            </div>
-          </div>
-        </section>
 
-        <aside className="mx-auto max-w-6xl px-4 py-8">
-          <div className="flex flex-col gap-4 rounded-3xl border border-teal-300/20 bg-gradient-to-r from-teal-500/[0.08] to-orange-500/[0.08] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-            <div><p className="font-mono text-[10px] uppercase tracking-[0.2em] text-teal-600 dark:text-teal-300">SEO + ADS / AVYRON OS</p><h2 className="mt-2 font-display text-xl font-bold">{ro ? "10% reducere când contractezi ambele servicii" : "10% off when you contract both services"}</h2><p className="mt-2 max-w-2xl text-sm leading-relaxed text-foreground/70">{ro ? "Reducerea se confirmă în oferta comună. Monitorizarea AI și raportarea sunt incluse; bugetul publicitar se achită separat. Poți adăuga extraopțiuni în Configuratorul AVYRON." : "The discount is confirmed in a combined proposal. AI-assisted monitoring and reporting are included; media spend is paid separately. Add extras in the AVYRON Configurator."}</p></div>
-            <Link to={ro ? "/configurator" : "/en/configurator"} className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-foreground/20 px-4 py-2.5 text-sm font-semibold hover:border-brand hover:text-brand">{ro ? "Alege extraopțiuni" : "Choose extras"}<ArrowRight className="size-4" aria-hidden /></Link>
-          </div>
-        </aside>
+
+
 
         <section id="comparatie" aria-labelledby="comparison-title" className="relative mx-auto max-w-6xl scroll-mt-28 px-4 py-9 sm:py-14">
           <h2 id="comparison-title" className="text-center font-display text-2xl font-extrabold md:text-3xl">
@@ -514,7 +519,7 @@ const MaintenancePartnerships = () => {
           <div className="mt-6 overflow-hidden rounded-2xl border border-foreground/10 bg-card sm:mt-8 sm:rounded-3xl">
             <table role="table" className="block w-full text-sm sm:table sm:table-fixed sm:border-collapse">
               <caption className="sr-only">
-                {ro ? "Comparație între planurile lunare de servicii și planurile de produse digitale" : "Comparison of monthly service plans and digital product plans"}
+                {ro ? "Comparație între abonamentele lunare și planurile pentru dezvoltatori și agenții" : "Comparison of monthly service plans and developer and agency plans"}
               </caption>
               <thead role="rowgroup" className="hidden bg-foreground/[0.04] sm:table-header-group">
                 <tr role="row" className="text-left">
@@ -527,7 +532,26 @@ const MaintenancePartnerships = () => {
                 </tr>
               </thead>
               <tbody role="rowgroup" className="block sm:table-row-group">
-                {SUBSCRIPTION_CATEGORIES.map(category => {
+                {displayCategories.map(category => {
+                  if (category === "developer") return (
+                    <tr key="developer" role="row" className="grid grid-cols-3 bg-brand/[0.06] sm:table-row">
+                      <th scope="row" role="rowheader" className="col-span-3 bg-brand/[0.07] px-3 py-2 text-left text-xs font-semibold sm:bg-transparent sm:px-4 sm:py-3 sm:text-sm">
+                        <a href={`#${productPlansId}`} className="inline-flex items-center gap-2 hover:underline">
+                          <span className="grid size-6 shrink-0 place-items-center rounded-md bg-gradient-to-br from-brand to-brand-2 text-white sm:size-7">
+                            <Boxes className="size-3.5" aria-hidden />
+                          </span>
+                          {productPlansTitle}
+                        </a>
+                      </th>
+                      {productPlans.map(plan => (
+                        <td key={plan.id} role="cell" className="min-w-0 border-l border-foreground/10 p-2 text-xs first-of-type:border-l-0 sm:border-l-0 sm:px-4 sm:py-3 sm:text-sm">
+                          <span className="block break-words text-[11px] font-medium leading-tight text-foreground/75">{plan.name}</span>
+                          <span className="mt-1 block font-display font-bold leading-tight tabular-nums">{productPrice(plan.priceRon)}</span>
+                          {plan.priceEur > 0 && <span className="mt-1 block text-[10px] leading-tight tabular-nums text-foreground/70">{productEuroPrice(plan.priceEur)}</span>}
+                        </td>
+                      ))}
+                    </tr>
+                  );
                   const Icon = CATEGORY_ICONS[category.icon];
                   return (
                     <tr key={category.key} role="row" className="grid grid-cols-3 border-b border-foreground/10 sm:table-row">
@@ -539,35 +563,21 @@ const MaintenancePartnerships = () => {
                           {category.copy[lang].title}
                         </a>
                       </th>
-                      {category.plans.map(plan => (
-                        <td key={plan.key} role="cell" className="min-w-0 border-l border-foreground/10 p-2 text-xs first-of-type:border-l-0 sm:border-l-0 sm:px-4 sm:py-3 sm:text-sm">
+                      {(["plus", "pro", "proactiv"] as const).map(tier => {
+                        const plan = category.plans.find(item => item.tier === tier);
+                        if (!plan) return <td key={tier} className="p-2 text-muted-foreground" aria-label={ro ? "Indisponibil" : "Unavailable"}>—</td>;
+                        return <td key={plan.key} role="cell" className="min-w-0 border-l border-foreground/10 p-2 text-xs first-of-type:border-l-0 sm:border-l-0 sm:px-4 sm:py-3 sm:text-sm">
                           <span className="block break-words text-[11px] font-medium leading-tight text-foreground/75">{plan.name}</span>
                           <span className="mt-1 block font-display font-bold leading-tight tabular-nums">{plan.startingAt ? (ro ? "de la " : "from ") : ""}{primary(plan.priceCents)}</span>
                           <span className="mt-1 block text-[10px] leading-tight text-foreground/70">
                             {converted ? `${ro ? "facturat" : "billed"} ` : "≈ "}{secondary(plan.priceCents)}
                           </span>
-                        </td>
-                      ))}
+                        </td>;
+                      })}
                     </tr>
                   );
                 })}
-                <tr role="row" className="grid grid-cols-3 bg-brand/[0.06] sm:table-row">
-                  <th scope="row" role="rowheader" className="col-span-3 bg-brand/[0.07] px-3 py-2 text-left text-xs font-semibold sm:bg-transparent sm:px-4 sm:py-3 sm:text-sm">
-                    <a href={`#${productPlansId}`} className="inline-flex items-center gap-2 hover:underline">
-                      <span className="grid size-6 shrink-0 place-items-center rounded-md bg-gradient-to-br from-brand to-brand-2 text-white sm:size-7">
-                        <Boxes className="size-3.5" aria-hidden />
-                      </span>
-                      {productPlansTitle}
-                    </a>
-                  </th>
-                  {productPlans.map(plan => (
-                    <td key={plan.id} role="cell" className="min-w-0 border-l border-foreground/10 p-2 text-xs first-of-type:border-l-0 sm:border-l-0 sm:px-4 sm:py-3 sm:text-sm">
-                      <span className="block break-words text-[11px] font-medium leading-tight text-foreground/75">{plan.name}</span>
-                      <span className="mt-1 block font-display font-bold leading-tight tabular-nums">{productPrice(plan.priceRon)}</span>
-                      {plan.priceEur > 0 && <span className="mt-1 block text-[10px] leading-tight tabular-nums text-foreground/70">{productEuroPrice(plan.priceEur)}</span>}
-                    </td>
-                  ))}
-                </tr>
+
               </tbody>
             </table>
           </div>
@@ -727,8 +737,8 @@ const MaintenancePartnerships = () => {
       </main>
 
       <Suspense fallback={null}>
-        {selection && (
-          <PlanCheckout selection={selection} pagePath={pathname} onClose={() => setSelection(null)} />
+        {selectedCategory && selectedPlan && (
+          <PlanCheckout selection={{ category: selectedCategory, plan: selectedPlan }} pagePath={pathname} onClose={() => setSelectedSku(null)} />
         )}
       </Suspense>
     </>

@@ -128,7 +128,7 @@ test.describe("public SEO routes", () => {
 
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     const desktopNav = page.locator("header[data-home-header] nav ul");
-    await expect(desktopNav.locator("li")).toHaveText(["Servicii", "Studio Brand", "Produse", "Abonamente", "Despre noi", "Blog"]);
+    await expect(desktopNav.locator("li")).toHaveText(["Servicii", "Studio", "Produse", "Abonamente", "Unelte", "Despre noi", "Blog"]);
     await expect(page.locator("header").getByRole("link", { name: "Exemplu Gratuit", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Messenger Facebook" })).toHaveCount(0);
 
@@ -146,7 +146,7 @@ test.describe("public SEO routes", () => {
     const studioCard = page.getByTestId("studio-card");
     const productsCard = page.getByTestId("products-card");
     const blogCard = page.getByTestId("blog-card");
-    const aboutCard = page.getByTestId("about-card");
+    const toolsCard = page.getByTestId("tools-card");
     await servicesCard.scrollIntoViewIfNeeded();
     await expect(servicesCard).toHaveAttribute("href", "/servicii");
     await expect(servicesCard).toContainText("Servicii");
@@ -154,9 +154,9 @@ test.describe("public SEO routes", () => {
     await expect(studioCard).toHaveAttribute("href", "/studio");
     await expect(productsCard).toHaveAttribute("href", "/produse");
     await expect(blogCard).toHaveAttribute("href", "/blog");
-    await expect(aboutCard).toHaveAttribute("href", "/despre-noi");
-    await expect(aboutCard).toContainText("Despre Noi");
-    await expect(aboutCard).toContainText("Echipa și felul în care lucrăm");
+    await expect(toolsCard).toHaveAttribute("href", "/unelte");
+    await expect(page.locator("#descopera-avyron a").last()).toHaveAttribute("href", "/blog");
+    await expect(page.getByTestId("about-card")).toHaveCount(0);
     const cardsBox = await servicesCard.boundingBox();
     const ctaBox = await page.locator("#cta").boundingBox();
     expect(cardsBox?.y).toBeGreaterThan(ctaBox?.y ?? 0);
@@ -228,8 +228,8 @@ test.describe("public SEO routes", () => {
     const logo = studio.getByRole("link", {name: "Creează un logo · Logo profesional"});
     await expect(logo).toHaveAttribute("href", "/logo-profesional");
     await logo.click();
-    await expect(page.locator("#logo-workshops").getByRole("link", {name:"Logo 2D"})).toBeVisible();
-    await expect(page.locator("#logo-workshops").getByRole("link", {name:"Logo 3D"})).toHaveAttribute("href", "/produse/logo/logo-studio-3d");
+    await expect(page.locator("#logo-workshops").getByRole("link", {name:"Deschide atelierul 2D"})).toBeVisible();
+    await expect(page.locator("#logo-workshops").getByRole("link", {name:"Explorează atelierul 3D"})).toHaveAttribute("href", "/produse/logo/logo-studio-3d");
     await page.getByText("Direcție creativă cu AI",{exact:true}).click();
     await expect(page.getByRole("link",{name:"Intră în cont pentru o sugestie"})).toHaveAttribute("href","/auth");
     await expect(page.getByRole("button",{name:"Sugerează-mi o idee"})).toHaveCount(0);
@@ -276,11 +276,11 @@ test.describe("public SEO routes", () => {
     const primaryRowBox = await primaryRow.boundingBox();
     expect(primaryRowBox?.width).toBeLessThanOrEqual(1024);
     await expect(footer.getByRole("link", { name: /Exemplu Gratuit.*Personalizat/ })).toHaveCount(0);
-    const footerNavLinks = footer.locator("nav a");
-    await expect(footerNavLinks).toHaveCount(12);
+    const footerNavLinks = footer.locator(".avy-footer-pills a");
+    await expect(footerNavLinks).toHaveCount(13);
     await expect(footer.getByRole('link',{name:'Parteneri',exact:true})).toHaveAttribute('href','/parteneri');
     await expect(footer.locator('a[href^="/exemple/"]')).toHaveCount(0);
-    expect((await footerNavLinks.allTextContents()).slice(0, 10)).toEqual(["AVY Studio", "Blog", "Produse", "Servicii", "Despre Noi", "Abonamente", "Bibliotecă", "Parteneri", "Portofoliu", "Contact"]);
+    expect(await footerNavLinks.allTextContents()).toEqual(["AVY Studio", "Blog", "Produse", "Unelte", "Servicii", "Despre Noi", "Configurator", "Cariere", "Abonamente", "Bibliotecă", "Parteneri", "Portofoliu", "Contact"]);
     const cookieButton = footer.getByRole("button", { name: "Setări cookie", exact: true });
     const termsLink = footer.getByRole("link", { name: "Termeni de utilizare", exact: true });
     await expect(termsLink).toHaveAttribute("href", "/termeni");
@@ -453,16 +453,12 @@ test.describe("public SEO routes", () => {
     }
   });
 
-  test("audit remains in the product overview and continues in the request form", async ({ page }) => {
+  test("audit launches the compliance scanner from services and legacy links", async ({ page }) => {
     await page.goto("/servicii");
-    await page.getByRole("link", { name: "Vreau auditul", exact: true }).click();
-    await expect(page).toHaveURL(/\/\?request=audit#cta$/);
-    await expect(page.locator("#cta form")).toBeVisible();
-    await expect(page.locator("#description")).toHaveValue(/audit/i);
-
+    await page.getByRole("link", { name: "Scanează website-ul", exact: true }).click();
+    await expect(page.getByLabel("Adresa website-ului")).toBeVisible();
     await page.goto("/produse/audit-website");
-    await expect(page).toHaveURL(/\/\?request=audit#cta$/);
-    await expect(page.locator("#cta form")).toBeVisible();
+    await expect(page.getByLabel("Adresa website-ului")).toBeVisible();
   });
 
   test("audit and product detail layouts stay compact on mobile", async ({ page }) => {
@@ -470,7 +466,7 @@ test.describe("public SEO routes", () => {
     await page.goto("/servicii");
 
     const audit = page.getByTestId("free-audit-card");
-    await expect(audit.getByRole("heading", { name: "Audit Produs Digital — gratuit", exact: true })).toBeVisible();
+    await expect(audit.getByRole("heading", { name: "Audit de conformitate website", exact: true })).toBeVisible();
     await expect(page.getByTestId("audit-coverage-list").locator("li")).toHaveCount(5);
     expect((await audit.boundingBox())!.height).toBeLessThan(500);
 
@@ -583,18 +579,20 @@ test.describe("public SEO routes", () => {
     await page.getByRole("button", { name: "Meniu" }).click();
     const menu = page.getByTestId("mobile-nav-menu");
     await expect(menu.getByRole("link", { name: "Produse" })).toHaveAttribute("href", "/produse");
-    await expect(menu.getByRole("link", { name: /Exemplu Gratuit.*Personalizat/ })).toBeVisible();
+    await expect(menu.getByRole("link", { name: /Exemplu Gratuit.*Personalizat/ })).toHaveCount(0);
     await expect(menu.getByRole("link", { name: "Despre noi", exact: true })).toHaveAttribute("href", "/despre-noi");
     const menuLabels = await menu.locator("a").evaluateAll((links) => links.map((link) => link.textContent?.trim()).filter(Boolean));
-    expect(menuLabels.slice(0, 6)).toEqual(["Servicii", "Studio Brand", "Produse", "Abonamente", "Despre noi", "Blog"]);
-    await expect(menu.getByRole("link").last()).toHaveAttribute("href", "/auth");
+    expect(menuLabels.slice(0, 7)).toEqual(["Servicii", "Studio", "Produse", "Abonamente", "Unelte", "Despre noi", "Blog"]);
+    expect(menuLabels.slice(7)).toEqual(["Parteneri", "Portofoliu", "Conectează-te / Înregistrează-te", "Apel", "Email", "WhatsApp"]);
     expect(menuLabels).not.toContain("FAQ");
 
     await page.mouse.click(4, 700);
     await expect(menu).toBeHidden();
     await page.getByRole("button", { name: "Meniu" }).click();
 
-    await menu.getByRole("link", { name: /Exemplu Gratuit.*Personalizat/ }).click();
+    await menu.getByRole("link", { name: "Unelte", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Unelte", exact: true })).toBeVisible();
+    await page.goto("/#cta");
     await expect(page.getByTestId("floating-contact-bar").getByRole("link")).toHaveCount(3);
     const background = await page.getByTestId("cta-visual-panel").evaluate((node) => getComputedStyle(node).backgroundImage);
     expect(background).toContain("gradient");

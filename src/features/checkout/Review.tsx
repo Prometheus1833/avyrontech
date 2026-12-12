@@ -209,6 +209,7 @@ export default function Review({
               Am înregistrat plata{" "}
               {order.tender === "avy" ? "cu credite AVY " : ""}în AVYRON.
               Păstrează confirmarea primită prin e-mail.
+              {lines.some(l=>l.sku==="avy-compliance-report")&&<Link className="block underline" to={"/servicii/audit-website?report="+order.id+"#audit-results"}>Deschide raportul de conformitate</Link>}
             </p>
           ) : order.status === "refunded" ? (
             <p>Plata a fost rambursată.</p>

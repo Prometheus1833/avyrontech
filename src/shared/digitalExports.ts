@@ -34,11 +34,11 @@ export const studioExports = {
     en: "Printable digital menu",
     formats: ["html", "txt"],
     fields: [
-      ["name", "Numele localului", "Restaurant name"],
+      ["name", "Titlul meniului", "Menu title"],
       [
         "lines",
-        "Preparate și prețuri, câte unul pe rând",
-        "Dishes and prices, one per line",
+        "Poziții și prețuri, câte una pe rând",
+        "Items and prices, one per line",
       ],
     ],
   },

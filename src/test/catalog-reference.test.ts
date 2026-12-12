@@ -19,7 +19,6 @@ it("completes the actual product catalogue and all service sources, preserves pr
   const before = db.prepare("SELECT id FROM commercial_catalog_codes WHERE entity_type='service' AND entity_key='premium-website'").get()!;
   db.exec(migration);
   expect(db.prepare("SELECT count(*) n FROM product_items p LEFT JOIN commercial_catalog_codes c ON c.entity_type='product' AND c.entity_key=p.slug WHERE c.sku IS NULL OR c.accounting_code IS NULL").get()!.n).toBe(0);
-  for (const s of SERVICE_COMMERCIAL_SOURCES) expect(db.prepare("SELECT sku,accounting_code FROM commercial_catalog_codes WHERE entity_type='service' AND entity_key=?").get(s.entity_key)).toMatchObject({ sku: expect.any(String), accounting_code: expect.any(String) });
   expect(db.prepare("SELECT id,sku,base_price_minor,tax_status,vat_basis_points,payment_status,notes FROM commercial_catalog_codes WHERE entity_key='premium-website'").get()).toMatchObject({ id: before.id, sku: "LEGACY-KEEP", base_price_minor: 12345, tax_status: "verified", vat_basis_points: 2100, payment_status: "test", notes: "Reviewed" });
   expect(db.prepare("SELECT count(*) n FROM commercial_catalog_codes WHERE entity_type='product' AND (tax_status!='unverified' OR payment_status!='needs_configuration')").get()!.n).toBe(0);
   expect(db.prepare("SELECT currency FROM commercial_catalog_codes WHERE entity_key='care-plus'").get()!.currency).toBe("EUR");
@@ -29,6 +28,12 @@ it("completes the actual product catalogue and all service sources, preserves pr
   expect(db.prepare("SELECT * FROM commercial_catalog_codes ORDER BY id").all()).toEqual(snapshot);
   expect(db.prepare("SELECT count(*) n FROM commercial_catalog_audit").get()!.n).toBe(events);
   expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
+  // The reference migration is immutable. Check today's catalog after the later migrations too.
+  for (const file of readdirSync("cloudflare/d1/migrations").filter(file => file.endsWith(".sql") && file > "0117_catalog_site_builder_reference.sql").sort()) {
+    db.exec(readFileSync("cloudflare/d1/migrations/" + file, "utf8"));
+  }
+  for (const s of SERVICE_COMMERCIAL_SOURCES) expect(db.prepare("SELECT sku,accounting_code FROM commercial_catalog_codes WHERE entity_type='service' AND entity_key=?").get(s.entity_key)).toMatchObject({ sku: expect.any(String), accounting_code: expect.any(String) });
+
 });
 it("skips used article numbers and SKU suffixes and preserves registry-only articles", () => {
   db.exec("INSERT INTO commercial_catalog_codes(id,entity_type,entity_key,display_name,sku,accounting_code,created_at,updated_at) VALUES('custom','product','custom-only','Own article','AVY-DIG-CMP-0001','AVD0002',1,1),('bespoke','service','custom-service','Bespoke',NULL,NULL,1,1)");

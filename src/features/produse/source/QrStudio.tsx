@@ -55,7 +55,9 @@ const FIELDS: Record<QrKind, Array<{ key: string; label: string }>> = {
   ],
 };
 
-export function QrStudio({ accent = "#0b0d16", background = "#ffffff" }: { accent?: string; background?: string }) {
+const EN_LABELS: Record<string,string> = {"value": "Address", "ssid": "Network name", "password": "Password", "firstName": "First name", "lastName": "Last name", "org": "Organization", "phone": "Phone", "email": "Email"};
+
+export function QrStudio({ lang = "ro", accent = "#0b0d16", background = "#ffffff" }: { lang?: "ro" | "en"; accent?: string; background?: string }) {
   const [kind, setKind] = useState<QrKind>("link");
   const [data, setData] = useState<Record<string, string>>({ value: "https://avyron.ro" });
   const [fg, setFg] = useState(accent);
@@ -63,7 +65,7 @@ export function QrStudio({ accent = "#0b0d16", background = "#ffffff" }: { accen
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const payload = useMemo(() => qrPayload(kind, data), [kind, data]);
-  const matrix = useMemo(() => (payload ? qrMatrix(payload) : []), [payload]);
+  const matrix = useMemo(() => { try { return payload ? qrMatrix(payload) : []; } catch { return []; } }, [payload]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -115,6 +117,7 @@ export function QrStudio({ accent = "#0b0d16", background = "#ffffff" }: { accen
   const field: React.CSSProperties = { width: "100%", borderRadius: 10, border: "1px solid rgba(255,255,255,.14)", background: "rgba(255,255,255,.06)", color: "#fff", padding: "6px 9px", fontSize: 12 };
   const btn: React.CSSProperties = { borderRadius: 999, border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.05)", color: "#fff", padding: "5px 11px", fontSize: 11.5, cursor: "pointer" };
 
+  const label = (f: { key: string; label: string }) => lang === "en" ? kind === "text" ? "Text" : EN_LABELS[f.key] ?? f.label : f.label;
   return (
     <div style={{ display: "grid", gap: 10, gridTemplateColumns: "minmax(0,1fr) auto", alignItems: "start", color: "#fff", fontSize: 12 }}>
       <div style={{ display: "grid", gap: 7 }}>
@@ -135,20 +138,21 @@ export function QrStudio({ accent = "#0b0d16", background = "#ffffff" }: { accen
           ))}
         </div>
         {FIELDS[kind].map((f) => (
-          <input key={f.key} aria-label={f.label} placeholder={f.label} value={data[f.key] ?? ""} onChange={(e) => setData({ ...data, [f.key]: e.target.value })} style={field} />
+          <input key={f.key} aria-label={label(f)} placeholder={label(f)} value={data[f.key] ?? ""} onChange={(e) => setData({ ...data, [f.key]: e.target.value })} style={field} />
         ))}
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <input type="color" value={fg} onChange={(e) => setFg(e.target.value)} aria-label="Culoare cod" style={{ width: 28, height: 24, border: 0, background: "none" }} />
-          <input type="color" value={bg} onChange={(e) => setBg(e.target.value)} aria-label="Culoare fundal" style={{ width: 28, height: 24, border: 0, background: "none" }} />
-          <button type="button" onClick={() => save("png")} style={btn}>
+          <input type="color" value={fg} onChange={(e) => setFg(e.target.value)} aria-label={(lang === "en" ? "Code color" : "Culoare cod")} style={{ width: 28, height: 24, border: 0, background: "none" }} />
+          <input type="color" value={bg} onChange={(e) => setBg(e.target.value)} aria-label={(lang === "en" ? "Background color" : "Culoare fundal")} style={{ width: 28, height: 24, border: 0, background: "none" }} />
+          <button type="button" disabled={!matrix.length} onClick={() => save("png")} style={btn}>
             PNG
           </button>
-          <button type="button" onClick={() => save("svg")} style={btn}>
+          <button type="button" disabled={!matrix.length} onClick={() => save("svg")} style={btn}>
             SVG
           </button>
         </div>
       </div>
-      <canvas ref={canvasRef} aria-label="Cod QR generat" style={{ width: 120, height: 120, borderRadius: 12, background: bg }} />
+      {!matrix.length && <p role="status">{(lang === "en" ? "Enter a value or shorten the text." : "Introdu un conținut valid sau scurtează textul.")}</p>}
+      <canvas hidden={!matrix.length} ref={canvasRef} aria-label={(lang === "en" ? "Generated QR code" : "Cod QR generat")} style={{ width: 120, height: 120, borderRadius: 12, background: bg }} />
     </div>
   );
 }

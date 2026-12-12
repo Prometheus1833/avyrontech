@@ -20,6 +20,7 @@ export function footerAction(pathname: string, lang: Lang): FooterAction | null 
   if (is(SERVICE_ROUTES.qa)) return action("qa", "Discutăm despre testare", "Discuss your testing needs", "Scop și pașii următori", "Scope and next steps", "#cta");
   if (is(SERVICE_ROUTES.seoAi) || is(SERVICE_ROUTES.digitalMarketing)) return action("growth", "Discutăm despre obiective", "Discuss your goals", "O propunere pentru afacerea ta", "A proposal for your business", "#growth-cta-title");
   if ([SERVICE_ROUTES.website, SERVICE_ROUTES.logo3d, SERVICE_ROUTES.socialIdentity, SERVICE_ROUTES.onlineStore, SERVICE_ROUTES.apps, SERVICE_ROUTES.automationAi].some(is)) return action("service", "Discutăm despre proiectul tău", "Let's discuss your project", "Detalii și contact", "Details and contact", "#contact");
+  if (path.startsWith("/unelte/") || path.startsWith("/en/tools/")) return action("tools", "Toate uneltele", "All tools", "Design, date și calcule", "Design, data and calculations", en ? "/en/tools" : "/unelte");
   const products = en ? "/en/products" : "/produse";
   if (productHubLocale(path)) return action("products", "Ghidul produselor", "Product guide", "Utilizare și licențe", "Usage and licences", `${products}/${en ? "guide" : "ghid"}`);
   if (path.startsWith("/produse/") || path.startsWith("/en/products/")) return action("products", "Toate produsele", "All products", "Explorează catalogul", "Explore the catalogue", products);

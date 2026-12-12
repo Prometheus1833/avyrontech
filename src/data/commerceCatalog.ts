@@ -6,6 +6,7 @@ export type CommerceCatalogItem = {
   type: CommerceItemType;
   name: string;
   unitPriceCents: number | null;
+  monthlyOnly?: boolean;
   referencePriceCents?: number | null;
   referenceCurrency?: string;
   priceModel?: string;
@@ -53,6 +54,9 @@ export const COMMERCE_CATALOG: readonly CommerceCatalogItem[] = [
   { sku: "sub-seo-essential", type: "subscription", name: "SEO & AI Performance and Visibility — Essential", unitPriceCents: 69_000, currency: "RON", billing: "monthly" },
   { sku: "sub-seo-growth", type: "subscription", name: "SEO & AI Performance and Visibility — Growth", unitPriceCents: 129_000, currency: "RON", billing: "monthly" },
   { sku: "sub-seo-premium", type: "subscription", name: "SEO & AI Performance and Visibility — Premium", unitPriceCents: 249_000, currency: "RON", billing: "monthly" },
+  { sku: "sub-social-start", type: "subscription", name: "Social Media Manager — Start", unitPriceCents: 49900, currency: "RON", billing: "monthly", monthlyOnly: true },
+  { sku: "sub-social-growth", type: "subscription", name: "Social Media Manager — Growth", unitPriceCents: 69900, currency: "RON", billing: "monthly", monthlyOnly: true },
+  { sku: "sub-social-max", type: "subscription", name: "Social Media Manager — Max", unitPriceCents: 99900, currency: "RON", billing: "monthly", monthlyOnly: true },
   { sku: "sub-ads-start", type: "subscription", name: "Digital Marketing & Ads — Ads Start", unitPriceCents: 99_000, currency: "RON", billing: "monthly" },
   { sku: "sub-ads-growth", type: "subscription", name: "Digital Marketing & Ads — Ads Growth", unitPriceCents: 169_000, currency: "RON", billing: "monthly" },
   { sku: "sub-ads-performance", type: "custom", name: "Digital Marketing & Ads — Ads Performance (de la)", unitPriceCents: null, currency: "RON", billing: "monthly" },
@@ -81,6 +85,7 @@ const SUBSCRIPTION_SERVICE_PREFIXES: Readonly<Record<string, readonly string[]>>
   "sub-ai-": ["ai-agent"],
   "sub-app-": ["apps"],
   "sub-seo-": ["seo-ai"],
+  "sub-social-": ["social-media-manager"],
   "sub-ads-": ["marketing-ads"],
 };
 

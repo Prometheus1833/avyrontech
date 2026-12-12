@@ -1,3 +1,4 @@
+import { isMenuFormat, menuFormats } from "@/shared/menuFormats";
 import { blankStudioContact } from "@/shared/studioQuoteServices";
 import { useRef, useState } from "react";
 
@@ -18,25 +19,27 @@ import { minimumPrintRun } from "@/shared/studioPrintBriefs";
 export default function ProductionEnquiry({
   item,
   en,
-  cardFields,
+  cardFields, menuFormat,
 }: {
   item: string;
   en: boolean;
   cardFields?: Record<string, string>;
+  menuFormat?: string;
 }) {
   return isPrintEnquiryService(item) ? (
-    <PrintEnquiry key={item} item={item} en={en} cardFields={cardFields} />
+    <PrintEnquiry key={item} item={item} en={en} cardFields={cardFields} menuFormat={menuFormat} />
   ) : null;
 }
 
 function PrintEnquiry({
   item,
   en,
-  cardFields,
+  cardFields, menuFormat,
 }: {
   item: PrintService;
   en: boolean;
   cardFields?: Record<string, string>;
+  menuFormat?: string;
 }) {
   const [quantity, setQuantity] = useState(String(minimumPrintRun(item) ?? 1));
   const [destination, setDestination] = useState("");
@@ -52,7 +55,9 @@ function PrintEnquiry({
     Number(quantity) <= 100000;
   const card =
     item === "carte-de-vizita" && cardFields ? cardGeometry(cardFields) : null;
-  const format = card ? card.w / 10 + " × " + card.h / 10 + " mm" : "";
+  const display = item === "meniu-digital" ? (isMenuFormat(menuFormat) ? menuFormat : "sheet") : undefined;
+  const menu = display && menuFormats[display];
+  const format = menu ? menu[2] + " × " + menu[3] + " mm" : card ? card.w / 10 + " × " + card.h / 10 + " mm" : "";
   const cardNote =
     card &&
     (en
@@ -75,7 +80,7 @@ function PrintEnquiry({
       className="my-5 max-w-2xl rounded-xl border bg-card p-5"
     >
       <h2 className="font-display text-xl font-semibold">{title}</h2>
-      <p className="my-2">{cardNote || notes[en ? 3 : 2]}</p>
+      <p className="my-2">{menu ? menu[en ? 1 : 0] + " · " + format : cardNote || notes[en ? 3 : 2]}</p>
       {minimumPrintRun(item) && (
         <p>
           {en ? "Enquiries from " : "Cereri de ofertă de la "}
@@ -123,7 +128,7 @@ function PrintEnquiry({
                 destination,
                 details,
                 format,
-                preferences,
+                preferences: display ? {...preferences,display} : preferences,
               });
               if (!config) return;
               if (!requestId.current) requestId.current = crypto.randomUUID();
@@ -154,7 +159,7 @@ function PrintEnquiry({
                 {en ? " and " : " și "}100000.
               </p>
             )}
-            {printOptions[item].map((field) => (
+            {printOptions[item].filter(field=>!display || field.key !== "display").map((field) => (
               <label key={field.key}>
                 {field.label[en ? 1 : 0]}
                 <select

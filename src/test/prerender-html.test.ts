@@ -166,7 +166,7 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
     expect(sitemap).toContain(
       "<image:loc>https://avyron.ro/og/produse/logo-studio-3d.jpg</image:loc>",
     );
-    expect(sitemap).not.toContain("<image:loc>https://avyron.ro/og/home.jpg</image:loc>");
+    expect(sitemap).toContain("<image:loc>https://avyron.ro/og/home.jpg</image:loc>");
     const locations = [...sitemap.matchAll(/<loc>https:\/\/avyron\.ro([^<]*)<\/loc>/g)].map((match) => match[1] || "/");
     const expected = PRERENDER_ROUTES.filter((route) => !isNoindexPath(route) && !DELEGATED_PUBLIC_ROUTES[route]);
     expect(new Set(locations).size).toBe(locations.length);
@@ -199,14 +199,15 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
   });
 
   it("ships distinct product content and reciprocal URLs for the favicon editor", () => {
-    const ro = "/produse/unelte/generator-favicon";
-    const en = "/en/products/tools/generator-favicon";
+    const ro = "/unelte/generator-favicon";
+    const en = "/en/tools/generator-favicon";
     expect(head(read(ro))).toContain("Generator favicon online gratuit");
     expect(head(read(en))).toContain("Free online favicon generator");
     expect(head(read(ro))).toContain(`hreflang="en" href="https://avyron.ro${en}"`);
     expect(head(read(en))).toContain(`hreflang="ro" href="https://avyron.ro${ro}"`);
     expect(read(ro)).toContain("Ce fișier favicon folosești pentru fiecare dispozitiv?");
-    expect(read("/produse")).toContain(`href="${ro}"`);
+    expect(read("/unelte")).toContain(`href="${ro}"`);
+    expect(read("/produse")).not.toContain(`href="${ro}"`);
   });
 
   it("keeps public metadata free of private implementation details", () => {
@@ -414,6 +415,6 @@ it.skipIf(!hasBuild)('prerenders the free example and latest blog before discove
   expect(start).toBeGreaterThan(html.indexOf('id="cta"'));expect(end).toBeGreaterThan(start);expect(html.indexOf('id="social"')).toBeGreaterThan(end);
   const preview=html.slice(start,end);expect(preview).toContain(`href="${base}"`);
   expect((preview.match(/class="avy-blog-preview-slide"/g)||[]).length).toBe(6);
-  expect(preview).toContain(`href="${base}/${route === '/' ? 'variante-produs-magazin-online-ux-seo' : 'ai-act-reguli-transparenta-2-august-2026'}"`);
+  expect(preview).toContain(`href="${base}/variante-produs-magazin-online-ux-seo"`);
  }
 });

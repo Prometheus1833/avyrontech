@@ -1,5 +1,6 @@
-import { ArrowUpRight, BookOpen, Layers, PenTool, ShoppingBag, UsersRound } from "lucide-react";
+import { ArrowUpRight, BookOpen, Layers, PenTool, ShoppingBag, Wrench } from "lucide-react";
 import { Link } from "react-router-dom";
+import { TOOL_BASE } from "@/features/produse/data/routes";
 import { STUDIO_PATH } from "@/features/avyStudio/registry";
 import { useLang } from "@/i18n/LanguageContext";
 
@@ -26,10 +27,18 @@ export default function HomepageQuickLinks() {
     {
       to: ro ? "/produse" : "/en/products",
       title: ro ? "Produse" : "Products",
-      detail: ro ? "Componente, șabloane și efecte" : "Components, templates and effects",
+      detail: ro ? "Logo Studio și identitate vizuală" : "Logo Studio and visual identity",
       icon: ShoppingBag,
       testId: "products-card",
       tone: "text-emerald-700 dark:text-emerald-300",
+    },
+    {
+      to: TOOL_BASE[lang],
+      title: ro ? "Unelte" : "Tools",
+      detail: ro ? "Design, calcule și verificări" : "Design, calculators and checks",
+      icon: Wrench,
+      testId: "tools-card",
+      tone: "text-fuchsia-700 dark:text-fuchsia-300",
     },
     {
       to: ro ? "/blog" : "/en/blog",
@@ -38,14 +47,6 @@ export default function HomepageQuickLinks() {
       icon: BookOpen,
       testId: "blog-card",
       tone: "text-rose-700 dark:text-rose-300",
-    },
-    {
-      to: ro ? "/despre-noi" : "/en/about",
-      title: ro ? "Despre Noi" : "About us",
-      detail: ro ? "Echipa și felul în care lucrăm" : "Our team and how we work",
-      icon: UsersRound,
-      testId: "about-card",
-      tone: "text-fuchsia-700 dark:text-fuchsia-300",
     },
   ];
 

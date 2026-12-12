@@ -274,7 +274,7 @@ const Services = () => {
                 {(ro ? auditInlineCopy.text_0098d765db9f.ro : auditInlineCopy.text_0098d765db9f.en)}
               </span>
               <Link
-                to={ro ? "/?request=audit#cta" : "/en?request=audit#cta"}
+                to={ro ? "/servicii/audit-website" : "/en/services/website-audit"}
                 onClick={() => trackEvent("audit_form_click", { location: "pricing_product" })}
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
               >

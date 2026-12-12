@@ -15,12 +15,12 @@ export default function CsvJsonDemo({ lang }: DemoProps) {
   const ro = lang === "ro";
   return (
     <div className="h-full w-full overflow-auto p-4">
-      <CsvJsonStudio
+      <CsvJsonStudio lang={lang}
         initialCsv={ro ? SAMPLE_RO : SAMPLE_EN}
         labels={
           ro
             ? undefined
-            : { drop: "Drop a CSV here or paste text", rows: "rows", json: "Download JSON", csv: "Download CSV", copy: "Copy JSON", copied: "Copied" }
+            : { drop: "Drop CSV or JSON here or paste data", rows: "rows", json: "Download JSON", csv: "Download CSV", copy: "Copy JSON", copied: "Copied" }
         }
       />
     </div>

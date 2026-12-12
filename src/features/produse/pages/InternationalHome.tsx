@@ -26,12 +26,7 @@ import "../produse.css";
 
 const Backdrop = lazyWithRetry(() => import("../components/Backdrop"));
 
-const FEATURED_SLUGS = [
-  "logo-studio-3d",
-  "calculator-cost-proiect",
-  "generator-json-ld",
-] as const;
-
+const FEATURED_SLUGS = ["logo-studio-3d"];
 const FEATURED_ITEMS = FEATURED_SLUGS
   .map((slug) => ITEM_BY_SLUG.get(slug))
   .filter((item): item is CatalogItem => Boolean(item));

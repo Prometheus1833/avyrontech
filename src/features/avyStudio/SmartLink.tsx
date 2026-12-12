@@ -12,10 +12,10 @@ const labels = {
   "meniu-digital": [
     "Meniu prin QR",
     "QR menu",
-    "Numele localului",
-    "Restaurant name",
-    "Preparate, prețuri și ingrediente",
-    "Dishes, prices and ingredients",
+    "Titlul meniului",
+    "Menu title",
+    "Poziții, prețuri și detalii",
+    "Items, prices and details",
   ],
   "carte-de-vizita": [
     "Smart Card prin QR",

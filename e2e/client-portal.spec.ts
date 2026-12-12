@@ -302,14 +302,14 @@ for (const width of [320, 390, 1440])
       animations: "disabled",
     });
   });
-for (const width of [320,1440]) test(`meniul personal păstrează ordinea cerută și Blogul Avyron înainte de deconectare la ${width}px`, async ({ page }, info) => {
+for (const width of [320,1440]) test(`meniul personal păstrează ordinea cerută cu Portofoliu ca ultimă destinație la ${width}px`, async ({ page }, info) => {
   await setup(page);await page.setViewportSize({width,height:950});
   await page.goto("/");
   await page.locator("header").first().getByRole("button", { name: "Profil", exact: true }).click();
   const menu = page.getByRole("menu");
-  const entries=[["AVY Studio",null],["Profil","profile"],["Servicii","catalog"],["Mentenanță / Abonamente","subscriptions"],["Plăți și Facturi","payments"],["Produse Development","collection"],["Documentele Mele","documents"],["Creează Logo",null],["Coș",null],["Suport Staff","tickets"]];
+  const entries=[["Studio",null],["Profil","profile"],["Servicii","catalog"],["Mentenanță / Abonamente","subscriptions"],["Unelte",null],["Plăți și Facturi","payments"],["Produse Development","collection"],["Documentele Mele","documents"],["Creează Logo",null],["Coș",null],["Suport Staff","tickets"]];
   expect((await menu.getByRole("menuitem").allTextContents()).slice(0,entries.length).map(t=>t.trim())).toEqual(entries.map(([label])=>label));
-  await expect(menu.getByRole("menuitem", { name: "AVY Studio", exact: true })).toHaveAttribute("href", "https://avyron.ro/studio");
+  await expect(menu.getByRole("menuitem", { name: "Studio", exact: true })).toHaveAttribute("href", "https://avyron.ro/studio");
   await expect(menu.getByRole("menuitem", { name: "Coș", exact: true })).toHaveAttribute("href", "/checkout");
   for(const [label,tab] of entries)if(tab)await expect(menu.getByRole("menuitem",{name:label!,exact:true})).toHaveAttribute("href",`/profil?tab=${tab}`);
   await expect(menu.getByRole("menuitem", { name: /AVY Core|Bibliotecă Agenție|AI AVY Prod|Proiecte AI|Financiar/ })).toHaveCount(0);
@@ -320,6 +320,10 @@ for (const width of [320,1440]) test(`meniul personal păstrează ordinea cerut�
   }, {message:"Meniul păstrează o coloană compactă după animația de deschidere"}).toBe(true);
   const menuBox=await menu.boundingBox();expect(menuBox!.width).toBeLessThanOrEqual(288);
   const blog=menu.getByRole("menuitem",{name:"Blogul Avyron",exact:true}),logout=menu.getByRole("menuitem",{name:"Deconectează-te",exact:true});
+  const lastItems = (await menu.getByRole("menuitem").allTextContents()).slice(-4);
+  expect(lastItems).toEqual(["Blogul Avyron", "Parteneri", "Portofoliu", "Deconectează-te"]);
+  await expect(menu.getByRole("menuitem", {name:"Parteneri",exact:true})).toHaveAttribute("href","https://avyron.ro/parteneri");
+  await expect(menu.getByRole("menuitem", {name:"Portofoliu",exact:true})).toHaveAttribute("href","https://avyron.ro/portofoliu");
   await blog.scrollIntoViewIfNeeded();await expect(blog).toHaveAttribute("href","https://avyron.ro/blog");
   const blogBox=await blog.boundingBox(),logoutBox=await logout.boundingBox();expect(blogBox!.y+blogBox!.height).toBeLessThanOrEqual(logoutBox!.y);expect(Math.abs(blogBox!.width-logoutBox!.width)).toBeLessThan(2);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:info.outputPath(`client-avatar-menu-${width}.png`),animations:"disabled"});
@@ -335,8 +339,8 @@ test("clientul poate citi documentul fără permisiune de descărcare", async ({
   await expect(page.getByRole("button", { name: "Descarcă Word", exact: true })).toHaveCount(0);
   expect(state.requests.some(p => p.includes("/export/"))).toBe(false);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  for (const label of ["Servicii", "Coș", "Produse"]) {
-    const caption = page.getByRole("navigation", { name: "Navigare mobilă", exact: true }).getByRole("button", { name: label, exact: true }).locator("span").last();
+  for (const label of ["Servicii", "Abonamente"]) {
+    const caption = page.getByRole("navigation", { name: "Navigare rapidă cont", exact: true }).getByRole("button", { name: label, exact: true }).locator("span").last();
     const metrics = await caption.evaluate(el => ({ fits: el.scrollWidth <= el.clientWidth + 1, text: el.textContent, scroll: el.scrollWidth, width: el.clientWidth, font: getComputedStyle(el).font, padding: getComputedStyle(el.parentElement!).padding }));
     expect(metrics.fits, JSON.stringify(metrics)).toBe(true);
   }

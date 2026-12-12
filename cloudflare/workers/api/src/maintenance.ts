@@ -3,7 +3,8 @@ import { Hono, type Context } from "hono";
 import { z } from "zod";
 import type { AppBindings } from "./types";
 import {
-  SUBSCRIPTION_CATEGORIES,
+  categoriesWithSocialRates,
+  type SocialPlanRate,
   SPEC_LABELS,
 } from "../../../../src/data/subscriptionPlans";
 import { normalizeExternalLink } from "../../../../src/shared/externalUrl";
@@ -50,8 +51,15 @@ const form = z
   })
   .strict()
   .refine((x) => Boolean(x.projectId) !== Boolean(x.externalProject));
+export async function socialPlanRates(db: D1Database): Promise<SocialPlanRate[]> {
+  const { results } = await db.prepare(`SELECT sku,base_price_minor priceMinor FROM commercial_catalog_codes
+    WHERE entity_type='service' AND entity_key=sku AND sku IN ('sub-social-start','sub-social-growth','sub-social-max')
+    AND active=1 AND currency='RON' AND billing_cycle='monthly' AND price_model='fixed' AND base_price_minor IS NOT NULL`).all<SocialPlanRate>();
+  return results;
+}
+
 export async function subscriptionPlans(db: D1Database) {
-  const base = SUBSCRIPTION_CATEGORIES.flatMap((category) =>
+  const base = categoriesWithSocialRates(await socialPlanRates(db)).flatMap((category) =>
     category.plans.map((plan) => ({
       sku: plan.sku,
       name: plan.name,
@@ -65,22 +73,24 @@ export async function subscriptionPlans(db: D1Database) {
   );
   const { results } = await db
     .prepare(
-      "SELECT id,name,price_ron_cents,components_per_day,sections_per_day,templates_per_day FROM partnership_plans ORDER BY price_ron_cents,id",
+      "SELECT p.id,p.name,p.price_ron_cents,p.components_per_day,p.sections_per_day,p.templates_per_day,c.sku commercial_sku FROM partnership_plans p LEFT JOIN commercial_catalog_codes c ON c.entity_type='service' AND c.entity_key='studio-plan-'||p.id ORDER BY p.price_ron_cents,p.id",
     )
     .all<{
       id: string;
       name: string;
       price_ron_cents: number;
+      commercial_sku: string | null;
       components_per_day: number;
       sections_per_day: number;
       templates_per_day: number;
     }>();
   return [
-    ...base,
+    ...base.filter(plan => !plan.sku.startsWith("sub-ai-")),
     ...results.map((plan) => ({
       sku: plan.id,
+      commercialSku: plan.commercial_sku ?? undefined,
       name: plan.name,
-      category: "AVY Partener / AVY Studio",
+      category: "Developer/Agenție Abonament",
       priceMinor: plan.price_ron_cents,
       billingCycle: "yearly" as const,
       specifications: {
@@ -91,6 +101,7 @@ export async function subscriptionPlans(db: D1Database) {
           "Accesul și drepturile se acordă separat, conform achiziției și licenței aprobate.",
       },
     })),
+    ...base.filter(plan => plan.sku.startsWith("sub-ai-")),
   ];
 }
 

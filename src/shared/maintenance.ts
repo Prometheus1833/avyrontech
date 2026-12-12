@@ -1,5 +1,6 @@
 export type MaintenancePlan = {
   sku: string;
+  commercialSku?: string;
   name: string;
   category: string;
   priceMinor: number;

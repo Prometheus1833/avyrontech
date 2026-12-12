@@ -141,6 +141,7 @@ export function priceOrderItems(
     if (serviceKey && commercial && catalogItem?.type !== "subscription" && (commercial.entity_type !== "service" || commercial.entity_key !== serviceKey)) return null;
     if (sku === "custom-request" && !description) return null;
     if (catalogItem?.type === "subscription") {
+      if (catalogItem.monthlyOnly && period !== "monthly") return null;
       subscriptionCount += 1;
       if (subscriptionCount > 1 || quantity !== 1 || (period !== "monthly" && period !== "annual")) return null;
     } else if (rawPeriod && rawPeriod !== "one_time") {

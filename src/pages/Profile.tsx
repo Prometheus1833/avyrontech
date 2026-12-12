@@ -18,13 +18,14 @@ import { Tabs,TabsContent } from "@/components/ui/tabs";
 import { flushDocumentEditors } from "@/features/documents/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { buildAccess,canOpenSection,defaultSection,sectionsFor,navigationSectionsFor,type SectionId } from "@/lib/access";
+import { useLang } from "@/i18n/LanguageContext";
 import { publicSiteHref } from "@/lib/appHost";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { flushServicePageEdits } from "@/lib/servicePageNavigation";
 import { SERVICE_PAGES } from "@/shared/servicePagePolicy";
 import {
 BookOpen,ChevronDown,ChevronLeft,Ellipsis,Lock,LogOut,Menu,
-MessagesSquare,
+MessagesSquare,PenTool,
 PanelLeftClose,PanelLeftOpen,Search,ShieldCheck,Sparkles,
 Wrench,
 } from "lucide-react";
@@ -97,6 +98,7 @@ export default function Profile() {
 }
 
 function ProfileDashboard() {
+  const { lang } = useLang();
   const { user, profile, roles, capabilities,
     platformRole, hasCollaborations,
     isSuperAdmin, isStaff, isAdmin, signOut } = useAuth();
@@ -132,8 +134,11 @@ function ProfileDashboard() {
   const allowed = useMemo(() => sectionsFor(access), [access]);
   const navigation = navigationSectionsFor(access);
   const groups = DASHBOARD_GROUP_ORDER.map((group) => ({ id: group, label: dashboardGroupLabel(group,access.isClient), items: navigation.filter((section) => section.group === group) })).filter((group) => group.items.length);
-  const mobilePrimary = new Set<SectionId>(access.isStaff ? ["overview", "projects", "leads", ...(access.isSuperAdmin ? ["ai-os" as SectionId] : ["client-maintenance" as SectionId])] : ["overview", "catalog", "cart", "product-catalog"]);
-  const mobileMoreGroups = access.isClient?groups:groups
+  const mobilePrimary = new Set<SectionId>(access.isStaff ? ["overview", "projects", "leads", ...(access.isSuperAdmin ? ["ai-os" as SectionId] : ["client-maintenance" as SectionId])] : ["catalog", "subscriptions"]);
+  const mobileMoreGroups = access.isClient ? [
+    ...groups,
+    { id: "client-shop", label: "Cumpărături", items: allowed.filter(({ id }) => id === "product-catalog" || id === "cart") },
+  ] : groups
     .map((group) => ({ ...group, items: group.items.filter((section) => !mobilePrimary.has(section.id)) }))
     .filter((group) => group.items.length);
   const displayName = profile?.display_name || user?.display_name || user?.email?.split("@")[0] || "utilizator";
@@ -207,7 +212,7 @@ function ProfileDashboard() {
   const defaultExpanded = (group: string) => group !== "other" && group !== "relations";
   const toggleGroup = (group: string) => setOpenGroups((current) => ({ ...current, [group]: !(current[group] ?? defaultExpanded(group)) }));
   const sectionCount = (section:SectionId) => section==="cart"&&access.isClient?cartItems.length:activityCounts[section];
-  const sectionCountLabel = (section:SectionId) => section==="tickets"&&access.isClient?"mesaje necitite":"activități de văzut";
+  const sectionCountLabel = (section:SectionId) => section==="cart"&&access.isClient?(cartItems.length===1?"produs în coș":"produse în coș"):section==="tickets"&&access.isClient?"mesaje necitite":"activități de văzut";
 
   const NavButton = ({ section, mobile = false, card = false }: { section: SectionId; mobile?: boolean; card?: boolean;
   }) => {
@@ -218,9 +223,9 @@ function ProfileDashboard() {
     const active = tab === section;
     const clientCard = card && access.isClient && !mobile && !sidebarCollapsed;
     const count=sectionCount(section);
-    const countLabel=section==="cart"&&access.isClient?(count===1?"produs în coș":"produse în coș"):sectionCountLabel(section);
+    const countLabel=sectionCountLabel(section);
     return (
-      <><button type="button" data-os-section={section} aria-current={active?"page":undefined} aria-label={`${label}${count ? `, ${count} ${countLabel}` : ""}`} title={sidebarCollapsed ? label : undefined} aria-expanded={section==="servicii-avyron"?servicesExpanded:undefined} onClick={() => {if(section==="servicii-avyron"){setServicesExpanded((current) =>tab===section?!current:true);if(tab!==section)void openSection(section);}else void openSection(section);}} className={`${mobile ? "flex min-w-0 flex-1 flex-col" : clientCard ? "relative min-h-20 w-full flex-col" : "w-full flex-row"} group flex ${clientCard ? "items-start justify-between" : "items-center justify-center lg:justify-start"} gap-1.5 rounded-xl ${mobile && access.isClient ? "px-0" : "px-3"} py-2.5 text-left text-xs font-medium transition ${active ? "bg-gradient-to-r from-violet-600/90 to-indigo-600/80 text-white shadow-[0_10px_30px_-16px_rgba(124,58,237,.9)]" : "text-slate-400 hover:bg-white/[0.05] hover:text-slate-200"}`}>
+      <><button type="button" data-os-section={section} aria-current={active?"page":undefined} aria-label={`${mobile && access.isClient ? sectionMeta.mobileLabel || label : label}${count ? `, ${count} ${countLabel}` : ""}`} title={sidebarCollapsed ? label : undefined} aria-expanded={section==="servicii-avyron"?servicesExpanded:undefined} onClick={() => {if(section==="servicii-avyron"){setServicesExpanded((current) =>tab===section?!current:true);if(tab!==section)void openSection(section);}else void openSection(section);}} className={`${mobile ? "flex min-w-0 flex-1 flex-col" : clientCard ? "relative min-h-20 w-full flex-col" : "w-full flex-row"} group flex ${clientCard ? "items-start justify-between" : "items-center justify-center lg:justify-start"} gap-1.5 rounded-xl ${mobile && access.isClient ? "px-0" : "px-3"} py-2.5 text-left text-xs font-medium transition ${active ? "bg-gradient-to-r from-violet-600/90 to-indigo-600/80 text-white shadow-[0_10px_30px_-16px_rgba(124,58,237,.9)]" : "text-slate-400 hover:bg-white/[0.05] hover:text-slate-200"}`}>
       <span className={`relative inline-flex shrink-0 ${count ? "mr-1.5" : ""}`}><Icon className="size-4 shrink-0" strokeWidth={2.1} />{!clientCard&&<ActivityBadge count={count} label={section === "intern" || section === "announcements" ? "necitite" : countLabel} />}</span>{clientCard&&<ActivityBadge count={count} label={countLabel} placement="card" />}
       {mobile ? (
             <span className="max-w-full truncate text-[9px]">{sectionMeta.mobileLabel || label}</span>
@@ -287,7 +292,7 @@ function ProfileDashboard() {
               )}</div></div>
       </aside>
 
-      <div className="min-w-0 flex-1 pb-20 lg:pb-0">
+      <div className={`min-w-0 flex-1 pb-20 ${access.isClient ? "lg:pb-24" : "lg:pb-0"}`}>
         <header className="sticky top-0 z-30 border-b border-white/[0.07] bg-[#080d1b]/90 px-3 py-2.5 backdrop-blur-xl sm:px-5 lg:px-6">
           <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-2.5 lg:flex-nowrap">
             {access.isClient ? <>
@@ -431,11 +436,11 @@ function ProfileDashboard() {
         </div>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-white/[0.08] bg-[#080d1b]/95 px-2 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl lg:hidden" aria-label="Navigare mobilă">
+      <nav className={`fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-white/[0.08] bg-[#080d1b]/95 px-2 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl ${access.isClient ? "lg:inset-x-auto lg:bottom-3 lg:right-6 lg:w-[27rem] lg:rounded-2xl lg:border lg:shadow-xl" : "lg:hidden"}`} aria-label={access.isClient ? "Navigare rapidă cont" : "Navigare mobilă"}>
       <div className="contents">
+        {access.isStaff ? <>
         <NavButton section="overview" mobile />
-        {access.isStaff ? (
-            <NavButton section={
+        <NavButton section={
                 canOpenSection("leads", access)
                   ? "leads"
                   : canOpenSection("finance", access)
@@ -444,11 +449,7 @@ function ProfileDashboard() {
               }
               mobile
             />
-          ) : (
-            <NavButton section="catalog" mobile />
-          )}
-        {access.isStaff &&
-          (access.isSuperAdmin || canOpenSection("client-maintenance", access)) ? (
+        {(access.isSuperAdmin || canOpenSection("client-maintenance", access)) ? (
             <button type="button" aria-label={access.isSuperAdmin ? "Deschide AVY" : "Deschide mentenanța clienților"} aria-pressed={tab === (access.isSuperAdmin ? "ai-os" : "client-maintenance")} onClick={() => openSection(access.isSuperAdmin ? "ai-os" : "client-maintenance")} className="group -mt-5 flex min-w-0 flex-col items-center justify-center gap-1 text-[9px] font-medium text-violet-100">
           <span className="grid size-12 place-items-center rounded-full border border-violet-300/30 bg-gradient-to-br from-violet-500 to-indigo-700 shadow-[0_0_28px_rgba(124,58,237,.55)] ring-4 ring-[#080d1b]">{access.isSuperAdmin? (
                   <Sparkles className="size-5" />
@@ -457,20 +458,27 @@ function ProfileDashboard() {
                 )}</span>
           <span>{access.isSuperAdmin ? "AVY" : "Mentenanță"}</span>
         </button>
-          ) : access.isStaff ? (
-            <NavButton section="intern" mobile />
           ) : (
-            <NavButton section="cart" mobile />
+            <NavButton section="intern" mobile />
+
           )}
-        {access.isStaff ? (
-            <NavButton section={
+        <NavButton section={
                 canOpenSection("projects", access) ? "projects" : "team-staff"
               }
               mobile
             />
-          ) : (
-            <NavButton section="product-catalog" mobile />
-          )}
+        </> : <>
+          <NavButton section="catalog" mobile />
+          <NavButton section="subscriptions" mobile />
+          {[
+            { label: "Studio", path: lang === "en" ? "/en/studio" : "/studio", icon: PenTool },
+            { label: lang === "en" ? "Tools" : "Unelte", path: lang === "en" ? "/en/tools" : "/unelte", icon: Wrench },
+          ].map(({ label, path, icon: Icon }) => (
+            <a key={path} href={publicSiteHref(path)} className="flex min-h-11 min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl py-2.5 text-[9px] font-medium text-slate-400 hover:bg-white/[0.05] hover:text-slate-200">
+              <Icon className="size-4" aria-hidden />{label}
+            </a>
+          ))}
+        </>}
         <button type="button" aria-label="Deschide mai multe secțiuni" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)} className={`group flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-[9px] font-medium transition ${mobilePrimary.has(tab) ? "text-slate-500" : "bg-gradient-to-r from-violet-600/90 to-indigo-600/80 text-white"}`}><Ellipsis className="size-4" /><span>Mai multe</span></button>
       </div>
       </nav>

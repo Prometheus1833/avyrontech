@@ -1,0 +1,170 @@
+.menu-stage {
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  height: clamp(290px, 38vw, 410px);
+  display: grid;
+  place-items: center;
+  perspective: 1050px;
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse at 38% 25%,
+    #796654 0,
+    #443b35 45%,
+    #221e1d 88%
+  );
+  position: relative;
+  isolation: isolate;
+}
+.menu-stage::before {
+  content: "";
+  position: absolute;
+  inset: 70% 0 0;
+  background: linear-gradient(#2c2521, #483a31);
+  border-top: 1px solid #ffffff0f;
+  z-index: -1;
+}
+.menu-stage::after {
+  content: "";
+  position: absolute;
+  bottom: 7%;
+  width: 52%;
+  height: 8%;
+  background: #130d0a99;
+  border-radius: 50%;
+  filter: blur(10px);
+  z-index: -1;
+}
+.menu-object {
+  height: 76%;
+  aspect-ratio: var(--ratio);
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(-6deg) rotateY(var(--angle));
+  color: #f5e4bd;
+}
+.menu-face,
+.menu-back,
+.menu-leaf {
+  position: absolute;
+  inset: 0;
+  background: #49362b;
+  border: 1px solid #a48b6d;
+  backface-visibility: hidden;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.menu-face img,
+.menu-back img,
+.menu-leaf img {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+.menu-back,
+.menu-leaf {
+  font:
+    italic 1.15rem/1.2 Georgia,
+    serif;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.menu-back {
+  transform: rotateY(180deg) translateZ(2px);
+  background: linear-gradient(110deg, #3b2d26, #6e5038);
+}
+.menu-stage[data-format="book"] .menu-object {
+  height: 55%;
+  transform: translateX(42%) rotateX(-8deg) rotateY(var(--angle));
+  transform-origin: 0 50%;
+}
+.menu-leaf {
+  transform-origin: right;
+  transform: translateX(-100%) rotateY(15deg);
+  backface-visibility: visible;
+  box-shadow: inset -6px 0 10px #20130c77;
+}
+.menu-stage[data-format="sheet"] .menu-back,
+.menu-stage[data-format="banner"] .menu-back {
+  background: #e5e0d6;
+}
+.menu-stage[data-format="book"] .menu-face {
+  border-left: 3px solid #ac9576;
+}
+.menu-stage[data-format="stand"] .menu-face {
+  transform-origin: top;
+  transform: rotateX(16deg);
+}
+.menu-stage[data-format="stand"] .menu-back {
+  transform-origin: top;
+  transform: rotateY(180deg) rotateX(16deg);
+}
+.menu-foot {
+  position: absolute;
+  bottom: -2%;
+  left: -7%;
+  width: 114%;
+  height: 4%;
+  background: linear-gradient(#e3ded2, #635f59);
+  box-shadow: 0 3px 4px #181613;
+}
+
+.menu-stage[data-format="book"]::after {
+  bottom: 18%;
+  width: 61%;
+  height: 5%;
+  filter: blur(7px);
+}
+.menu-stage[data-format="book"] .menu-leaf {
+  overflow: visible;
+  background: none;
+  border: 0;
+  transform-style: preserve-3d;
+  box-shadow: none;
+}
+.menu-leaf-inside,
+.menu-leaf-cover {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border: 1px solid #aa9782;
+  background: #49362b;
+}
+.menu-leaf-inside::after,
+.menu-stage[data-format="book"] .menu-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 87%, #55463429);
+}
+.menu-stage[data-format="book"] .menu-face::after {
+  background: linear-gradient(90deg, #55463429, transparent 11%);
+}
+.menu-leaf-cover {
+  transform: rotateY(180deg) translateZ(2px);
+}
+.menu-stage[data-format="book"] .menu-object::after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  inset-block: 0;
+  width: 4px;
+  background: repeating-linear-gradient(90deg, #968474 0 1px, #e6d9c7 1px 2px);
+  transform: rotateY(90deg);
+}
+.menu-pole {
+  position: absolute;
+  height: 97%;
+  width: 4px;
+  left: 50%;
+  bottom: 0;
+  background: linear-gradient(90deg, #6a6b69, #c7c7bf, #888);
+  transform: translateZ(-4px);
+}
+.menu-stage[data-format="banner"] .menu-foot {
+  height: 6%;
+  transform: rotateX(58deg);
+  transform-origin: center;
+}

@@ -3191,10 +3191,16 @@
   },
   "audit": {
     "key": "audit",
-    "name": "Audit Produs Digital",
-    "ro": "/servicii#audit",
-    "en": "/en/services#audit",
+    "name": "Audit de conformitate",
+    "ro": "/servicii/audit-website",
+    "en": "/en/services/website-audit",
     "values": {
+      "hero.ro.title": "Audit de conformitate website",
+      "hero.ro.desc": "Scanează gratuit paginile importante pentru accesibilitate WCAG, viteză, Core Web Vitals și SEO tehnic. Vezi dovezile și prioritățile de remediere.",
+      "hero.ro.lead": "De la prima afișare până la ultimul clic, vezi unde site-ul tău îi ajută pe oameni și unde le pune piedici.",
+      "hero.en.title": "Website compliance audit",
+      "hero.en.desc": "Scan key pages for WCAG accessibility, mobile performance, Core Web Vitals and technical SEO. Review evidence and prioritize repairs.",
+      "hero.en.lead": "From the first paint to the final click, see where your website helps people move forward and where they get stuck.",
       "coverage.0.ro": "Securitate",
       "coverage.0.en": "Security",
       "coverage.1.ro": "Performanță",
@@ -3205,14 +3211,14 @@
       "coverage.3.en": "Accessibility",
       "coverage.4.ro": "Priorități",
       "coverage.4.en": "Priorities",
-      "inline.text_0098d765db9f.ro": "Raport în 2–4 zile",
-      "inline.text_0098d765db9f.en": "Report in 2–4 days",
-      "inline.text_22ade5a44ee6.ro": "Vreau auditul",
-      "inline.text_22ade5a44ee6.en": "I want an audit",
-      "inline.text_7f0be9beffbb.ro": "Evaluăm website-ul sau aplicația și primești prioritățile clare care merită rezolvate mai întâi.",
-      "inline.text_7f0be9beffbb.en": "We evaluate your website or app and return the clear priorities worth addressing first.",
-      "inline.text_bfb0995a9320.ro": "Audit Produs Digital — gratuit",
-      "inline.text_bfb0995a9320.en": "Digital Product Audit — free"
+      "inline.text_0098d765db9f.ro": "Scanare inițială gratuită",
+      "inline.text_0098d765db9f.en": "Free initial scan",
+      "inline.text_22ade5a44ee6.ro": "Scanează website-ul",
+      "inline.text_22ade5a44ee6.en": "Scan your website",
+      "inline.text_7f0be9beffbb.ro": "Verifică paginile importante, vezi dovezile tehnice și alege dacă dorești raportul integral contra cost.",
+      "inline.text_7f0be9beffbb.en": "Check your key pages, review technical evidence and choose whether to purchase the full report.",
+      "inline.text_bfb0995a9320.ro": "Audit de conformitate website",
+      "inline.text_bfb0995a9320.en": "Website compliance audit"
     }
   }
 }

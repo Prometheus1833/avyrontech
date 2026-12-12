@@ -20,11 +20,11 @@ describe('Public commercial intent and monetary grounding', () => {
   const c=commercialContext('Cât costă Calculator de cost pentru proiect?',[{role:'user',content:'Vreau un site'}],'/servicii/website-prin-abonament');expect(c.product).toBe(true);expect(c.keys).toEqual([]);expect(c.question).not.toContain('abonament');
  });
  it('uses a public product-page hint for a generic price question',()=>{
-  const c=commercialContext('Cât costă?',[],'/produse/unelte/calculator-cost-proiect');expect(c.product).toBe(true);expect(c.question).toContain('calculator cost proiect');
+  const c=commercialContext('Cât costă?',[],'/unelte/calculator-cost-proiect');expect(c.product).toBe(true);expect(c.question).toContain('calculator cost proiect');
  });
  it('does not turn a generic project question into the price of a previously viewed product',()=>{
   for(const history of [[],[{role:'user',content:'Calculator de cost pentru proiect'}],[{role:'user',content:'Vreau un magazin online'},{role:'user',content:'Calculator de cost pentru proiect'}]]){
-   const c=commercialContext('Cât costă un proiect?',history,'/produse/unelte/calculator-cost-proiect');expect(c.product).toBe(false);expect(c.keys).toEqual([]);expect(c.question).toBe('Cât costă un proiect?');
+   const c=commercialContext('Cât costă un proiect?',history,'/unelte/calculator-cost-proiect');expect(c.product).toBe(false);expect(c.keys).toEqual([]);expect(c.question).toBe('Cât costă un proiect?');
   }
  });
  it('does not carry a service price into a full new question about an unrelated topic',()=>{

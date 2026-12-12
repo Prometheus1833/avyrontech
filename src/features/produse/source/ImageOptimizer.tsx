@@ -12,8 +12,30 @@ type Result = { name: string; before: number; after: number; url: string; width:
 
 const kb = (bytes: number) => `${Math.round(bytes / 102.4) / 10} kB`;
 
-export function ImageOptimizer({ maxWidth = 1600, quality = 0.82 }: { maxWidth?: number; quality?: number }) {
+async function loadWebpEncoder() {
+  const [{ default: createEncoder }, { default: wasmUrl }, { defaultOptions }] = await Promise.all([
+    import("@jsquash/webp/codec/enc/webp_enc.js"),
+    import("@jsquash/webp/codec/enc/webp_enc.wasm?url"),
+    import("@jsquash/webp/meta.js"),
+  ]);
+  return { codec: await createEncoder({ locateFile: () => wasmUrl }), defaultOptions };
+}
+let encoder: ReturnType<typeof loadWebpEncoder> | undefined;
+
+async function encodeWebp(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D, quality: number) {
+  const native = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/webp", quality));
+  if (native?.type === "image/webp") return native;
+  encoder ??= loadWebpEncoder().catch(error => { encoder = undefined; throw error; });
+  const { codec, defaultOptions } = await encoder;
+  const { width, height } = canvas;
+  const pixels = context.getImageData(0, 0, width, height);
+  const bytes = codec.encode(pixels.data, width, height, { ...defaultOptions, quality: quality * 100 });
+  return bytes ? new Blob([new Uint8Array(bytes)], { type: "image/webp" }) : null;
+}
+
+export function ImageOptimizer({ lang = "ro", maxWidth = 1600, quality = 0.82 }: { lang?: "ro" | "en"; maxWidth?: number; quality?: number }) {
   const [items, setItems] = useState<Result[]>([]);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const batch = useRef({ generation: 0 });
@@ -40,7 +62,7 @@ export function ImageOptimizer({ maxWidth = 1600, quality = 0.82 }: { maxWidth?:
       const context = canvas.getContext("2d");
       if (!context) return null;
       context.drawImage(bitmap, 0, 0, width, height);
-      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/webp", quality));
+      const blob = await encodeWebp(canvas, context, quality);
       if (!blob || blob.type !== "image/webp") return null;
       return { blob, name: file.name.replace(/(\.[^.]+)?$/, ".webp"), before: file.size, after: blob.size, width, height };
     } finally {
@@ -52,6 +74,7 @@ export function ImageOptimizer({ maxWidth = 1600, quality = 0.82 }: { maxWidth?:
     if (!files?.length) return;
     const generation = ++batch.current.generation;
     setBusy(true);
+    setFailed(false);
     setItems([]);
     for (const url of urls.current) URL.revokeObjectURL(url);
     urls.current.clear();
@@ -67,6 +90,7 @@ export function ImageOptimizer({ maxWidth = 1600, quality = 0.82 }: { maxWidth?:
         done.push({ ...metadata, url });
       }
     }
+    setFailed(done.length < Math.min(files.length, 8));
     setItems(done);
     setBusy(false);
   };
@@ -75,7 +99,7 @@ export function ImageOptimizer({ maxWidth = 1600, quality = 0.82 }: { maxWidth?:
 
   return (
     <div style={{ display: "grid", gap: 10, color: "#fff", width: "100%" }}>
-      <label
+      <label className="focus-within:outline focus-within:outline-2"
         style={{
           display: "grid",
           placeItems: "center",
@@ -87,14 +111,15 @@ export function ImageOptimizer({ maxWidth = 1600, quality = 0.82 }: { maxWidth?:
           cursor: "pointer",
         }}
       >
-        {busy ? "Se convertește…" : `Alege imagini — maximum ${maxWidth}px, WebP ${Math.round(quality * 100)}%`}
-        <input type="file" accept="image/*" multiple hidden onChange={(event) => void handle(event.target.files)} />
+        {busy ? (lang === "en" ? "Converting…" : "Se convertește…") : `${lang === "en" ? "Choose images" : "Alege imagini"} — max. ${maxWidth}px, WebP ${Math.round(quality * 100)}%`}
+        <input type="file" accept="image/*" multiple className="sr-only" onChange={(event) => void handle(event.target.files)} />
       </label>
 
+      {failed && <p role="status">{(lang === "en" ? "Some files could not be converted to WebP." : "Unele fișiere nu au putut fi convertite în WebP.")}</p>}
       {items.length > 0 && (
         <>
           <p style={{ margin: 0, fontSize: 12, color: "#a3e635" }}>
-            {items.length} imagini · economisit {kb(saved)}
+            {items.length} {(lang === "en" ? "images · saved" : "imagini · economisit")} {kb(saved)}
           </p>
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
             {items.map((item) => (
@@ -107,7 +132,7 @@ export function ImageOptimizer({ maxWidth = 1600, quality = 0.82 }: { maxWidth?:
                   {kb(item.before)} → {kb(item.after)}
                 </span>
                 <a href={item.url} download={item.name} style={{ color: "#22d3ee" }}>
-                  descarcă
+                  {(lang === "en" ? "Download" : "Descarcă")}
                 </a>
               </li>
             ))}

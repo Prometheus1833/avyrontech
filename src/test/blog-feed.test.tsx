@@ -14,11 +14,7 @@ it("shares chronological, language-specific articles between blog and landing", 
         (post) => post.language === language && post.status === "published",
       ),
     ).toBe(true);
-    expect(posts[0].slug).toBe(
-      language === "ro"
-        ? "variante-produs-magazin-online-ux-seo"
-        : "ai-act-reguli-transparenta-2-august-2026",
-    );
+    expect(posts[0].slug).toBe("variante-produs-magazin-online-ux-seo");
     expect(new Set(posts.map((post) => post.slug)).size).toBe(posts.length);
     expect(posts.map((post) => new Date(post.published_at!).getTime())).toEqual(
       posts

@@ -16,7 +16,7 @@ if (!profile || !output)
 let input = "";
 for await (const chunk of process.stdin) {
   input += chunk;
-  if (Buffer.byteLength(input) > 8192)
+  if (Buffer.byteLength(input) > 32768)
     throw new Error("Input exceeds the card field limit");
 }
 const fields = JSON.parse(input);
@@ -67,7 +67,7 @@ try {
       if (qr && !stacked) qr.setAttribute("x", String(w - 50 - qrWidth));
       if (qr && stacked) qr.setAttribute("y", String(h - 50 - qrWidth));
       for (const text of svg.querySelectorAll("text")) {
-        if (qr) text.setAttribute("x", "52");
+        if (text.parentElement.tagName.toLowerCase() === "g") text.setAttribute("x", "52");
         const box = text.getBBox(),
           bound = qr && !stacked ? Number(qr.getAttribute("x")) - 12 : w - 50;
         if (
@@ -91,7 +91,8 @@ try {
     0,
     "ro",
   ).content;
-  const expectedQr = createHash("sha256").update(vcf).digest("hex");
+  const qrPayload = fields.qrMode === "on" && fields.qrUrl ? new URL(fields.qrUrl).href : vcf;
+  const expectedQr = createHash("sha256").update(qrPayload).digest("hex");
   const renderer = fileURLToPath(new URL("card-proof.py", import.meta.url));
   const result = spawnSync(
     process.env.AVY_PREPRESS_PYTHON || "python3",
@@ -103,8 +104,7 @@ try {
       resolve(output),
       "--trim", String(w/10), String(h/10),
       "--assume-srgb",
-      "--qr-sha256",
-      expectedQr,
+      ...(fields.qrMode === "off" ? [] : ["--qr-sha256", expectedQr]),
     ],
     { stdio: "inherit" },
   );

@@ -12,11 +12,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("catalogue displays Favicon and several real images without hover", async ({ page }) => {
-  await page.goto("/produse#catalog");
-  const catalogue = page.locator("#catalog");
-  const first = catalogue.locator("article").first();
-  await expect(first.getByRole("link", { name: "Generator de favicon" })).toHaveAttribute("href", "/produse/unelte/generator-favicon");
-  await expect(catalogue.locator('[data-product-preview="card-contur-luminos"]')).toHaveCount(0);
+  await page.goto("/unelte");
+  const catalogue = page.locator("main");
+  await expect(catalogue.locator("article")).toHaveCount(11);
+  await expect(catalogue.getByRole("link", { name: "Generator de favicon", exact:true })).toHaveAttribute("href", "/unelte/generator-favicon");
   for (const slug of ["generator-favicon", "generator-meta-tag", "convertor-csv-json"]) {
     const preview = catalogue.locator(`[data-product-preview="${slug}"] img`);
     await preview.scrollIntoViewIfNeeded();

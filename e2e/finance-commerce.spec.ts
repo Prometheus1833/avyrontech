@@ -102,3 +102,16 @@ test('physical production rehearsal captures a complete lot without a purchase',
     await expect(panel.getByText('Simulare salvată pentru 24 de ore.',{exact:true})).toBeVisible();
     expect(await panel.evaluate(n=>n.scrollWidth<=n.clientWidth+1)).toBe(true);
 });
+
+test('OS opens the tool configuration from its own catalogue section', async ({page}) => {
+    await setup(page);
+    const item = {slug:'generator-favicon',type:'tool',category:'brand',access:'free',price_ron_cents:null,status:'live',name_ro:'Generator de favicon',name_en:'Favicon generator',updated_at:stamp};
+    await page.route('**/api/produse/admin/overview', route => route.fulfill({json:{catalog:[],items:[item],plans:[],entitlements:[],copies:[],topItems:[],orders:[],requests:[],transitions:[]}}));
+    await page.route('**/api/produse/admin/sales/readiness', route => route.fulfill({json:{data:[]}}));
+    await page.goto('/profil?tab=produse-avyron');
+    await page.getByRole('navigation',{name:'Secțiuni catalog'}).getByRole('button',{name:'Unelte'}).click();
+    const card = page.getByRole('article').filter({has:page.getByRole('heading',{name:item.name_ro})});
+    await expect(card.getByRole('link',{name:'Pagina uneltei'})).toHaveAttribute('href','https://avyron.ro/unelte/generator-favicon');
+    await card.getByRole('button',{name:'Editează',exact:true}).click();
+    await expect(page.getByRole('dialog').getByLabel('Slug / cod stabil')).toHaveValue(item.slug);
+});

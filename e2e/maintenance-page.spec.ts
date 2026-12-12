@@ -68,7 +68,7 @@ test("the monthly work and prices are visible in prerendered English content", a
     const comparison = page.getByRole("table");
     await expect(comparison.getByRole("cell", { name: /AVY Partener Free.*Free/ })).toBeVisible();
     await expect(comparison.getByRole("cell", { name: /AVY Partener Pro.*270 RON\/year/ })).toBeVisible();
-    await expect(comparison.getByRole("cell", { name: /AVY Studio.*520 RON\/year/ })).toBeVisible();
+    await expect(comparison.getByRole("cell", { name: /Avy Partner Max.*520 RON\/year/ })).toBeVisible();
     await expect(page.getByRole("link", { name: "Plan details and activation in Products" })).toHaveAttribute("href", "/en/products#parteneriate");
     await expect(page.getByTestId("maintenance-intro")).toHaveCount(0);
   } finally {
@@ -84,15 +84,24 @@ test("the three digital product plans stay in sync with the catalogue on mobile"
     components_per_day: 10, sections_per_day: 5, templates_per_day: 3,
   }] } }));
   await page.goto(path);
-  const productPlans = page.getByRole("region", { name: "Produse digitale AVYRON" });
+  const productPlans = page.getByRole("region", { name: "Developer/Agenție Abonament" });
   const comparison = page.getByRole("table");
   await expect(productPlans.getByRole("heading", { level: 3 })).toHaveCount(3);
   await expect(productPlans.getByText("280 lei/an", { exact: true })).toBeVisible();
   await expect(comparison.getByRole("cell", { name: /AVY Partener Pro.*280 lei\/an.*55 €\/an/ })).toBeVisible();
-  await expect(comparison.getByRole("cell", { name: /AVY Studio.*520 lei\/an/ })).toBeVisible();
+  await expect(comparison.getByRole("cell", { name: /Avy Partner Max.*520 lei\/an/ })).toBeVisible();
   await expect(comparison).not.toContainText(/Website (?:la 0 lei|prin abonament)/i);
-  await expect(comparison.getByRole("rowheader")).toHaveCount(8);
-  await expect(comparison.getByRole("cell")).toHaveCount(24);
+  await expect(comparison.getByRole("rowheader")).toHaveCount(9);
+  await expect(comparison.getByRole("cell")).toHaveCount(27);
+  const sections = page.locator("main section[id^='abonamente-']");
+  expect(await sections.evaluateAll(nodes => nodes.map(node => node.id))).toEqual([
+    "abonamente-site", "abonamente-shop", "abonamente-blog", "abonamente-app", "abonamente-seo",
+    "abonamente-social", "abonamente-ads", "abonamente-produse-digitale", "abonamente-ai",
+  ]);
+  const social = page.getByTestId("plan-carousel-social");
+  await expect(social.locator(":scope > li")).toHaveCount(3);
+  for (const price of ["499", "699", "999"]) await expect(social).toContainText(price);
+  await expect(page.getByRole("heading", { name: /10% reducere/ })).toHaveCount(0);
   const tableFits = await comparison.evaluate(table =>
     Array.from(table.querySelectorAll("td")).every(cell => {
       const { left, right } = cell.getBoundingClientRect();
@@ -114,6 +123,41 @@ test("the three digital product plans stay in sync with the catalogue on mobile"
     const { top, bottom } = heading.getBoundingClientRect();
     return top >= 0 && bottom <= window.innerHeight;
   })).toBe(true);
+});
+
+test("Social Media Manager follows the monthly OS tariff through checkout and the quote request", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/api/**", route => route.fulfill({ json: {} }));
+  await page.route("**/api/notifications?*", route => route.fulfill({ json: { data: [], blogEnabled: false } }));
+  await page.route("**/api/public/subscriptions/social-plans", route => route.fulfill({ json: { plans: [
+    { sku: "sub-social-start", priceMinor: 49900 }, { sku: "sub-social-growth", priceMinor: 71500 },
+  ] } }));
+  await page.route("**/api/auth/refresh", route => route.fulfill({ json: { access_token: "test-client", expires_in: 900 } }));
+  await page.route("**/api/auth/me", route => route.fulfill({ json: {
+    user: { id: "client-social", email: "client@example.test" }, profile: { display_name: "Client Social" }, roles: ["user"],
+  } }));
+  await page.route("**/api/billing/account", route => route.fulfill({ json: { providers: { revolut: { enabled: true }, stripe: { enabled: true } } } }));
+  await page.route("**/api/commerce/quote", route => route.fulfill({ json: { quote: {
+    subtotalCents: 0, totalCents: 0, discountCents: 0, promotion: null, requiresManualQuote: true,
+  } } }));
+  let submitted: unknown;
+  await page.route("**/api/commerce/orders", route => {
+    submitted = route.request().postDataJSON().items;
+    return route.fulfill({ json: { order: { id: "order-social" } } });
+  });
+  await page.goto(path + "#abonamente-social");
+  const carousel = page.getByTestId("plan-carousel-social");
+  await expect(carousel.locator(":scope > li")).toHaveCount(2);
+  await expect(carousel).toContainText("715");
+  await carousel.getByRole("button", { name: /Growth.*vezi detalii/i }).click();
+  await page.getByRole("button", { name: "Alege Growth", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Estimare pentru ofertă")).toBeVisible();
+  await expect(dialog).toContainText("715");
+  await expect(dialog.getByRole("button", { name: /^Anual|Abonează-te cu/ })).toHaveCount(0);
+  await dialog.getByRole("button", { name: /Înregistrează comanda pentru ofertă/ }).click();
+  await expect(dialog).toContainText("Abonament înregistrat");
+  expect(submitted).toEqual([{ sku: "sub-social-growth", quantity: 1, period: "monthly" }]);
 });
 
 test("a late monthly quote cannot overwrite the selected annual total", async ({ page }) => {

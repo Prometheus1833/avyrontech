@@ -343,8 +343,11 @@ export const translations = {
       navItems: [
         { l: "Blog", h: "/blog" },
         { l: "Produse", h: "/produse" },
+        { l: "Unelte", h: "/unelte" },
         { l: "Servicii", h: "/servicii" },
         { l: "Despre Noi", h: "/despre-noi" },
+        { l: "Configurator", h: "/configurator" },
+        { l: "Cariere", h: "/cariere" },
         { l: "Abonamente", h: "/mentenanta-si-colaborari" },
         { l: "Bibliotecă", h: "/biblioteca" },
         { l: "Confidențialitate & GDPR", h: "/gdpr" },
@@ -877,8 +880,11 @@ export const translations = {
       navItems: [
         { l: "Blog", h: "/en/blog" },
         { l: "Products", h: "/en/products" },
+        { l: "Tools", h: "/en/tools" },
         { l: "Services", h: "/en/services" },
         { l: "About Us", h: "/en/about" },
+        { l: "Configurator", h: "/en/configurator" },
+        { l: "Careers", h: "/en/careers" },
         { l: "Plans", h: "/en/maintenance-and-partnerships" },
         { l: "Library", h: "/en/library" },
         { l: "Privacy & GDPR", h: "/en/privacy" },

@@ -57,10 +57,10 @@ it("publishes on explicit click, keeps the same link on edit and confirms revoca
   detail.open = true;
   fireEvent(detail, new Event("toggle"));
   await screen.findByLabelText("Pagina de editat");
-  fireEvent.change(screen.getByLabelText("Numele localului"), {
+  fireEvent.change(screen.getByLabelText("Titlul meniului"), {
     target: { value: "Bistro" },
   });
-  fireEvent.change(screen.getByLabelText("Preparate, prețuri și ingrediente"), {
+  fireEvent.change(screen.getByLabelText("Poziții, prețuri și detalii"), {
     target: { value: "Supă 24 lei" },
   });
   expect(mutations).toHaveLength(0);
@@ -76,7 +76,7 @@ it("publishes on explicit click, keeps the same link on edit and confirms revoca
       screen.getByRole("button", { name: "Publică textul de mai sus" }),
     ).toBeEnabled(),
   );
-  fireEvent.change(screen.getByLabelText("Preparate, prețuri și ingrediente"), {
+  fireEvent.change(screen.getByLabelText("Poziții, prețuri și detalii"), {
     target: { value: "Paste 32 lei" },
   });
   fireEvent.click(

@@ -55,7 +55,9 @@ contactRouter.post("/api/contact/demo", async (c) => {
   const studioQuote = product.startsWith("studio-quote-") && isStudioQuoteService(product.slice("studio-quote-".length));
   const printService = product.startsWith("studio-print-") ? product.slice("studio-print-".length) : null;
   const partnership = product === "avy-partner";
-  const requestTitle = partnership ? "Propunere de parteneriat AVY Partner" : printService !== null ? "Cerere de tipar AVY Studio" : studioQuote ? "Cerere de ofertă AVY Studio" : "Cerere exemplu gratuit";
+  const logoDesign = product === "studio-quote-logo-design";
+  const stableRequest = logoDesign || printService !== null;
+  const requestTitle = logoDesign ? "Solicitare logo profesional AVYRON" : product === "compliance-audit" ? "Solicitare după auditul de conformitate" : partnership ? "Propunere de parteneriat AVY Partner" : printService !== null ? "Cerere de tipar AVY Studio" : studioQuote ? "Cerere de ofertă AVY Studio" : "Cerere exemplu gratuit";
   let configJson = clean(form.get("config"), 4000);
   const estimateRon = Number.parseInt(clean(form.get("estimate"), 12), 10);
 
@@ -96,9 +98,9 @@ contactRouter.post("/api/contact/demo", async (c) => {
   const errors: string[] = [];
   if (name.length < 2) errors.push("name");
   if (printService === null && business.length < 2) errors.push("business");
-  if (!partnership && (printService === null || phone) && phone.length < 6) errors.push("phone");
+  if (!partnership && !logoDesign && (printService === null || phone) && phone.length < 6) errors.push("phone");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) errors.push("email");
-  if (partnership && description.length < 10) errors.push("description");
+  if ((partnership || logoDesign) && description.length < 10) errors.push("description");
   if (errors.length) return c.json({ error: "Câmpuri invalide", fields: errors }, 400);
 
 
@@ -107,22 +109,27 @@ contactRouter.post("/api/contact/demo", async (c) => {
   const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
   if (files.length > MAX_FILES) return c.json({ error: `Maxim ${MAX_FILES} fișiere` }, 400);
 
-  if (product.startsWith("studio-quote-") && !studioQuote) return c.json({error:"unknown_studio_service"},400);
+  if (product.startsWith("studio-quote-") && !studioQuote && !logoDesign) return c.json({error:"unknown_studio_service"},400);
   let leadId: string = crypto.randomUUID();
-  if (printService !== null) {
+  if (stableRequest) {
     const requestId = form.get("request_id");
-    if (!isPrintEnquiryService(printService) || files.length || website || typeof requestId !== "string" ||
+    if (files.length || website || typeof requestId !== "string" ||
         !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
-      return c.json({error:"invalid_print_request"},400);
+      return c.json({error:logoDesign ? "invalid_logo_request" : "invalid_print_request"},400);
     }
-    let raw: unknown;
-    try { raw = JSON.parse(configJson); } catch { return c.json({error:"invalid_configuration"},400); }
-    const config = parsePrintRequest(printService, raw);
-    if (!config) return c.json({error:"invalid_configuration"},400);
-    configJson = JSON.stringify(config);
-    description = printRequestSummary(printService, config, lang === "en");
+    if (printService !== null) {
+      if (!isPrintEnquiryService(printService)) return c.json({error:"invalid_print_request"},400);
+      let raw: unknown;
+      try { raw = JSON.parse(configJson); } catch { return c.json({error:"invalid_configuration"},400); }
+      const config = parsePrintRequest(printService, raw);
+      if (!config) return c.json({error:"invalid_configuration"},400);
+      configJson = JSON.stringify(config);
+      description = printRequestSummary(printService, config, lang === "en");
+    } else {
+      configJson = "";
+    }
     // Opaque stable reference for an exact retry. Never write the same inquiry or send its notification twice.
-    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([product, requestId, email.toLowerCase(), name, business, phone, lang, config])));
+    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([product, requestId, email.toLowerCase(), name, business, phone, lang, logoDesign ? description : JSON.parse(configJson)])));
     const hex = [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
     leadId = [hex.slice(0,8),hex.slice(8,12),"8"+hex.slice(13,16),"8"+hex.slice(17,20),hex.slice(20,32)].join("-");
   }
@@ -200,14 +207,14 @@ contactRouter.post("/api/contact/demo", async (c) => {
   try {
     const inserted = await c.env.DB.prepare(
       `INSERT INTO leads (id,source,name,business,phone,email,message,website,language,attachments_json,product,config_json,estimate_ron,status,delivery_status,created_at,updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?, 'new','pending',?,?) ${printService === null ? "" : "ON CONFLICT(id) DO NOTHING"}`,
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?, 'new','pending',?,?) ${stableRequest ? "ON CONFLICT(id) DO NOTHING" : ""}`,
     ).bind(
       leadId, product ? `website:${product}` : "website:cta-demo", name, business, phone, email.toLowerCase(),
       description || null, website || null, lang, JSON.stringify(stored),
-      product || null, configJson || null, printService === null && Number.isFinite(estimateRon) ? estimateRon : null,
+      product || null, configJson || null, !stableRequest && Number.isFinite(estimateRon) ? estimateRon : null,
       Date.now(), Date.now(),
     ).run();
-    if (printService !== null && inserted.meta.changes === 0) {
+    if (stableRequest && inserted.meta.changes === 0) {
       const row = await c.env.DB.prepare("SELECT delivery_status FROM leads WHERE id=?").bind(leadId).first<{delivery_status:string}>();
       if (!row) return c.json({error:"request_unconfirmed"},503);
       return c.json({ok:true,saved:true,leadId,delivered:row.delivery_status === "sent"});
@@ -231,7 +238,7 @@ contactRouter.post("/api/contact/demo", async (c) => {
     description,
     files: attachments.map((a) => a.filename),
     lang,
-    source: studioQuote || printService !== null || partnership ? `website:${product}` : "website:cta-demo",
+    source: studioQuote || stableRequest || partnership ? `website:${product}` : "website:cta-demo",
   });
   c.executionCtx?.waitUntil?.(sinkPromise.then(() => undefined));
 

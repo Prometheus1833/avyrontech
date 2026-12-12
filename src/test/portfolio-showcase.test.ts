@@ -42,10 +42,12 @@ describe("canonical portfolio pages", () => {
       expect(doc.querySelector(".pf-motion")?.hasAttribute("disabled")).toBe(
         true,
       );
-      expect(doc.querySelectorAll(".pf-case")).toHaveLength(6);
+      expect(doc.querySelectorAll(".pf-case")).toHaveLength(7);
+      expect(doc.querySelector('#proiecte a[href="#proiect-masajlabirou"]')?.textContent).toContain("Masaj la Birou");
+      expect(doc.querySelector('#proiect-masajlabirou .pf-case-actions a')?.getAttribute("href")).toBe("https://masajlabirou.com/");
       expect(doc.querySelectorAll(".pf-sector")).toHaveLength(4);
       expect(doc.querySelectorAll(".pf-case img[loading=lazy]")).toHaveLength(
-        6,
+        7,
       );
       expect(
         doc.querySelector('meta[property="og:image"]')?.getAttribute("content"),
@@ -56,7 +58,7 @@ describe("canonical portfolio pages", () => {
       const page = graph.find(
         (node: Record<string, unknown>) => node["@type"] === "CollectionPage",
       );
-      expect(page.mainEntity.numberOfItems).toBe(6);
+      expect(page.mainEntity.numberOfItems).toBe(7);
     },
   );
   it("keeps public discovery links and the legacy about alias", () => {

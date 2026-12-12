@@ -76,9 +76,9 @@ export function toCsv(rows: Row[], delimiter = ","): string {
   const headers = Object.keys(rows[0]);
   const esc = (value: unknown) => {
     const s = value === null || value === undefined ? "" : String(value);
-    return /["\n\r]|/.test(s) && (s.includes('"') || s.includes("\n") || s.includes(delimiter)) ? `"${s.replace(/"/g, '""')}"` : s;
+    return /["\n\r]/.test(s) || s.includes(delimiter) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  return [headers.join(delimiter), ...rows.map((r) => headers.map((h) => esc(r[h])).join(delimiter))].join("\n");
+  return [headers.map(esc).join(delimiter), ...rows.map((r) => headers.map((h) => esc(r[h])).join(delimiter))].join("\n");
 }
 
 export function download(name: string, content: string, type: string) {
@@ -90,13 +90,30 @@ export function download(name: string, content: string, type: string) {
   URL.revokeObjectURL(url);
 }
 
-type Props = { initialCsv?: string; labels?: Partial<Record<"drop" | "rows" | "json" | "csv" | "copy" | "copied", string>> };
+function readTable(text: string) {
+  if (!text.trimStart().startsWith("[")) return parseCsv(text);
+  try {
+    const rows: unknown = JSON.parse(text);
+    if (!Array.isArray(rows) || !rows.every(row => row && typeof row === "object" && !Array.isArray(row) && Object.values(row).every(value => value === null || ["string","number","boolean"].includes(typeof value)))) return null;
+    return { headers: [...new Set(rows.flatMap(row => Object.keys(row)))], rows: rows as Row[] };
+  } catch {
+    return null;
+  }
+}
 
-export function CsvJsonStudio({ initialCsv = "", labels = {} }: Props) {
-  const l = { drop: "Trage un CSV aici sau lipește text", rows: "rânduri", json: "Descarcă JSON", csv: "Descarcă CSV", copy: "Copiază JSON", copied: "Copiat", ...labels };
+type Props = { lang?: "ro" | "en"; initialCsv?: string; labels?: Partial<Record<"drop" | "rows" | "json" | "csv" | "copy" | "copied", string>> };
+
+export function CsvJsonStudio({ lang = "ro", initialCsv = "", labels = {} }: Props) {
+  const l = { drop: "Trage un CSV sau JSON aici ori lipește datele", rows: "rânduri", json: "Descarcă JSON", csv: "Descarcă CSV", copy: "Copiază JSON", copied: "Copiat", ...labels };
   const [text, setText] = useState(initialCsv);
   const [copied, setCopied] = useState(false);
-  const parsed = useMemo(() => (text.trim() ? parseCsv(text) : { headers: [], rows: [] }), [text]);
+  const input = useMemo(() => readTable(text), [text]);
+  const [excluded, setExcluded] = useState<string[]>([]);
+  const parsed = useMemo(() => {
+    const headers = input?.headers.filter(key => !excluded.includes(key)) ?? [];
+    const rows = input?.rows.map(row => Object.fromEntries(headers.map(key => [key, row[key] ?? null]))) ?? [];
+    return { headers, rows };
+  }, [input, excluded]);
 
   const onDrop = async (event: React.DragEvent) => {
     event.preventDefault();
@@ -111,12 +128,17 @@ export function CsvJsonStudio({ initialCsv = "", labels = {} }: Props) {
         onChange={(e) => setText(e.target.value)}
         onDrop={onDrop}
         onDragOver={(e) => e.preventDefault()}
+        aria-label={l.drop}
         placeholder={l.drop}
         spellCheck={false}
         rows={4}
         style={{ width: "100%", resize: "vertical", borderRadius: 12, border: "1px dashed rgba(255,255,255,.2)", background: "rgba(255,255,255,.04)", color: "#fff", padding: 10, fontFamily: "ui-monospace, monospace", fontSize: 12 }}
       />
-      {parsed.rows.length > 0 && (
+      {!input && <p role="status">{lang === "en" ? "Use a JSON array of records with text, numbers, booleans or null values." : "Introdu un tablou JSON de obiecte cu valori text, numerice, booleene sau nule."}</p>}
+      {input && input.headers.length > 0 && <fieldset><legend>{lang === "en" ? "Columns" : "Coloane"}</legend><div className="flex flex-wrap gap-3">
+        {input.headers.map(key => <label key={key}><input type="checkbox" checked={!excluded.includes(key)} onChange={event => setExcluded(event.target.checked ? excluded.filter(value => value !== key) : [...excluded, key])}/> {key}</label>)}
+      </div></fieldset>}
+      {parsed.headers.length > 0 && parsed.rows.length > 0 && (
         <>
           <div style={{ maxHeight: 150, overflow: "auto", borderRadius: 12, border: "1px solid rgba(255,255,255,.1)" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11.5 }}>

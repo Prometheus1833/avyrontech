@@ -1,3 +1,5 @@
+import { socialPlanRates } from "./maintenance";
+import { complianceRouter } from "./complianceAudit";
 import {nativeBillingDue} from "./billingRecurring";
 import { securityReportsRouter } from "./securityReports";
 import { studioDiscovery, issueStudioToken } from "./studioIdentity";
@@ -268,6 +270,11 @@ async function rolesFor(db: D1Database, userId: string): Promise<Role[]> {
   const { results } = await db.prepare("SELECT role FROM user_roles WHERE user_id = ?").bind(userId).all<{ role: Role }>();
   return results.map((r) => r.role);
 }
+
+app.get("/api/public/subscriptions/social-plans", async c => {
+  c.header("Cache-Control", "no-store");
+  return c.json({ plans: await socialPlanRates(c.env.DB) });
+});
 
 // Public reviews are read from an approved-only projection. Contact details never leave staff routes.
 app.get("/api/public/reviews", async (c) => {
@@ -1875,6 +1882,9 @@ app.route("/", aiProjectsRouter);
 app.use("/api/skills*", async(c,next)=>{c.header("Cache-Control","private, no-store");c.header("X-Robots-Tag","noindex, nofollow");return requireAuth(c,next);});
 app.route("/", skillsRouter);
 app.use("/api/admin/service-pages/*", requireAuth);
+app.use("/api/compliance/account/*", requireAuth);
+app.use("/api/admin/compliance/*", requireAuth, requireSuperAdmin, requirePrivilegedMfa);
+app.route("/", complianceRouter);
 app.route("/", servicePagesRouter);
 app.use("/api/admin/example-carousels*", requireAuth);
 app.use("/api/antivirus/*", requireAuth);
@@ -2160,6 +2170,7 @@ export default {
       env.DB.prepare("DELETE FROM studio_physical_rehearsals WHERE expires_at<=?").bind(Date.now()).run().catch(error=>{
         if (!/no such table: studio_physical_rehearsals/.test(String(error))) throw error;
       }),
+      env.DB.prepare("DELETE FROM compliance_reports WHERE owner IS NULL AND created_at<=?").bind(Date.now()-86400_000).run(),
       cleanupExpiredData(env),
       cleanupDocumentExports(env).catch(error=>{if(!/no such table: document_(files|shares)/.test(String(error)))throw error;}),
       runDueEngineDiscovery(env),

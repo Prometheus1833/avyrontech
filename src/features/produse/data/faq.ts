@@ -23,8 +23,8 @@ export const FAQ: FaqItem[] = [
     group: "start",
     q: { ro: "Ce sunt Produsele Avyron?", en: "What are Avyron Products?" },
     a: {
-      ro: "O bibliotecă de componente, secțiuni, template-uri, efecte 3D, unelte și integrări API gata de pus în site-uri. Sunt aceleași piese pe care le folosim în proiectele clienților noștri, curățate, documentate și împachetate ca să le poți folosi și tu.",
-      en: "A library of components, sections, templates, 3D effects, tools and API integrations ready to drop into websites. They are the same pieces we use in client projects, cleaned up, documented and packaged so you can use them too.",
+      ro: "Catalogul public prezintă produsele de identitate vizuală și opțiunile de acces. În cont găsești componentele și resursele disponibile prin achiziție sau parteneriat.",
+      en: "The public catalogue presents visual identity products and access options. Your account holds the components and resources available through a purchase or partnership.",
     },
   },
   {
@@ -104,8 +104,8 @@ export const FAQ: FaqItem[] = [
     group: "billing",
     q: { ro: "Pot cumpăra un singur produs, fără parteneriat?", en: "Can I buy a single product without a plan?" },
     a: {
-      ro: "Da. Produsele premium au preț între 30 și 150 de lei (6–30 €). Le primești pe viață, cu actualizări incluse, fără limită de copieri. Dacă treci la Pro sau Studio în 30 de zile, ce ai plătit se scade din primul an.",
-      en: "Yes. Premium products cost between 30 and 150 lei (€6–30). You keep them for life, updates included, with no copy limits. If you move to Pro or Studio within 30 days, what you paid is deducted from the first year.",
+      ro: "Da. Produsele premium au preț între 30 și 150 de lei (6–30 €). Le primești pe viață, cu actualizări incluse, fără limită de copieri. Dacă treci la Pro sau Max în 30 de zile, ce ai plătit se scade din primul an.",
+      en: "Yes. Premium products cost between 30 and 150 lei (€6–30). You keep them for life, updates included, with no copy limits. If you move to Pro or Max within 30 days, what you paid is deducted from the first year.",
     },
   },
   {
@@ -113,8 +113,8 @@ export const FAQ: FaqItem[] = [
     group: "billing",
     q: { ro: "Cum intră produsele noi în parteneriate?", en: "How do new products enter the plans?" },
     a: {
-      ro: "Automat: la lansare, un produs nou e inclus imediat în Studio și poate fi cumpărat separat. După 60 de zile intră în Pro. Produsele de bază pot deveni gratuite după un an. Parteneriatul tău crește singur, fără cost în plus.",
-      en: "Automatically: at launch a new product is included in Studio right away and can be bought separately. After 60 days it joins Pro. Foundation products may become free after a year. Your plan grows on its own at no extra cost.",
+      ro: "Automat: la lansare, un produs nou e inclus imediat în Max și poate fi cumpărat separat. După 60 de zile intră în Pro. Produsele de bază pot deveni gratuite după un an. Parteneriatul tău crește singur, fără cost în plus.",
+      en: "Automatically: at launch a new product is included in Max right away and can be bought separately. After 60 days it joins Pro. Foundation products may become free after a year. Your plan grows on its own at no extra cost.",
     },
   },
   {
@@ -203,8 +203,8 @@ export const FAQ: FaqItem[] = [
     group: "licence",
     q: { ro: "Pot folosi un cont pentru toată echipa?", en: "Can my whole team share one account?" },
     a: {
-      ro: "Un parteneriat e pentru o persoană. Pentru echipe, AVY Studio permite invitarea colegilor cu limite comune; scrie-ne pentru mai mult de 5 membri.",
-      en: "A plan is for one person. For teams, AVY Studio lets you invite colleagues with shared limits; contact us for more than 5 members.",
+      ro: "Un parteneriat e pentru o persoană. Pentru echipe, Avy Partner Max permite invitarea colegilor cu limite comune; scrie-ne pentru mai mult de 5 membri.",
+      en: "A plan is for one person. For teams, Avy Partner Max lets you invite colleagues with shared limits; contact us for more than 5 members.",
     },
   },
   {
@@ -248,8 +248,8 @@ export const FAQ: FaqItem[] = [
     group: "tech",
     q: { ro: "Nu găsesc ce caut. Puteți face?", en: "I can't find what I need. Can you build it?" },
     a: {
-      ro: "Folosește „Solicită o funcție” de la finalul paginii. Cererile cu cele mai multe voturi intră primele în lucru, iar partenerii Studio au prioritate. Te anunțăm pe e-mail când e gata.",
-      en: "Use “Request a feature” at the end of the page. The most-voted requests are built first, and Studio partners get priority. We email you when it's ready.",
+      ro: "Folosește „Solicită o funcție” de la finalul paginii. Cererile cu cele mai multe voturi intră primele în lucru, iar partenerii Max au prioritate. Te anunțăm pe e-mail când e gata.",
+      en: "Use “Request a feature” at the end of the page. The most-voted requests are built first, and Max partners get priority. We email you when it's ready.",
     },
   },
 ];

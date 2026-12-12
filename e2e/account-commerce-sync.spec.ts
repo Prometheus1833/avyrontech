@@ -80,7 +80,7 @@ test("the customer dashboard separates catalogs while keeping selections in the 
   await mockFreeAccount(page);
   await page.goto("/profil", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: "Bună, Client Free." })).toBeVisible();
-  const services = page.getByRole("navigation", {name:"Navigare mobilă",exact:true}).getByRole("button", {name:"Servicii",exact:true});
+  const services = page.getByRole("navigation", {name:"Navigare rapidă cont",exact:true}).getByRole("button", {name:"Servicii",exact:true});
   await expect(page.getByText("Necesită atenție · Azi")).toHaveCount(0);
   if(await services.isVisible()) await services.click();
   else {

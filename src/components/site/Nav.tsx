@@ -1,5 +1,7 @@
+import { portfolioAndPartnerLinks } from "./publicMenuLinks";
+import MenuQuote from "@/components/site/MenuQuote";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
-import { ArrowUpRight, Boxes, Menu, X, LogIn, Newspaper, ShoppingBag, UsersRound, PenTool, Repeat, UserRound } from "lucide-react";
+import { Phone, Mail, MessageCircle, Wrench, ArrowUpRight, Boxes, Menu, X, LogIn, Newspaper, ShoppingBag, UsersRound, PenTool, Repeat, UserRound } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useLang } from "@/i18n/LanguageContext";
@@ -42,9 +44,10 @@ const Nav = ({ links: customLinks, cta: customCta, homepage = false }: {
   const showCurrency = CURRENCY_ROUTES.test(pathname);
   const homepageLinks: NavLinkDef[] = [
     { label: isRo ? "Servicii" : "Services", to: isRo ? "/servicii" : "/en/services", icon: ShoppingBag, isRoute: true },
-    { label: "Studio Brand", to: STUDIO_PATH[lang], icon: PenTool, isRoute: true },
+    { label: "Studio", to: STUDIO_PATH[lang], icon: PenTool, isRoute: true },
     { label: isRo ? "Produse" : "Products", to: isRo ? "/produse" : "/en/products", icon: Boxes, isRoute: true },
     { label: isRo ? "Abonamente" : "Subscriptions", to: isRo ? "/mentenanta-si-colaborari" : "/en/maintenance-and-partnerships", icon: Repeat, isRoute: true },
+    { label: isRo ? "Unelte" : "Tools", to: isRo ? "/unelte" : "/en/tools", icon: Wrench, isRoute: true },
     { label: isRo ? "Despre noi" : "About us", to: isRo ? "/despre-noi" : "/en/about", icon: UsersRound, isRoute: true },
     { label: "Blog", to: isRo ? "/blog" : "/en/blog", icon: Newspaper, isRoute: true },
   ];
@@ -52,10 +55,16 @@ const Nav = ({ links: customLinks, cta: customCta, homepage = false }: {
     { label: t.nav.news, to: lang === "en" ? "/en/blog" : "/blog", icon: Newspaper, isRoute: true },
     { label: isRo ? "Servicii" : "Services", to: isRo ? "/servicii" : "/en/services", icon: ShoppingBag, isRoute: true },
     { label: isRo ? "Produse" : "Products", to: isRo ? "/produse" : "/en/products", icon: Boxes, isRoute: true },
+    { label: isRo ? "Unelte" : "Tools", to: isRo ? "/unelte" : "/en/tools", icon: Wrench, isRoute: true },
     { label: isRo ? "Despre noi" : "About us", to: isRo ? "/despre-noi" : "/en/about", icon: UsersRound, isRoute: true },
     { label: t.nav.process, href: `${homePath}#proces` },
   ] as NavLinkDef[];
   const links = customLinks ?? (homepage ? homepageLinks : defaultLinks);
+  const destinations = portfolioAndPartnerLinks(lang);
+  const visitorLinks: NavLinkDef[] = [
+    ...links.filter(link => !destinations.some(item => item.to === (link.to ?? link.href))),
+    ...destinations,
+  ];
   const menuLabel = homepage ? (isRo ? "Meniu utilizator" : "User menu") : t.nav.menu;
   const hideHomeHeader = homepage && pastServiceHeading && !open;
   const ctaHref = customCta?.href ?? `${homePath}#cta`;
@@ -63,14 +72,29 @@ const Nav = ({ links: customLinks, cta: customCta, homepage = false }: {
   const ctaSub = customCta?.sub ?? t.nav.ctaSub;
 
   const visitorLogin = (
-    <Link
-      to="/auth"
-      onClick={() => setOpen(false)}
-      className={`inline-flex w-full items-center justify-center bg-brand px-4 py-2 text-sm font-medium text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${homepage ? "mt-2 min-h-11 rounded-xl" : "h-10 rounded-full"}`}
-    >
-      <LogIn className="mr-1.5 size-4" aria-hidden="true" />
-      {t.auth.loginCta}
-    </Link>
+    <>
+      <Link
+        to="/auth"
+        onClick={() => setOpen(false)}
+        className={`inline-flex w-full items-center justify-center bg-brand px-4 py-2 text-sm font-medium text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${homepage ? "mt-2 min-h-11 rounded-xl" : "h-10 rounded-full"}`}
+      >
+        <LogIn className="mr-1.5 size-4" aria-hidden="true" />
+        {t.auth.loginCta}
+      </Link>
+      <div role="group" aria-label={isRo ? "Contact direct" : "Direct contact"} className="mt-1.5 grid grid-cols-3 gap-1">
+        {[
+          { label: isRo ? "Apel" : "Call", href: "tel:+40734605055", icon: Phone },
+          { label: "Email", href: "mailto:contact@avyron.ro", icon: Mail },
+          { label: "WhatsApp", href: "https://wa.me/40734605055", icon: MessageCircle },
+        ].map(({ label, href, icon: Icon }) => (
+          <a key={href} href={href} onClick={() => setOpen(false)}
+            target={href.startsWith("https:") ? "_blank" : undefined} rel={href.startsWith("https:") ? "noopener noreferrer" : undefined}
+            className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-border bg-muted/35 text-xs font-semibold hover:bg-brand/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+            <Icon size={14} aria-hidden />{label}
+          </a>
+        ))}
+      </div>
+    </>
   );
 
   useEffect(() => {
@@ -239,10 +263,11 @@ const Nav = ({ links: customLinks, cta: customCta, homepage = false }: {
         </nav>
         {open && !user && (
           <div id="visitor-navigation" ref={mobileMenuRef} data-testid="mobile-nav-menu"
-            className={`mt-2 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain rounded-3xl p-3 ${homepage ? "relative ml-auto w-full max-w-[20rem] border border-brand/25 bg-background shadow-[0_24px_70px_-18px_hsl(var(--foreground)/.24)]" : "glass shadow-soft space-y-2 xl:hidden"}`}>
+            className={`mt-2 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain rounded-3xl p-3 ${homepage ? "avy-menu-glass relative ml-auto w-full max-w-[20rem] border border-brand/25 shadow-[0_24px_70px_-18px_hsl(var(--foreground)/.24)]" : "glass shadow-soft space-y-2 xl:hidden"}`}>
+            {homepage && <MenuQuote lang={lang} />}
             {!homepage && visitorLogin}
             <div className={homepage ? "grid grid-cols-1 gap-1.5" : undefined}>
-              {links.map((l) =>
+              {visitorLinks.map((l) =>
                 l.isRoute && l.to ? (
                   <Link
                     key={l.to}
@@ -270,7 +295,7 @@ const Nav = ({ links: customLinks, cta: customCta, homepage = false }: {
                 )
               )}
             </div>
-            {customCta !== null && <a
+            {!homepage && customCta !== null && <a
               href={ctaHref}
               onClick={() => setOpen(false)}
               className={`items-center justify-center rounded-full bg-foreground text-background transition-colors hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${homepage ? "mx-auto mt-2 flex w-fit min-h-9 px-3 py-1.5 text-xs font-semibold" : "inline-flex h-12 w-full px-4 py-2 text-sm font-medium"}`}

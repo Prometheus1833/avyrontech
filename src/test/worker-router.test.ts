@@ -11,7 +11,7 @@ const FILES: Record<string, string> = {
   "/portofoliu/index.html": "<html lang=ro><h1>Portofoliu</h1>",
   "/en/portfolio/index.html": "<html lang=en><h1>Portfolio</h1>",
   "/produse/index.html": "<html lang=ro><h1>products</h1>",
-  "/produse/unelte/generator-favicon/index.html": "<html lang=ro><h1>Generator de favicon</h1>",
+  "/unelte/generator-favicon/index.html": "<html lang=ro><h1>Generator de favicon</h1>",
   "/produse/componente/buton-magnetic/index.html": "<html lang=ro><h1>product</h1>",
   "/termeni/index.html": "<html lang=ro><h1>terms</h1>",
   "/404.html": "<html lang=ro><h1>404</h1>",
@@ -145,22 +145,21 @@ describe("worker redirects", () => {
 
     const en = await get("/en/avyron-products/tools/generator-json-ld");
     expect(en.status).toBe(301);
-    expect(new URL(en.headers.get("location")!).pathname).toBe("/en/products/tools/generator-json-ld");
+    expect(new URL(en.headers.get("location")!).pathname).toBe("/en/tools/generator-json-ld");
   });
 
-  it("redirects removed audit pages to the protected form and preserves campaign data", async () => {
+  it("redirects legacy product links to the compliance scan and preserves campaign data", async () => {
     const ro = await get("/produse/audit-website?utm_source=search");
     const roLocation = new URL(ro.headers.get("location")!, "https://avyron.ro");
     expect(ro.status).toBe(301);
-    expect(roLocation.pathname).toBe("/");
-    expect(roLocation.searchParams.get("request")).toBe("audit");
+    expect(roLocation.pathname).toBe("/servicii/audit-website");
     expect(roLocation.searchParams.get("utm_source")).toBe("search");
-    expect(roLocation.hash).toBe("#cta");
+    expect(roLocation.hash).toBe("");
 
     const en = await get("/en/products/website-audit");
     const enLocation = new URL(en.headers.get("location")!, "https://avyron.ro");
     expect(en.status).toBe(301);
-    expect(`${enLocation.pathname}${enLocation.search}${enLocation.hash}`).toBe("/en?request=audit#cta");
+    expect(`${enLocation.pathname}${enLocation.search}${enLocation.hash}`).toBe("/en/services/website-audit");
   });
 });
 
@@ -191,7 +190,7 @@ describe("worker HTTP statuses", () => {
   it("keeps the product hub indexable and product detail pages noindex, follow", async () => {
     const hub = await get("/produse");
     const detail = await get("/produse/componente/buton-magnetic");
-    const favicon = await get("/produse/unelte/generator-favicon");
+    const favicon = await get("/unelte/generator-favicon");
     expect(hub.status).toBe(200);
     expect(hub.headers.get("X-Robots-Tag")).toBeNull();
     expect(detail.status).toBe(200);

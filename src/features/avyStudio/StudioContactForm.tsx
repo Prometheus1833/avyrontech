@@ -21,9 +21,9 @@ type Props = {
   requestId?: string;
   contact: typeof blankStudioContact;
   setContact: React.Dispatch<React.SetStateAction<typeof blankStudioContact>>;
-  onEdit: () => void;
+  onEdit?: () => void;
   onSaved: (receipt: ContactReceipt) => void;
-  headingRef: RefObject<HTMLHeadingElement>;
+  headingRef?: RefObject<HTMLHeadingElement>;
 };
 
 export function StudioContactForm({
@@ -39,6 +39,8 @@ export function StudioContactForm({
   headingRef,
 }: Props) {
   const ro = lang === "ro";
+  const logo = product === "studio-quote-logo-design";
+  const logoId = useRef("");
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [token, setToken] = useState("");
@@ -63,7 +65,12 @@ export function StudioContactForm({
     const data = new FormData(event.currentTarget);
     data.set("lang", lang);
     data.set("product", product);
-    data.set("description", summary);
+    if (logo) {
+      logoId.current ||= crypto.randomUUID();
+      data.set("request_id", logoId.current);
+    } else {
+      data.set("description", summary);
+    }
     data.set("config", JSON.stringify(config));
     if (requestId) data.set("request_id", requestId);
     if (token) data.set("cf-turnstile-response", token);
@@ -111,15 +118,15 @@ export function StudioContactForm({
 
   return (
     <form onSubmit={submit} className="grid gap-3">
-      <h3 ref={headingRef} tabIndex={-1} className="text-lg font-semibold">
+      {!logo && <h3 ref={headingRef} tabIndex={-1} className="text-lg font-semibold">
         {ro ? "Cum luăm legătura cu tine?" : "How can we reach you?"}
-      </h3>
+      </h3>}
       {(
         [
           ["name", ro ? "Nume" : "Name", "text", "name", 2, 80],
           [
             "business",
-            ro ? "Companie sau proiect" : "Company or project",
+            logo ? (ro ? "Numele brandului" : "Brand name") : ro ? "Companie sau proiect" : "Company or project",
             "text",
             "organization",
             2,
@@ -128,7 +135,7 @@ export function StudioContactForm({
           ["email", "E-mail", "email", "email", 3, 120],
           ["phone", ro ? "Telefon" : "Phone", "tel", "tel", 6, 30],
         ] as const
-      ).map(([name, label, type, autoComplete, minLength, maxLength]) => (
+      ).filter(([name]) => !logo || name !== "phone").map(([name, label, type, autoComplete, minLength, maxLength]) => (
         <label key={name} className="grid gap-1 text-sm">
           {label}
           {requestId && (name === "business" || name === "phone")
@@ -150,6 +157,11 @@ export function StudioContactForm({
           />
         </label>
       ))}
+      {logo && <label className="grid gap-1 text-sm">
+        {ro ? "Ce face brandul și unde vei folosi logo-ul?" : "What does your brand do and where will you use the logo?"}
+        <textarea name="description" rows={3} minLength={10} maxLength={1000} required className={input}
+          placeholder={ro ? "De exemplu, o cafenea de cartier. Logo-ul va apărea pe firmă, pahare și Instagram." : "For example, a neighbourhood café. We’ll use the logo on our sign, cups and Instagram."} />
+      </label>}
       <input
         name="company_url"
         tabIndex={-1}
@@ -165,14 +177,14 @@ export function StudioContactForm({
           {ro ? "Confidențialitate" : "Privacy"}
         </Link>
       </p>
-      <Turnstile action="contact-demo" onToken={setToken} resetKey={resetKey} />
+      <Turnstile lang={lang} action="contact-demo" onToken={setToken} resetKey={resetKey} />
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
       <div className="flex flex-wrap gap-3">
-        <button
+        {onEdit && <button
           type="button"
           className="inline-flex min-h-11 items-center gap-2 rounded-xl border px-4"
           disabled={busy}
@@ -182,7 +194,7 @@ export function StudioContactForm({
         >
           <ArrowLeft size={16} aria-hidden />
           {ro ? "Editează" : "Edit"}
-        </button>
+        </button>}
         <button className={primary} disabled={busy}>
           {busy
             ? ro

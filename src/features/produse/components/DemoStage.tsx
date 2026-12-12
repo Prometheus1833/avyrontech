@@ -6,7 +6,7 @@ import { isRealBrowser, reducedMotion } from "../lib/capability";
 
 import ProductPoster from "./ProductPoster";
 
-const exportTools = new Set(["convertor-csv-json","generator-meta-tag","generator-json-ld","generator-cod-qr","checklist-lansare-site","generator-favicon","optimizator-imagini-webp"]);
+import { exportTools } from "../data/exportTools";
 
 /** Keep the static preview visible until a live demo is ready. */
 export default function DemoStage({

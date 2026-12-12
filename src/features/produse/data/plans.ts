@@ -58,7 +58,7 @@ export const PLANS: Plan[] = [
   },
   {
     id: "studio",
-    name: "AVY Studio",
+    name: "Avy Partner Max",
     tagline: { ro: "Pentru agenții și echipe care livrează des", en: "For agencies and teams that ship often" },
     priceRon: 520,
     priceEur: 100,
@@ -67,10 +67,10 @@ export const PLANS: Plan[] = [
     access: { ro: "Biblioteca completă + lansări din prima zi", en: "Full library + day-one releases" },
     limits: { components: 25, sections: 10, templates: 5 },
     perks: {
-      ro: ["Tot ce e în Pro", "Produsele noi din ziua lansării", "Produsele Studio (hero-uri 3D, template-uri spațiale)", "3 exporturi Logo Studio incluse lunar", "Prioritate la cererile de funcții", "Suport prioritar în 1 zi lucrătoare"],
-      en: ["Everything in Pro", "New products from launch day", "Studio products (3D heroes, spatial templates)", "3 Logo Studio exports included monthly", "Priority on feature requests", "Priority support within 1 business day"],
+      ro: ["Tot ce e în Pro", "Produsele noi din ziua lansării", "Produsele Max (hero-uri 3D, template-uri spațiale)", "3 exporturi Logo Studio incluse lunar", "Prioritate la cererile de funcții", "Suport prioritar în 1 zi lucrătoare"],
+      en: ["Everything in Pro", "New products from launch day", "Max products (3D heroes, spatial templates)", "3 Logo Studio exports included monthly", "Priority on feature requests", "Priority support within 1 business day"],
     },
-    cta: { ro: "Alege Studio", en: "Choose Studio" },
+    cta: { ro: "Alege Max", en: "Choose Max" },
   },
 ];
 

@@ -34,7 +34,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const width of [320, 390, 768, 1440]) {
-  test(`portfolio presents all six projects without overflow at ${width}px`, async ({
+  test(`portfolio presents all seven projects without overflow at ${width}px`, async ({
     page,
   }, info) => {
     await page.setViewportSize({ width, height: 900 });
@@ -42,8 +42,11 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "Proiecte digitale",
     );
-    await expect(page.locator(".pf-case")).toHaveCount(6);
+    await expect(page.locator(".pf-case")).toHaveCount(7);
     await expect(page.locator(".pf-steps li")).toHaveCount(5);
+    await page.locator("#proiecte").getByRole("link", { name: "Masaj la Birou" }).click();
+    await expect(page).toHaveURL(/#proiect-masajlabirou$/);
+    await expect(page.locator("#proiect-masajlabirou h3")).toBeInViewport();
     const nav = page.getByRole("navigation", {
       name: "Domenii din portofoliu",
     });
@@ -127,7 +130,7 @@ test("portfolio has its own English canonical, structured data and language swit
   );
   const graph = await page.locator("#ld-graph").textContent();
   expect(graph).toContain("CollectionPage");
-  expect(graph).toContain('"numberOfItems":6');
+  expect(graph).toContain('"numberOfItems":7');
   await expect(page.locator("#proiect-retuvo")).toContainText("in preparation");
   await page
     .getByRole("button", {
@@ -198,7 +201,7 @@ test("portfolio is keyboard accessible, readable and usable without WebGL", asyn
   ).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("#portfolio-content")).toBeFocused();
-  await expect(page.locator(".pf-case")).toHaveCount(6);
+  await expect(page.locator(".pf-case")).toHaveCount(7);
   await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
   const violations = await page.evaluate(async () => {
     const axe = (
@@ -411,7 +414,7 @@ test("the prerendered portfolio keeps projects and navigation usable without Jav
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "Proiecte digitale",
     );
-    await expect(page.locator(".pf-case")).toHaveCount(6);
+    await expect(page.locator(".pf-case")).toHaveCount(7);
     await expect(page.locator(".pf-scene")).toHaveAttribute(
       "data-motion",
       "paused",

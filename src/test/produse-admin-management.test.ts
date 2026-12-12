@@ -1,13 +1,17 @@
 // @vitest-environment node
+import { socialPlanRates, subscriptionPlans } from "../../cloudflare/workers/api/src/maintenance";
 import { createRequire } from "node:module";
 import { readdirSync, readFileSync } from "node:fs";
 import type { DatabaseSync as SqliteDatabase, SQLInputValue } from "node:sqlite";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it } from "vitest";
+import { produseRouter } from "../../cloudflare/workers/api/src/produse";
+import { TOOL_SLUGS } from "../features/produse/data/routes";
 import { produseAdminRouter } from "../../cloudflare/workers/api/src/produseAdmin";
 import { catalogCodesRouter } from "../../cloudflare/workers/api/src/catalogCodes";
 import { SERVICE_COMMERCIAL_SOURCES } from "../data/serviceCommercialSources";
 import { SERVICES } from "../data/services";
+import { SOCIAL_MONTHLY_OFFERS } from "../data/growthOffers";
 import { WEBSITE_PLAN_DEFAULTS } from "../shared/websiteSubscriptions";
 
 const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as typeof import("node:sqlite");
@@ -47,6 +51,7 @@ describe("administrarea produselor și parteneriatelor", () => {
     actor = "owner";
     app = new Hono();
     app.use("*", async (c, next) => { c.set("userId", actor); await next(); });
+    app.route("/", produseRouter);
     app.route("/", produseAdminRouter);
     app.route("/", catalogCodesRouter);
   });
@@ -64,13 +69,42 @@ describe("administrarea produselor și parteneriatelor", () => {
     expect(publicBody.data[0]).not.toHaveProperty("created_by");
   });
 
+  it("păstrează codurile abonamentelor și publică tarifele configurate în OS", async () => {
+    const database = { prepare: (sql: string) => new Statement(db, sql) } as unknown as D1Database;
+    expect(await socialPlanRates(database)).toEqual(expect.arrayContaining([
+      { sku: "sub-social-start", priceMinor: 49900 },
+      { sku: "sub-social-growth", priceMinor: 69900 },
+      { sku: "sub-social-max", priceMinor: 99900 },
+    ]));
+    expect(db.prepare("SELECT accounting_code FROM commercial_catalog_codes WHERE sku LIKE 'sub-social-%' ORDER BY sku").all().map(row => row.accounting_code)).toEqual(["AVY-SMM-GRW", "AVY-SMM-MAX", "AVY-SMM-STR"]);
+    db.exec("UPDATE commercial_catalog_codes SET base_price_minor=72500 WHERE sku='sub-social-growth'; UPDATE commercial_catalog_codes SET active=0 WHERE sku='sub-social-max'");
+    const plans = await subscriptionPlans(database);
+    expect(plans.find(plan => plan.sku === "sub-social-growth")?.priceMinor).toBe(72500);
+    expect(plans.some(plan => plan.sku === "sub-social-max")).toBe(false);
+    expect(plans.find(plan => plan.sku === "studio")).toMatchObject({ name: "Avy Partner Max", billingCycle: "yearly" });
+    const path = "/api/produse/admin/plans/studio";
+    expect((await send(path, { name: "Avy Partner Max", priceRonCents: 53000, priceEurCents: 10000, componentsPerDay: 25, sectionsPerDay: 10, templatesPerDay: 5 }, "PATCH")).status).toBe(200);
+    expect(db.prepare("SELECT sku,base_price_minor,payment_status FROM commercial_catalog_codes WHERE entity_key='studio-plan-studio'").get()).toMatchObject({ sku: "AVY-PLAN-STUDIO", base_price_minor: 53000, payment_status: "needs_configuration" });
+  });
+
+  it("sincronizează publicarea și denumirile uneltelor din OS cu directorul public", async () => {
+    const read = async () => (await (await send("/api/produse/tools")).json()).tools as {slug:string; name_ro:string; name_en:string}[];
+    const before = await read();
+    expect(before.map(entry => entry.slug).sort()).toEqual([...TOOL_SLUGS].sort());
+    const config = {slug:"generator-favicon",type:"tool",category:"brand",nameRo:"Favicon personalizat",nameEn:"Custom favicon",access:"free",priceRonCents:null,status:"live"};
+    expect((await send("/api/produse/admin/items", config)).status).toBe(200);
+    expect((await read()).find(entry => entry.slug === config.slug)).toEqual({slug:config.slug,name_ro:config.nameRo,name_en:config.nameEn, access:"free", price_ron_cents:null});
+    expect((await send("/api/produse/admin/items",{...config,status:"archived"})).status).toBe(200);
+    expect((await read()).some(entry => entry.slug === config.slug)).toBe(false);
+  });
+
   it("păstrează identitatea serviciilor identică cu paginile publice", () => {
     for (const service of SERVICES) {
       const commercial = SERVICE_COMMERCIAL_SOURCES.find((item) => item.entity_key === service.key);
       expect(commercial).toMatchObject({ display_name: service.copy.ro.name, category: service.category, base_price_minor: service.priceRon > 0 ? service.priceRon * 100 : null });
     }
     // Auditul este o ofertă la cerere, iar blogul are o pagină separată.
-    expect(SERVICE_COMMERCIAL_SOURCES).toHaveLength(SERVICES.length + 15 + WEBSITE_PLAN_DEFAULTS.length);
+    expect(SERVICE_COMMERCIAL_SOURCES).toHaveLength(SERVICES.length + 16 + SOCIAL_MONTHLY_OFFERS.length + WEBSITE_PLAN_DEFAULTS.length);
   });
 
   it("înregistrează lipsurile idempotent, păstrează codurile editate și separă referințele test/live", async () => {

@@ -1,4 +1,6 @@
-import { readFileSync } from "node:fs";
+// @vitest-environment node
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -72,12 +74,18 @@ describe("catalogul din D1", () => {
   });
 
   it("ține limitele parteneriatelor identice cu cele afișate", () => {
-    for (const plan of PLANS) {
-      expect(seed).toContain(
-        `('${plan.id}','${plan.name}',${plan.priceRon * 100},${plan.priceEur * 100},${plan.limits.components},${plan.limits.sections},${plan.limits.templates},`,
-      );
-    }
-  });
+    const db = new DatabaseSync(":memory:");
+    try {
+      const dir = resolve("cloudflare/d1/migrations");
+      for (const file of readdirSync(dir).filter(file => file.endsWith(".sql")).sort()) db.exec(readFileSync(resolve(dir, file), "utf8"));
+      for (const plan of PLANS) {
+        expect(db.prepare("SELECT name,price_ron_cents,price_eur_cents,components_per_day,sections_per_day,templates_per_day FROM partnership_plans WHERE id=?").get(plan.id)).toEqual({
+          name: plan.name, price_ron_cents: plan.priceRon * 100, price_eur_cents: plan.priceEur * 100,
+          components_per_day: plan.limits.components, sections_per_day: plan.limits.sections, templates_per_day: plan.limits.templates,
+        });
+      }
+    } finally { db.close(); }
+  }, 30_000);
 
   it("calculează termenele de progresie din aceleași reguli ca pagina", () => {
     const studio = ITEMS.find((item) => item.access === "studio")!;

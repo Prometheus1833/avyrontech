@@ -1,8 +1,11 @@
+import { discoveryCovers } from "./discoveryCovers";
+export { discoveryCovers };
 import { SERVICE_ROUTES } from "../data/serviceRoutes";
 import images from "./serviceSocialImages.json";
 
 /** Art direction only. Page titles/descriptions still come from the editable service copy. */
 export const SERVICE_SOCIAL = [
+  { id: "audit", path: SERVICE_ROUTES.audit, hue: 172, art: "qa", ro: ["Audit de", "conformitate web"], en: ["Website", "compliance audit"], caption: { ro: "Scanează paginile importante și vezi dovezile tehnice.", en: "Scan your key pages and review the technical evidence." }, tags: { ro: "WCAG · VITEZĂ · STANDARDE", en: "WCAG · SPEED · STANDARDS" } },
   { id: "subscription", path: SERVICE_ROUTES.websiteSubscription, hue: 266, art: "website", ro: ["Site de prezentare", "0 lei dezvoltare"], en: ["Business website", "No development fee"], caption: { ro: "Design personalizat. Găzduire, securitate și mentenanță de la 199 lei/lună.", en: "Custom design. Hosting, security and maintenance from RON 199 per month." }, tags: { ro: "DESIGN · GĂZDUIRE · MENTENANȚĂ", en: "DESIGN · HOSTING · MAINTENANCE" } },
   { id: "website", path: SERVICE_ROUTES.website, hue: 215, art: "website", ro: ["Site Prezentare", "Profesional"], en: ["Professional", "Business Website"], caption: { ro: "Design, conținut și performanță pentru afacerea ta.", en: "Design, content and performance for your business." }, tags: { ro: "DESIGN · SEO · PERFORMANȚĂ", en: "DESIGN · SEO · PERFORMANCE" } },
   { id: "social", path: SERVICE_ROUTES.socialIdentity, hue: 322, art: "social", ro: ["Identitate", "Social Media"], en: ["Social Media", "Identity"], caption: { ro: "O prezență coerentă. Un brand ușor de recunoscut.", en: "A coherent presence. A brand people recognise." }, tags: { ro: "IDENTITATE · CONȚINUT · COERENȚĂ", en: "IDENTITY · CONTENT · CONSISTENCY" } },
@@ -28,4 +31,12 @@ export function serviceSocialForPath(path: string) {
     return image ? { image, imageAlt: `AVYRON — ${entry[lang].join(" ")}. ${entry.caption[lang]}` } : null;
   }
   return null;
+}
+
+
+export function discoveryCoverForPath(path: string) {
+  const cover = discoveryCovers.find(entry => entry.path === path);
+  if (!cover) return null;
+  const image = (images as Record<string, string>)[`${cover.id}:${cover.lang}`];
+  return image ? { image, imageAlt: `${cover.title} · ${cover.topic} | AVYRON` } : null;
 }

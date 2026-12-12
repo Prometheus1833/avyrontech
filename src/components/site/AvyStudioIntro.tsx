@@ -116,8 +116,8 @@ export default function AvyStudioIntro() {
               </h2>
               <p className="mt-1 max-w-xl text-sm leading-snug text-slate-300">
                 {ro
-                  ? "Logo, cărți de vizită, meniuri și kituri de prezentare. Pornește de la un model."
-                  : "Logos, business cards, menus and presentation kits. Start with a template."}
+                  ? "Construiește identitatea vizuală a afacerii tale, de la logo la cartea de vizită inteligentă pe care o dai mai departe."
+                  : "Build a visual identity for your business, from your logo to the smart business card you share with clients."}
               </p>
             </div>
             <Link

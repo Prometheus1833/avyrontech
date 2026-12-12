@@ -32,7 +32,7 @@ test("every service has a bilingual public page and a working primary destinatio
           answer: document.querySelector("#studio-answer")?.textContent,
           canonical: document.querySelector("link[rel=canonical]")?.getAttribute("href"),
           socialImage: document.querySelector('meta[property="og:image"]')?.getAttribute("content"),
-          destination: anchor !== "#studio-action" && !!anchor && !!document.getElementById(anchor.slice(1))?.querySelector("input, select, button, a"),
+          destination: document.querySelector("#logo-request form") !== null || anchor !== "#studio-action" && !!anchor && !!document.getElementById(anchor.slice(1))?.querySelector("input, select, button, a"),
           linksResolve: [...header!.querySelectorAll<HTMLAnchorElement>("a[href^='#']")].every(link => document.querySelectorAll(link.hash).length === 1),
         };
       }, { html });
@@ -44,7 +44,7 @@ test("every service has a bilingual public page and a working primary destinatio
       expect(rendered, path).toEqual({
         name: title,
         mainHeadings: 1,
-        action: category.id === "card-digital-urgenta"
+        action: category.id === "logo-profesional" ? undefined : category.id === "card-digital-urgenta"
           ? (lang === "ro" ? "Configurează Smart Card" : "Set up your smart card") : action,
         noindex,
         alternates: noindex ? [undefined, undefined] : Object.values(categoryPaths(category)).map(route => "https://avyron.ro" + route),
@@ -164,8 +164,10 @@ test("menu preview and guest checkout use the same edited project", async ({ pag
   await page.goto("/meniu-digital");
   await page.getByRole("button", {name:"Doar necesare"}).click();
   const editor = page.locator("#digital-designer");
-  await editor.getByLabel("Preparat 1", {exact:true}).fill("Espresso");
-  await editor.getByLabel("Numele localului").fill("Cafenea pe lac");
+  await editor.getByRole("button",{name:"Elimină 3",exact:true}).click();
+  await editor.getByRole("button",{name:"Elimină 2",exact:true}).click();
+  await editor.getByLabel("Poziție 1", {exact:true}).fill("Espresso");
+  await editor.getByLabel("Titlul meniului").fill("Cafenea pe lac");
   await editor.getByLabel("Stilul paginii").selectOption("botanical");
   await editor.getByLabel("Preț 1", { exact: true }).fill("13 RON");
   await expect(editor.getByRole("complementary")).toContainText("Cafenea pe lac");
@@ -174,7 +176,7 @@ test("menu preview and guest checkout use the same edited project", async ({ pag
   await order.getByRole("checkbox").check();
   const request = page.waitForRequest(req => req.url().endsWith("/digital/checkout"));
   await order.getByRole("button", {name:/Plătește cu cardul/}).click();
-  expect((await request).postDataJSON().fields).toEqual({ name:"Cafenea pe lac", lines:"Espresso · 13 RON", layout:"botanical" });
+  expect((await request).postDataJSON().fields).toEqual({ name:"Cafenea pe lac", lines:"Espresso · 13 RON", layout:"botanical",menuFormat:"sheet",menuActivity:"dining",menuModel:"0" });
 });
 
 test("visitors can customise each digital product before an offer is available", async ({ page }) => {
@@ -183,7 +185,7 @@ test("visitors can customise each digital product before an offer is available",
     const category = publicStudioCategories.find(category => category.id === id)!;
     await page.goto(categoryPaths(category).en);
     const editor = page.locator("#digital-designer");
-    await expect(editor.locator("input[name=name]")).toHaveValue("");
+    await expect(editor.locator("input[name=name]")).toHaveValue(id === "meniu-digital" ? "Sunday brunch" : "");
     await editor.locator("input[name=name]").fill("North & South");
     await expect(editor.getByRole("complementary").getByRole("heading")).toHaveText("North & South");
     await expect(page.locator("#purchase-" + id)).toHaveCount(0);
@@ -324,4 +326,34 @@ test("keeps the prerendered card configurator visible while the Studio module do
   const card=page.locator("#card-designer");
   await card.getByLabel("Nume",{exact:true}).fill("Card personal");
   await expect(card.locator("svg text").filter({hasText:"Card personal"}).first()).toBeVisible();
+});
+
+test("menu models, physical formats, rotation and QR follow the edited menu", async ({page})=>{
+  await page.route("**/api/**",route=>route.fulfill({json:{}}));
+  await page.goto("/meniu-digital",{waitUntil:"domcontentloaded"});
+  await page.getByRole("button",{name:"Doar necesare"}).click();
+  const editor=page.locator("#digital-designer");
+  for (const activity of ["dining","beauty","stay","experiences"]) {
+    await editor.getByRole("combobox",{name:"Activitate",exact:true}).selectOption(activity);
+    const models=editor.getByRole("combobox",{name:"Model",exact:true});
+    await expect(models.locator("option")).toHaveCount(6);
+    await models.selectOption("2");
+    await expect(editor.getByLabel("Poziție 3",{exact:true})).not.toHaveValue("");
+  }
+  await editor.getByLabel("Titlul meniului",{exact:true}).fill("Atelier de weekend");
+  await editor.getByRole("checkbox",{name:"Adaugă un cod QR"}).check();
+  await editor.getByLabel("Ce să afișeze la scanare?").fill("https://example.test/atelier");
+  for (const format of ["stand","banner","sheet","book"]) {
+    await editor.getByLabel("Format de prezentare").selectOption(format);
+    await expect(editor.locator(".menu-stage")).toHaveAttribute("data-format",format);
+  }
+  const rotation=editor.getByRole("slider");
+  await rotation.focus();
+  await rotation.press("End");
+  await expect(rotation).toHaveValue("180");
+  await rotation.press("Home");
+  await expect(rotation).toHaveValue("-180");
+  await rotation.click();
+  await editor.locator(".menu-stage").screenshot({path:test.info().outputPath("menu-preview.png")});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });

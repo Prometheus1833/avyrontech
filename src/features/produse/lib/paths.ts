@@ -1,6 +1,6 @@
 import type { Lang } from "../../../i18n/translations";
 import { TYPES, TYPE_BY_ID } from "../data/taxonomy";
-import { PRODUSE_COLLECTION_SEGMENTS } from "../data/routes";
+import { TOOL_BASE, PRODUSE_COLLECTION_SEGMENTS } from "../data/routes";
 import type { CatalogItem, ItemType } from "../data/types";
 
 /**
@@ -18,7 +18,7 @@ export const SPECIAL = {
 
 export const homePath = (lang: Lang) => BASE[lang];
 
-export const typePath = (lang: Lang, type: ItemType) => `${BASE[lang]}/${TYPE_BY_ID.get(type)!.seg[lang]}`;
+export const typePath = (lang: Lang, type: ItemType) => type === "tool" ? TOOL_BASE[lang] : `${BASE[lang]}/${TYPE_BY_ID.get(type)!.seg[lang]}`;
 
 export const itemPath = (lang: Lang, item: Pick<CatalogItem, "type" | "slug">) =>
   `${typePath(lang, item.type)}/${item.slug}`;
@@ -45,6 +45,13 @@ export type ParsedRoute =
 
 /** Transformă un pathname în ce trebuie randat. Tolerant la slash final. */
 export function parseRoute(pathname: string, lang: Lang): ParsedRoute {
+  const clean = pathname.replace(/\/+$/, "");
+  const tools = TOOL_BASE[lang];
+  if (clean === tools) return { kind: "type", type: "tool" };
+  if (clean.startsWith(tools + "/")) {
+    const slug = clean.slice(tools.length + 1);
+    return slug.includes("/") ? { kind: "missing" } : { kind: "item", type: "tool", slug };
+  }
   const base = BASE[lang];
   const rest = pathname.replace(/\/+$/, "").slice(base.length).split("/").filter(Boolean);
   if (rest.length === 0) return { kind: "home" };
@@ -64,6 +71,8 @@ export function parseRoute(pathname: string, lang: Lang): ParsedRoute {
 
 /** Limba unei rute a paginii, sau null dacă ruta nu ține de Produse Avyron. */
 export function langOfPath(pathname: string): Lang | null {
+  if (pathname === TOOL_BASE.en || pathname.startsWith(TOOL_BASE.en + "/")) return "en";
+  if (pathname === TOOL_BASE.ro || pathname.startsWith(TOOL_BASE.ro + "/")) return "ro";
   if (pathname === BASE.en || pathname.startsWith(`${BASE.en}/`)) return "en";
   if (pathname === BASE.ro || pathname.startsWith(`${BASE.ro}/`)) return "ro";
   return null;

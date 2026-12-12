@@ -1,3 +1,4 @@
+import { cardBackgroundLimit } from "../../../../src/shared/cardTemplates";
 import { studioInDevelopment } from "../../../../src/features/avyStudio/registry";
 import { bodyLimit } from "hono/body-limit";
 import { zipSync, strToU8 } from "fflate";
@@ -54,7 +55,7 @@ const input = z
     item: itemId,
     amount: z.number().int().positive(),
     lang: z.enum(["ro", "en"]),
-    fields: z.record(z.string().max(30), z.string().max(4000)),
+    fields: z.record(z.string().max(30), z.string().max(cardBackgroundLimit)).refine(fields => Object.entries(fields).every(([key, value]) => key === "artwork" || value.length <= 4000)),
     terms: z.literal(true),
     revision:z.string().regex(/^[a-f0-9]{64}$/),
     whatsapp: z

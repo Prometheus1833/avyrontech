@@ -65,13 +65,16 @@ const FIELDS: Record<Kind, Array<{ key: string; label: string; placeholder?: str
   FAQPage: [{ key: "faq", label: "Întrebare | Răspuns (una pe linie)", area: true }],
 };
 
-export function JsonLdStudio() {
+const EN_LABELS: Record<string,string> = {"name": "Name", "url": "URL", "email": "Email", "phone": "Phone", "city": "City", "priceRange": "Price range", "price": "Price", "description": "Description", "currency": "Currency", "faq": "Question | Answer (one per line)"};
+
+export function JsonLdStudio( { lang = "ro" }: { lang?: "ro" | "en" } = {}) {
   const [kind, setKind] = useState<Kind>("LocalBusiness");
   const [data, setData] = useState<Record<string, string>>({ name: "Avyron", url: "https://avyron.ro", city: "Iași", country: "RO" });
   const [copied, setCopied] = useState(false);
-  const code = useMemo(() => JSON.stringify(buildJsonLd(kind, data), null, 2), [kind, data]);
+  const code = useMemo(() => JSON.stringify(buildJsonLd(kind, data), null, 2).replace(/</g, "\\u003c"), [kind, data]);
   const field: React.CSSProperties = { width: "100%", borderRadius: 10, border: "1px solid rgba(255,255,255,.14)", background: "rgba(255,255,255,.05)", color: "#fff", padding: "6px 9px", fontSize: 12 };
 
+  const label = (f: { key: string; label: string }) => lang === "en" ? EN_LABELS[f.key] ?? f.label : f.label;
   return (
     <div style={{ display: "grid", gap: 9, color: "#fff", fontSize: 12 }}>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -93,8 +96,8 @@ export function JsonLdStudio() {
             <textarea
               key={f.key}
               rows={3}
-              aria-label={f.label}
-              placeholder={f.label}
+              aria-label={label(f)}
+              placeholder={label(f)}
               value={data[f.key] ?? ""}
               onChange={(e) => setData({ ...data, [f.key]: e.target.value })}
               style={{ ...field, gridColumn: "1 / -1", resize: "vertical" }}
@@ -102,8 +105,8 @@ export function JsonLdStudio() {
           ) : (
             <input
               key={f.key}
-              aria-label={f.label}
-              placeholder={f.placeholder ?? f.label}
+              aria-label={label(f)}
+              placeholder={f.placeholder ?? label(f)}
               value={data[f.key] ?? ""}
               onChange={(e) => setData({ ...data, [f.key]: e.target.value })}
               style={field}
@@ -123,7 +126,7 @@ export function JsonLdStudio() {
         }}
         style={{ justifySelf: "start", borderRadius: 999, border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.05)", color: "#fff", padding: "5px 11px", fontSize: 11.5, cursor: "pointer" }}
       >
-        {copied ? "Copiat" : "Copiază scriptul"}
+        {copied ? (lang === "en" ? "Copied" : "Copiat") : (lang === "en" ? "Copy script" : "Copiază scriptul")}
       </button>
     </div>
   );

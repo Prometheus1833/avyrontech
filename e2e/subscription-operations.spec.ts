@@ -419,7 +419,7 @@ test("pregătește ciorna financiară cu confirmare și monitorizează următoar
   await page
     .getByRole("button", { name: "Pregătește factura", exact: true })
     .click();
-  const d = page.getByRole("dialog", { name: "Pregătește ciorna lunară" });
+  const d = page.getByRole("dialog", { name: "Pregătește ciorna pentru perioada de facturare" });
   await expect(
     d.getByRole("button", { name: "Confirmă pregătirea ciornei" }),
   ).toBeDisabled();
