@@ -19,6 +19,7 @@ const Checkout = lazyWithRetry(() => import("./pages/Checkout"));
 const Gdpr = lazyWithRetry(() => import("./pages/Gdpr.tsx"));
 const Terms = lazyWithRetry(() => import("./pages/Terms.tsx"));
 const CookiePolicy = lazyWithRetry(() => import("./pages/CookiePolicy.tsx"));
+const ComplianceAudit = lazyWithRetry(() => import("./pages/services/ComplianceAudit"));
 const Services = lazyWithRetry(() => import("./pages/Services.tsx"));
 const Configurator = lazyWithRetry(() => import("./pages/Configurator.tsx"));
 const AboutUs = lazyWithRetry(() => import("./pages/AboutUs.tsx"));
@@ -239,7 +240,7 @@ const App = ({AvyStudio = LazyAvyStudio}: {AvyStudio?: ComponentType} = {}) => {
                 <Route path="/servicii/blog-profesional" element={<BlogProfessional />} />
                 <Route path="/servicii/aplicatii-si-platforme" element={<ServiceDetail />} />
                 <Route path="/servicii/automatizari-si-ai" element={<ServiceDetail />} />
-                <Route path="/servicii/audit-website" element={<Navigate to="/?request=audit#cta" replace />} />
+                <Route path="/servicii/audit-website" element={<ComplianceAudit />} />
                 <Route path="/servicii/qa-testing-web-mobile" element={<QaTesting />} />
                 <Route path="/servicii/seo-ai-visibility-performance" element={<GrowthService kind="seo-ai" />} />
                 <Route path="/servicii/digital-marketing-ads" element={<GrowthService kind="marketing-ads" />} />
@@ -249,7 +250,7 @@ const App = ({AvyStudio = LazyAvyStudio}: {AvyStudio?: ComponentType} = {}) => {
                 <Route path="/en/services/professional-blog" element={<BlogProfessional />} />
                 <Route path="/en/services/apps-and-platforms" element={<ServiceDetail />} />
                 <Route path="/en/services/automation-and-ai" element={<ServiceDetail />} />
-                <Route path="/en/services/website-audit" element={<Navigate to="/en?request=audit#cta" replace />} />
+                <Route path="/en/services/website-audit" element={<ComplianceAudit />} />
                 <Route path="/en/services/web-mobile-qa-testing" element={<QaTesting />} />
                 <Route path="/en/services/seo-ai-visibility-performance" element={<GrowthService kind="seo-ai" />} />
                 <Route path="/en/services/digital-marketing-ads" element={<GrowthService kind="marketing-ads" />} />
@@ -273,8 +274,8 @@ const App = ({AvyStudio = LazyAvyStudio}: {AvyStudio?: ComponentType} = {}) => {
                 <Route path="/en/products/personalized-ai-agent" element={<Navigate to="/en/services/automation-and-ai" replace />} />
                 <Route path="/produse/testare-qa-web-mobile" element={<Navigate to="/servicii/qa-testing-web-mobile" replace />} />
                 <Route path="/en/products/qa-testing-web-mobile" element={<Navigate to="/en/services/web-mobile-qa-testing" replace />} />
-                <Route path="/produse/audit-website" element={<Navigate to="/?request=audit#cta" replace />} />
-                <Route path="/en/products/website-audit" element={<Navigate to="/en?request=audit#cta" replace />} />
+                <Route path="/produse/audit-website" element={<Navigate to="/servicii/audit-website" replace />} />
+                <Route path="/en/products/website-audit" element={<Navigate to="/en/services/website-audit" replace />} />
                 <Route path="/servicii/logo" element={<Navigate to="/servicii/creare-logo-3d-dinamic-cinematic" replace />} />
                 <Route path="/en/services/logo" element={<Navigate to="/en/services/cinematic-dynamic-3d-logo-design" replace />} />
                 <Route path="/parteneri" element={<Partners />} />

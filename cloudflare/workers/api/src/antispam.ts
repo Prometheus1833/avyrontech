@@ -46,7 +46,7 @@ export async function verifyTurnstile(
   secret: string | undefined,
   token: string,
   ip: string,
-  options: { expectedAction?: string; allowedHostnames?: string } = {},
+  options: { expectedAction?: string; allowedHostnames?: string; signal?: AbortSignal } = {},
 ): Promise<{ ok: boolean; reason?: string }> {
   if (!secret) return { ok: true, reason: "disabled" }; // neconfigurat → nu blocăm
   if (!token) return { ok: false, reason: "missing-token" };
@@ -58,6 +58,7 @@ export async function verifyTurnstile(
     const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
       method: "POST",
       body,
+      signal: options.signal,
     });
     const data = (await res.json()) as { success?: boolean; action?: string; hostname?: string; "error-codes"?: string[] };
     if (!data.success) return { ok: false, reason: (data["error-codes"] || []).join(",") || "failed" };

@@ -55,7 +55,7 @@ contactRouter.post("/api/contact/demo", async (c) => {
   const studioQuote = product.startsWith("studio-quote-") && isStudioQuoteService(product.slice("studio-quote-".length));
   const printService = product.startsWith("studio-print-") ? product.slice("studio-print-".length) : null;
   const partnership = product === "avy-partner";
-  const requestTitle = partnership ? "Propunere de parteneriat AVY Partner" : printService !== null ? "Cerere de tipar AVY Studio" : studioQuote ? "Cerere de ofertă AVY Studio" : "Cerere exemplu gratuit";
+  const requestTitle = product === "compliance-audit" ? "Solicitare după auditul de conformitate" : partnership ? "Propunere de parteneriat AVY Partner" : printService !== null ? "Cerere de tipar AVY Studio" : studioQuote ? "Cerere de ofertă AVY Studio" : "Cerere exemplu gratuit";
   let configJson = clean(form.get("config"), 4000);
   const estimateRon = Number.parseInt(clean(form.get("estimate"), 12), 10);
 

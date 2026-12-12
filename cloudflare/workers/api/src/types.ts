@@ -19,6 +19,7 @@ type OptionalIntegrations = {
   OPENPROVIDER_USERNAME?:string;
   OPENPROVIDER_PASSWORD?:string;
   /** Bouncer Malware API only. Optional secret; never committed or exposed to clients. */
+  PAGESPEED_API_KEY?: string;
   BOUNCER_API_KEY?: string;
   BOUNCER_ENABLED?: string;
   BOUNCER_STORAGE_PRIVACY_VERIFIED?: string;

@@ -1,4 +1,4 @@
-import { AUDIT_INLINE_COPY } from "./managedServiceCopy/inline-audit";
+import { AUDIT_HERO, AUDIT_INLINE_COPY } from "./managedServiceCopy/inline-audit";
 // Build-time projection only. The dashboard and Worker consume the generated manifest.
 import { SERVICE_PAGES, serviceTextFields } from "@/shared/servicePagePolicy";
 import { SERVICES } from "./services";
@@ -45,6 +45,7 @@ export const serviceContentManifest = Object.fromEntries(
       add("inline", SERVICE_INLINE_OVERVIEW);
     }
     if (page.key === "audit") {
+      add("hero", AUDIT_HERO);
       add("coverage", AUDIT_COVERAGE);
       add("inline", AUDIT_INLINE_COPY);
     }

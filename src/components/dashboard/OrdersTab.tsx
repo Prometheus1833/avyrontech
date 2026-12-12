@@ -21,6 +21,8 @@ export function OrdersTab({embedded=false,pendingOnly=false,loadAccount=billingA
  const params=new URLSearchParams(typeof window==='undefined'?'':window.location.search),paymentReturn=params.get('plata'),returnedOrderId=params.get('order');
  const [orders,setOrders]=useState<Order[]>([]),[billing,setBilling]=useState<BillingAccount|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(''),[error,setError]=useState('');
  const [saveCards,setSaveCards]=useState<Record<string,boolean>>({});
+ const [reports,setReports]=useState<{id:string;url:string;created_at:number}[]>([]);
+ useEffect(()=>{let active=true;if(!pendingOnly)void cfAuth.request<{reports:typeof reports}>('/api/compliance/account/reports').then(r=>{if(active)setReports(r.reports??[])}).catch(()=>{});return()=>{active=false}},[pendingOnly]);
  const sequence=useRef(0),activePayment=useRef(false);
  const load=useCallback(async(force=false)=>{
   const seq=++sequence.current;setLoading(true);setError('');
@@ -39,6 +41,7 @@ export function OrdersTab({embedded=false,pendingOnly=false,loadAccount=billingA
  };
  return <section aria-label={embedded?'Comenzi în așteptare':'Istoric și plăți'} className="min-w-0 space-y-3">
   <header className="flex items-center justify-between gap-3"><div>{embedded?<h2 className="text-lg font-semibold">Comenzi în așteptare</h2>:<h1 className="text-2xl font-semibold">Istoric și plăți</h1>}<p className="mt-1 text-xs text-slate-400">Produsele și serviciile comandate. Plata este confirmată de procesator.</p></div><Button size="sm" variant="outline" disabled={loading} onClick={()=>void load(true)}><RefreshCw className="mr-1.5 size-4"/>Actualizează</Button></header>
+  {reports.length>0&&<details className="rounded-xl border border-white/10 p-3"><summary>Auditurile mele de conformitate ({reports.length})</summary><ul>{reports.map(r=><li key={r.id}><a className="block break-all py-2 text-violet-200 underline" href={"/servicii/audit-website?report="+r.id+"#audit-results"}>{r.url} · {new Date(r.created_at).toLocaleDateString("ro-RO")}</a></li>)}</ul></details>}
   {returnedOrderId&&paymentReturn==='verificare'&&<p role="status" className="rounded-xl border border-violet-400/25 bg-violet-500/10 p-3 text-sm">{orders.some(o=>o.id===returnedOrderId&&o.status==='paid')?'Plata a fost confirmată. Factura apare după emitere.':billing?.subscriptions.some(s=>s.order_id===returnedOrderId&&['trialing','active'].includes(s.status))?'Debitarea este autorizată. Prima plată este programată la data afișată în abonament.':'Verificăm confirmarea procesatorului. Poți actualiza lista peste câteva momente.'}</p>}
   {returnedOrderId&&paymentReturn==='anulata'&&<p role="status" className="rounded-xl border border-amber-400/25 p-3 text-sm">Nu am primit o confirmare nouă. Verifică starea comenzii înainte să reîncerci plata.</p>}
   {error?<div role="alert" className="rounded-xl border border-amber-400/30 p-3 text-sm text-amber-200">{error}</div>:loading?<p role="status" className="p-3 text-sm text-slate-300">Se încarcă comenzile…</p>:!orders.length?<p className="rounded-xl border border-dashed border-white/15 p-3 text-sm text-slate-300">{pendingOnly?'Nu ai comenzi în așteptare.':'Nu ai comenzi încă.'}</p>:<ul className="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-white/[.025]">{orders.map(order=>{

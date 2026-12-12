@@ -301,7 +301,9 @@ export default function ServicePageEditor({
   const ready = !!configuration?.revision && !dirty;
   const previewPath = () => {
     const url = new URL(
-      locale === "ro" ? page.ro : page.en,
+      pageKey === "audit" && ["inline","coverage"].includes(activeGroup)
+        ? (locale === "ro" ? "/servicii#audit" : "/en/services#audit")
+        : (locale === "ro" ? page.ro : page.en),
       window.location.origin,
     );
     if (configuration?.revision) {

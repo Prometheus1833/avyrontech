@@ -148,19 +148,18 @@ describe("worker redirects", () => {
     expect(new URL(en.headers.get("location")!).pathname).toBe("/en/products/tools/generator-json-ld");
   });
 
-  it("redirects removed audit pages to the protected form and preserves campaign data", async () => {
+  it("redirects legacy product links to the compliance scan and preserves campaign data", async () => {
     const ro = await get("/produse/audit-website?utm_source=search");
     const roLocation = new URL(ro.headers.get("location")!, "https://avyron.ro");
     expect(ro.status).toBe(301);
-    expect(roLocation.pathname).toBe("/");
-    expect(roLocation.searchParams.get("request")).toBe("audit");
+    expect(roLocation.pathname).toBe("/servicii/audit-website");
     expect(roLocation.searchParams.get("utm_source")).toBe("search");
-    expect(roLocation.hash).toBe("#cta");
+    expect(roLocation.hash).toBe("");
 
     const en = await get("/en/products/website-audit");
     const enLocation = new URL(en.headers.get("location")!, "https://avyron.ro");
     expect(en.status).toBe(301);
-    expect(`${enLocation.pathname}${enLocation.search}${enLocation.hash}`).toBe("/en?request=audit#cta");
+    expect(`${enLocation.pathname}${enLocation.search}${enLocation.hash}`).toBe("/en/services/website-audit");
   });
 });
 
