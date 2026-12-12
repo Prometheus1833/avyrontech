@@ -302,7 +302,7 @@ for (const width of [320, 390, 1440])
       animations: "disabled",
     });
   });
-for (const width of [320,1440]) test(`meniul personal păstrează ordinea cerută și Blogul Avyron înainte de deconectare la ${width}px`, async ({ page }, info) => {
+for (const width of [320,1440]) test(`meniul personal păstrează ordinea cerută cu Portofoliu ca ultimă destinație la ${width}px`, async ({ page }, info) => {
   await setup(page);await page.setViewportSize({width,height:950});
   await page.goto("/");
   await page.locator("header").first().getByRole("button", { name: "Profil", exact: true }).click();
@@ -320,6 +320,10 @@ for (const width of [320,1440]) test(`meniul personal păstrează ordinea cerut�
   }, {message:"Meniul păstrează o coloană compactă după animația de deschidere"}).toBe(true);
   const menuBox=await menu.boundingBox();expect(menuBox!.width).toBeLessThanOrEqual(288);
   const blog=menu.getByRole("menuitem",{name:"Blogul Avyron",exact:true}),logout=menu.getByRole("menuitem",{name:"Deconectează-te",exact:true});
+  const lastItems = (await menu.getByRole("menuitem").allTextContents()).slice(-4);
+  expect(lastItems).toEqual(["Blogul Avyron", "Parteneri", "Portofoliu", "Deconectează-te"]);
+  await expect(menu.getByRole("menuitem", {name:"Parteneri",exact:true})).toHaveAttribute("href","https://avyron.ro/parteneri");
+  await expect(menu.getByRole("menuitem", {name:"Portofoliu",exact:true})).toHaveAttribute("href","https://avyron.ro/portofoliu");
   await blog.scrollIntoViewIfNeeded();await expect(blog).toHaveAttribute("href","https://avyron.ro/blog");
   const blogBox=await blog.boundingBox(),logoutBox=await logout.boundingBox();expect(blogBox!.y+blogBox!.height).toBeLessThanOrEqual(logoutBox!.y);expect(Math.abs(blogBox!.width-logoutBox!.width)).toBeLessThan(2);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:info.outputPath(`client-avatar-menu-${width}.png`),animations:"disabled"});

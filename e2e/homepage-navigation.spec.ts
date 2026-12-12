@@ -15,15 +15,12 @@ test("home navigation ends at the services heading and the contact shortcuts cle
   const rail = page.getByTestId("floating-contact-bar");
   await expect(header).toHaveAttribute("data-home-header-hidden", "false");
   await header.getByRole("button", { name: "Meniu" }).click();
-  await expect(menu.getByRole("link").last()).toHaveAttribute("href", "/auth");
-  const menuRows = await menu.getByRole("link").evaluateAll(links => links.map(link => {
-    const { x, y, height, width } = link.getBoundingClientRect();
-    return { x, y, height, width };
-  }));
-  expect(menuRows.slice(0, 6).every(row => row.x === menuRows[0].x && row.width === menuRows[0].width)).toBe(true);
-  expect(menuRows.slice(1).every((row, i) => row.y >= menuRows[i].y + menuRows[i].height)).toBe(true);
-  const example = menuRows.at(-2)!;
-  expect(example.x + example.width / 2).toBeCloseTo(menuRows[0].x + menuRows[0].width / 2, 0);
+  const paths = await menu.getByRole("link").evaluateAll(links => links.map(link => link.getAttribute("href")));
+  expect(paths.slice(-6)).toEqual(["/parteneri", "/portofoliu", "/auth", "tel:+40734605055", "mailto:contact@avyron.ro", "https://wa.me/40734605055"]);
+  const contact = menu.getByRole("group", { name: "Contact direct" });
+  await expect(contact.getByRole("link")).toHaveText(["Apel", "Email", "WhatsApp"]);
+  const tops = await contact.getByRole("link").evaluateAll(links => links.map(link => link.getBoundingClientRect().top));
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
   await expect(rail.getByRole("link")).toHaveCount(3);
@@ -50,10 +47,12 @@ test("mobile English homepage keeps compact destinations and network-only social
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   const menu = page.getByTestId("mobile-nav-menu");
   const links = menu.getByRole("link");
-  for (const [index, path] of ["/en/services", "/en/studio", "/en/products", "/en/maintenance-and-partnerships", "/en/about", "/en/blog"].entries()) {
+  for (const [index, path] of ["/en/services", "/en/studio", "/en/products", "/en/maintenance-and-partnerships", "/en/tools", "/en/about", "/en/blog", "/en/partners", "/en/portfolio", "/auth", "tel:+40734605055", "mailto:contact@avyron.ro", "https://wa.me/40734605055"].entries()) {
     await expect(links.nth(index)).toHaveAttribute("href", path);
   }
-  await expect(links.last()).toHaveAttribute("href", "/auth");
+  const contact = menu.getByRole("group", { name: "Direct contact" });
+  const boxes = await contact.getByRole("link").evaluateAll(links => links.map(link => link.getBoundingClientRect().toJSON()));
+  expect(boxes.every(box => box.y === boxes[0].y && box.height >= 44 && box.x >= 0 && box.right <= 320)).toBe(true);
   await page.keyboard.press("Escape");
 
   await page.goto("/en#social");
@@ -62,6 +61,8 @@ test("mobile English homepage keeps compact destinations and network-only social
   await expect(social.getByRole("link", { name: "Instagram" })).toHaveAttribute("href", /instagram\.com/);
   const cards = page.locator("#descopera-avyron").getByRole("link");
   await expect(cards).toHaveCount(5);
+  await expect(cards.last()).toHaveAttribute("href", "/en/blog");
+  await expect(cards.nth(3)).toHaveAttribute("href", "/en/tools");
   await expect(cards.nth(1)).toHaveAttribute("href", "/en/studio");
   const footer = page.locator("footer");
   await expect(footer.getByRole("link", { name: "Portfolio", exact: true })).toHaveAttribute("href", "/en/portfolio");

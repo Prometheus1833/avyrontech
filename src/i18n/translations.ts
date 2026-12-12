@@ -343,6 +343,7 @@ export const translations = {
       navItems: [
         { l: "Blog", h: "/blog" },
         { l: "Produse", h: "/produse" },
+        { l: "Unelte", h: "/unelte" },
         { l: "Servicii", h: "/servicii" },
         { l: "Despre Noi", h: "/despre-noi" },
         { l: "Abonamente", h: "/mentenanta-si-colaborari" },
@@ -877,6 +878,7 @@ export const translations = {
       navItems: [
         { l: "Blog", h: "/en/blog" },
         { l: "Products", h: "/en/products" },
+        { l: "Tools", h: "/en/tools" },
         { l: "Services", h: "/en/services" },
         { l: "About Us", h: "/en/about" },
         { l: "Plans", h: "/en/maintenance-and-partnerships" },

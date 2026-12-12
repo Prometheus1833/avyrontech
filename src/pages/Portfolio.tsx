@@ -48,6 +48,7 @@ function ProjectCard({
     >
       <a
         className="pf-case-image"
+        tabIndex={-1}
         href={project.url}
         target="_blank"
         rel="noopener noreferrer"
@@ -103,7 +104,7 @@ function ProjectCard({
           </p>
         )}
         <div className="pf-case-actions">
-          <a href={project.url} target="_blank" rel="noopener noreferrer">
+          <a href={project.url} target="_blank" rel="noopener noreferrer" aria-label={ro ? `Vezi proiectul ${project.name} (tab nou)` : `View project · ${project.name} (new tab)`}>
             {ro ? "Vezi proiectul" : "View project"}
             <ArrowUpRight size={16} />
           </a>
@@ -113,8 +114,8 @@ function ProjectCard({
             rel="noopener noreferrer"
           >
             {ro
-              ? "Vreau ceva pentru afacerea mea"
-              : "Something for my business"}
+              ? "Discută un proiect similar"
+              : "Discuss a similar project"}
             <ArrowRight size={14} />
           </a>
         </div>
@@ -173,8 +174,8 @@ export default function Portfolio() {
           ? "Portofoliu Avyron — website-uri, branduri și platforme digitale"
           : "Avyron Portfolio — Websites, Brands & Digital Platforms";
         const description = ro
-          ? "Explorează proiectele Avyron: Flawless Studio, Ruller, Cutiuța Magică, CLAR, Retuvo și Detectiv ICM. Design și funcționalități adaptate fiecărui domeniu."
-          : "Explore Avyron projects: Flawless Studio, Ruller, Cutiuța Magică, CLAR, Retuvo and Detectiv ICM. Design and functionality tailored to each industry.";
+          ? "Explorează portofoliul Avyron de website-uri pentru wellness, comerț, servicii și investigații. Vezi proiectele live și funcționalitățile livrate pentru fiecare afacere."
+          : "Explore Avyron websites for wellness, commerce, professional services and investigations. Visit the live projects and see the features built for each business.";
         setPageMeta({
           title,
           description,
@@ -305,7 +306,7 @@ export default function Portfolio() {
                 {ro ? "proiecte selectate" : "selected projects"}
               </span>
               <span>
-                <b>04</b>
+                <b>{String(PORTFOLIO_SECTORS.length).padStart(2, "0")}</b>
                 {ro
                   ? "domenii, abordări distincte"
                   : "industries, distinct approaches"}
@@ -314,44 +315,16 @@ export default function Portfolio() {
           </div>
           <PortfolioScene ro={ro} />
         </section>
-        <section
-          id="workflow"
-          className="pf-workflow pf-container"
-          aria-labelledby="workflow-title"
-        >
-          <div className="pf-section-top">
-            <p className="pf-eyebrow">01 / WORKFLOW</p>
-            <h2 id="workflow-title">
-              {ro
-                ? "De la context la experiență."
-                : "From context to experience."}
-            </h2>
-            <p>
-              {ro
-                ? "Un proces clar. Decizii împreună. Fiecare etapă pregătește următoarea."
-                : "A clear process. Shared decisions. Each stage prepares the next."}
-            </p>
-          </div>
-          <ol className="pf-steps">
-            {PORTFOLIO_WORKFLOW.map((step, i) => (
-              <li key={step.title.ro}>
-                <span className="pf-step-number">0{i + 1}</span>
-                <h3>{step.title[lang]}</h3>
-                <p>{step.text[lang]}</p>
+        <nav id="proiecte" className="pf-projects-start pf-container" aria-labelledby="project-index-title">
+          <h2 id="project-index-title">{ro ? "Explorează proiectele" : "Explore the projects"}</h2>
+          <ul className="pf-project-index">
+            {PORTFOLIO_PROJECTS.map(project => (
+              <li key={project.id}>
+                <a href={`#proiect-${project.id}`}>{project.name}<ArrowRight size={14} aria-hidden /></a>
               </li>
             ))}
-          </ol>
-        </section>
-        <div id="proiecte" className="pf-projects-start pf-container">
-          <p className="pf-eyebrow">
-            02 / {ro ? "PROIECTE & DOMENII" : "PROJECTS & INDUSTRIES"}
-          </p>
-          <p>
-            {ro
-              ? "Aceeași rigoare. O expresie diferită pentru fiecare afacere."
-              : "The same care. A different expression for every business."}
-          </p>
-        </div>
+          </ul>
+        </nav>
         <nav
           className="pf-sector-nav"
           aria-label={ro ? "Domenii din portofoliu" : "Portfolio industries"}
@@ -416,12 +389,12 @@ export default function Portfolio() {
                 </div>
               </div>
               <div className="pf-cases">
-                {projects.map((p) => (
+                {projects.map((p, index) => (
                   <ProjectCard
                     key={p.id}
                     project={p}
                     lang={lang}
-                    wide={projects.length === 1}
+                    wide={projects.length % 2 === 1 && index === projects.length - 1}
                   />
                 ))}
               </div>
@@ -460,6 +433,34 @@ export default function Portfolio() {
             </section>
           );
         })}
+        <section
+          id="workflow"
+          className="pf-workflow pf-container"
+          aria-labelledby="workflow-title"
+        >
+          <div className="pf-section-top">
+            <p className="pf-eyebrow">{ro ? "Metodă" : "Our process"}</p>
+            <h2 id="workflow-title">
+              {ro
+                ? "De la context la experiență."
+                : "From context to experience."}
+            </h2>
+            <p>
+              {ro
+                ? "Un proces clar. Decizii împreună. Fiecare etapă pregătește următoarea."
+                : "A clear process. Shared decisions. Each stage prepares the next."}
+            </p>
+          </div>
+          <ol className="pf-steps">
+            {PORTFOLIO_WORKFLOW.map((step, i) => (
+              <li key={step.title.ro}>
+                <span className="pf-step-number">0{i + 1}</span>
+                <h3>{step.title[lang]}</h3>
+                <p>{step.text[lang]}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
         <section
           className="pf-beyond pf-container"
           aria-labelledby="beyond-title"

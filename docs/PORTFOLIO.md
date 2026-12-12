@@ -15,11 +15,13 @@ Aceste verificări privesc ieșirea tehnică; indexarea Google/Bing și traficul
 
 ## Organizare editorială
 
-Hero → workflow în cinci etape → navigare pe domenii → Wellness & Beauty → Marketing & Comerț → Servicii & Platforme → Juridic & Încredere → servicii conexe → discuție despre proiect.
+Hero → index de proiecte → navigare pe domenii → Wellness & Beauty → Marketing & Comerț → Servicii & Platforme → Juridic & Încredere → procesul în cinci etape → servicii conexe → discuție despre proiect.
 
 Fiecare domeniu separă recomandările pentru nișă de lista „Ce am construit” a fiecărui proiect. Avocatura și notariatul sunt direcții pentru proiecte viitoare, fără a inventa beneficiari sau lucrări. Retuvo are o notă de stadiu; prezentarea funcțiilor viitoare nu este tratată drept activare operațională.
 
 Conținut: `src/data/portfolioShowcase.ts`. Capturi și variante responsive: `src/assets/portfolio-showcase`, mapate în `src/data/portfolioShowcaseImages.ts`. Acesta este conținut editorial public, nu un CRM nou și nu un export din datele private ale proiectelor.
+
+Proiectul Masaj la Birou din categoria Wellness prezintă programele la sediu, calendarul și cererea de ofertă. Captura realizată la 12 decembrie 2026 este livrată în WebP la 640 și 1280 px. [Masaj la Birou · Benvora Grup](https://masajlabirou.com/)
 
 ## Proveniență verificată la 9 noiembrie 2026
 

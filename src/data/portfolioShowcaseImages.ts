@@ -11,10 +11,14 @@ import retuvoLarge from "@/assets/portfolio-showcase/retuvo-1280.webp";
 import detectiv_icmSmall from "@/assets/portfolio-showcase/detectiv-icm-640.webp";
 import detectiv_icmLarge from "@/assets/portfolio-showcase/detectiv-icm-1280.webp";
 
-/** Public website captures, checked 2026-11-09. */
+import masajlabirouSmall from "@/assets/portfolio-showcase/masajlabirou-640.webp";
+import masajlabirouLarge from "@/assets/portfolio-showcase/masajlabirou-1280.webp";
+
+/** Responsive captures from the public project websites. */
 export const SHOWCASE_IMAGES: Record<string, { small: string; large: string }> =
   {
     flawlesstudio: { small: flawlesstudioSmall, large: flawlesstudioLarge },
+    masajlabirou: { small: masajlabirouSmall, large: masajlabirouLarge },
     ruller: { small: rullerSmall, large: rullerLarge },
     cutiutamagica: { small: cutiutamagicaSmall, large: cutiutamagicaLarge },
     clarlumanari: { small: clarlumanariSmall, large: clarlumanariLarge },

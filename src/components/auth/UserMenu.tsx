@@ -1,3 +1,4 @@
+import { portfolioAndPartnerLinks } from "@/components/site/publicMenuLinks";
 import MenuQuote from "@/components/site/MenuQuote";
 import {NOTIFICATIONS_OPEN_EVENT} from "@/lib/dashboardActivity";
 import NotificationCenter from "@/components/dashboard/NotificationCenter";
@@ -180,6 +181,13 @@ const UserMenu = ({ showNotificationBell = true, homepage = false }: { showNotif
             <DropdownMenuItem asChild className="min-h-9 cursor-pointer rounded-lg px-3 py-2 text-[13px]">
               <Link to={publicSiteHref(lang === "en" ? "/en/blog" : "/blog")} onClick={() => setMenuOpen(false)}><BookOpen className="mr-2 size-4 text-muted-foreground" aria-hidden="true" />{lang === "en" ? "Avyron Blog" : "Blogul Avyron"}</Link>
             </DropdownMenuItem>
+            {portfolioAndPartnerLinks(lang).map(({ label, to, icon: Icon }) => (
+              <DropdownMenuItem key={to} asChild className="min-h-9 cursor-pointer rounded-lg px-3 py-2 text-[13px]">
+                <Link to={publicSiteHref(to)} onClick={() => setMenuOpen(false)}>
+                  <Icon className="mr-2 size-4 text-muted-foreground" aria-hidden />{label}
+                </Link>
+              </DropdownMenuItem>
+            ))}
           </>}
           <DropdownMenuSeparator />
           <DropdownMenuItem

@@ -422,16 +422,38 @@
   color: var(--pf-muted);
 }
 .pf-projects-start {
-  display: flex;
-  gap: 30px;
-  justify-content: space-between;
-  align-items: center;
-  padding: 24px 0 20px;
+  padding: clamp(24px, 4vw, 48px) 0;
   border-top: 1px solid var(--pf-line);
 }
-.pf-projects-start > p:last-child {
-  font-size: 12px;
-  color: var(--pf-muted);
+.pf-projects-start h2 {
+  font-size: clamp(22px, 3vw, 36px);
+  font-weight: 500;
+  letter-spacing: -.035em;
+}
+.pf-page .pf-project-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-top: 16px;
+}
+.pf-project-index a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--pf-line);
+  border-radius: 999px;
+  padding: 8px 14px;
+  color: #e6e9f2;
+  font-size: 13px;
+  text-decoration: none;
+}
+.pf-project-index a:hover, .pf-project-index a:focus-visible {
+  border-color: #b9f0ed;
+  color: #b9f0ed;
+}
+.pf-case[id] {
+  scroll-margin-top: 160px;
 }
 .pf-sector-nav {
   position: sticky;
@@ -621,7 +643,7 @@
 }
 .pf-case-label {
   font:
-    9px/1.6 ui-monospace,
+    11px/1.6 ui-monospace,
     monospace;
   letter-spacing: 0.07em;
   color: var(--sector-accent);
@@ -635,13 +657,13 @@
 }
 .pf-case-description {
   margin-top: 11px !important;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.85;
   color: var(--pf-muted);
   max-width: 560px;
 }
 .pf-case h4 {
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 600;
   color: #e4e2ec;
   margin-top: 22px;
@@ -656,7 +678,7 @@
   align-items: start;
   gap: 9px;
   color: #c3c8d8;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.65;
 }
 .pf-delivered svg {
@@ -680,11 +702,10 @@
   gap: 14px;
   min-height: 44px;
   color: var(--sector-accent);
-  font-size: 11px;
+  font-size: 13px;
   text-decoration: none;
 }
 .pf-case-actions a:last-child {
-  font-size: 10px;
   color: #b6bbcc;
 }
 .pf-case-actions a:hover {
@@ -911,9 +932,6 @@
   .pf-sector-number {
     font-size: 55px;
   }
-  .pf-case-actions a:last-child {
-    font-size: 9px;
-  }
   .pf-sector-nav > .pf-container {
     gap: 24px;
   }
@@ -1008,10 +1026,6 @@
     display: block;
     padding: 23px 0 17px;
   }
-  .pf-projects-start > p:last-child {
-    margin-top: 10px;
-    font-size: 11px;
-  }
   .pf-sector-nav {
     top: 73px;
   }
@@ -1076,12 +1090,6 @@
   }
   .pf-case h3 {
     font-size: 26px;
-  }
-  .pf-case-description {
-    font-size: 12px;
-  }
-  .pf-case-actions a:last-child {
-    font-size: 10px;
   }
   .pf-case-actions {
     justify-content: space-between;
@@ -1201,9 +1209,6 @@
   }
   .pf-case-actions {
     gap: 0 15px;
-  }
-  .pf-case-actions a {
-    font-size: 10px;
   }
   .pf-contact h2 {
     font-size: 32px;

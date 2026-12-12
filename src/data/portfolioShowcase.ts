@@ -1,4 +1,4 @@
-/** Editorial portfolio. Public features observed on 2026-11-09; recommendations
+/** Editorial portfolio. Features observed on public project websites; recommendations
  * are intentionally separate from delivered project features. No private CRM data. */
 export type PortfolioCopy = { ro: string; en: string };
 export type PortfolioSectorId =
@@ -71,6 +71,22 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
         "Galerii foto și contact telefonic direct",
         "Photo galleries and direct phone contact",
       ),
+    ],
+  },
+  {
+    id: "masajlabirou",
+    sector: "wellness",
+    name: "Masaj la Birou",
+    url: "https://masajlabirou.com/",
+    type: copy("Wellbeing pentru companii", "Corporate wellbeing"),
+    description: copy(
+      "Benvora Grup ajută echipele de HR din București să organizeze sesiuni de masaj la sediu. Vizitatorul poate compara programele, alege o zi pentru echipă și cere o ofertă.",
+      "Benvora Grup helps HR teams in Bucharest organise workplace massage sessions. Visitors can compare programmes, choose a day for their team and request a quote.",
+    ),
+    delivered: [
+      copy("Trei opțiuni pentru companii, de la o zi de wellbeing la un program recurent sau un eveniment intern", "Three options for companies, from a wellbeing day to a recurring programme or an internal event"),
+      copy("Calendar pentru alegerea zilei la sediu", "Calendar for selecting an on-site date"),
+      copy("Cerere de ofertă personalizată și ghiduri pentru HR", "Tailored quote requests and guides for HR teams"),
     ],
   },
   {
@@ -221,8 +237,8 @@ export const PORTFOLIO_SECTORS: {
       "Trust starts with the atmosphere.",
     ),
     description: copy(
-      "Pentru saloane, studiouri de estetică, spa și servicii de îngrijire, website-ul trebuie să transmită atenție și să facă următorul pas ușor.",
-      "For salons, beauty studios, spas and personal care services, a website should convey care and make the next step effortless.",
+      "Un client își poate programa o vizită la salon, iar o echipă de HR poate organiza o zi de wellbeing la birou. Fiecare proiect explică serviciul și face următorul pas ușor.",
+      "A client can book a salon visit, and an HR team can plan a wellbeing day at the office. Each project explains the service and makes the next step easy.",
     ),
     visual: copy(
       "Lumină caldă, imagini autentice, tranziții lente și profunzime discretă. Efectele pun în valoare spațiul și serviciul.",
