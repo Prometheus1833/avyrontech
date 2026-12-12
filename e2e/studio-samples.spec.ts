@@ -170,3 +170,27 @@ test("Passport Home and Passport Pet load outlines specific to their purpose", a
     await expect(editor.getByRole("textbox").nth(2)).toHaveValue("");
   }
 });
+
+for (const width of [390, 1440]) {
+  test(`professional logo enquiry at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await prepareStudioContact(page);
+    await page.route("**/api/contact/demo", async route => {
+      expect(route.request().postData()).toContain("studio-quote-logo-design");
+      await route.fulfill({ json: { saved: true, leadId: "logo-test", delivered: true } });
+    });
+    await page.goto("/logo-profesional");
+    await page.getByRole("button", { name: "Doar necesare" }).click();
+    await expect(page.locator(".studio-service-hero a")).toHaveCount(0);
+    await expect(page.getByText("Planșă de prezentare a logo-ului")).toHaveCount(0);
+    const form = page.locator("#logo-request");
+    await form.getByLabel("Nume", { exact: true }).fill("Ana Test");
+    await form.getByLabel("Numele brandului").fill("Atelier floral");
+    await form.getByLabel("E-mail").fill("ana@example.test");
+    await form.getByLabel("Ce face brandul").fill("Florărie cu logo pentru etichete și vitrină.");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await form.screenshot({path: test.info().outputPath("logo-request.png"), animations: "disabled"});
+    await form.getByRole("button", { name: "Cere oferta" }).click();
+    await expect(form.getByRole("status")).toContainText("logo-test");
+  });
+}

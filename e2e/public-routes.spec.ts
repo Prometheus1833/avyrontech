@@ -228,8 +228,8 @@ test.describe("public SEO routes", () => {
     const logo = studio.getByRole("link", {name: "Creează un logo · Logo profesional"});
     await expect(logo).toHaveAttribute("href", "/logo-profesional");
     await logo.click();
-    await expect(page.locator("#logo-workshops").getByRole("link", {name:"Logo 2D"})).toBeVisible();
-    await expect(page.locator("#logo-workshops").getByRole("link", {name:"Logo 3D"})).toHaveAttribute("href", "/produse/logo/logo-studio-3d");
+    await expect(page.locator("#logo-workshops").getByRole("link", {name:"Deschide atelierul 2D"})).toBeVisible();
+    await expect(page.locator("#logo-workshops").getByRole("link", {name:"Explorează atelierul 3D"})).toHaveAttribute("href", "/produse/logo/logo-studio-3d");
     await page.getByText("Direcție creativă cu AI",{exact:true}).click();
     await expect(page.getByRole("link",{name:"Intră în cont pentru o sugestie"})).toHaveAttribute("href","/auth");
     await expect(page.getByRole("button",{name:"Sugerează-mi o idee"})).toHaveCount(0);
@@ -277,10 +277,10 @@ test.describe("public SEO routes", () => {
     expect(primaryRowBox?.width).toBeLessThanOrEqual(1024);
     await expect(footer.getByRole("link", { name: /Exemplu Gratuit.*Personalizat/ })).toHaveCount(0);
     const footerNavLinks = footer.locator("nav a");
-    await expect(footerNavLinks).toHaveCount(12);
+    await expect(footerNavLinks).toHaveCount(14);
     await expect(footer.getByRole('link',{name:'Parteneri',exact:true})).toHaveAttribute('href','/parteneri');
     await expect(footer.locator('a[href^="/exemple/"]')).toHaveCount(0);
-    expect((await footerNavLinks.allTextContents()).slice(0, 10)).toEqual(["AVY Studio", "Blog", "Produse", "Servicii", "Despre Noi", "Abonamente", "Bibliotecă", "Parteneri", "Portofoliu", "Contact"]);
+    expect((await footerNavLinks.allTextContents()).slice(0, 12)).toEqual(["AVY Studio", "Blog", "Produse", "Servicii", "Despre Noi", "Configurator", "Cariere", "Abonamente", "Bibliotecă", "Parteneri", "Portofoliu", "Contact"]);
     const cookieButton = footer.getByRole("button", { name: "Setări cookie", exact: true });
     const termsLink = footer.getByRole("link", { name: "Termeni de utilizare", exact: true });
     await expect(termsLink).toHaveAttribute("href", "/termeni");

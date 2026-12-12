@@ -126,6 +126,21 @@ describe("public free-example forms", () => {
     });
   });
 
+  it("records the logo brief once when an email-only design request is retried", async () => {
+    const form = new FormData();
+    for (const [field, value] of Object.entries({
+      name: "Ana Test", business: "Atelier floral", email: "studio@example.test",
+      product: "studio-quote-logo-design", request_id: crypto.randomUUID(),
+      description: "Logo pentru etichetele buchetelor și magazinul online.",
+    })) form.set(field, value);
+    const send = () => app.request("/api/contact/demo", { method: "POST", body: form }, env, executionCtx);
+    const first = await (await send()).json() as { leadId: string };
+    expect(first).toMatchObject({ saved: true, delivered: false });
+    expect(await (await send()).json()).toMatchObject({ leadId: first.leadId, saved: true });
+    expect(db.prepare("SELECT source, business, message FROM leads WHERE product=?").all("studio-quote-logo-design"))
+      .toEqual([{ source: "website:studio-quote-logo-design", business: "Atelier floral", message: form.get("description") }]);
+  });
+
   it("stores one print enquiry and sends one notification across a retry", async () => {
     let deliveries = 0;
     const mailEnv = {...env, SMTP_FROM:"sender@example.test", LEAD_TO:"team@example.test",

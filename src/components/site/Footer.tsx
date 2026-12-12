@@ -33,10 +33,7 @@ export default function Footer({ children, registrationLabel }: { children?: Rea
   const navigation = t.footer.navItems.flatMap(item => {
     if (item.h === privacy || item.h === cta?.to) return [];
     if (item.h !== path || services) return [item];
-    // About is where visitors can discover the careers page; don't repeat the current page.
-    return cta?.page === "about"
-      ? [{ h: en ? "/en/careers" : "/cariere", l: en ? "Careers" : "Cariere" }]
-      : [];
+    return [];
   });
 
   useEffect(() => {
