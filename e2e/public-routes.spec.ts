@@ -276,11 +276,11 @@ test.describe("public SEO routes", () => {
     const primaryRowBox = await primaryRow.boundingBox();
     expect(primaryRowBox?.width).toBeLessThanOrEqual(1024);
     await expect(footer.getByRole("link", { name: /Exemplu Gratuit.*Personalizat/ })).toHaveCount(0);
-    const footerNavLinks = footer.locator("nav a");
+    const footerNavLinks = footer.locator(".avy-footer-pills a");
     await expect(footerNavLinks).toHaveCount(13);
     await expect(footer.getByRole('link',{name:'Parteneri',exact:true})).toHaveAttribute('href','/parteneri');
     await expect(footer.locator('a[href^="/exemple/"]')).toHaveCount(0);
-    expect((await footerNavLinks.allTextContents()).slice(0, 11)).toEqual(["AVY Studio", "Blog", "Produse", "Unelte", "Servicii", "Despre Noi", "Abonamente", "Bibliotecă", "Parteneri", "Portofoliu", "Contact"]);
+    expect(await footerNavLinks.allTextContents()).toEqual(["AVY Studio", "Blog", "Produse", "Unelte", "Servicii", "Despre Noi", "Configurator", "Cariere", "Abonamente", "Bibliotecă", "Parteneri", "Portofoliu", "Contact"]);
     const cookieButton = footer.getByRole("button", { name: "Setări cookie", exact: true });
     const termsLink = footer.getByRole("link", { name: "Termeni de utilizare", exact: true });
     await expect(termsLink).toHaveAttribute("href", "/termeni");
