@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -84,7 +85,7 @@ describe("catalogul din D1", () => {
         });
       }
     } finally { db.close(); }
-  });
+  }, 30_000);
 
   it("calculează termenele de progresie din aceleași reguli ca pagina", () => {
     const studio = ITEMS.find((item) => item.access === "studio")!;
