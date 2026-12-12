@@ -205,13 +205,13 @@ test("English preview uses English articles and routes", async ({ page }) => {
   ).toHaveAttribute("href", "/en/blog");
   await expect(section.locator("article a").first()).toHaveAttribute(
     "href",
-    "/en/blog/ai-act-reguli-transparenta-2-august-2026",
+    "/en/blog/variante-produs-magazin-online-ux-seo",
   );
   await section.locator("article a").first().click();
   await expect(page).toHaveURL(
-    /\/en\/blog\/ai-act-reguli-transparenta-2-august-2026$/,
+    /\/en\/blog\/variante-produs-magazin-online-ux-seo$/,
   );
-  await expect(page.locator("h1")).toContainText("AI Act");
+  await expect(page.locator("h1")).toContainText("Product variants");
 });
 test("a new published API article is shared by landing and blog, with cover recovery", async ({
   page,
