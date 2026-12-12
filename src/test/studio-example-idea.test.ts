@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { Hono } from "hono";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { studioIdeaRouter } from "../../cloudflare/workers/api/src/studioExampleIdea";
@@ -124,7 +125,11 @@ it("returns the validated preview for a Studio entitlement", async () => {
     maxTokens: 0,
     model: "fixture",
   });
-  const result = await request({ ...good, format: "image" }, "one", ["studio"]);
+  const result = await request({ ...good, format: "image", backgroundPrompt: "Metal relief in blue" }, "one", ["studio"]);
+  const call = vi.mocked(runAiCore).mock.calls.at(-1)![0];
+  const { multipart } = call.input as {multipart: {body: ReadableStream; contentType: string}};
+  const form = await new Response(multipart.body, {headers: {"Content-Type": multipart.contentType}}).formData();
+  expect(form.get("prompt")).toContain("Metal relief in blue");
   expect(result.status).toBe(200);
   expect(await result.json()).toEqual({
     image: "data:image/png;base64," + image,

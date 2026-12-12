@@ -1,3 +1,5 @@
+import MenuSetup from "./MenuSetup";
+import MenuPreview from "./MenuPreview";
 import { isPrintStyle, offsetLabel, printStyles } from "@/shared/studioDesignOptions";
 import { studioExports } from "@/shared/digitalExports";
 
@@ -27,19 +29,20 @@ export default function DigitalDesigner({ item, en, fields, onChange }: {
   const control = "min-h-11 w-full rounded-lg border bg-background px-3 py-2";
   const separator = item === "studio-produse" ? "|" : " · ";
   const rows = (fields.lines ?? "").split(/\r?\n/).map(line => {
-    const split = line.indexOf(separator);
+    const split = line.lastIndexOf(separator);
     return split < 0 ? [line, ""] : [line.slice(0, split), line.slice(split + separator.length)];
   });
   const saveRows = (next: string[][]) => onChange({ ...fields, lines: next.map(row => row.join(separator)).join("\n") });
   const priceLabel = en ? "Price" : "Preț";
-  const nameLabel = item === "meniu-digital" ? (en ? "Dish" : "Preparat") : (en ? "Product" : "Produs");
+  const nameLabel = item === "meniu-digital" ? (en ? "Item" : "Poziție") : (en ? "Product" : "Produs");
 
   const style = isPrintStyle(fields.layout) ? printStyles[fields.layout] : undefined;
   const form = "purchase-" + item;
   return <section id="digital-designer" aria-labelledby="digital-design-title" className="my-8 scroll-mt-24 rounded-2xl border bg-card p-5 sm:p-8">
     <h2 id="digital-design-title" className="font-display text-3xl font-bold">{title}</h2>
-    <div className="mt-5 grid items-start gap-6 md:grid-cols-2">
+    <div className="mt-5 grid items-start gap-4 lg:grid-cols-2">
       <div className="grid min-w-0 gap-4">
+        {item === "meniu-digital" && <MenuSetup {...{en,fields,onChange}} />}
         {(item === "meniu-digital" || item === "studio-produse") && <label className="grid gap-1">
           {en ? "Page design" : "Stilul paginii"}
           <select form={form} name="layout" value={fields.layout || ""} className={control} onChange={event => onChange({...fields, layout:event.target.value})}>
@@ -51,10 +54,10 @@ export default function DigitalDesigner({ item, en, fields, onChange }: {
           const props = { name: id, form: "purchase-" + item, required: true, className: control, value: fields[id] || "" };
           if (id === "lines") return (
             <fieldset key={id} className="grid min-w-0 gap-3">
-              <legend className="mb-2 font-semibold">{item === "meniu-digital" ? (en ? "Dishes and prices" : "Preparate și prețuri") : (en ? "Products and prices" : "Produse și prețuri")}</legend>
+              <legend className="mb-2 font-semibold">{item === "meniu-digital" ? (en ? "Items and prices" : "Poziții și prețuri") : (en ? "Products and prices" : "Produse și prețuri")}</legend>
               <input type="hidden" name="lines" form={props.form} value={fields.lines || ""} />
               {rows.map(([name, price], index) => (
-                <div key={index} className="grid min-w-0 gap-2 rounded-xl border p-3 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+                <div key={index} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(5rem,.5fr)] gap-2 border-b pb-2">
                   <label className="grid gap-1 text-sm">{nameLabel} {index + 1}
                     <input form={props.form} className={control} required pattern={".*\\S.*"} maxLength={70} value={name}
                       onChange={event => saveRows(rows.map((row, i) => i === index ? [event.target.value.split(separator).join(" "), price] : row))} />
@@ -63,7 +66,7 @@ export default function DigitalDesigner({ item, en, fields, onChange }: {
                     <input form={props.form} className={control} required pattern={".*\\S.*"} maxLength={26} value={price}
                       onChange={event => saveRows(rows.map((row, i) => i === index ? [name, event.target.value.split(separator).join(" ")] : row))} />
                   </label>
-                  {rows.length > 1 && <div className="flex flex-wrap gap-3 text-sm sm:col-span-2">
+                  {rows.length > 1 && <div className="flex flex-wrap gap-3 text-sm col-span-2">
                     {index > 0 && <button type="button" className="min-h-11 underline" onClick={() => {
                       const next = [...rows];
                       [next[index - 1], next[index]] = [next[index], next[index - 1]];
@@ -77,11 +80,11 @@ export default function DigitalDesigner({ item, en, fields, onChange }: {
               ))}
               <button type="button" disabled={rows.length >= 40} className="min-h-11 justify-self-start rounded-lg border px-3 text-sm font-medium disabled:opacity-50"
                 onClick={() => saveRows([...rows, ["", ""]])}>
-                {item === "meniu-digital" ? (en ? "Add a dish" : "Adaugă un preparat") : (en ? "Add a product" : "Adaugă un produs")}
+                {item === "meniu-digital" ? (en ? "Add an item" : "Adaugă o poziție") : (en ? "Add a product" : "Adaugă un produs")}
               </button>
             </fieldset>
           );
-          return <label key={id} className="grid gap-1">{en ? english : ro}
+          return <label key={id} className="grid gap-1">{item === "meniu-digital" && id === "name" ? (en ? "Menu title" : "Titlul meniului") : en ? english : ro}
             <input {...props} type={id === "date" ? "date" : id === "email" ? "email" : "text"} maxLength={100} onChange={e => onChange({...fields, [id]: e.target.value})}/>
           </label>;
 
@@ -116,8 +119,9 @@ export default function DigitalDesigner({ item, en, fields, onChange }: {
             </label>
           </>}
         </fieldset>}
+        {item === "meniu-digital" && <a className="inline-flex min-h-11 items-center justify-center rounded-lg border font-semibold lg:hidden" href="#menu-preview">{en?"View in 3D":"Vezi în 3D"}</a>}
       </div>
-      <aside style={style && {backgroundColor:style.paper, color:style.ink, fontFamily:style.font, borderColor:style.accent}} aria-label={en ? "Preview" : "Previzualizare"} className={"min-w-0 rounded-xl border p-5 [overflow-wrap:anywhere] " + previewStyle[item]}>
+      {item === "meniu-digital" ? <MenuPreview fields={fields} en={en}/> : <aside style={style && {backgroundColor:style.paper, color:style.ink, fontFamily:style.font, borderColor:style.accent}} aria-label={en ? "Preview" : "Previzualizare"} className={"min-w-0 rounded-xl border p-5 [overflow-wrap:anywhere] " + previewStyle[item]}>
         <p className="text-sm opacity-80">{en ? "Preview" : "Previzualizare"}</p>
         <h3 style={style && {fontFamily:"inherit", color:style.accent}} className="mt-3 font-display text-2xl font-bold">{fields.name || studioExports[item][en ? "en" : "ro"]}</h3>
         {rows.some(([name]) => name.trim()) && <ul className="mt-4 divide-y">{rows.map(([name, price], index) => name.trim() && (
@@ -126,7 +130,7 @@ export default function DigitalDesigner({ item, en, fields, onChange }: {
         {fields.date && <p className="mt-3"><time dateTime={fields.date}>{Number.isNaN(date.getTime()) ? fields.date : date.toLocaleDateString(en ? "en-GB" : "ro-RO", {dateStyle:"long", timeZone:"UTC"})}</time></p>}
         {fields.startTime && <p>{fields.startTime} {offsetLabel(Number(fields.utcOffset))} · {fields.minutes} min</p>}
         {[fields.location, fields.company, fields.email].filter(Boolean).map((value, i) => <p key={i} className="mt-1">{value}</p>)}
-      </aside>
+      </aside>}
     </div>
   </section>;
 }

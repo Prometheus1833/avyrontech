@@ -1,3 +1,5 @@
+import { menuModelFields } from "@/shared/menuModels";
+import { LogoWorkshops, LogoRequest } from "./LogoService";
 import StudioExampleIdea from "./StudioExampleIdea";
 import ProductionEnquiry from "./ProductionEnquiry";
 import DigitalDesigner from "./DigitalDesigner";
@@ -20,7 +22,6 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import Nav from "@/components/site/Nav";
 import Footer from "@/components/site/Footer";
 import { useLang } from "@/i18n/LanguageContext";
-import { STUDIO_PATHS as logoEditor } from "@/data/logoStudioCopy";
 import { setPageMeta, setJsonLd } from "@/lib/seo";
 import { breadcrumbLd } from "@/lib/structuredData";
 import {
@@ -66,15 +67,17 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
   const { lang } = useLang();
   const divisions = studioDivisions[lang];
   const ro = lang === "ro";
-  const [cardFields, setCardFields] = useState<CardFields>(initialCardFields);
   const [workspaceBusy, setWorkspaceBusy] = useState(false);
-  const [digitalFields, setDigitalFields] = useState<Record<string, string>>({});
   const { key: locationKey, search, hash, state } = useLocation();
   const navigate = useNavigate();
   const origin = useStudioOrigin();
   const category = publicStudioCategories.find((c) =>
     Object.values(categoryPaths(c)).includes(path),
   );
+  const [digitalFields, setDigitalFields] = useState<Record<string, string>>(() =>
+    category?.id === "meniu-digital" ? menuModelFields("dining",0,!ro) : {});
+  const [cardFields, setCardFields] = useState<CardFields>(() =>
+    category?.id === "carte-de-vizita" ? { ...initialCardFields, qrMode: "off" } : initialCardFields);
   const division = divisions.find(d => d.id === category?.division);
   useEffect(() => {
     if (category && !window.location.hash && window.scrollY > 0) window.scrollTo({ top: 0, behavior: "instant" });
@@ -84,11 +87,8 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
   const pageCopy = category && studioSearchCopy[category.id][lang];
   const heading = pageCopy?.[0] ?? "AVY Studio";
   const intro = pageCopy?.[1] ?? (ro
-    ? "Creează un logo sau o carte de vizită, pregătește un meniu digital ori organizează actele într-un pașaport digital. Arhiva de familie este în pregătire."
-    : "Create a logo or business card, design a digital menu or organise records in a digital passport. The family archive is in development.");
-  const three = ro
-    ? "/produse/logo/logo-studio-3d"
-    : "/en/products/logo/logo-studio-3d";
+    ? "Fie că lucrezi pe cont propriu sau conduci o afacere, aici alegi cum te prezinți clienților. Începe cu un logo, o carte de vizită inteligentă sau un meniu digital și dă-le aceeași identitate."
+    : "Whether you work independently or run a business, choose how clients get to know you. Start with a logo, a smart business card or a digital menu, and give them a consistent identity.");
   useEffect(() => {
     const pair = category ? categoryPaths(category) : STUDIO_PATH;
     const serviceTitle = category?.id === "pasaport-locuinta" || category?.id === "identificare-animale"
@@ -179,7 +179,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
             <div className="relative max-w-xl px-5 pb-8 pt-5 sm:px-8 md:py-12 lg:px-12 lg:py-14">
               <h1 className="font-display text-5xl font-extrabold tracking-tight sm:text-7xl">AVY Studio</h1>
               <p className="mt-4 text-2xl font-medium leading-tight text-cyan-100 sm:text-3xl">
-                {ro ? "Ai nevoie de un logo?" : "Need a logo?"}
+                {ro ? "Cum vrei să fie recunoscut brandul tău?" : "How do you want people to recognise your brand?"}
               </p>
               <p className="mt-4 max-w-md leading-relaxed text-slate-200">{intro}</p>
               <div className="mt-6 flex flex-wrap gap-3">
@@ -215,7 +215,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
                   ))}
                 </div>
               </fieldset>}
-              <a href={"#" + primaryId} onClick={event => {
+              {!isLogo && <a href={"#" + primaryId} onClick={event => {
                 if (!state?.studioOrigin) return;
                 event.preventDefault();
                 const target = document.getElementById(primaryId);
@@ -226,7 +226,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
                 }
               }} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-semibold text-slate-950 hover:bg-cyan-100">
                 {isDigitalCard ? smartCard ? (ro ? "Configurează Smart Card" : "Set up your smart card") : (ro ? "Adaugă contactele de urgență" : "Add emergency contacts") : pageCopy?.[2]} <ArrowRight size={16} aria-hidden/>
-              </a>
+              </a>}
 
             </div>
             <div className="studio-project-panel relative isolate min-h-48 min-w-0 overflow-hidden sm:min-h-64">
@@ -246,37 +246,27 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
             }} />}
             {digitalItem && <fieldset disabled={workspaceBusy} className="min-w-0"><DigitalDesigner item={digitalItem} en={!ro} fields={digitalFields} onChange={setDigitalFields} /></fieldset>}
             {isMenu && <SmartLink service="meniu-digital" ro={ro} source={{ title: digitalFields.name || "", content: digitalFields.lines || "" }} />}
-            {isLogo && (
-              <section id="logo-workshops" className="my-8 scroll-mt-24 rounded-2xl border bg-card p-5 sm:p-8">
-                <h2 className="font-display text-2xl font-bold">{ro ? "Alege atelierul de logo" : "Choose a logo workshop"}</h2>
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <Link className={linkStyle + " justify-between rounded-xl border px-4 py-3 hover:bg-muted"} to={logoEditor[lang]} aria-label="Logo 2D">
-                    <span>Logo 2D<small className="block font-normal text-muted-foreground">{ro ? "Identitate vectorială" : "Vector brand identity"}</small></span><ArrowRight size={16} aria-hidden />
-                  </Link>
-                  <Link className={linkStyle + " justify-between rounded-xl border px-4 py-3 hover:bg-muted"} to={three} aria-label="Logo 3D">
-                    <span>Logo 3D<small className="block font-normal text-muted-foreground">{ro ? "Configurare, comandă și livrare digitală" : "Configure, order and receive digitally"}</small></span><ArrowRight size={16} aria-hidden />
-                  </Link>
-                </div>
-              </section>
-            )}
+            {isLogo && <><LogoWorkshops lang={lang} /><LogoRequest lang={lang} /></>}
             {(isCard || digitalItem) && <DesignWorkspace
               service={category.id}
               fields={isCard ? cardFields : digitalFields} onOpen={isCard ? setCardFields : setDigitalFields}
               lang={lang} busy={workspaceBusy} lock={setWorkspaceBusy} />}
+            <div className={isBusinessCard ? "grid items-start gap-x-4 md:grid-cols-2" : "contents"}>
             {exportItem && <div className="studio-delivery">
               {isLogo && <fieldset className="studio-wordmark my-4 grid max-w-xl gap-3">
                 <legend className="font-semibold">{ro ? "Logotip tipografic în SVG" : "SVG wordmark"}</legend>
                 <label>{ro ? "Nume de marcă" : "Brand name"}<input name="name" form={"purchase-" + exportItem} required maxLength={100} className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3" /></label>
                 <label>{ro ? "Culoarea literelor" : "Letter colour"}<input name="color" form={"purchase-" + exportItem} type="color" defaultValue="#16283c" className="ml-3 h-11 w-16 align-middle" /></label>
               </fieldset>}
-              <GuestDigitalPurchase key={exportItem} item={exportItem} lang={lang} localizedName={smartCard ? (ro ? "Fișiere pentru Smart Card" : "Smart Card files") : undefined} externalEditor cardFields={isCard ? cardFields : undefined} />
+              <GuestDigitalPurchase key={exportItem} item={exportItem} lang={lang} localizedName={isBusinessCard ? (ro ? "Fișierele cărții de vizită" : "Business card files") : smartCard ? (ro ? "Fișiere pentru Smart Card" : "Smart Card files") : undefined} externalEditor cardFields={isCard ? cardFields : undefined} />
               {!isLogo && <p className="studio-enquire my-5 text-sm leading-6">
                 {ro ? "Pentru preț și livrarea fișierelor, " : "For pricing and file delivery, "}
                 <a className="font-semibold text-primary underline" href={"mailto:contact@avyron.ro?subject=" + encodeURIComponent("AVY Studio · " + heading)}>
                   {ro ? "cere o ofertă pentru " : "request a quote for "}{heading}</a>.
               </p>}
             </div>}
-            {!smartCard && <ProductionEnquiry item={category.id} en={!ro} cardFields={isBusinessCard ? cardFields : undefined} />}
+            {!smartCard && !isLogo && <ProductionEnquiry item={category.id} en={!ro} cardFields={isBusinessCard ? cardFields : undefined} menuFormat={isMenu ? digitalFields.menuFormat : undefined} />}
+            </div>
             <details className="my-5 border-y py-2">
               <summary className="min-h-11 cursor-pointer py-3 font-semibold">{ro ? "Utilizare și formate" : "Usage and file formats"}</summary>
               <StudioWorkflow service={category.id} lang={lang} cardType={cardType} />

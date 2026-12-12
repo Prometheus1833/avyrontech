@@ -228,8 +228,8 @@ test.describe("public SEO routes", () => {
     const logo = studio.getByRole("link", {name: "Creează un logo · Logo profesional"});
     await expect(logo).toHaveAttribute("href", "/logo-profesional");
     await logo.click();
-    await expect(page.locator("#logo-workshops").getByRole("link", {name:"Logo 2D"})).toBeVisible();
-    await expect(page.locator("#logo-workshops").getByRole("link", {name:"Logo 3D"})).toHaveAttribute("href", "/produse/logo/logo-studio-3d");
+    await expect(page.locator("#logo-workshops").getByRole("link", {name:"Deschide atelierul 2D"})).toBeVisible();
+    await expect(page.locator("#logo-workshops").getByRole("link", {name:"Explorează atelierul 3D"})).toHaveAttribute("href", "/produse/logo/logo-studio-3d");
     await page.getByText("Direcție creativă cu AI",{exact:true}).click();
     await expect(page.getByRole("link",{name:"Intră în cont pentru o sugestie"})).toHaveAttribute("href","/auth");
     await expect(page.getByRole("button",{name:"Sugerează-mi o idee"})).toHaveCount(0);

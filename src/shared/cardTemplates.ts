@@ -58,11 +58,11 @@ export function cardGeometry(fields: Record<string, string>) {
   const stacked = w <= h;
   const qrSize = stacked ? Math.min(w * .50, h * .38) : Math.min(w * .38, h * .70);
   return { w, h, bleed, stacked, qrSize, qrX: stacked ? (w - qrSize) / 2 : w - qrSize - 36,
-    qrY: stacked ? h - qrSize - 34 : (h - qrSize) / 2, textWidth: stacked ? w - 88 : w - qrSize - 98 };
+    qrY: stacked ? h - qrSize - 34 : (h - qrSize) / 2, textWidth: stacked || fields.qrMode === "off" ? w - 88 : w - qrSize - 98 };
 }
 
 export function cardTextLines(data: Record<string, string>, geometry: ReturnType<typeof cardGeometry>) {
-  const height = geometry.stacked ? geometry.qrY - 18 : geometry.h;
+  const height = geometry.stacked && data.qrMode !== "off" ? geometry.qrY - 18 : geometry.h;
   return ([["company", .24, 28], ["name", .43, 42], ["email", .66, 22], ["phone", .76, 24]] as const).map(([field, fraction, size]) => {
     const value = data[field] || "";
     const fit = value.length * size * .62 > geometry.textWidth ? geometry.textWidth : undefined;
@@ -78,8 +78,22 @@ export function configuredCardDesign(fields: Record<string, string>) {
   };
 }
 
+// Keep generated raster artwork small enough for both checkout and saved designs.
+export const cardBackgroundLimit = 15000;
+
+export function validCardLink(value: string) {
+  if (value.length > 512 || !/^https?:\/\//i.test(value) || /\s/.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return Boolean(url.href.length <= 1024 && url.hostname && !url.username && !url.password);
+  } catch { return false; }
+}
+
 export function validCardOption(key: string, value: string) {
   switch (key) {
+    case "qrMode": return value === "on" || value === "off";
+    case "qrUrl": return validCardLink(value);
+    case "artwork": return value.length <= cardBackgroundLimit && /^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(value);
     case "accent": return /^#[0-9a-f]{6}$/i.test(value);
     case "font": return ["auto", "serif", "sans"].includes(value);
     case "template": return cardTemplates.some(template => template.id === value);

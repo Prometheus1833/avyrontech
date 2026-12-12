@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { exportPresets } from "@/features/avyStudio/exportPresets";
 import { designOptionKeys } from "@/shared/studioDesignOptions";
-import { validCardContact } from "@/shared/cardTemplates";
+import { validCardLink, validCardContact } from "@/shared/cardTemplates";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { apiUrl } from "@/lib/apiBase";
 import { isStudioExport, studioExports } from "@/shared/digitalExports";
@@ -71,8 +71,12 @@ export default function GuestDigitalPurchase({
     }
     if (cardFields && item === "carte-de-vizita") {
       for (const [id] of studioExports["carte-de-vizita"].fields) fields[id] = (cardFields[id] ?? "").trim();
-      for (const id of ["template", "size", "orientation", "bleed", "accent", "font"]) {
+      for (const id of ["template", "size", "orientation", "bleed", "accent", "font", "qrMode", "qrUrl", "artwork"]) {
         if (cardFields[id]) fields[id] = cardFields[id];
+      }
+      if (fields.qrUrl && !validCardLink(fields.qrUrl)) {
+        setError(en ? "Enter a complete website or social profile URL for the QR code." : "Completează linkul QR cu adresa integrală a site-ului sau profilului.");
+        return;
       }
       if (!validCardContact(fields)) {
         setError(en ? "Complete your name, company, email and phone in the card designer." : "Completează numele, compania, e-mailul și telefonul în configuratorul cărții de vizită.");

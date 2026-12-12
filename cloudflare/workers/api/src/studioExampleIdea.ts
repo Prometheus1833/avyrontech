@@ -19,6 +19,7 @@ const inputSchema = z
     service: z.string().max(80),
     lang: z.enum(["ro", "en"]),
     direction: z.string().max(24).optional(),
+    backgroundPrompt: z.string().trim().min(3).max(200).optional(),
     format: z.enum(["text", "image"]).default("text"),
   })
   .strict();
@@ -26,11 +27,14 @@ studioIdeaRouter.post("/api/studio/example-idea", async (c) => {
   c.header("Cache-Control", "private, no-store");
   const owner = c.get("userId");
   if (!owner) return c.json({ error: { code: "unauthorized" } }, 401);
-  const body = await readJsonBodyUpTo(c.req.raw, 512);
+  const body = await readJsonBodyUpTo(c.req.raw, 1536);
   const parsed = inputSchema.safeParse(body.ok ? body.value : null);
   if (!parsed.success)
     return c.json({ error: { code: "invalid_example" } }, 400);
   const { lang, service } = parsed.data;
+  const backgroundPrompt = parsed.data.backgroundPrompt;
+  if (backgroundPrompt && (service !== "carte-de-vizita" || parsed.data.format !== "image"))
+    return c.json({ error: { code: "invalid_background" } }, 400);
   const category = publicStudioCategories.find((row) => row.id === service);
   if (!category) return c.json({ error: { code: "unknown_service" } }, 400);
   const choices = Object.entries(studioDirections[category.division]);
@@ -65,8 +69,10 @@ studioIdeaRouter.post("/api/studio/example-idea", async (c) => {
     ". Focus on " + focus[1][1] + ". Address the user directly with two practical steps. Do not invent a client, sample project or project data. Use plain text. Omit URLs, contact details, prices and medical advice.";
   try {
     if (visual) {
-      const description =
-        "Cinematic editorial product photograph illustrating " +
+      const description = backgroundPrompt
+        ? "Generate edge-to-edge background artwork for a printed business card. Visual brief: " + backgroundPrompt +
+          ". Keep the centre uncluttered for contact details. No typography, letters, logos, QR codes, card mockups or borders."
+        : "Cinematic editorial product photograph illustrating " +
         category.en + ", with emphasis on " + focus[1][1] +
         ". Focus on one tangible design object, realistic materials, side lighting. No people, personal details, legible text, logos, barcodes or watermarks.";
       const form = new FormData();

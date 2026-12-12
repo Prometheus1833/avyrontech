@@ -1,6 +1,6 @@
 import { studioExports, type StudioExportKey } from "@/shared/digitalExports";
 import { designOptionKeys, validDesignOption } from "@/shared/studioDesignOptions";
-import { cardSizes, cardTemplates } from "@/shared/cardTemplates";
+import { cardSizes, cardTemplates, validCardOption } from "@/shared/cardTemplates";
 
 export const designItems = {
   "carte-de-vizita": "carte-de-vizita",
@@ -40,6 +40,11 @@ export function parseDesignDraft(raw: string, service: DesignService) {
   }
   if (item === "carte-de-vizita") {
     const options = parsed.fields;
+    for (const key of ["qrMode", "qrUrl", "artwork"]) {
+      if (!options[key]) continue;
+      if (typeof options[key] !== "string" || !validCardOption(key, options[key])) throw Error("Invalid card design");
+      fields[key] = options[key];
+    }
     fields.template = cardTemplates.find(t => t.id === options.template)?.id ?? initialCardFields.template;
     fields.size = typeof options.size === "string" && Object.prototype.hasOwnProperty.call(cardSizes, options.size) ? options.size : initialCardFields.size;
     fields.orientation = options.orientation === "portrait" ? "portrait" : "landscape";
