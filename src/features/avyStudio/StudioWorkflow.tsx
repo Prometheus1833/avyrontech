@@ -12,8 +12,8 @@ const guide: Partial<Record<PublicStudioService, Guide>> = {
     en: ["From artwork to print", "Pick a size that fits your wallet, then set the front, back and QR code.", "Scan the preview and verify your contact details. Confirm bleed and cutting requirements with your printer."],
   },
   "meniu-digital": {
-    ro: ["Un meniu pentru masă și telefon", "Introdu preparatele și prețurile în monedă locală. Începe cu denumiri pe care clienții le recunosc ușor.", "Alege HTML pentru browser și tipar sau TXT pentru un mesaj. Poți configura și un link QR din cont, când opțiunea este disponibilă."],
-    en: ["A menu for tables and phones", "Enter dishes and prices in your local currency. Start with names your guests will recognise.", "Choose HTML for browsers and print or TXT for a message. Set up a QR link from your account when available."],
+    ro: ["Din configurator în locație", "Alege un model pentru activitatea ta și verifică fiecare denumire și preț. Începe cu denumiri pe care clienții le recunosc ușor.", "Alege HTML pentru browser și tipar sau TXT pentru un mesaj. Poți configura și un link QR din cont, când opțiunea este disponibilă."],
+    en: ["From editor to venue", "Choose a model for your activity and review each item and price. Start with names your guests will recognise.", "Choose HTML for browsers and print or TXT for a message. Set up a QR link from your account when available."],
   },
   "materiale-publicitare": {
     ro: ["Pregătește materialele pentru locul lor", "Alege afiș, flyer, roll-up sau alt format din configurator. Notează dimensiunea la care va fi folosit și tirajul.", "În rezumat verifici formatul, termenul și cerințele. Trimite cererea ca să primești o ofertă pentru configurația aleasă."],

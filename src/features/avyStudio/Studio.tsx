@@ -1,3 +1,4 @@
+import { menuModelFields } from "@/shared/menuModels";
 import { LogoWorkshops, LogoRequest } from "./LogoService";
 import StudioExampleIdea from "./StudioExampleIdea";
 import ProductionEnquiry from "./ProductionEnquiry";
@@ -67,13 +68,14 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
   const divisions = studioDivisions[lang];
   const ro = lang === "ro";
   const [workspaceBusy, setWorkspaceBusy] = useState(false);
-  const [digitalFields, setDigitalFields] = useState<Record<string, string>>({});
   const { key: locationKey, search, hash, state } = useLocation();
   const navigate = useNavigate();
   const origin = useStudioOrigin();
   const category = publicStudioCategories.find((c) =>
     Object.values(categoryPaths(c)).includes(path),
   );
+  const [digitalFields, setDigitalFields] = useState<Record<string, string>>(() =>
+    category?.id === "meniu-digital" ? menuModelFields("dining",0,!ro) : {});
   const [cardFields, setCardFields] = useState<CardFields>(() =>
     category?.id === "carte-de-vizita" ? { ...initialCardFields, qrMode: "off" } : initialCardFields);
   const division = divisions.find(d => d.id === category?.division);
@@ -263,7 +265,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
                   {ro ? "cere o ofertă pentru " : "request a quote for "}{heading}</a>.
               </p>}
             </div>}
-            {!smartCard && !isLogo && <ProductionEnquiry item={category.id} en={!ro} cardFields={isBusinessCard ? cardFields : undefined} />}
+            {!smartCard && !isLogo && <ProductionEnquiry item={category.id} en={!ro} cardFields={isBusinessCard ? cardFields : undefined} menuFormat={isMenu ? digitalFields.menuFormat : undefined} />}
             </div>
             <details className="my-5 border-y py-2">
               <summary className="min-h-11 cursor-pointer py-3 font-semibold">{ro ? "Utilizare și formate" : "Usage and file formats"}</summary>

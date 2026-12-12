@@ -1,3 +1,4 @@
+import { menuFormats } from "./menuFormats";
 import { cardSizes } from "./cardTemplates";
 import { minimumPrintRun } from "./studioPrintBriefs";
 
@@ -64,8 +65,8 @@ export const production = {
     "Trim size 90 × 50 mm. Prepare each side at 96 × 56 mm, including 3 mm bleed on every edge. Keep text 5 mm inside the trim and check the phone number on the final proof.",
   ],
   "meniu-digital": [
-    "Meniuri pentru masă și suporturi QR",
-    "Table menus and QR stands",
+    "Producție și tipar pentru meniuri",
+    "Menu printing and production",
     "Pentru meniuri de masă, alege A5 (148 × 210 mm) sau A4 (210 × 297 mm). Indică numărul de pagini și dacă ai nevoie de plastifiere. Pentru QR, cere o probă scanabilă la dimensiunea finală.",
     "For table menus, choose A5 (148 × 210 mm) or A4 (210 × 297 mm). Specify page count and whether you need lamination. For QR, ask for a scannable proof at final size.",
   ],
@@ -209,10 +210,11 @@ export const printOptions: Record<PrintService, readonly PrintOption[]> = {
   "meniu-digital": [
     {
       key: "display",
-      label: ["Utilizare la masă", "Table setting"],
+      label: ["Format de prezentare", "Display format"],
       values: {
+        ...Object.fromEntries(Object.entries(menuFormats).map(([id,f])=>[id,[f[0],f[1]] as [string,string]])),
         menu: ["Meniu imprimat", "Printed menu"],
-        stand: ["Suport cu cod QR", "QR table stand"],
+        stand: ["Card de masă", "Table tent"],
       },
     },
     {
@@ -283,6 +285,8 @@ export function parsePrintRequest(
       )
     )
       return null;
+  } else if (service === "meniu-digital" && format) {
+    if (!Object.values(menuFormats).some(([, ,w,h]) => format === w + " × " + h + " mm")) return null;
   } else if (format !== "") return null;
   const preferences: Record<string, string> = {};
   if (fields.preferences !== undefined) {

@@ -87,3 +87,16 @@ it("retains a generated print background on both SVG faces and in a reopened dra
   for (const format of ["svg", "back.svg"]) expect(exportFile("carte-de-vizita", format, draft.fields)).toContain(fields.artwork);
   expect(validFields("carte-de-vizita", { ...fields, artwork: "https://example.test/image" })).toBe(false);
 });
+
+it("prints the configured menu pages, QR artwork and physical format", async () => {
+  const {menuArtwork} = await import("@/shared/menuArtwork");
+  const fields={name:"Atelier & spa",lines:Array.from({length:8},(_,i)=>`Ritual ${i} · 70 lei`).join("\n"),menuFormat:"stand",menuQr:"https://example.test/booking",layout:"botanical"};
+  const pages=menuArtwork(fields,false);
+  expect(pages).toHaveLength(2);
+  const html=exportFile("meniu-digital","html",fields);
+  for(const page of pages) expect(html).toContain(page);
+  expect(html).toContain("@page{size:105mm 296mm");
+  expect(html).toContain('shape-rendering="crispEdges"');
+  expect(html).toContain("Atelier &amp; spa");
+  expect(exportFile("meniu-digital","txt",fields)).toContain(fields.menuQr);
+});
