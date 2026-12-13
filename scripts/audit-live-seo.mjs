@@ -3,7 +3,7 @@
  * This validates served HTTP/HTML, not Google indexing or traffic.
  */
 import { JSDOM } from "jsdom";
-import { produseIndexableRoutePairs } from "../src/features/produse/data/routes.ts";
+import { PRODUSE_BASE, TOOL_BASE, produseIndexableRoutePairs } from "../src/features/produse/data/routes.ts";
 
 const sites = [
   { origin: "https://avyron.ro", sitemap: "/sitemap.xml" },
@@ -23,7 +23,7 @@ const requireGrowthRoutes = process.argv.includes("--require-growth-routes");
 const requireProductRoutes = process.argv.includes("--require-product-routes");
 const pairsToVerify = [
   ...(requireGrowthRoutes ? growthPairs : []),
-  ...(requireProductRoutes ? produseIndexableRoutePairs().slice(1).map(({ ro, en }) => [ro, en]) : []),
+  ...(requireProductRoutes ? produseIndexableRoutePairs().map(({ ro, en }) => [ro, en]) : []),
 ];
 const errors = [];
 
@@ -92,7 +92,8 @@ async function checkPage(location) {
         if (document.documentElement.lang !== expectedLang) errors.push(`${location}: HTML lang is ${document.documentElement.lang || "missing"}`);
         const alternates = new Map([...document.querySelectorAll('link[rel="alternate"][hreflang]')]
           .map((link) => [link.getAttribute("hreflang"), link.getAttribute("href")]));
-        for (const [lang, href] of [["ro", ro], ["en", en], ["x-default", ro]]) {
+        const fallback = ro === PRODUSE_BASE.ro || ro === TOOL_BASE.ro ? en : ro;
+        for (const [lang, href] of [["ro", ro], ["en", en], ["x-default", fallback]]) {
           if (alternates.get(lang) !== `https://avyron.ro${href}`) errors.push(`${location}: incorrect ${lang} hreflang`);
         }
       }
