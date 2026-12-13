@@ -56,7 +56,7 @@ async function readProvider<T>(
   try {
     const response = await fetch(endpoint.href, {
       signal,
-      redirect: "error",
+      redirect: "manual",
       headers: { Accept: "application/json" },
     });
     if (!response.ok || !response.body) return null;

@@ -12,6 +12,7 @@ writeFileSync(join(work,'worker.ts'),`
 import {verifyFinancialConnection} from ${JSON.stringify(src+'/financialConnectionVerification.ts')};
 import {issueOblioInvoice} from ${JSON.stringify(src+'/invoicingOblio.ts')};
 import {clientPortalConfiguration} from ${JSON.stringify(src+'/billingPortal.ts')};
+import {scanPage} from ${JSON.stringify(src+'/complianceEvidence.ts')};
 import {boundedProviderJson} from ${JSON.stringify(src+'/integrationAdapters.ts')};
 const env={OBLIO_CLIENT_ID:'synthetic',OBLIO_CLIENT_SECRET:'synthetic-secret',OBLIO_CIF:'123456',OBLIO_SERIES:'AVY',OBLIO_VAT_NAME:'Neplatitor TVA',OBLIO_VAT_PERCENTAGE:'0',OBLIO_AUTO_ISSUE_ENABLED:'true',STRIPE_SECRET_KEY:'sk_test_synthetic'};
 const input={orderId:'synthetic-order',buyer:{name:'Synthetic Buyer'},lines:[{name:'Synthetic Service',quantity:1,unitPriceMinor:1000}],currency:'RON',issuedAt:0,payment:{reference:'pi_synthetic',amountMinor:1000,capturedAt:0}};
@@ -22,6 +23,12 @@ export default {async fetch(incoming){
  globalThis.fetch=async(url,init)=>{
   // Actual workerd Request construction rejects unsupported redirect modes.
   const request=new Request(url,init),target=new URL(request.url);calls.push({host:target.hostname,path:target.pathname,method:request.method});
+  if(scenario==='audit' || scenario==='audit-redirect'){
+   if(!['www.googleapis.com','validator.w3.org','api.microlink.io'].includes(target.hostname))throw Error('Unexpected audit provider');
+   if(scenario==='audit-redirect')return new Response(null,{status:302,headers:{location:'https://unexpected.invalid/'}});
+   if(target.hostname==='validator.w3.org')return Response.json({messages:[]});
+   return new Response(null,{status:429});
+  }
   if(!['www.oblio.eu','api.stripe.com','api.github.com'].includes(target.hostname))throw Error('Unexpected provider destination');
   if(scenario==='redirect'||scenario==='integration-redirect')return new Response(null,{status:302,headers:{location:'https://must-not-receive-credentials.invalid/'}});
   if(target.pathname==='/api/authorize/token')return Response.json({access_token:'synthetic-token'});
@@ -32,7 +39,8 @@ export default {async fetch(incoming){
  };
  try {
   let result;
-  if(scenario==='verify'||scenario==='redirect')result=await verifyFinancialConnection(env,'oblio');
+  if(scenario==='audit' || scenario==='audit-redirect')result=await scanPage('https://example.com/','en',undefined,AbortSignal.timeout(2000));
+  else if(scenario==='verify'||scenario==='redirect')result=await verifyFinancialConnection(env,'oblio');
   else if(scenario==='invoice')result=await issueOblioInvoice(env,input);
   else if(scenario==='nonvat')result=await issueOblioInvoice(env,{...input,lines:[{...input.lines[0],vatBasisPoints:2100}]});
   else if(scenario==='portal')result=await clientPortalConfiguration(env,'https://avyron.ro/profil');
@@ -61,7 +69,15 @@ try{
  const blocked=await run('nonvat');assert.equal(blocked.result.reason,'invalid_vat');assert.equal(blocked.calls.length,0);
  const portal=await run('portal');assert.equal(portal.result,'bpc_synthetic');assert.equal(portal.calls.length,1);
  const adapter=await run('integration-redirect');assert.equal(adapter.result,'provider_unavailable');assert.equal(adapter.calls.length,1);
- console.log('Native provider HTTP: 6 PASS (Oblio, non-VAT invoice, Stripe portal, redirect isolation). No external provider traffic.');
+ const audit=await run('audit');
+ assert.equal(audit.result.html,true);
+ assert.equal(audit.result.lab,false);
+ assert.equal(audit.calls.length,3);
+ const auditRedirect=await run('audit-redirect');
+ assert.equal(auditRedirect.result.html,false);
+ assert.equal(auditRedirect.result.structure,false);
+ assert.equal(auditRedirect.calls.length,3);
+ console.log('Native provider HTTP: 8 PASS (financial providers, audit measurements and redirect isolation). No external provider traffic.');
 }catch(error){failure=error;console.error(readFileSync(join(work,'runtime.log'),'utf8').slice(-5000));}
 finally{child.kill('SIGTERM');await Promise.race([new Promise(r=>child.once('exit',r)),new Promise(r=>setTimeout(r,5000))]);if(child.exitCode===null)child.kill('SIGKILL');closeSync(log);rmSync(work,{recursive:true,force:true});}
 if(failure)throw failure;
