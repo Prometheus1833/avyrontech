@@ -12,6 +12,8 @@ import { apiUrl } from "@/lib/apiBase";
 import Turnstile from "@/components/site/Turnstile";
 import { TURNSTILE_SITE_KEY } from "@/config/turnstile";
 import { isSavedContact, publicFormRequest } from "@/lib/publicFormRequest";
+import { trackFunnel } from "@/lib/siteAnalytics";
+import { getServiceEnquiry } from "@/shared/serviceEnquiries";
 
 const MAX_FILES = 5;
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -32,13 +34,15 @@ type Summary = {
 const CTA = () => {
   const { t, lang } = useLang();
   const location = useLocation();
-  const isAuditRequest = new URLSearchParams(location.search).get("request") === "audit";
+  const request = new URLSearchParams(location.search).get("request");
+  const isAuditRequest = request === "audit";
+  const enquiry = getServiceEnquiry(request);
   const schema = z.object({
     name: z.string().trim().min(2, t.cta.errNameShort).max(80),
     business: z.string().trim().min(2, t.cta.errBusiness).max(80),
     description: z.string().trim().max(2000).optional(),
     website: z.string().trim().max(200).optional(),
-    phone: z.string().trim().min(6, t.cta.errPhone).max(30),
+    phone: z.string().trim().max(30).refine((phone) => phone.length >= 6 || (Boolean(enquiry) && !phone), t.cta.errPhone),
     email: z.string().trim().email(t.cta.errEmail).max(120),
   });
 
@@ -100,6 +104,7 @@ const CTA = () => {
       const fd = new FormData();
       Object.entries(parsed.data).forEach(([k, v]) => fd.append(k, v ?? ""));
       fd.append("lang", lang);
+      if (enquiry) fd.append("product", enquiry.product);
       fd.append("company_url", honeypot.current?.value ?? "");
       if (token) fd.append("cf-turnstile-response", token);
       files.forEach((f) => fd.append("files", f, f.name));
@@ -123,6 +128,7 @@ const CTA = () => {
         return;
       }
       if (!isSavedContact(res, body)) throw new Error("unconfirmed_submission");
+      trackFunnel("generate_lead", enquiry?.key ?? "site", { method: "contact_form", language: lang });
 
       const receipt = body.summary ?? {
         leadId: body.leadId ?? "—",
@@ -162,16 +168,16 @@ const CTA = () => {
         <div className="rounded-[1.5rem] overflow-hidden grid md:grid-cols-[.8fr_1.2fr] shadow-soft border border-border/60">
           <div data-testid="cta-visual-panel" className="cta-panel-bg p-5 sm:p-6 md:p-7 text-background relative overflow-hidden">
             <div className="relative">
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1 text-xs font-medium">
+              {!enquiry && <div className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1 text-xs font-medium">
                 <Gift className="size-3.5" aria-hidden="true" focusable="false" /> {t.cta.badge}
-              </div>
+              </div>}
               <h2 className="mt-3 font-display text-xl sm:text-2xl font-bold leading-tight">
-                {t.cta.title}
+                {enquiry?.[lang].title ?? t.cta.title}
               </h2>
-              <p className="mt-2 text-sm text-background/90">{t.cta.desc}</p>
-              <ul className="mt-3 space-y-1 text-xs text-background/85">
+              <p className="mt-2 text-sm text-background/90">{enquiry?.[lang].detail ?? t.cta.desc}</p>
+              {!enquiry && <ul className="mt-3 space-y-1 text-xs text-background/85">
                 {t.cta.bullets.map((b) => <li key={b}>{b}</li>)}
-              </ul>
+              </ul>}
             </div>
           </div>
           {summary ? (
@@ -180,7 +186,11 @@ const CTA = () => {
                 <CheckCircle2 className="size-6 text-brand shrink-0" aria-hidden="true" focusable="false" />
                 <div>
                   <h3 className="font-display text-lg font-semibold">{t.cta.successTitle}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{t.cta.successDesc}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {enquiry
+                      ? lang === "ro" ? "Am înregistrat solicitarea. Îți răspundem la adresa de e-mail din formular." : "We saved your enquiry. We'll reply to the email address you provided."
+                      : t.cta.successDesc}
+                  </p>
                 </div>
               </div>
 
@@ -191,7 +201,7 @@ const CTA = () => {
                 {[
                   [t.cta.name, summary.name],
                   [t.cta.business, summary.business],
-                  [t.cta.phone, summary.phone],
+                  [t.cta.phone, summary.phone || "—"],
                   [t.cta.email, summary.email],
                   [t.cta.website, summary.website || "—"],
                   [t.cta.description, summary.description || "—"],
@@ -248,8 +258,8 @@ const CTA = () => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
-                <Label htmlFor="phone" className="text-xs">{t.cta.phone}</Label>
-                <Input id="phone" name="tel" type="tel" autoComplete="tel" required minLength={6} maxLength={30} value={data.phone} onChange={set("phone")} className="mt-1 h-10 rounded-xl" placeholder={t.cta.phonePh} />
+                <Label htmlFor="phone" className="text-xs">{t.cta.phone}{enquiry && (lang === "ro" ? " (opțional)" : " (optional)")}</Label>
+                <Input id="phone" name="tel" type="tel" autoComplete="tel" required={!enquiry} minLength={6} maxLength={30} value={data.phone} onChange={set("phone")} className="mt-1 h-10 rounded-xl" placeholder={t.cta.phonePh} />
               </div>
               <div>
                 <Label htmlFor="email" className="text-xs">{t.cta.email}</Label>
@@ -257,7 +267,7 @@ const CTA = () => {
               </div>
             </div>
 
-            <details className="rounded-xl border border-border/60 px-3 py-2 text-sm">
+            <details key={enquiry?.key ?? "demo"} open={enquiry ? true : undefined} className="rounded-xl border border-border/60 px-3 py-2 text-sm">
               <summary className="cursor-pointer font-medium text-muted-foreground">{lang === "ro" ? "Detalii suplimentare (opțional)" : "Additional details (optional)"}</summary>
               <div className="space-y-3 pt-3">
             <div>
@@ -344,7 +354,7 @@ const CTA = () => {
                   <Loader2 className="size-4 animate-spin" aria-hidden="true" focusable="false" /> {t.cta.sending}
                 </span>
               ) : (
-                t.cta.submit
+                enquiry ? (lang === "ro" ? "Trimite solicitarea" : "Send enquiry") : t.cta.submit
               )}
             </Button>
           </form>

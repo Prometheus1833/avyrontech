@@ -21,6 +21,64 @@ const pages = [
   },
 ] as const;
 
+test("a Romanian SEO enquiry opens the contextual form and measures a saved request", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    // WebKit exposes the beacon request without its body to Playwright.
+    // Exercise the fetch fallback so the test can assert its serialized data.
+    Object.defineProperty(navigator, "sendBeacon", { value: undefined });
+    localStorage.setItem("avyron-cookie-consent-v2", JSON.stringify({
+      necessary: true, analytics: true, marketing: false,
+      savedAt: new Date().toISOString(), policyVersion: "2026-09-12",
+    }));
+    window.turnstile = {
+      render: (_element, options) => {
+        queueMicrotask(() => (options.callback as (token: string) => void)("playwright-turnstile-token"));
+        return "playwright-widget";
+      },
+      remove: () => undefined,
+      reset: () => undefined,
+    };
+  });
+  await page.route("https://www.googletagmanager.com/**", (route) => route.abort());
+  await page.route("**/api/public/service-pages/**", (route) => route.fulfill({ json: { values: {} } }));
+  await page.route("**/api/contact/demo", async (route) => {
+    expect(route.request().postData()).toContain('name="product"\r\n\r\nenquiry-seo-ai');
+    expect(route.request().postData()).toContain("playwright-turnstile-token");
+    await route.fulfill({ status: 503, json: { saved: true, delivered: false, leadId: "test-seo-lead" } });
+  });
+  const conversionEvents: unknown[] = [];
+  await page.route("**/api/analytics/event", async (route) => {
+    if (route.request().method() === "POST") conversionEvents.push(route.request().postDataJSON());
+    await route.fulfill({
+      status: 204,
+      headers: {
+        "access-control-allow-origin": "*",
+        "access-control-allow-methods": "POST, OPTIONS",
+        "access-control-allow-headers": "content-type",
+      },
+    });
+  });
+
+  await page.goto(pages[0].path);
+  await page.locator('a[href="/?request=seo-ai#cta"]').first().click();
+  await expect(page).toHaveURL("/?request=seo-ai#cta");
+  const section = page.locator("#cta");
+  await expect(section.getByRole("heading", { name: "Solicită auditul SEO gratuit" })).toBeVisible();
+  await expect(section.locator("#phone")).not.toHaveAttribute("required");
+  await section.locator("#name").fill("Ana Test");
+  await section.locator("#business").fill("Firma de test");
+  await section.locator("#email").fill("lead@example.test");
+  await section.locator("#description").fill("Vreau să verific indexarea paginilor de servicii.");
+  await section.getByRole("button", { name: "Trimite solicitarea" }).click();
+  await expect(section.getByRole("status")).toContainText("Am înregistrat solicitarea.");
+  await expect.poll(() => conversionEvents).toEqual([
+    expect.objectContaining({ event: "generate_lead", page: "seo-ai", lang: "ro", path: "/" }),
+  ]);
+  expect(JSON.stringify(conversionEvents)).not.toContain("lead@example.test");
+});
+
 test("new services are linked from the catalog and extended homepage list", async ({ page }) => {
   const homepageHtml = readFileSync(join(process.cwd(), "dist/index.html"), "utf8");
   for (const service of pages) {

@@ -3,6 +3,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
 import sharp from "sharp";
+import { serviceEditorialDates } from "../src/data/serviceDecisionGuides.ts";
 import { discoveryReport } from "./lib/seo-discovery.mjs";
 import { produseIndexableRoutePairs } from "../src/features/produse/data/routes.ts";
 import { INTERNATIONAL_PRODUCT_HUB_ROUTES } from "../src/features/produse/data/productLocales.ts";
@@ -210,7 +211,7 @@ for (const page of indexable) {
   if (entry) {
     const { published, modified } = page.articleDates;
     const expectedLastmod = /^\/(?:en\/)?blog\/[^/]+$/.test(page.route) && published > 0 && modified >= published && modified <= Date.now()
-      ? new Date(modified).toISOString() : "";
+      ? new Date(modified).toISOString() : serviceEditorialDates.get(page.route) ?? "";
     if (entry.lastmod !== expectedLastmod) failures.push(`${page.route}: sitemap lastmod must match the rendered editorial date`);
   }
   const delegated = delegatedCanonicals.get(page.route);

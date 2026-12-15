@@ -27,6 +27,8 @@ import { useLang } from "@/i18n/LanguageContext";
 import { addLocalAccountCartItem,syncLocalAccountCartSource } from "@/lib/accountCart";
 import { trackEvent } from "@/lib/analytics";
 import { setPageMeta } from "@/lib/seo";
+import { getServiceEnquiry, serviceEnquiryHref } from "@/shared/serviceEnquiries";
+import ServiceDecisionGuide from "@/components/services/ServiceDecisionGuide";
 import NotFound from "@/pages/NotFound";
 import {
 Accessibility,
@@ -153,6 +155,8 @@ const ServicePage = () => {
   const c = product.copy[lang];
   const a = product.accent;
   const presentation = product.key === "premium-website";
+  const enquiry = getServiceEnquiry(product.key);
+  const enquiryHref = enquiry && serviceEnquiryHref(enquiry.key, lang);
   const sectionAccent = presentation ? "presentation-accent-text" : a.text;
   const HeroIcon = ICONS[product.icon];
   // The audit is intentionally available only from the complete services overview,
@@ -291,7 +295,8 @@ const ServicePage = () => {
               <ArrowRight className="size-3.5 shrink-0 transition-transform duration-300 group-hover:translate-x-1 sm:size-4" aria-hidden />
             </a>
             <Link
-              to={presentation ? "#contact" : ro ? "/servicii#cta" : "/en/services#cta"}
+              to={enquiryHref ?? (ro ? "/servicii#cta" : "/en/services#cta")}
+              onClick={enquiryHref ? () => trackEvent("contact_click", { method: "contact_form", location: "product_hero", product: product.key }) : undefined}
               className="inline-flex min-h-12 min-w-0 items-center justify-center rounded-2xl border border-foreground/20 bg-foreground/[0.05] px-2.5 py-2.5 text-center text-xs font-semibold leading-tight transition-colors hover:bg-foreground/[0.1] sm:rounded-full sm:px-5 sm:text-sm"
             >
               {(ro ? serviceInlineCopy.text_b16a46159d55.ro : serviceInlineCopy.text_b16a46159d55.en)}
@@ -548,6 +553,7 @@ const ServicePage = () => {
         )}
 
         {product.key === "premium-website" && <div className="mx-auto max-w-6xl px-4 py-6"><Link className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-brand/25 bg-brand/5 px-4 py-3 text-sm font-medium text-brand" to={ro?"/servicii/website-prin-abonament":"/en/services/website-subscription"}>{ro?"Preferi dezvoltare inclusă și abonament lunar? Descoperă Website la 0 lei.":"Prefer development included with a monthly subscription? Explore Website subscription."} →</Link></div>}
+        {enquiry && <ServiceDecisionGuide service={enquiry.key} lang={lang} />}
         {product.key === "premium-website" && <ServiceReviews lang={ro ? "ro" : "en"} />}
 
         {product.key === "premium-website" && faqSection}
@@ -567,6 +573,13 @@ const ServicePage = () => {
               <h2 className="font-display text-2xl md:text-3xl font-extrabold">{c.ctaTitle}</h2>
               <p className="mt-3 text-sm md:text-base text-foreground/70 max-w-xl mx-auto">{c.ctaDesc}</p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                {enquiryHref && <Link
+                  to={enquiryHref}
+                  onClick={() => trackEvent("contact_click", { method: "contact_form", location: "product_cta", product: product.key })}
+                  className="inline-flex items-center gap-2 rounded-full bg-foreground text-background hover:bg-foreground/90 px-6 py-3 text-sm font-bold transition-colors"
+                >
+                  {ro ? "Solicită o ofertă" : "Request a proposal"}<ArrowRight className="size-4" aria-hidden />
+                </Link>}
                 <a
                   href={`${WHATSAPP}${encodeURIComponent(c.whatsapp)}`}
                   target="_blank"
