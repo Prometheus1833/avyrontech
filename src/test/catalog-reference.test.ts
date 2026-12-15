@@ -33,7 +33,15 @@ it("completes the actual product catalogue and all service sources, preserves pr
     db.exec(readFileSync("cloudflare/d1/migrations/" + file, "utf8"));
   }
   for (const s of SERVICE_COMMERCIAL_SOURCES) expect(db.prepare("SELECT sku,accounting_code FROM commercial_catalog_codes WHERE entity_type='service' AND entity_key=?").get(s.entity_key)).toMatchObject({ sku: expect.any(String), accounting_code: expect.any(String) });
-
+  for (const [sku, price, priceModel] of [
+    ["sub-ads-start", 49_500, "fixed"],
+    ["sub-ads-growth", 84_500, "fixed"],
+    ["sub-ads-performance", 149_500, "starting_at"],
+  ] as const) {
+    expect(db.prepare("SELECT base_price_minor, price_model FROM commercial_catalog_codes WHERE entity_key=?").get(sku))
+      .toMatchObject({ base_price_minor: price, price_model: priceModel });
+    expect(SERVICE_COMMERCIAL_SOURCES.find(source => source.entity_key === sku)).toMatchObject({ base_price_minor: price, price_model: priceModel });
+  }
 });
 it("skips used article numbers and SKU suffixes and preserves registry-only articles", () => {
   db.exec("INSERT INTO commercial_catalog_codes(id,entity_type,entity_key,display_name,sku,accounting_code,created_at,updated_at) VALUES('custom','product','custom-only','Own article','AVY-DIG-CMP-0001','AVD0002',1,1),('bespoke','service','custom-service','Bespoke',NULL,NULL,1,1)");

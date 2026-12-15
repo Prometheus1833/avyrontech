@@ -12,6 +12,7 @@ import { syncLocalAccountCartSource } from "@/lib/accountCart";
 import { useAuth } from "@/hooks/useAuth";
 
 const SPEC_ICONS: Record<SpecKey, React.ComponentType<{ className?: string }>> = {
+  projectTime: Timer,
   response: Clock,
   backup: Database,
   hours: Timer,
@@ -44,6 +45,8 @@ const PlanMiniDash = ({ plan, category, onClose, onSelect }: Props) => {
   const t = category.theme;
   const [added, setAdded] = useState(false);
   const annualTotal = annualSubscriptionTotal(plan.priceCents);
+  const projectTime = plan.specs.find(spec => spec.key === "projectTime");
+  const included = projectTime ? [`${SPEC_LABELS.projectTime[lang]} · ${projectTime[lang]}`, ...text.includes] : text.includes;
   const addAnnual = () => {
     const ok = addAnnualSubscriptionToCart({ sku: plan.sku, name: `${category.copy.ro.title} · ${plan.name}`, monthlyPriceCents: plan.priceCents });
     setAdded(ok);
@@ -53,20 +56,20 @@ const PlanMiniDash = ({ plan, category, onClose, onSelect }: Props) => {
   return (
     <div
       data-testid={`plan-minidash-${plan.key}`}
-      className={`relative mt-4 overflow-hidden rounded-3xl border ${t.border} bg-background p-5 sm:p-6`}
+      className={`relative mt-3 overflow-hidden rounded-2xl border ${t.border} bg-background p-3.5 sm:p-5`}
     >
       <div aria-hidden className={`pointer-events-none absolute -right-16 -top-16 size-56 rounded-full blur-3xl ${t.glow}`} />
 
-      <div className="relative flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className={`font-mono text-[10px] uppercase tracking-[0.22em] ${t.text}`}>{text.level}</p>
+      <div className="relative text-center">
+        <div className="px-8">
+          <p className={`text-xs font-medium ${t.text}`}>{text.level}</p>
           <h4 className="mt-1 font-display text-xl font-extrabold sm:text-2xl">
             {category.copy[lang].title} · {plan.name}
           </h4>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-foreground/75">{text.summary}</p>
+          <p className="mx-auto mt-2 max-w-xl text-sm leading-snug text-foreground/75">{text.summary}</p>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="text-right">
+        <div className="mt-2">
+          <div>
             <div className="font-display text-2xl font-extrabold leading-none">{plan.startingAt ? (ro ? "de la " : "from ") : ""}{primary(plan.priceCents)}</div>
             <div className="mt-1 text-[11px] text-foreground/70">
               {converted ? `${ro ? "facturat" : "billed"} ` : "≈ "}{secondary(plan.priceCents)} · {ro ? "pe lună" : "per month"}
@@ -76,14 +79,14 @@ const PlanMiniDash = ({ plan, category, onClose, onSelect }: Props) => {
             type="button"
             onClick={onClose}
             aria-label={ro ? "Închide detaliile" : "Close details"}
-            className="grid size-8 shrink-0 place-items-center rounded-full border border-foreground/15 text-foreground/60 transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/40"
+            className="absolute right-0 top-0 grid size-8 place-items-center rounded-full border border-foreground/15 text-foreground/60 transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/40"
           >
             <X className="size-4" aria-hidden />
           </button>
         </div>
       </div>
 
-      <div className="relative mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <div className="relative mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div>
           <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-foreground/65">
             {ro ? "Specificații" : "Specifications"}
@@ -111,10 +114,10 @@ const PlanMiniDash = ({ plan, category, onClose, onSelect }: Props) => {
 
         <div>
           <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-foreground/65">
-            {ro ? "Ce înseamnă concret" : "What it means in practice"}
+            {ro ? "Ce include" : "What’s included"}
           </p>
           <ul className="mt-3 space-y-2">
-            {text.includes.map((item) => (
+            {included.map((item) => (
               <li key={item} className="flex items-start gap-2.5 text-sm leading-relaxed text-foreground/80">
                 <span aria-hidden className={`mt-1.5 size-1.5 shrink-0 rounded-full bg-gradient-to-br ${t.from} ${t.to}`} />
                 <span>{item}</span>
@@ -129,15 +132,15 @@ const PlanMiniDash = ({ plan, category, onClose, onSelect }: Props) => {
             <p className="mt-1.5 text-sm text-foreground/80">{text.bestFor}</p>
           </div>
 
-          {!category.inquiryOnly && !category.monthlyOnly && <div className={`mt-4 rounded-2xl border ${t.border} bg-foreground/[0.035] p-3.5`}>
+          {!category.inquiryOnly && !category.monthlyOnly && <div className={`mt-4 rounded-2xl border ${t.border} bg-foreground/[0.035] p-3.5 text-center`}>
             <p className={`font-mono text-[10px] uppercase tracking-[0.2em] ${t.text}`}>{ro ? "Pachet anual avantajos" : "Better-value annual package"}</p>
-            <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
               <div><p className="font-display text-xl font-extrabold">{primary(annualTotal)} / {ro ? "an" : "year"}</p><p className="text-xs text-foreground/70">{ro ? `Reducere ${ANNUAL_DISCOUNT_PERCENT}% față de 12 plăți lunare.` : `${ANNUAL_DISCOUNT_PERCENT}% less than 12 monthly payments.`}</p></div>
               {added ? <Link to="/checkout" className={`text-sm font-semibold ${t.text}`}>{ro ? "Vezi coșul →" : "View cart →"}</Link> : <button type="button" onClick={addAnnual} className={`rounded-full border ${t.border} px-4 py-2 text-sm font-bold ${t.text} transition hover:bg-foreground/[0.06]`}>{ro ? "Adaugă anual în coș" : "Add annual plan to cart"}</button>}
             </div>
           </div>}
 
-          <div className="mt-4 flex flex-wrap items-center gap-2.5">
+          <div className="mt-4 flex flex-col items-center gap-2 text-center">
             {category.inquiryOnly ? <a
               href={`mailto:contact@avyron.ro?subject=${encodeURIComponent(`${category.copy.ro.title} — ${plan.name}`)}`}
               className={`group inline-flex items-center gap-2 rounded-full bg-gradient-to-r ${t.from} ${t.to} px-5 py-2.5 text-sm font-bold text-white`}
