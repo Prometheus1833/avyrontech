@@ -18,6 +18,7 @@ import { JSDOM } from "jsdom";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { SERVICE_ROUTES } from "../src/data/serviceRoutes.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // Static build -> dist/, Worker build (AVYRON_WORKER=1) -> dist/client/.
@@ -37,6 +38,22 @@ if (subscriptionModules.length !== 1) throw new Error("Expected one built websit
 
 const studioModules = readdirSync(resolve(distDir, "assets")).filter(file => /^Studio-[\w-]+\.js$/.test(file));
 if (studioModules.length !== 1) throw new Error("Expected one AVY Studio module for route preloading");
+
+// These page layouts need their own CSS even before the SPA loads the route.
+// The same content-addressed URL is reused by Vite's client-side loader.
+const serviceStylesheets = new Map();
+const builtAssets = readdirSync(resolve(distDir, "assets"));
+for (const [pattern, routes] of [
+  [/^ServicePage-[\w-]+\.css$/, Object.values(SERVICE_ROUTES.website)],
+  [/^GrowthServicePage-[\w-]+\.css$/, [
+    ...Object.values(SERVICE_ROUTES.seoAi),
+    ...Object.values(SERVICE_ROUTES.digitalMarketing),
+  ]],
+]) {
+  const stylesheets = builtAssets.filter((file) => pattern.test(file));
+  if (stylesheets.length !== 1) throw new Error(`Expected one route stylesheet matching ${pattern}`);
+  for (const route of routes) serviceStylesheets.set(route, `/assets/${stylesheets[0]}`);
+}
 
 const outDir = resolve(root, "node_modules/.avyron-prerender");
 
@@ -212,6 +229,14 @@ async function renderRoute(route) {
     preload.setAttribute("crossorigin", "");
     preload.href = `/assets/${subscriptionModules[0]}`;
     doc.head.appendChild(preload);
+  }
+  const routeStylesheet = serviceStylesheets.get(route);
+  if (routeStylesheet) {
+    const stylesheet = doc.createElement("link");
+    stylesheet.rel = "stylesheet";
+    stylesheet.href = routeStylesheet;
+    stylesheet.setAttribute("crossorigin", "");
+    doc.head.appendChild(stylesheet);
   }
   // The simulated observer intersects everything. Visibility is runtime state:
   // never ship a hidden contact rail, or a false hydration-ready signal.

@@ -508,12 +508,22 @@ Conținutul original arată experiență: decizii, compromisuri, capturi, rezult
 
 Datele juridice, numele brandului, domeniul, profilurile sociale și Google Business Profile trebuie să fie consecvente. Organization, ProfessionalService, Service, BlogPosting și BreadcrumbList pot clarifica relațiile, dar nu garantează afișarea specială.
 
-După publicare, verifică Page Indexing, sitemapul, canonicalul ales și interogările din Search Console. Google Analytics poate măsura acțiunile de după click, iar Cloudflare Web Analytics poate completa datele agregate de performanță. Un [audit tehnic și SEO](/servicii/audit-website) transformă aceste verificări într-o listă prioritizată.`,
+## Cum verifici o pagină care lipsește din Google
+
+1. Inspectează URL-ul canonic în Search Console. Notează verdictul din index, ultima accesare și canonicitatea aleasă de Google. Testul live îți arată dacă Google poate accesa versiunea servită acum.
+2. Dacă ai schimbat adresa, verifică vechiul URL și destinația. De exemplu, la AVYRON, vechea rută /servicii/website-prezentare redirecționează cu 301 către [pagina serviciului](/servicii/website-prezentare-profesional). Sitemapul enumeră destinația, iar pagina în engleză indică aceeași pereche de adrese prin hreflang.
+3. Leagă pagina de o resursă relevantă și verifică ce poate face cititorul după clic. Pentru o cerere de ofertă, urmărește solicitarea salvată și confirmă că echipa o poate prelua.
+
+## Ce măsori separat în căutarea AI
+
+În decembrie 2026, Google a extins raportarea Search Console pentru rezultatele sale generative. Unde raportul este disponibil, compară afișările, clicurile și CTR-ul pe pagină, în aceeași perioadă. Datele acoperă funcțiile AI din Google Search. Ține separat comenzile și solicitările din site și evită concluziile din câteva afișări. [Documentația Google despre raportarea AI](https://developers.google.com/search/blog/2026/12/search-generative-ai-insights)
+
+Pentru verificarea paginilor, a intențiilor și a conversiilor, vezi [auditul de indexare și serviciile SEO](/servicii/seo-ai-visibility-performance).`,
     cover_image_url: "/news/seo-google-ai-search-2026.webp",
     tags: ["seo-2026", "google", "ai-search", "indexare", "schema-org"],
     category: "seo",
     published_at: "2026-05-02T13:24:19.854279+00:00",
-    updated_at: UPDATED_AT,
+    updated_at: "2026-12-15T00:00:00.000+02:00",
   },
   {
     id: "cfd7e077-d0f6-46a0-9549-aa187844664c",
@@ -981,7 +991,17 @@ Original content demonstrates experience through decisions, trade-offs, screensh
 
 Legal details, brand name, domain, public profiles, and Google Business Profile should remain consistent. Organization, ProfessionalService, Service, BlogPosting, and BreadcrumbList markup can clarify relationships but cannot guarantee enhanced display.
 
-After publication, monitor Page Indexing, sitemaps, selected canonicals, and queries in Search Console. Google Analytics can measure actions after a click, while Cloudflare Web Analytics can add aggregated performance information. A [technical and SEO audit](/en/services/website-audit) turns those checks into a prioritized plan.`,
+## How to investigate a page that is missing from Google
+
+1. Inspect the canonical URL in Search Console. Record the index verdict, last crawl and Google-selected canonical. The live test shows whether Google can fetch the version the website serves today.
+2. If a URL moved, verify the old address and its destination. On AVYRON, for example, the former Romanian path /servicii/website-prezentare redirects with HTTP 301 to the [current service page](/servicii/website-prezentare-profesional). Its English counterpart links back through hreflang, and the sitemap includes the current destinations.
+3. Link the page from a relevant resource and verify what the reader can do after clicking. For a quote form, measure a saved enquiry and confirm your team can find it.
+
+## What to measure separately in AI search
+
+In December 2026 Google expanded Search Console reporting for its generative search results. Where the report is available, compare impressions, clicks and CTR by page over the same period. It covers AI features in Google Search. Keep actual orders and enquiries in a separate measure and give small samples time to accumulate. [Google’s generative AI reporting update](https://developers.google.com/search/blog/2026/12/search-generative-ai-insights)
+
+For help checking crawlability, landing pages and conversion measurement, see our [technical SEO and Google indexing service](/en/services/seo-ai-visibility-performance).`,
     tags: ["seo-2026", "google", "ai-search", "indexing", "schema-org"],
   },
   {

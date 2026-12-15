@@ -4,5 +4,7 @@ Allow: /
 # Canonical service, Studio, tool, product and subscription URLs are listed
 # in the generated multilingual sitemap below. Keep redirects and noindex
 # pages crawlable so search engines can read their HTTP and HTML directives.
+# The sitemap excludes contact-form URL parameters and account-only pages.
+# Access to private resources is enforced by authentication at the server.
 
 Sitemap: https://avyron.ro/sitemap.xml

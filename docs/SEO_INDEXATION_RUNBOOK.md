@@ -113,3 +113,23 @@ Raportul „Toate paginile cunoscute” pentru proprietatea de domeniu, actualiz
 | Descoperită, neindexată | 57 | Exemplele includeau articole publice, Cariere și Configurator. Starea validării categoriei era „A reușit”. Indexarea fiecărui URL se verifică prin inspecție. |
 
 În ultima citire din 9 decembrie, Google raporta 89 URL-uri în sitemapul principal, cu starea „Succes”. Sitemapul Surveys raporta un URL la citirea din 6 decembrie.
+
+## Verificarea din 15 decembrie 2026
+
+Raportul „Pagini” actualizat la 11 decembrie arăta 38 URL-uri indexate și 121 neindexate în proprietatea de domeniu. Filtrul sitemapului principal raporta 36 indexate și 53 neindexate pentru cele 89 de adrese ale versiunii anterioare. Între timp, Google a citit cu succes sitemapul de 138 de URL-uri la 13 decembrie. Sitemapul Surveys raporta în continuare o adresă.
+
+Cele două adrese cu noindex din raportul filtrat sunt vechile rute EN ale uneltelor WebP și JSON-LD. În producție, ambele redirecționează cu 301 către adresele actuale din sitemap. Raportul general recalculează excluderile pe măsură ce Google accesează din nou adresele. Inspecția individuală a confirmat că pagina de site de prezentare este indexată, magazinul poate fi indexat conform testului live, iar ghidul SEO în engleză a fost accesat și încă lipsește din index.
+
+Ghidurile pentru website, magazin, aplicații, SEO și Ads au date editoriale proprii în [registrul ghidurilor](../src/data/serviceDecisionGuides.ts). Actualizați `updatedOn` când schimbați substanțial conținutul ghidului. Articolele folosesc data lor editorială. Sitemapul păstrează o adresă canonică pe limbă și exclude parametrii de formular.
+
+După publicarea Pages și a Workerului API, verificați versiunea servită și rutele istorice.
+
+```bash
+npm run seo:audit:live -- --require-growth-routes --require-product-routes --require-gsc-fixes --require-service-enquiries
+```
+
+Verificați că formularul acceptă o solicitare pentru serviciul ales și că confirmarea conține referința leadului. `generate_lead` se emite după confirmarea salvării, cu consimțământul pentru analiză. În GA4 verificați sosirea evenimentului în fluxul Avyron Web. După confirmare, acesta poate fi marcat ca eveniment cheie cu o numărare pe solicitare. [Documentația GA4](https://support.google.com/analytics/answer/13128484)
+
+În Search Console, inspectați din nou articolul SEO EN și pagina magazinului după verificarea publică a modificărilor. Trimiteți cereri individuale de indexare pentru adresele prioritare actualizate. Google recitește periodic sitemapul deja acceptat. [Inspecția URL](https://support.google.com/webmasters/answer/12482179), [raportul sitemapurilor](https://support.google.com/webmasters/answer/7451001)
+
+HTML-ul prerandat pentru site de prezentare, SEO și Ads include stylesheetul specific paginii. Crawlerul și vizitatorul primesc aspectul paginii înainte de executarea modulului React. Buildul folosește fișierul cu hash din același bundle, cu același URL folosit de încărcătorul Vite.

@@ -1,5 +1,6 @@
 import { isPrintEnquiryService, parsePrintRequest, printRequestSummary } from "../../../../src/shared/studioPrintRequest";
 import { isStudioQuoteService } from "../../../../src/shared/studioQuoteServices";
+import { getServiceEnquiry } from "../../../../src/shared/serviceEnquiries";
 import { scanUpload, antivirusFailure, putScannedObject } from "./malware";
 // Formularul public „Vreau exemplu gratuit”.
 //   POST /api/contact/demo   (multipart/form-data)
@@ -52,12 +53,14 @@ contactRouter.post("/api/contact/demo", async (c) => {
   const lang = clean(form.get("lang"), 5) || "ro";
   // Configuratoarele de produs (ex: blog profesional) trimit și oferta calculată.
   const product = clean(form.get("product"), 60);
+  const serviceEnquiry = product.startsWith("enquiry-");
+  const enquiry = serviceEnquiry ? getServiceEnquiry(product.slice("enquiry-".length)) : undefined;
   const studioQuote = product.startsWith("studio-quote-") && isStudioQuoteService(product.slice("studio-quote-".length));
   const printService = product.startsWith("studio-print-") ? product.slice("studio-print-".length) : null;
   const partnership = product === "avy-partner";
   const logoDesign = product === "studio-quote-logo-design";
   const stableRequest = logoDesign || printService !== null;
-  const requestTitle = logoDesign ? "Solicitare logo profesional AVYRON" : product === "compliance-audit" ? "Solicitare după auditul de conformitate" : partnership ? "Propunere de parteneriat AVY Partner" : printService !== null ? "Cerere de tipar AVY Studio" : studioQuote ? "Cerere de ofertă AVY Studio" : "Cerere exemplu gratuit";
+  const requestTitle = enquiry?.ro.title ?? (logoDesign ? "Solicitare logo profesional AVYRON" : product === "compliance-audit" ? "Solicitare după auditul de conformitate" : partnership ? "Propunere de parteneriat AVY Partner" : printService !== null ? "Cerere de tipar AVY Studio" : studioQuote ? "Cerere de ofertă AVY Studio" : "Cerere exemplu gratuit");
   let configJson = clean(form.get("config"), 4000);
   const estimateRon = Number.parseInt(clean(form.get("estimate"), 12), 10);
 
@@ -98,9 +101,11 @@ contactRouter.post("/api/contact/demo", async (c) => {
   const errors: string[] = [];
   if (name.length < 2) errors.push("name");
   if (printService === null && business.length < 2) errors.push("business");
-  if (!partnership && !logoDesign && (printService === null || phone) && phone.length < 6) errors.push("phone");
+  const phoneOptional = Boolean(enquiry) || printService !== null;
+  if (!partnership && !logoDesign && (!phoneOptional || phone.length > 0) && phone.length < 6) errors.push("phone");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) errors.push("email");
   if ((partnership || logoDesign) && description.length < 10) errors.push("description");
+  if (serviceEnquiry && !enquiry) errors.push("product");
   if (errors.length) return c.json({ error: "Câmpuri invalide", fields: errors }, 400);
 
 
@@ -238,7 +243,7 @@ contactRouter.post("/api/contact/demo", async (c) => {
     description,
     files: attachments.map((a) => a.filename),
     lang,
-    source: studioQuote || stableRequest || partnership ? `website:${product}` : "website:cta-demo",
+    source: enquiry || studioQuote || stableRequest || partnership ? `website:${product}` : "website:cta-demo",
   });
   c.executionCtx?.waitUntil?.(sinkPromise.then(() => undefined));
 

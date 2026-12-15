@@ -4,6 +4,9 @@
  */
 import { JSDOM } from "jsdom";
 import { PRODUSE_BASE, TOOL_BASE, produseIndexableRoutePairs } from "../src/features/produse/data/routes.ts";
+import { SERVICE_DECISION_GUIDES } from "../src/data/serviceDecisionGuides.ts";
+import { SERVICE_ROUTES } from "../src/data/serviceRoutes.ts";
+import { serviceEnquiryHref } from "../src/shared/serviceEnquiries.ts";
 
 const sites = [
   { origin: "https://avyron.ro", sitemap: "/sitemap.xml" },
@@ -21,11 +24,20 @@ const growthPairs = [
 ];
 const requireGrowthRoutes = process.argv.includes("--require-growth-routes");
 const requireProductRoutes = process.argv.includes("--require-product-routes");
+const requireServiceEnquiries = process.argv.includes("--require-service-enquiries");
 const pairsToVerify = [
   ...(requireGrowthRoutes ? growthPairs : []),
   ...(requireProductRoutes ? produseIndexableRoutePairs().map(({ ro, en }) => [ro, en]) : []),
 ];
+const editorialPages = new Map(Object.entries(SERVICE_DECISION_GUIDES).flatMap(([service, guide]) =>
+  ["ro", "en"].map((lang) => [
+    new URL(SERVICE_ROUTES[guide.route][lang], sites[0].origin).href,
+    { guide: guide[lang], enquiry: serviceEnquiryHref(service, lang), updatedOn: guide.updatedOn },
+  ]),
+));
 const errors = [];
+const htmlAlternates = new Map();
+const sitemapMetadata = new Map();
 
 async function get(url) {
   const response = await fetch(url, {
@@ -37,12 +49,23 @@ async function get(url) {
 }
 
 function parseSitemap(xml, sitemapUrl, origin) {
-  const document = new JSDOM(xml, { contentType: "application/xml" }).window.document;
+  const { window } = new JSDOM(xml, { contentType: "application/xml" });
+  const { document } = window;
   if (document.querySelector("parsererror")) {
     errors.push(`${sitemapUrl}: invalid XML`);
     return [];
   }
-  const locations = [...document.querySelectorAll("url > loc")].map((node) => node.textContent?.trim() || "");
+  const locations = [...document.querySelectorAll("url")].map((row) => {
+    const location = row.querySelector("loc")?.textContent?.trim() || "";
+    sitemapMetadata.set(location, {
+      lastmod: row.querySelector("lastmod")?.textContent?.trim() || "",
+      alternates: new Map([...row.getElementsByTagNameNS("http://www.w3.org/1999/xhtml", "link")]
+        .filter((link) => link.getAttribute("rel") === "alternate")
+        .map((link) => [link.getAttribute("hreflang"), link.getAttribute("href")])),
+    });
+    return location;
+  });
+  window.close();
   if (!locations.length) errors.push(`${sitemapUrl}: no URL entries`);
   if (new Set(locations).size !== locations.length) errors.push(`${sitemapUrl}: duplicate URL entries`);
   return locations.filter((location) => {
@@ -72,7 +95,8 @@ async function checkPage(location) {
     if (/\bnoindex\b/i.test(response.headers.get("x-robots-tag") || "")) {
       errors.push(`${location}: HTTP X-Robots-Tag blocks indexing`);
     }
-    const document = new JSDOM(body).window.document;
+    const { window } = new JSDOM(body);
+    const { document } = window;
     const canonical = document.querySelector('link[rel="canonical"]')?.getAttribute("href");
     const robots = document.querySelector('meta[name="robots"]')?.getAttribute("content") || "";
     if (canonical !== location) errors.push(`${location}: canonical is ${canonical || "missing"}`);
@@ -84,20 +108,33 @@ async function checkPage(location) {
     if (document.querySelectorAll("h1").length !== 1) {
       errors.push(`${location}: expected one H1`);
     }
+    const lang = document.documentElement.lang;
+    const alternateLinks = [...document.querySelectorAll('link[rel="alternate"][hreflang]')];
+    const alternates = new Map(alternateLinks.map((link) => [link.hreflang, link.getAttribute("href")]));
+    if (alternateLinks.length !== alternates.size) errors.push(`${location}: duplicate hreflang values`);
+    htmlAlternates.set(location, { lang, alternates });
     if (pairsToVerify.length) {
       const pair = pairsToVerify.find(([ro, en]) => location === `https://avyron.ro${ro}` || location === `https://avyron.ro${en}`);
       if (pair) {
         const [ro, en] = pair;
         const expectedLang = location.endsWith(en) ? "en" : "ro";
         if (document.documentElement.lang !== expectedLang) errors.push(`${location}: HTML lang is ${document.documentElement.lang || "missing"}`);
-        const alternates = new Map([...document.querySelectorAll('link[rel="alternate"][hreflang]')]
-          .map((link) => [link.getAttribute("hreflang"), link.getAttribute("href")]));
         const fallback = ro === PRODUSE_BASE.ro || ro === TOOL_BASE.ro ? en : ro;
         for (const [lang, href] of [["ro", ro], ["en", en], ["x-default", fallback]]) {
           if (alternates.get(lang) !== `https://avyron.ro${href}`) errors.push(`${location}: incorrect ${lang} hreflang`);
         }
       }
     }
+    const editorial = requireServiceEnquiries && editorialPages.get(location);
+    if (editorial) {
+      const guide = document.querySelector("section[aria-labelledby='service-decision-title']");
+      if (guide?.querySelector("h2")?.textContent?.trim() !== editorial.guide.title ||
+          guide?.querySelector("a")?.getAttribute("href") !== editorial.guide.related.path) {
+        errors.push(`${location}: missing localized service guide`);
+      }
+      if (!document.querySelector(`a[href="${editorial.enquiry}"]`)) errors.push(`${location}: missing contextual enquiry link`);
+    }
+    window.close();
   } catch (error) {
     errors.push(`${location}: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -126,6 +163,12 @@ for (const route of pairsToVerify.flat()) {
   const url = `https://avyron.ro${route}`;
   if (!avyronSitemapUrls.has(url)) errors.push(`${url}: required URL missing from live sitemap`);
 }
+if (requireServiceEnquiries) {
+  for (const [location, { updatedOn }] of editorialPages) {
+    if (sitemapMetadata.get(location)?.lastmod !== updatedOn)
+      errors.push(`${location}: sitemap is missing the current service editorial date`);
+  }
+}
 
 // A public route reused on the application hostname must never become a
 // competing indexable copy. Check the served HTTP policy, not client JS.
@@ -152,6 +195,8 @@ if (process.argv.includes("--require-gsc-fixes")) {
   for (const [path, destination] of [
     ["/servicii/website-prezentare", "/servicii/website-prezentare-profesional"],
     ["/?q=%7Bsearch_term_string%7D", "/"],
+    ["/en/products/tools/optimizator-imagini-webp", "/en/tools/optimizator-imagini-webp"],
+    ["/en/products/tools/generator-json-ld", "/en/tools/generator-json-ld"],
   ]) {
     try {
       const response = await fetch(origin + path, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(15000) });
@@ -181,6 +226,19 @@ await Promise.all(Array.from({ length: Math.min(4, queue.length) }, async () => 
     if (location) await checkPage(location);
   }
 }));
+
+for (const [location, { lang, alternates }] of htmlAlternates) {
+  for (const [language, destination] of sitemapMetadata.get(location).alternates) {
+    if (alternates.get(language) !== destination)
+      errors.push(`${location}: sitemap and HTML disagree on ${language} hreflang`);
+  }
+  for (const [language, destination] of alternates) {
+    const target = htmlAlternates.get(destination);
+    if (language === "x-default" || !target || destination === location) continue;
+    const reciprocal = target.alternates.get(lang);
+    if (reciprocal !== location) errors.push(`${location}: ${language} hreflang ${destination} has no reciprocal ${lang} link`);
+  }
+}
 
 if (errors.length) {
   console.error(`Live SEO audit failed (${errors.length}):\n${errors.map((error) => `- ${error}`).join("\n")}`);

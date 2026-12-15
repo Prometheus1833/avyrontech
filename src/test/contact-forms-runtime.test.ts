@@ -62,6 +62,35 @@ describe("public free-example forms", () => {
       .toMatchObject({ source: "website:cta-demo", email: "ana@example.ro", delivery_status: "failed" });
   });
 
+  it("stores a service enquiry with its product and permits an email-only reply", async () => {
+    const form = new FormData();
+    form.set("name", "Ana Test");
+    form.set("business", "Atelier floral");
+    form.set("email", "services@example.test");
+    form.set("product", "enquiry-online-store");
+    form.set("description", "Doresc să migrez magazinul.");
+    const response = await app.request("/api/contact/demo", { method: "POST", body: form }, env, executionCtx);
+    const body = await response.json() as { leadId: string };
+    expect(body).toMatchObject({ saved: true, delivered: false });
+    expect(db.prepare("SELECT source,product,phone FROM leads WHERE id=?").get(body.leadId))
+      .toEqual({ source: "website:enquiry-online-store", product: "enquiry-online-store", phone: "" });
+  });
+
+  it("rejects unknown service keys and incomplete optional phone numbers", async () => {
+    const common = { name: "Ana Test", business: "Atelier floral" };
+    for (const [email, product, phone, field] of [
+      ["unknown@example.test", "enquiry-constructor", "0712345678", "product"],
+      ["short@example.test", "enquiry-apps", "123", "phone"],
+    ]) {
+      const form = new FormData();
+      for (const [key, value] of Object.entries({ ...common, email, product, phone })) form.set(key, value);
+      const response = await app.request("/api/contact/demo", { method: "POST", body: form }, env, executionCtx);
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ fields: [field] });
+    }
+    expect(db.prepare("SELECT COUNT(*) AS n FROM leads").get()).toEqual({ n: 0 });
+  });
+
   it("records an email-only partnership proposal when the mail provider is unavailable", async () => {
     const form = new FormData();
     for (const [field, value] of Object.entries({

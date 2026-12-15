@@ -1,6 +1,7 @@
 import GuestDigitalPurchase from "@/components/GuestDigitalPurchase";
 import PortfolioCarousel from "@/components/site/PortfolioCarousel";
 import ServiceContentProvider from "@/components/services/ServiceContentProvider";
+import ServiceDecisionGuide from "@/components/services/ServiceDecisionGuide";
 import ServiceCinematicIntro from "@/components/services/ServiceCinematicIntro";
 import Footer from "@/components/site/Footer";
 import LangSwitch from "@/components/site/LangSwitch";
@@ -14,7 +15,8 @@ import { useServicePageContent } from '@/hooks/useServicePageContent';
 import { useLang } from "@/i18n/LanguageContext";
 import { trackEvent } from "@/lib/analytics";
 import { setPageMeta } from "@/lib/seo";
-import { ArrowDown,ArrowRight,Check,ExternalLink,Globe2,Layers3,Mail,MousePointer2,Search,Sparkles } from "lucide-react";
+import { serviceEnquiryHref } from "@/shared/serviceEnquiries";
+import { ArrowDown,ArrowRight,Check,Globe2,Layers3,Mail,MousePointer2,Search,Sparkles } from "lucide-react";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import "./growth-service.css";
@@ -66,6 +68,7 @@ const GrowthServicePage = ({ kind }: { kind: GrowthServiceKey }) => {
   const path = service.path[lang];
   const otherKind: GrowthServiceKey = kind === "seo-ai" ? "marketing-ads" : "seo-ai";
   const other = GROWTH_SERVICES[otherKind];
+  const enquiryHref = serviceEnquiryHref(kind, lang);
   const contactHref = `mailto:contact@avyron.ro?subject=${encodeURIComponent((kind === "seo-ai" ? (ro ? "Audit SEO & AI gratuit" : "Free SEO & AI audit") : c.name) + " — AVYRON")}`;
   const offers = kind === "seo-ai" ? SEO_MONTHLY_OFFERS : ADS_MONTHLY_OFFERS;
   const money = (cents: number) => `${(cents / 100).toLocaleString(ro ? "ro-RO" : "en-US")} ${ro ? "lei" : "RON"}`;
@@ -118,7 +121,7 @@ const GrowthServicePage = ({ kind }: { kind: GrowthServiceKey }) => {
             <h1 id="growth-title"><span>{c.name}</span>{c.title}</h1>
             <p className="growth-lead">{c.lead}</p>
             <div className="growth-hero-actions">
-              <a className="growth-button growth-button--primary" href={contactHref} onClick={() => trackEvent("contact_click", { method: "email", location: "growth_hero", product: kind })}>{c.ctaButton}<ArrowRight size={17} aria-hidden /></a>
+              <Link className="growth-button growth-button--primary" to={enquiryHref} onClick={() => trackEvent("contact_click", { method: "contact_form", location: "growth_hero", product: kind })}>{c.ctaButton}<ArrowRight size={17} aria-hidden /></Link>
               <a className="growth-button growth-button--quiet" href="#abordare">{(ro ? serviceInlineCopy.text_f130d02d1ae2.ro : serviceInlineCopy.text_f130d02d1ae2.en)}<ArrowDown size={16} aria-hidden /></a>
             </div>
           </div>
@@ -156,12 +159,20 @@ const GrowthServicePage = ({ kind }: { kind: GrowthServiceKey }) => {
 
         <aside className="growth-measurement"><div><span>06 / {(ro ? serviceInlineCopy.text_6087689ae2a9.ro : serviceInlineCopy.text_6087689ae2a9.en)}</span><h2>{c.measurementTitle}</h2></div><p>{c.measurement}</p></aside>
 
+        <ServiceDecisionGuide service={kind} lang={lang} />
+
         <section className="growth-section growth-faq" aria-labelledby="growth-faq-title">
           <div className="growth-section-head"><span>07 / FAQ</span><div><h2 id="growth-faq-title">{(ro ? serviceInlineCopy.text_48a83c853f46.ro : serviceInlineCopy.text_48a83c853f46.en)}</h2></div></div>
           <div>{c.faq.map((item) => <details key={item.q}><summary>{item.q}<span aria-hidden>+</span></summary><p>{item.a}</p></details>)}</div>
         </section>
 
-        <section className="growth-cta" aria-labelledby="growth-cta-title"><div><span>AVYRON / {(ro ? serviceInlineCopy.text_29c30f10c446.ro : serviceInlineCopy.text_29c30f10c446.en)}</span><h2 id="growth-cta-title">{c.ctaTitle}</h2><p>{c.ctaText}</p></div><a className="growth-button growth-button--primary" href={contactHref} onClick={() => trackEvent("contact_click", { method: "email", location: "growth_footer", product: kind })}><Mail size={17} aria-hidden />{c.ctaButton}<ExternalLink size={15} aria-hidden /></a></section>
+        <section className="growth-cta" aria-labelledby="growth-cta-title">
+          <div><span>AVYRON / {(ro ? serviceInlineCopy.text_29c30f10c446.ro : serviceInlineCopy.text_29c30f10c446.en)}</span><h2 id="growth-cta-title">{c.ctaTitle}</h2><p>{c.ctaText}</p></div>
+          <div className="growth-hero-actions">
+            <Link className="growth-button growth-button--primary" to={enquiryHref} onClick={() => trackEvent("contact_click", { method: "contact_form", location: "growth_footer", product: kind })}>{c.ctaButton}<ArrowRight size={17} aria-hidden /></Link>
+            <a className="growth-button growth-button--quiet" href={contactHref} onClick={() => trackEvent("contact_click", { method: "email", location: "growth_footer", product: kind })}><Mail size={17} aria-hidden />{ro ? "Scrie-ne pe e-mail" : "Email us"}</a>
+          </div>
+        </section>
 
         <nav className="growth-related" aria-label={ro ? "Alte servicii" : "Other services"}><Link to={other.path[lang]}><span>{(ro ? serviceInlineCopy.text_6c32d817605c.ro : serviceInlineCopy.text_6c32d817605c.en)}</span><strong>{other.copy[lang].name}</strong><ArrowRight size={20} aria-hidden /></Link><Link to={ro ? "/servicii" : "/en/services"}>{(ro ? serviceInlineCopy.text_58127860376b.ro : serviceInlineCopy.text_58127860376b.en)}<ArrowRight size={17} aria-hidden /></Link></nav>
       </div>
