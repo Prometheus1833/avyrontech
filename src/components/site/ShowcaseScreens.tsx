@@ -3,7 +3,7 @@ import {
   ArrowRight, ArrowUpRight, Bell, CalendarDays, Check, ChevronRight, CirclePlay,
   FileText, Gamepad2, Globe2, Home, Layers3, MapPin, MessageCircle,
   Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Target,
-  Users, Workflow, Zap,
+  Users, Workflow,
 } from "lucide-react";
 import type { CSSProperties } from "react";
 import { domainContent, type AppMode, type AutomationMode } from "./showcaseContent";
@@ -141,12 +141,11 @@ export function TabletScreen({ mode, ro }: { mode: AutomationMode; ro: boolean }
     social: ro?"Conținut pregătit. Tu dai direcția.":"Content ready. You set the direction.",
     leads: ro?"Oportunități relevante, cu context.":"Relevant opportunities, with context.",
     chat: ro?"Conversația continuă, oriunde.":"The conversation continues, everywhere.",
-    other: ro?"Mai puține operațiuni repetitive.":"Fewer repetitive operations.",
   };
-  const names = {social:ro?"Social Media":"Social Media",leads:"Lead Intelligence",chat:"AI Inbox",other:ro?"Automatizări":"Automations"};
+  const names = { social: "Social Media", chat: "AI Chatbot", leads: "Marketing Leads" };
   return (
     <div className={`showcase-tablet-ui tablet-ui--${mode}`} data-screen-variant={mode}>
-      <aside className="tablet-sidebar"><div className="tablet-ai-mark"><Sparkles size={19}/></div><span>AVY / OS</span>{[Layers3,CalendarDays,Target,MessageCircle,Workflow].map((Icon,index)=><i key={index} className={index===({social:1,leads:2,chat:3,other:4}[mode])?"is-selected":""}><Icon size={18}/></i>)}<b><ShieldCheck size={16}/></b></aside>
+      <aside className="tablet-sidebar"><div className="tablet-ai-mark"><Sparkles size={19}/></div><span>AVY / OS</span>{[Layers3,CalendarDays,MessageCircle,Target].map((Icon,index)=><i key={index} className={index===({social:1,chat:2,leads:3}[mode])?"is-selected":""}><Icon size={18}/></i>)}<b><ShieldCheck size={16}/></b></aside>
       <div className="tablet-workspace" key={mode}>
         <div className="tablet-topbar"><span>Workspace / {names[mode]}</span><span className="tablet-preview-label">{ro?"EXEMPLU INTERFAȚĂ":"INTERFACE EXAMPLE"}</span><span className="tablet-avatar">AV</span></div>
         <div className="tablet-heading"><div><p>{names[mode]}</p><h4>{titles[mode]}</h4></div><span className="tablet-status"><i/>{ro?"Control uman":"Human control"}</span></div>
@@ -163,7 +162,6 @@ export function TabletScreen({ mode, ro }: { mode: AutomationMode; ro: boolean }
           <div className="chat-threads"><span>{ro?"TOATE CONVERSAȚIILE":"ALL CONVERSATIONS"}</span><div className="is-selected"><MessageCircle/><strong>WhatsApp<small>{ro?"Întrebare despre servicii":"Service enquiry"}</small></strong><i/></div><div><Globe2/><strong>Website<small>{ro?"O nouă cerere":"A new enquiry"}</small></strong></div><div className="chat-knowledge"><FileText size={15}/><span>{ro?"Bază de cunoștințe":"Knowledge base"}<small>{ro?"Servicii · Întrebări · Contact":"Services · Questions · Contact"}</small></span></div></div>
           <div className="chat-conversation"><div className="chat-conversation-heading"><span><i/>WhatsApp</span><strong>{ro?"Asistent AI + echipa ta":"AI assistant + your team"}</strong></div><div className="chat-bubble">{ro?"Bună! Aș vrea un site pentru atelierul meu.":"Hi! I'd like a website for my studio."}</div><div className="chat-bubble is-ai"><Sparkles size={12}/><span>{ro?"Bună! Ce servicii oferi și ce ai vrea să poată face vizitatorii pe site?":"Hi! What services do you offer, and what would you like visitors to do on the site?"}</span></div><div className="chat-bubble">{ro?"Să vadă proiectele și să ceară o ofertă.":"View projects and request a quote."}</div><div className="chat-handoff"><Users size={13}/>{ro?"Context salvat · Predare către echipă":"Context saved · Handoff to the team"}</div><div className="chat-compose"><span>{ro?"Răspunde sau preia conversația…":"Reply or take over the conversation…"}</span><Send size={13}/></div></div>
         </div>}
-        {mode === "other" && <div className="flow-workspace"><div className="tablet-panel-heading"><strong>{ro?"Cerere → Organizare → Confirmare":"Request → Organise → Confirm"}</strong><span>{ro?"Flux configurabil":"Configurable workflow"}</span></div><div className="workflow-canvas">{[[FileText,ro?"Formular primit":"Form received",ro?"Date și atașamente":"Data and attachments"],[ShieldCheck,ro?"Validare":"Validation",ro?"Câmpuri și duplicate":"Fields and duplicates"],[Layers3,ro?"CRM actualizat":"CRM updated",ro?"Înregistrare + responsabil":"Record + owner"],[Bell,ro?"Echipă notificată":"Team notified",ro?"Context pentru următorul pas":"Context for the next step"]].map(([Icon,title,sub],i)=>{const Glyph=Icon as typeof FileText;return <div className="workflow-node" key={i}><i><Glyph size={21}/></i><strong>{title as string}</strong><small>{sub as string}</small>{i<3&&<ArrowRight className="workflow-connector"/>}</div>;})}</div><div className="workflow-rules"><span><Zap size={14}/>{ro?"Declanșatori clari":"Clear triggers"}</span><span><Workflow size={14}/>{ro?"Reguli configurate":"Configured rules"}</span><span><Check size={14}/>{ro?"Istoric și verificare":"History and checks"}</span></div><div className="tablet-footnote">{ro?"Integrări adaptate procesului tău, cu aprobare acolo unde este necesară.":"Integrations tailored to your process, with approval where required."}</div></div>}
       </div>
     </div>
   );

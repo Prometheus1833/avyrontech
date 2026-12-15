@@ -1,7 +1,7 @@
 import {showcasePhoto} from "./showcaseImages";
 
 export type AppMode = "app" | "game" | "crm" | "platform";
-export type AutomationMode = "social" | "leads" | "chat" | "other";
+export type AutomationMode = "social" | "chat" | "leads";
 export type DomainDetail = { title: string; description: string };
 type Translation = [string, string];
 type Detail = [Translation, Translation];
@@ -187,8 +187,7 @@ export const appModes: Array<{ key: AppMode; ro: string; en: string }> = [
   { key: "platform", ro: "Platformă", en: "Platform" },
 ];
 export const automationModes: Array<{ key: AutomationMode; ro: string; en: string }> = [
-  { key: "social", ro: "Agent AI Social Media", en: "Social Media AI Agent" },
-  { key: "leads", ro: "Leads", en: "Leads" },
-  { key: "chat", ro: "ChatBot AI web și WhatsApp", en: "Web & WhatsApp AI ChatBot" },
-  { key: "other", ro: "Alte automatizări", en: "Other automations" },
+  { key: "social", ro: "Manager AI Social Media", en: "AI Social Media Manager" },
+  { key: "chat", ro: "Chatbot AI pentru site și WhatsApp", en: "Website and WhatsApp AI Chatbot" },
+  { key: "leads", ro: "AI Marketing Leads", en: "AI Marketing Leads" },
 ];

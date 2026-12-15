@@ -139,13 +139,11 @@ test.describe("public SEO routes", () => {
     await expect(hero.getByTestId("local-date-time")).toHaveCount(0);
     await expect(hero.getByRole("link", { name: /Solicită ofertă.*Personalizată/ })).toHaveAttribute("href", "/configurator");
     await expect(hero.getByTestId("hero-quick-links").getByRole("link", { name: "Servicii", exact: true })).toHaveAttribute("href", "/servicii");
-    await expect(hero.getByTestId("hero-quick-links").getByRole("link", { name: "Blog", exact: true })).toHaveCount(0);
-    await expect(hero.getByTestId("hero-quick-links").getByRole("link", { name: "Produse", exact: true })).toHaveCount(0);
+    await expect(hero.getByTestId("hero-quick-links").getByRole("link")).toHaveCount(1);
 
     const servicesCard = page.getByTestId("services-examples-card");
     const studioCard = page.getByTestId("studio-card");
     const productsCard = page.getByTestId("products-card");
-    const blogCard = page.getByTestId("blog-card");
     const toolsCard = page.getByTestId("tools-card");
     await servicesCard.scrollIntoViewIfNeeded();
     await expect(servicesCard).toHaveAttribute("href", "/servicii");
@@ -153,9 +151,9 @@ test.describe("public SEO routes", () => {
     await expect(servicesCard).not.toContainText("câteva exemple");
     await expect(studioCard).toHaveAttribute("href", "/studio");
     await expect(productsCard).toHaveAttribute("href", "/produse");
-    await expect(blogCard).toHaveAttribute("href", "/blog");
     await expect(toolsCard).toHaveAttribute("href", "/unelte");
-    await expect(page.locator("#descopera-avyron a").last()).toHaveAttribute("href", "/blog");
+    await expect(page.locator("#descopera-avyron a")).toHaveCount(4);
+    await expect(page.locator("#descopera-avyron a").last()).toHaveAttribute("href", "/unelte");
     await expect(page.getByTestId("about-card")).toHaveCount(0);
     const cardsBox = await servicesCard.boundingBox();
     const ctaBox = await page.locator("#cta").boundingBox();
@@ -215,7 +213,7 @@ test.describe("public SEO routes", () => {
     await expect(mobileShowcase).toBeInViewport();
     await mobileShowcase.getByRole("button", { name: /Automatizări$/ }).click();
     await expect(mobileShowcase).toHaveAttribute("data-active-stage", "tablet");
-    await expect(mobileShowcase.getByRole("button", { name: "ChatBot AI web și WhatsApp" })).toBeInViewport();
+    await expect(mobileShowcase.getByRole("button", { name: "Chatbot AI pentru site și WhatsApp" })).toBeInViewport();
     const horizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(horizontalOverflow).toBeLessThanOrEqual(1);
   });
@@ -223,6 +221,7 @@ test.describe("public SEO routes", () => {
   test("homepage Studio carousel opens the logo workshops and protects AI examples", async ({ page }) => {
     await page.goto("/#logo-studio");
     const studio = page.locator("#avy-studio");
+    await expect(studio.getByText("Exportul unui logo 2D standard", { exact: false })).toHaveCount(0);
     await expect(studio.getByRole("heading", { name: "AVY Studio", exact: true })).toBeVisible();
     await expect(studio.getByRole("link", { name: "Explorează AVY Studio" })).toHaveAttribute("href", "/studio");
     const logo = studio.getByRole("link", {name: "Creează un logo · Logo profesional"});

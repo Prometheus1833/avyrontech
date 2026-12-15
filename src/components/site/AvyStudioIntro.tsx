@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { useLang } from "@/i18n/LanguageContext";
-import RegistrationBenefit from "@/features/avyStudio/RegistrationBenefit";
 import {
   categoryPaths,
   publicStudioCategories,
@@ -180,31 +179,28 @@ export default function AvyStudioIntro() {
               );
             })}
           </div>
-          <div className="mt-1 flex flex-wrap-reverse items-center justify-between gap-3">
-            <RegistrationBenefit ro={ro} />
-            <div className="ml-auto flex gap-2">
-              {[-1, 1].map((d) => (
-                <button
-                  type="button"
-                  className={control}
-                  key={d}
-                  disabled={d < 0 ? edges.start : edges.end}
-                  aria-controls="studio-showcase"
-                  aria-label={
-                    d < 0
-                      ? ro
-                        ? "Serviciul anterior"
-                        : "Previous service"
-                      : ro
-                        ? "Serviciul următor"
-                        : "Next service"
-                  }
-                  onClick={() => advance(d)}
-                >
-                  {d < 0 ? <ArrowLeft size={18} /> : <ArrowRight size={18} />}
-                </button>
-              ))}
-            </div>
+          <div className="mt-1 flex justify-end gap-2">
+            {[-1, 1].map((d) => (
+              <button
+                type="button"
+                className={control}
+                key={d}
+                disabled={d < 0 ? edges.start : edges.end}
+                aria-controls="studio-showcase"
+                aria-label={
+                  d < 0
+                    ? ro
+                      ? "Serviciul anterior"
+                      : "Previous service"
+                    : ro
+                      ? "Serviciul următor"
+                      : "Next service"
+                }
+                onClick={() => advance(d)}
+              >
+                {d < 0 ? <ArrowLeft size={18} /> : <ArrowRight size={18} />}
+              </button>
+            ))}
           </div>
         </div>
       </section>
