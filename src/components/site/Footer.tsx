@@ -14,6 +14,12 @@ import { footerAction } from "./footerActions";
 import "./footer.css";
 import footerStyles from "./footer.css?inline";
 
+// Original static artwork from the providers' Stripe Newsroom and NETOPIA brand kits.
+const paymentBadges = [
+  { name: "Powered by Stripe", href: "https://stripe.com/", src: "/powered-by-stripe.svg", width: 150, height: 34 },
+  { name: "NETOPIA Payments", href: "https://netopia-payments.com/", src: "/netopia-payments.png", width: 910, height: 219 },
+];
+
 export default function Footer({ children, registrationLabel }: { children?: ReactNode; registrationLabel?: string }) {
   useCriticalStyles("avyron-footer-critical", footerStyles);
   const { pathname } = useLocation();
@@ -28,13 +34,9 @@ export default function Footer({ children, registrationLabel }: { children?: Rea
   const websiteSubscription = path === SERVICE_ROUTES.websiteSubscription[lang];
   const privacy = en ? "/en/privacy" : "/gdpr";
   const cta = footerAction(path, lang);
-  const portfolio = en ? "/en/portfolio" : "/portofoliu";
-  const contact = en ? "/en#cta" : "/#cta";
-  const navigation = t.footer.navItems.flatMap(item => {
-    if (item.h === privacy || item.h === cta?.to) return [];
-    if (item.h !== path || services) return [item];
-    return [];
-  });
+  const isRelevant = ({ h }: { h: string }) => h !== cta?.to && (h !== path || services);
+  const navigation = t.footer.navItems.filter(isRelevant);
+  const relatedLinks = t.footer.relatedLinks.filter(isRelevant);
 
   useEffect(() => {
     if (!footer.current || typeof IntersectionObserver === "undefined") return;
@@ -80,12 +82,11 @@ export default function Footer({ children, registrationLabel }: { children?: Rea
 
         <nav className="avy-footer-navigation" aria-label={t.footer.nav}>
           <div className="avy-footer-pills">
-            {path !== (en ? "/en/studio" : "/studio") && <Link to={en ? "/en/studio" : "/studio"}>AVY Studio</Link>}
-            {websiteSubscription && <Link to={en ? "/en" : "/"}>{en ? "Home" : "Acasă"}</Link>}
             {navigation.map(({ h, l }) => <Link key={h} to={h} aria-current={h === path ? "page" : undefined}>{l}</Link>)}
-            {path !== (en ? "/en/partners" : "/parteneri") && <Link to={en ? "/en/partners" : "/parteneri"}>{en ? "Partners" : "Parteneri"}</Link>}
-            {path !== portfolio && cta?.to !== portfolio && <Link to={portfolio}>{en ? "Portfolio" : "Portofoliu"}</Link>}
-            {home ? <a href="#cta">Contact</a> : <Link to={contact}>Contact</Link>}
+          </div>
+          <div className="avy-footer-related">
+            {websiteSubscription && <Link to={en ? "/en" : "/"}>{en ? "Home" : "Acasă"}</Link>}
+            {relatedLinks.map(({ h, l }) => <Link key={h} to={h}>{l}</Link>)}
           </div>
           <div data-testid="footer-legal-row" className="avy-footer-legal">
             <Link to={privacy}>{en ? "Privacy & GDPR" : "Confidențialitate & GDPR"}</Link>
@@ -103,6 +104,14 @@ export default function Footer({ children, registrationLabel }: { children?: Rea
               <LogIn size={16} aria-hidden="true" />{registrationLabel ?? t.auth.loginCta}
             </Link>
           )}
+        </div>
+
+        <div className="avy-footer-payments" role="group" aria-label={en ? "Payment providers" : "Procesatori de plată"}>
+          {paymentBadges.map(({ name, href, src, width, height }) => (
+            <a key={src} href={href} target="_blank" rel="noopener noreferrer">
+              <img src={src} alt={name} width={width} height={height} loading="lazy" decoding="async" />
+            </a>
+          ))}
         </div>
 
         <div className="avy-footer-copyright">

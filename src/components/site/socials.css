@@ -1,0 +1,65 @@
+.avy-social {
+  padding: clamp(24px, 5vw, 56px) 16px;
+  background: radial-gradient(ellipse at 50% 100%, #24133b, transparent 70%), #0a0712;
+  color: #fcf8ff;
+}
+
+.avy-social h2 {
+  width: min(100%, 1024px);
+  margin: 0 auto 14px;
+  font: 700 clamp(20px, 3vw, 28px)/1.2 var(--font-display, system-ui);
+}
+
+.avy-social-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 1.5vw, 16px);
+  width: min(100%, 1024px);
+  margin-inline: auto;
+}
+
+.avy-social-card {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px solid #ffffff26;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 0 0, var(--network-glow), transparent 76%), #14101e;
+  color: #fcf8ff;
+  transition: border-color .2s ease;
+}
+
+.avy-social-card[data-network="instagram"] { --network-color: #ffadce; --network-glow: #64314a; }
+.avy-social-card[data-network="facebook"] { --network-color: #a9ccff; --network-glow: #243f70; }
+.avy-social-card[data-network="tiktok"] { --network-color: #a0f1ec; --network-glow: #164d55; }
+.avy-social-card[data-network="linkedin"] { --network-color: #a5e0ff; --network-glow: #18476a; }
+
+.avy-social-card:hover { border-color: var(--network-color); }
+.avy-social-card:focus-visible { outline: 2px solid var(--network-color); outline-offset: 3px; }
+
+.avy-social-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 12px;
+  place-items: center;
+  border: 1px solid #ffffff30;
+  border-radius: 11px;
+  background: #100b19a6;
+  color: var(--network-color);
+}
+
+.avy-social-icon svg { width: 20px; height: 20px; }
+.avy-social-arrow { position: absolute; inset: 14px 14px auto auto; color: var(--network-color); }
+.avy-social-card strong { font: 700 15px/1.3 var(--font-display, system-ui); }
+.avy-social-handle { margin-top: 2px; color: #d3cbdd; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+
+@media (min-width: 640px) {
+  .avy-social-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avy-social-card { transition: none; }
+}
