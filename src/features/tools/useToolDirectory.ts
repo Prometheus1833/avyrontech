@@ -19,7 +19,11 @@ let inFlight: Promise<Directory | undefined> | undefined;
 function readDirectory() {
   if (cached && cached.expiresAt > Date.now()) return Promise.resolve(cached.directory);
 
-  inFlight ??= fetch(apiUrl("/api/produse/tools"), { signal: AbortSignal.timeout(8_000) })
+  if (inFlight) return inFlight;
+
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 8_000);
+  inFlight = fetch(apiUrl("/api/produse/tools"), { signal: controller.signal })
     .then(async (response) => {
       if (!response.ok) return;
       const body: { tools: Entry[] } = await response.json();
@@ -30,7 +34,10 @@ function readDirectory() {
       return directory;
     })
     .catch(() => undefined)
-    .finally(() => { inFlight = undefined; });
+    .finally(() => {
+      window.clearTimeout(timeout);
+      inFlight = undefined;
+    });
 
   return inFlight;
 }

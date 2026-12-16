@@ -38,6 +38,9 @@ test("all localized directories expose eleven tools and reciprocal language link
 
 test("mobile navigation, search and tool return reuse the directory", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 750 });
+  await page.addInitScript(() => {
+    Object.defineProperty(AbortSignal, "timeout", { value: undefined, configurable: true });
+  });
   let directoryRequests = 0;
   page.on("request", (request) => {
     if (new URL(request.url()).pathname === "/api/produse/tools") directoryRequests++;
