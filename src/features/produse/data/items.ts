@@ -34,8 +34,8 @@ export const ITEMS: CatalogItem[] = [
       en: "A 3D logo generator in the browser: type the name, pick a symbol, material and light, spin it in space and download the full pack.",
     },
     desc: {
-      ro: "Previzualizarea e gratuită și nelimitată. Plătești doar când descarci rezultatul: PNG și SVG transparente, model GLB, animație de intrare, favicon și ghidul de utilizare. Dacă vrei un logo desenat de la zero de echipa Avyron, ai serviciul dedicat pe aceeași pagină.",
-      en: "The preview is free and unlimited. You only pay when you download the result: transparent PNG and SVG, a GLB model, an intro animation, favicon and a usage guide. If you want a logo drawn from scratch by the Avyron team, the dedicated service is on the same page.",
+      ro: "Configurezi și verifici logo-ul în atelierul 3D. Pachetul digital include PNG și SVG transparente, model GLB, animație de intrare, favicon și ghid de utilizare. Dacă vrei un logo desenat de la zero de echipa Avyron, ai serviciul dedicat pe aceeași pagină.",
+      en: "Configure and review the logo in the 3D workshop. The digital pack includes transparent PNG and SVG files, a GLB model, an intro animation, a favicon and a usage guide. If you want a logo drawn from scratch by the Avyron team, the dedicated service is on the same page.",
     },
     features: {
       ro: ["Text, monogramă sau simbol geometric", "Materiale: sticlă, metal, neon, mat, particule", "Rotire liberă 360° și animație de intrare", "Export PNG 4K, SVG, GLB, MP4/WebM, favicon"],

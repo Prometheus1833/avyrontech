@@ -323,7 +323,7 @@ export default function LogoStudio({ lang, active = true, onBuy,exportPriceLabel
         </div>
         <div className="flex flex-wrap items-center gap-2 border-t border-white/10 bg-black/30 p-3">
           <p className="mr-auto text-[11px] leading-snug text-white/55">
-            {ro ? "Previzualizarea e gratuită. Pachetul de descărcare are filigranul scos." : "The preview is free. The download pack comes without the watermark."}
+            {ro ? "Pachetul digital include fișierele finale fără filigran." : "The digital pack includes the final files without a watermark."}
           </p>
           <button
             type="button"
