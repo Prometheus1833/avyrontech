@@ -5,7 +5,7 @@ import { setPageMeta, setJsonLd } from "@/lib/seo";
 import Footer from "@/components/site/Footer";
 import PageBackLink from "@/components/site/PageBackLink";
 import logo from "@/assets/avyron-logo.webp";
-import { ITEM_BY_SLUG } from "../produse/data/items";
+import { TOOL_BY_SLUG } from "../produse/data/toolItems";
 import ProductPoster from "../produse/components/ProductPoster";
 import { PRODUCT_HUB_LOCALES, type ProductHubLocale } from "../produse/data/productLocales";
 import { TOOL_COPY, TOOL_GROUPS, TOOL_PATHS } from "./locales";
@@ -40,7 +40,7 @@ export default function ToolHub({ lang }: { lang: ProductHubLocale }) {
       slugs
         .filter((slug) => !directory || directory[slug])
         .map((slug) => {
-          const item = ITEM_BY_SLUG.get(slug)!;
+          const item = TOOL_BY_SLUG.get(slug)!;
           const name =
             labels[slug] ??
             directory?.[slug]?.[editorLang === "ro" ? "name_ro" : "name_en"] ??
@@ -122,7 +122,7 @@ export default function ToolHub({ lang }: { lang: ProductHubLocale }) {
           </nav>
         </details>
       </header>
-      <main className="tool-wrap">
+      <main className="tool-wrap" data-tool-directory>
         <div className="tool-back">
           <PageBackLink to={home} label={copy.back} className="min-h-11" />
         </div>

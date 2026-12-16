@@ -38,6 +38,12 @@ if (container.querySelector("main[data-studio-section]")) {
     ({default: Studio}) => root.render(<App AvyStudio={Studio} />),
     () => root.render(<App />),
   );
+} else if (container.querySelector("main[data-tool-directory]")) {
+  // Leave the contents of the public directory visible while the controls load.
+  import("./features/tools/ToolHub").then(
+    ({default: ToolDirectory}) => root.render(<App ToolDirectory={ToolDirectory} />),
+    () => root.render(<App />),
+  );
 } else {
   root.render(<App />);
 }

@@ -43,6 +43,8 @@ if (studioModules.length !== 1) throw new Error("Expected one AVY Studio module 
 // The same content-addressed URL is reused by Vite's client-side loader.
 const serviceStylesheets = new Map();
 const builtAssets = readdirSync(resolve(distDir, "assets"));
+const toolHubScript = builtAssets.find(file => /^ToolHub-[\w-]+\.js$/.test(file));
+const toolsStylesheet = builtAssets.find(file => /^tools-[\w-]+\.css$/.test(file));
 for (const [pattern, routes] of [
   [/^ServicePage-[\w-]+\.css$/, Object.values(SERVICE_ROUTES.website)],
   [/^GrowthServicePage-[\w-]+\.css$/, [
@@ -62,6 +64,8 @@ const outDir = resolve(root, "node_modules/.avyron-prerender");
 await build({
   configFile: false,
   root,
+  // The client build already writes public assets to the deployment directory.
+  publicDir: false,
   mode: "production",
   logLevel: "warn",
   esbuild: {
@@ -214,6 +218,24 @@ async function renderRoute(route) {
     preload.rel = "modulepreload";
     preload.setAttribute("crossorigin", "");
     preload.href = `/assets/${studioModules[0]}`;
+    doc.head.appendChild(preload);
+  }
+  const toolDirectory = container.querySelector("main[data-tool-directory]");
+  if (toolDirectory) {
+    if (!toolHubScript || !toolsStylesheet) throw new Error("Missing prerendered tool directory assets");
+    const search = toolDirectory.querySelector('input[type="search"]');
+    if (search) search.disabled = true;
+
+    const stylesheet = doc.createElement("link");
+    stylesheet.rel = "stylesheet";
+    stylesheet.href = `/assets/${toolsStylesheet}`;
+    stylesheet.setAttribute("crossorigin", "");
+    doc.head.appendChild(stylesheet);
+
+    const preload = doc.createElement("link");
+    preload.rel = "modulepreload";
+    preload.href = `/assets/${toolHubScript}`;
+    preload.setAttribute("crossorigin", "");
     doc.head.appendChild(preload);
   }
   if (route === "/portofoliu" || route === "/en/portfolio") {
