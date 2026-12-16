@@ -189,9 +189,14 @@ const HeadManager = () => {
 type AppProps = {
   AvyStudio?: ComponentType;
   ToolDirectory?: ComponentType<{ lang: ProductHubLocale }>;
+  WebsiteSubscriptionOffer?: ComponentType;
 };
 
-const App = ({ AvyStudio = LazyAvyStudio, ToolDirectory = LazyToolDirectory }: AppProps = {}) => {
+const App = ({
+  AvyStudio = LazyAvyStudio,
+  ToolDirectory = LazyToolDirectory,
+  WebsiteSubscriptionOffer = WebsiteSubscriptionPage,
+}: AppProps = {}) => {
  const checkoutPath=typeof window!=="undefined"&&/^\/(checkout|cos)\/?$/.test(window.location.pathname);
  const servicePreview=typeof window!=="undefined"&&new URLSearchParams(window.location.search).has("servicePreview");
  return <LanguageProvider>
@@ -242,8 +247,8 @@ const App = ({ AvyStudio = LazyAvyStudio, ToolDirectory = LazyToolDirectory }: A
                 <Route path="/en/configurator" element={<Configurator />} />
                 <Route path="/servicii" element={<Services />} />
                 <Route path="/en/services" element={<Services />} />
-                <Route path="/servicii/website-prin-abonament" element={<WebsiteSubscriptionPage />} />
-                <Route path="/en/services/website-subscription" element={<WebsiteSubscriptionPage />} />
+                <Route path="/servicii/website-prin-abonament" element={<WebsiteSubscriptionOffer />} />
+                <Route path="/en/services/website-subscription" element={<WebsiteSubscriptionOffer />} />
                 <Route path="/servicii/website-prezentare-profesional" element={<ServiceDetail />} />
                 <Route path="/servicii/creare-logo-3d-dinamic-cinematic" element={<LogoDinamic3D />} />
                 <Route path="/en/services/cinematic-dynamic-3d-logo-design" element={<LogoDinamic3D />} />

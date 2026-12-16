@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Check, ClipboardCheck, ListChecks, MessageSquareText } from "lucide-react";
 import ServiceContentProvider from "@/components/services/ServiceContentProvider";
 import Footer from "@/components/site/Footer";
@@ -9,6 +9,7 @@ import Turnstile from "@/components/site/Turnstile";
 import { useLang } from "@/i18n/LanguageContext";
 import { useAuth } from "@/hooks/useAuth";
 import { apiUrl } from "@/lib/apiBase";
+import { publicFormRequest } from "@/lib/publicFormRequest";
 import { normalizeExternalLink } from "@/shared/externalUrl";
 import { setJsonLd, setPageMeta } from "@/lib/seo";
 import { trackEvent } from "@/lib/analytics";
@@ -153,23 +154,38 @@ function WebsiteSubscriptionContent() {
     [consent, setConsent] = useState(false),
     [reset, setReset] = useState(0);
   const key = useRef("");
+  const { hash } = useLocation();
   const pageRoot = useRef<HTMLDivElement>(null);
+  const briefSection = useRef<HTMLElement>(null);
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const websiteInput = useRef<HTMLInputElement>(null);
   const focusStep = useRef(false);
+  useLayoutEffect(() => {
+    const brief = briefSection.current;
+    if (hash !== "#website-brief" || typeof brief?.scrollIntoView !== "function") return;
+    // The client replaces the prerendered document when the offer mounts.
+    const frame = requestAnimationFrame(() => brief.scrollIntoView({ block: "start", behavior: "instant" }));
+    return () => cancelAnimationFrame(frame);
+  }, [hash]);
   useEffect(() => {
     const root = pageRoot.current;
     const hero = root?.querySelector(".ws-hero");
     const footer = root?.querySelector("footer");
-    if (!root || !hero || !footer) return;
+    const contacts = root?.querySelector(".ws-contact-rail");
+    const brief = briefSection.current;
+    if (!hero || !footer || !contacts || !brief) return;
     const update = () => {
-      const visible = hero.getBoundingClientRect().bottom <= 0
+      const bounds = brief.getBoundingClientRect();
+      const overBrief = bounds.right > contacts.getBoundingClientRect().left
+        && bounds.top < window.innerHeight && bounds.bottom > 0;
+      const visible = !overBrief && hero.getBoundingClientRect().bottom <= 0
         && footer.getBoundingClientRect().top >= window.innerHeight;
       document.documentElement.toggleAttribute("data-website-contact-visible", visible);
     };
     const observer = new IntersectionObserver(update);
     observer.observe(hero);
     observer.observe(footer);
+    observer.observe(brief);
     window.addEventListener("resize", update);
     update();
     return () => {
@@ -269,7 +285,7 @@ function WebsiteSubscriptionContent() {
     setDraft((d) => ({ ...d, planId: id }));
     setStep(0);
     setError("");
-    const brief = document.getElementById("website-brief");
+    const brief = briefSection.current;
     brief?.focus({ preventScroll: true });
     brief?.scrollIntoView({
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -320,7 +336,10 @@ function WebsiteSubscriptionContent() {
       : "We couldn’t confirm your request. Your details are still in the form and you can retry.";
     setBusy(true);
     try {
-      const r = await fetch(apiUrl("/api/website-subscriptions/requests"), {
+      const { response, body: data } = await publicFormRequest<{
+        error?: { code?: string };
+        reference?: string;
+      }>(apiUrl("/api/website-subscriptions/requests"), {
         method: "POST",
         headers: {
           "content-type": "application/json",
@@ -336,16 +355,12 @@ function WebsiteSubscriptionContent() {
           trap,
         }),
       });
-      const data = (await r.json()) as {
-        error?: { code?: string };
-        reference?: string;
-      };
       if (data.error?.code === "invalid_website") {
         moveStep(1);
         setError(ro ? "Verifică adresa site-ului din pasul Proiect." : "Check the website address in the Project step.");
         return;
       }
-      if (!r.ok || !data.reference) {
+      if (!response.ok || !data.reference) {
         setError(data.error?.code === "captcha_failed"
           ? (ro ? "Completează verificarea anti-spam și încearcă din nou." : "Complete the anti-spam check and retry.")
           : retryMessage);
@@ -370,8 +385,8 @@ function WebsiteSubscriptionContent() {
   };
   return (
     <div className="ws-page" ref={pageRoot}>
-      <WebsiteOfferNav ro={ro} />
-      <main>
+      <WebsiteOfferNav ro={ro} signedIn={Boolean(user)} />
+      <main data-website-subscription="">
         <WebsiteOfferHero ro={ro} plans={plans} />
 
         <WebsiteOfferDetails ro={ro} />
@@ -380,24 +395,23 @@ function WebsiteSubscriptionContent() {
         <section
           className="ws-wrap ws-section ws-brief-section"
           id="website-brief"
+          ref={briefSection}
           aria-labelledby="ws-brief-title"
           tabIndex={-1}
         >
-          <div className="ws-brief-intro">
-            <div className="ws-section-head">
-              <h2 id="ws-brief-title">{ro ? "Hai să conturăm site-ul afacerii tale" : "Let’s plan a website for your business"}</h2>
-              <p>{ro
-                ? "Câteva detalii despre ce faci și ce ai vrea să obții ne ajută să-ți propunem paginile, funcțiile și pachetul potrivit."
-                : "A few details about what you do and what you want to achieve help us suggest the right pages, features and plan."}</p>
-            </div>
-            <div className="ws-brief-delivery">
-              <h3>{ro ? "Ce primești după ce ne scrii" : "What you’ll get after you contact us"}</h3>
-              <ul role="list">
-                <li><ListChecks size={18} aria-hidden="true" />{ro ? "O propunere de pagini și funcții, pe baza obiectivelor tale." : "A proposal for pages and features based on your goals."}</li>
-                <li><ClipboardCheck size={18} aria-hidden="true" />{ro ? "Costul lunar și ce acoperă pentru site-ul tău." : "The monthly cost and what it covers for your website."}</li>
-                <li><MessageSquareText size={18} aria-hidden="true" />{ro ? "Pașii de la aprobarea propunerii până la lansare." : "The steps from approving the proposal to launching."}</li>
-              </ul>
-            </div>
+          <div className="ws-section-head ws-brief-intro">
+            <h2 id="ws-brief-title">{ro ? "Hai să conturăm site-ul afacerii tale" : "Let’s plan a website for your business"}</h2>
+            <p>{ro
+              ? "Câteva detalii despre ce faci și ce ai vrea să obții ne ajută să-ți propunem paginile, funcțiile și pachetul potrivit."
+              : "A few details about what you do and what you want to achieve help us suggest the right pages, features and plan."}</p>
+          </div>
+          <div className="ws-brief-delivery">
+            <h3>{ro ? "Ce primești după ce ne scrii" : "What you’ll get after you contact us"}</h3>
+            <ul role="list">
+              <li><ListChecks size={18} aria-hidden="true" />{ro ? "O propunere de pagini și funcții, pe baza obiectivelor tale." : "A proposal for pages and features based on your goals."}</li>
+              <li><ClipboardCheck size={18} aria-hidden="true" />{ro ? "Costul lunar și ce acoperă pentru site-ul tău." : "The monthly cost and what it covers for your website."}</li>
+              <li><MessageSquareText size={18} aria-hidden="true" />{ro ? "Pașii de la aprobarea propunerii până la lansare." : "The steps from approving the proposal to launching."}</li>
+            </ul>
           </div>
           {reference ? (
             <div className="ws-confirm" role="status">
@@ -407,7 +421,7 @@ function WebsiteSubscriptionContent() {
               <small>{ro ? "Referință" : "Reference"}: {reference}</small>
             </div>
           ) : (
-            <form onSubmit={submit} className="ws-form" aria-labelledby="ws-quote-step">
+            <form onSubmit={submit} className="ws-form" aria-labelledby="ws-quote-step" aria-busy={busy}>
               <ol className="ws-form-progress" aria-label={ro ? "Pașii cererii" : "Request steps"} role="list">
                 {steps.map((label, index) => (
                   <li key={label} aria-current={step === index ? "step" : undefined} data-complete={index < step || undefined}>
@@ -539,9 +553,9 @@ function WebsiteSubscriptionContent() {
           }}
         />
         <WebsiteOfferSocial ro={ro} />
-        <section className="ws-wrap ws-section ws-faq">
+        <section className="ws-wrap ws-section ws-faq" id="website-faq" aria-labelledby="ws-faq-title" tabIndex={-1}>
           <div className="ws-section-head">
-            <h2>
+            <h2 id="ws-faq-title">
               {ro
                 ? "Răspunsuri clare, înainte să începi."
                 : "Clear answers before you begin."}

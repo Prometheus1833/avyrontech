@@ -40,7 +40,7 @@ export default function SubscriptionPlans({ lang, plans, onChoose }: Props) {
   };
 
   return (
-    <section className="ws-wrap ws-section ws-plan-comparison" id="website-plans" aria-labelledby="ws-plans-title">
+    <section className="ws-wrap ws-section ws-plan-comparison" id="website-plans" aria-labelledby="ws-plans-title" tabIndex={-1}>
       <div className="ws-section-head">
         <h2 id="ws-plans-title">{ro ? "Compară pachetele" : "Compare website plans"}</h2>
         <p>{ro ? "Toate includ dezvoltarea site-ului. Alege în funcție de numărul de pagini, modificările lunare și funcțiile de care ai nevoie." : "Every plan includes website development. Choose based on the pages, monthly changes and features you need."}</p>

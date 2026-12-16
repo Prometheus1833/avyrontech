@@ -44,6 +44,12 @@ if (container.querySelector("main[data-studio-section]")) {
     ({default: ToolDirectory}) => root.render(<App ToolDirectory={ToolDirectory} />),
     () => root.render(<App />),
   );
+} else if (container.querySelector("main[data-website-subscription]")) {
+  // Retain the offer and its deep-linked form until the interactive route is ready.
+  import("./features/websiteSubscriptions/WebsiteSubscriptionPage").then(
+    ({default: WebsiteSubscriptionOffer}) => root.render(<App WebsiteSubscriptionOffer={WebsiteSubscriptionOffer} />),
+    () => root.render(<App />),
+  );
 } else {
   root.render(<App />);
 }

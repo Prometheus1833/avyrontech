@@ -41,7 +41,7 @@ export default function WebsiteOfferDetails({ ro }: { ro: boolean }) {
 
   return (
     <>
-      <section className="ws-wrap ws-section ws-value" id="website-benefits" aria-labelledby="ws-benefits-title">
+      <section className="ws-wrap ws-section ws-value" id="website-benefits" aria-labelledby="ws-benefits-title" tabIndex={-1}>
         <div className="ws-section-head">
           <h2 id="ws-benefits-title">{ro ? "Simplu de la început" : "Simple from the start"}</h2>
           <p>{ro ? "Un site de prezentare trebuie să explice ce faci și să îi ajute pe clienți să te contacteze. Iată cum îl pregătim și cum îl poți actualiza după lansare." : "A business website should explain what you do and make it easy to get in touch. Here’s how we build it and how you can update it after launch."}</p>
