@@ -24,35 +24,69 @@ export const TOOL_GROUPS = [
 
 type HubCopy = {
   name: string;
+  title: string;
+  back: string;
+  language: string;
+  menu: string;
+  search: string;
+  clear: string;
+  results: string;
+  empty: string;
+  unavailable: string;
   lead: string;
   groups: string[];
-  editors: string;
+  editors?: string;
   names?: string[];
 };
 export const TOOL_COPY: Record<ProductHubLocale, HubCopy> = {
   ro: {
     name: "Unelte",
-    lead: "De la primul favicon la estimarea unui proiect. Alege ce vrei să creezi, să verifici sau să calculezi și lucrează direct în browser.",
+    title: "Unelte online pentru design, SEO și calcule",
+    lead: "Creează un cod QR sau un favicon, optimizează imagini, pregătește metadatele site-ului ori calculează TVA-ul direct în browser.",
+    back: "Înapoi",
+    language: "Limba paginii",
+    menu: "Categorii de unelte",
+    search: "Caută o unealtă",
+    clear: "Șterge căutarea",
+    results: "Rezultate găsite: {count}",
+    empty: "Nicio unealtă găsită. Încearcă alt termen.",
+    unavailable: "Momentan nu sunt unelte publicate.",
     groups: [
       "Design și accesibilitate",
       "Date și vizibilitate",
       "Calcule și verificări",
     ],
-    editors: "Deschide unealta",
   },
   en: {
     name: "Tools",
-    lead: "From your first favicon to a project estimate. Choose what you want to create, check or calculate and work directly in your browser.",
+    title: "Online tools for design, SEO and calculations",
+    lead: "Create a QR code or favicon, optimise images, prepare website metadata or calculate VAT right in your browser.",
+    back: "Back",
+    language: "Page language",
+    menu: "Tool categories",
+    search: "Search tools",
+    clear: "Clear search",
+    results: "Results found: {count}",
+    empty: "No tools found. Try another term.",
+    unavailable: "No tools are currently published.",
     groups: [
       "Design and accessibility",
       "Data and discovery",
       "Calculations and checks",
     ],
-    editors: "Open tool",
   },
   it: {
     name: "Strumenti",
-    lead: "Dalla prima favicon al preventivo di un progetto. Scegli cosa creare, verificare o calcolare e lavora direttamente nel browser.",
+    title: "Strumenti online per design, SEO e calcoli",
+    lead: "Crea codici QR e favicon, ottimizza le immagini, prepara i metadati o calcola l’IVA direttamente nel browser.",
+    back: "Indietro",
+    language: "Lingua della pagina",
+    menu: "Categorie di strumenti",
+    search: "Cerca uno strumento",
+    clear: "Cancella ricerca",
+    results: "Risultati trovati: {count}",
+    empty: "Nessuno strumento trovato. Prova un altro termine.",
+    unavailable: "Al momento non ci sono strumenti pubblicati.",
     groups: [
       "Design e accessibilità",
       "Dati e visibilità",
@@ -75,7 +109,16 @@ export const TOOL_COPY: Record<ProductHubLocale, HubCopy> = {
   },
   hu: {
     name: "Eszközök",
-    lead: "A webhelyikon elkészítésétől a projekt költségeinek becsléséig. Válassz feladatot, és dolgozz közvetlenül a böngésződben.",
+    title: "Online eszközök tervezéshez, SEO-hoz és számításhoz",
+    lead: "Készíts QR-kódot vagy webhelyikont, optimalizálj képeket, adj meg metaadatokat, vagy számolj áfát a böngésződben.",
+    back: "Vissza",
+    language: "Az oldal nyelve",
+    menu: "Eszközkategóriák",
+    search: "Eszköz keresése",
+    clear: "Keresés törlése",
+    results: "Találatok: {count}",
+    empty: "Nincs találat. Próbálkozz másik kifejezéssel.",
+    unavailable: "Jelenleg nincs közzétett eszköz.",
     groups: [
       "Tervezés és akadálymentesség",
       "Adatok és kereshetőség",
@@ -98,7 +141,16 @@ export const TOOL_COPY: Record<ProductHubLocale, HubCopy> = {
   },
   de: {
     name: "Werkzeuge",
-    lead: "Vom ersten Favicon bis zur Projektkalkulation. Wähle eine Aufgabe und gestalte, prüfe oder berechne das Ergebnis direkt im Browser.",
+    title: "Online-Werkzeuge für Design, SEO und Berechnungen",
+    lead: "Erstelle QR-Codes oder Favicons, optimiere Bilder, bereite Metadaten vor oder berechne die Mehrwertsteuer im Browser.",
+    back: "Zurück",
+    language: "Seitensprache",
+    menu: "Werkzeugkategorien",
+    search: "Werkzeug suchen",
+    clear: "Suche löschen",
+    results: "Gefundene Ergebnisse: {count}",
+    empty: "Keine Werkzeuge gefunden. Versuche einen anderen Suchbegriff.",
+    unavailable: "Derzeit sind keine Werkzeuge veröffentlicht.",
     groups: [
       "Design und Barrierefreiheit",
       "Daten und Auffindbarkeit",
@@ -121,7 +173,16 @@ export const TOOL_COPY: Record<ProductHubLocale, HubCopy> = {
   },
   fr: {
     name: "Outils",
-    lead: "Du premier favicon à l’estimation d’un projet. Choisissez ce que vous souhaitez créer, vérifier ou calculer directement dans votre navigateur.",
+    title: "Outils en ligne pour le design, le SEO et les calculs",
+    lead: "Créez un QR code ou un favicon, optimisez vos images, préparez les métadonnées de votre site ou calculez la TVA dans votre navigateur.",
+    back: "Retour",
+    language: "Langue de la page",
+    menu: "Catégories d’outils",
+    search: "Rechercher un outil",
+    clear: "Effacer la recherche",
+    results: "Résultats trouvés : {count}",
+    empty: "Aucun outil trouvé. Essayez un autre terme.",
+    unavailable: "Aucun outil n’est actuellement publié.",
     groups: [
       "Design et accessibilité",
       "Données et référencement",
@@ -144,7 +205,16 @@ export const TOOL_COPY: Record<ProductHubLocale, HubCopy> = {
   },
   pl: {
     name: "Narzędzia",
-    lead: "Od pierwszej favikony po wycenę projektu. Wybierz, co chcesz utworzyć, sprawdzić lub obliczyć, i pracuj bezpośrednio w przeglądarce.",
+    title: "Narzędzia online do projektowania, SEO i obliczeń",
+    lead: "Twórz kody QR i favikony, optymalizuj obrazy, przygotuj metadane witryny lub oblicz VAT w przeglądarce.",
+    back: "Wstecz",
+    language: "Język strony",
+    menu: "Kategorie narzędzi",
+    search: "Wyszukaj narzędzie",
+    clear: "Wyczyść wyszukiwanie",
+    results: "Liczba wyników: {count}",
+    empty: "Nie znaleziono narzędzi. Spróbuj innego hasła.",
+    unavailable: "Obecnie nie ma opublikowanych narzędzi.",
     groups: [
       "Projektowanie i dostępność",
       "Dane i widoczność",
