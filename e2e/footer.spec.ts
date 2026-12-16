@@ -77,7 +77,20 @@ for (const state of ["visitor", "client", "staff"] as const) {
       const footer = await showFooter(page);
       const actions = footer.getByTestId("footer-contact-actions").locator("a");
       const navigation = footer.locator(".avy-footer-pills");
-      await expect(navigation.getByRole("link")).toHaveText(["AVY Studio", "Blog", "Produse", "Unelte", "Servicii", "Despre Noi", "Configurator", "Cariere", "Abonamente", "Bibliotecă", "Parteneri", "Portofoliu", "Contact"]);
+      await expect(navigation.getByRole("link")).toHaveText(["Parteneri", "Produse", "Servicii", "Studio", "Configurator", "Bibliotecă", "Blog", "Portofoliu", "Despre noi"]);
+      const positions = await navigation.getByRole("link").evaluateAll(links => links.map(link => {
+        const { x, y } = link.getBoundingClientRect();
+        return { x, y };
+      }));
+      for (const start of [0, 3, 6]) {
+        const [left, middle, right] = positions.slice(start, start + 3);
+        expect(left.y).toBe(middle.y);
+        expect(left.y).toBe(right.y);
+        expect(left.x).toBeLessThan(middle.x);
+        expect(middle.x).toBeLessThan(right.x);
+        if (start > 0) expect(left.y).toBeGreaterThan(positions[start - 3].y);
+      }
+      await expect(footer.locator(".avy-footer-related a")).toHaveText(["Unelte", "Cariere", "Abonamente"]);
       await expect(footer.locator(".avy-footer-login")).toHaveCount(state === "visitor" ? 1 : 0);
       expect(await actions.evaluateAll(links => links.map(link => link.getAttribute("href")))).toEqual([
         "https://wa.me/40734605055", "tel:+40734605055", "mailto:contact@avyron.ro",
@@ -112,7 +125,19 @@ for (const state of ["visitor", "client", "staff"] as const) {
       }
       await expect(footer.locator('a[href*="/profil"], a[href*="/intern"], a[href*="retuvo"], a[href^="/exemple/"]')).toHaveCount(0);
       expect(await footer.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-      if (state === "visitor") await footer.screenshot({ path: info.outputPath(`footer-${width}.png`) });
+      if (state === "visitor") {
+        const payments = footer.getByRole("group", { name: "Procesatori de plată" });
+        const badges = payments.getByRole("img");
+        await payments.scrollIntoViewIfNeeded();
+        await expect(badges.first()).toHaveAttribute("alt", "Powered by Stripe");
+        await expect(badges.last()).toHaveAttribute("alt", "NETOPIA Payments");
+        await expect.poll(() => badges.evaluateAll(images => images.every(image => (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
+        const [stripe, netopia] = await badges.evaluateAll(images => images.map(image => image.getBoundingClientRect().toJSON()));
+        const utility = (await footer.getByTestId("footer-utility-row").boundingBox())!;
+        expect(stripe.x).toBeLessThan(netopia.x);
+        expect(Math.min(stripe.y, netopia.y)).toBeGreaterThan(utility.y + utility.height);
+        await footer.screenshot({ path: info.outputPath(`footer-${width}.png`) });
+      }
     }
   });
 }
@@ -145,6 +170,10 @@ test("floating contact shortcuts never cover footer links and return when scroll
         await showFooter(page);
         await expect(page.locator(".public-contact-shortcut"), path).toBeHidden({ timeout: 2_000 });
       }).toPass({ timeout: 20_000 });
+      if (width === 320 && path === "/") {
+        await expect(page.locator(".avy-chat-launcher")).toHaveCount(1);
+        await expect(page.locator(".avy-chat-launcher")).toBeHidden();
+      }
       for (const action of await footer.locator("a, button").all()) {
         await expect.poll(async () => {
           await action.scrollIntoViewIfNeeded();
@@ -156,6 +185,9 @@ test("floating contact shortcuts never cover footer links and return when scroll
       }
       await page.getByRole("heading", { level: 1 }).first().scrollIntoViewIfNeeded();
       await expect(page.locator(".public-contact-shortcut"), path).toBeVisible();
+      if (width === 320 && path === "/") {
+        await expect(page.locator(".avy-chat-launcher")).toBeVisible();
+      }
     }
   }
 });

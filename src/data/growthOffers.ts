@@ -72,7 +72,7 @@ export const ADS_MONTHLY_OFFERS = [
     { ro: "3 platforme · 8 campanii · 8 postări", en: "3 platforms · 8 campaigns · 8 posts" },
     { ro: "Remarketing și optimizarea conversiilor (CRO)", en: "Remarketing and conversion optimization (CRO)" },
     { ro: "Analiză avansată, monitorizare AI și raportare", en: "Advanced analysis, AI-assisted monitoring and reporting" },
-  ], true, 299_000),
+  ], true, 149_500),
 ] as const;
 
 export const ADS_SETUP = offer("ads-setup", "AVY-ADS-SET", "Configurare inițială Ads", [], true, 59_000);

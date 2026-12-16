@@ -74,6 +74,14 @@
   transform: rotateY(180deg) translateZ(2px);
   background: linear-gradient(110deg, #3b2d26, #6e5038);
 }
+.menu-stage[data-menu-side="front"] .menu-back,
+.menu-stage[data-menu-side="back"] .menu-face {
+  visibility: hidden;
+}
+.menu-stage[data-format="book"]:not([data-menu-page="content"]) .menu-object {
+  transform: rotateX(-8deg) rotateY(var(--angle));
+  transform-origin: center;
+}
 .menu-stage[data-format="book"] .menu-object {
   height: 55%;
   transform: translateX(42%) rotateX(-8deg) rotateY(var(--angle));

@@ -17,6 +17,7 @@ export type PlanTier = "plus" | "pro" | "proactiv";
 export type PlanCategoryKey = "site" | "shop" | "blog" | "ai" | "app" | "seo" | "social" | "ads";
 
 export type SpecKey =
+  | "projectTime"
   | "response"
   | "backup"
   | "hours"
@@ -29,6 +30,7 @@ export type SpecKey =
   | "updates";
 
 export const SPEC_LABELS: Record<SpecKey, Record<Lang, string>> = {
+  projectTime: { ro: "Timp alocat proiectului", en: "Time allocated to your project" },
   response: { ro: "Timp de răspuns", en: "Response time" },
   backup: { ro: "Backup", en: "Backups" },
   hours: { ro: "Ore incluse", en: "Included hours" },
@@ -44,7 +46,7 @@ export const SPEC_LABELS: Record<SpecKey, Record<Lang, string>> = {
 export type PlanSpec = { key: SpecKey; ro: string; en: string };
 
 export type PlanText = {
-  /** „Nivel 2 · Site care crește lună de lună" */
+  /** „Nivel 2 · Site în creștere" */
   level: string;
   tagline: string;
   bestFor: string;
@@ -148,18 +150,19 @@ const SITE: SubscriptionCategory = {
     ro: {
       title: "Site de prezentare",
       kicker: "Colaborare lunară",
-      lead: "Un site lăsat nesupravegheat pierde întâi viteză, apoi poziții în Google și abia la final clienți. Abonamentele de mai jos țin site-ul actualizat, rapid și indexat corect, cu un om din echipă care îți răspunde direct.",
+      lead: "Păstrăm site-ul actualizat și urmărim problemele tehnice. Alegi cât timp alocăm proiectului și cât de repede ai nevoie de sprijin.",
       note: "Hostingul și mentenanța tehnică sunt incluse în toate cele trei trepte.",
     },
     en: {
       title: "Presentation website",
       kicker: "Monthly collaboration",
-      lead: "An unattended website loses speed first, then Google rankings, and only at the end customers. These plans keep your site updated, fast and properly indexed, with a real person from the team answering you directly.",
+      lead: "We keep your website up to date and monitor technical issues. Choose the time allocated to your project and the level of support you need.",
       note: "Hosting and technical maintenance are included in all three tiers.",
     },
   },
   plans: [
     plan("site-plus", "plus", "sub-site-plus", "Plus", [
+      { key: "projectTime", ro: "120 min/lună", en: "120 min/month" },
       { key: "response", ro: "24 de ore", en: "24 hours" },
       { key: "backup", ro: "Săptămânal, păstrat 14 zile", en: "Weekly, kept 14 days" },
       { key: "changes", ro: "3 pe lună", en: "3 per month" },
@@ -168,7 +171,7 @@ const SITE: SubscriptionCategory = {
       { key: "channel", ro: "Email și WhatsApp", en: "Email and WhatsApp" },
     ], {
       ro: {
-        level: "Nivel 1 · Site care funcționează impecabil",
+        level: "Nivel 1 · Site îngrijit",
         tagline: "Esențial pentru liniște",
         bestFor: "Site-uri cu conținut stabil, unde contează uptime-ul și securitatea, nu volumul de modificări.",
         summary: "Ne ocupăm de toată partea tehnică — actualizări, backup, monitorizare și mici corecturi de text. Tu nu mai atingi nimic și nu mai plătești separat hostingul.",
@@ -190,7 +193,7 @@ const SITE: SubscriptionCategory = {
         extras: ["Punctul de plecare pentru orice colaborare cu Avyron"],
       },
       en: {
-        level: "Level 1 · A site that simply keeps working",
+        level: "Level 1 · Site upkeep",
         tagline: "Essential peace of mind",
         bestFor: "Sites with stable content where uptime and security matter more than the number of edits.",
         summary: "We handle the whole technical side — updates, backups, monitoring and small copy fixes. You stop touching anything and stop paying separately for hosting.",
@@ -213,6 +216,7 @@ const SITE: SubscriptionCategory = {
       },
     }),
     plan("site-pro", "pro", "sub-site-pro", "Pro", [
+      { key: "projectTime", ro: "180 min/lună", en: "180 min/month" },
       { key: "response", ro: "8 ore", en: "8 hours" },
       { key: "backup", ro: "Zilnic, păstrat 30 de zile", en: "Daily, kept 30 days" },
       { key: "changes", ro: "10 pe lună", en: "10 per month" },
@@ -221,7 +225,7 @@ const SITE: SubscriptionCategory = {
       { key: "channel", ro: "Email, WhatsApp, telefon", en: "Email, WhatsApp, phone" },
     ], {
       ro: {
-        level: "Nivel 2 · Site care crește lună de lună",
+        level: "Nivel 2 · Site în creștere",
         tagline: "Cel mai ales de clienți",
         bestFor: "Firme care publică des, fac campanii și vor să urce în rezultatele Google.",
         summary: "Pe lângă partea tehnică, lucrăm activ la conținut, viteză și SEO. La final de lună primești un raport cu ce s-a schimbat și ce urmează.",
@@ -248,7 +252,7 @@ const SITE: SubscriptionCategory = {
         ],
       },
       en: {
-        level: "Level 2 · A site that grows month after month",
+        level: "Level 2 · A growing site",
         tagline: "Most chosen by clients",
         bestFor: "Companies that publish often, run campaigns and want to climb in Google results.",
         summary: "Beyond the technical side we actively work on content, speed and SEO. At the end of the month you get a report on what changed and what comes next.",
@@ -276,6 +280,7 @@ const SITE: SubscriptionCategory = {
       },
     }, true),
     plan("site-proactiv", "proactiv", "sub-site-proactiv", "Pro Activ", [
+      { key: "projectTime", ro: "240 min/lună", en: "240 min/month" },
       { key: "response", ro: "2 ore", en: "2 hours" },
       { key: "backup", ro: "Zilnic + copie off-site", en: "Daily + off-site copy" },
       { key: "changes", ro: "Nelimitate (fair use)", en: "Unlimited (fair use)" },
@@ -284,7 +289,7 @@ const SITE: SubscriptionCategory = {
       { key: "channel", ro: "Canal dedicat cu echipa", en: "Dedicated team channel" },
     ], {
       ro: {
-        level: "Nivel 3 · Parteneriat de creștere",
+        level: "Nivel 3 · Suport prioritar",
         tagline: "Creștere continuă",
         bestFor: "Afaceri care își aduc clienții din site și pentru care o oră de downtime înseamnă bani pierduți.",
         summary: "Devenim echipa ta digitală: modificări nelimitate, SEO continuu, intervenții prioritare și o ședință lunară în care decidem împreună următorii pași.",
@@ -311,7 +316,7 @@ const SITE: SubscriptionCategory = {
         ],
       },
       en: {
-        level: "Level 3 · Growth partnership",
+        level: "Level 3 · Priority support",
         tagline: "Continuous growth",
         bestFor: "Businesses that get their customers from the website and for which an hour of downtime means lost money.",
         summary: "We become your digital team: unlimited changes, continuous SEO, priority interventions and a monthly session where we decide the next steps together.",
@@ -356,18 +361,19 @@ const SHOP: SubscriptionCategory = {
     ro: {
       title: "Magazin online",
       kicker: "Mentenanță e-commerce",
-      lead: "Într-un magazin online, o eroare la plată nu se vede în design — se vede în încasări. Testăm lunar tot drumul de la produs la confirmarea comenzii și ținem platforma, integrările și stocurile în ordine.",
+      lead: "Verificăm traseul de la produs la comandă, inclusiv plata, facturarea și curieratul. Fiecare plan include timp lunar dedicat magazinului.",
       note: "Toate treptele includ testarea completă a fluxului de comandă și verificarea integrărilor de curierat și facturare.",
     },
     en: {
       title: "Online store",
       kicker: "E-commerce maintenance",
-      lead: "In an online store a checkout error doesn't show up in the design — it shows up in revenue. Every month we test the whole path from product to order confirmation and keep the platform, integrations and stock in order.",
+      lead: "We check the path from product to order, including payments, invoicing and shipping. Every plan includes time dedicated to your store each month.",
       note: "Every tier includes full checkout-flow testing and verification of courier and invoicing integrations.",
     },
   },
   plans: [
     plan("shop-plus", "plus", "sub-shop-plus", "Plus", [
+      { key: "projectTime", ro: "120 min/lună", en: "120 min/month" },
       { key: "response", ro: "12 ore", en: "12 hours" },
       { key: "backup", ro: "Zilnic (comenzi și produse)", en: "Daily (orders and products)" },
       { key: "changes", ro: "10 produse pe lună", en: "10 products per month" },
@@ -376,7 +382,7 @@ const SHOP: SubscriptionCategory = {
       { key: "channel", ro: "Email și WhatsApp", en: "Email and WhatsApp" },
     ], {
       ro: {
-        level: "Nivel 1 · Magazin care rulează fără opriri",
+        level: "Nivel 1 · Magazin stabil",
         tagline: "Stabilitate zi de zi",
         bestFor: "Magazine cu până la 200 de produse și un volum constant de comenzi.",
         summary: "Ținem platforma, modulele de plată și integrările actualizate, iar coșul și checkout-ul sub observație permanentă.",
@@ -398,7 +404,7 @@ const SHOP: SubscriptionCategory = {
         extras: ["Nivelul minim recomandat pentru un magazin cu comenzi zilnice"],
       },
       en: {
-        level: "Level 1 · A store that runs without stopping",
+        level: "Level 1 · Store stability",
         tagline: "Day-to-day stability",
         bestFor: "Stores with up to 200 products and a steady flow of orders.",
         summary: "We keep the platform, payment modules and integrations up to date, with the cart and checkout under permanent watch.",
@@ -421,6 +427,7 @@ const SHOP: SubscriptionCategory = {
       },
     }),
     plan("shop-pro", "pro", "sub-shop-pro", "Pro", [
+      { key: "projectTime", ro: "180 min/lună", en: "180 min/month" },
       { key: "response", ro: "6 ore", en: "6 hours" },
       { key: "backup", ro: "Zilnic + snapshot săptămânal", en: "Daily + weekly snapshot" },
       { key: "changes", ro: "30 de produse pe lună", en: "30 products per month" },
@@ -429,7 +436,7 @@ const SHOP: SubscriptionCategory = {
       { key: "channel", ro: "Email, WhatsApp, telefon", en: "Email, WhatsApp, phone" },
     ], {
       ro: {
-        level: "Nivel 2 · Magazin optimizat pentru vânzări",
+        level: "Nivel 2 · Magazin în creștere",
         tagline: "Cel mai ales de magazine",
         bestFor: "Magazine care adaugă produse constant și investesc în campanii plătite.",
         summary: "Trecem de la „merge” la „vinde mai bine”: analizăm unde pierzi clienții între produs și plată și corectăm lună de lună.",
@@ -456,7 +463,7 @@ const SHOP: SubscriptionCategory = {
         ],
       },
       en: {
-        level: "Level 2 · A store tuned for sales",
+        level: "Level 2 · Store growth",
         tagline: "Most chosen by stores",
         bestFor: "Stores adding products constantly and investing in paid campaigns.",
         summary: "We move from \"it works\" to \"it sells better\": we analyse where you lose customers between product and payment and fix it month after month.",
@@ -484,6 +491,7 @@ const SHOP: SubscriptionCategory = {
       },
     }, true),
     plan("shop-proactiv", "proactiv", "sub-shop-proactiv", "Pro Activ", [
+      { key: "projectTime", ro: "240 min/lună", en: "240 min/month" },
       { key: "response", ro: "1 oră", en: "1 hour" },
       { key: "backup", ro: "Zilnic + copie off-site", en: "Daily + off-site copy" },
       { key: "changes", ro: "Nelimitate (fair use)", en: "Unlimited (fair use)" },
@@ -492,7 +500,7 @@ const SHOP: SubscriptionCategory = {
       { key: "channel", ro: "Canal dedicat + telefon direct", en: "Dedicated channel + direct line" },
     ], {
       ro: {
-        level: "Nivel 3 · Parteneriat de e-commerce",
+        level: "Nivel 3 · Comerț la scară",
         tagline: "Pentru volume mari",
         bestFor: "Magazine cu trafic mare, campanii de sezon și zile în care fiecare minut de downtime costă.",
         summary: "Lucrăm ca departamentul tău de e-commerce: campanii, integrări noi, optimizarea continuă a conversiei și intervenții în orice zi a săptămânii.",
@@ -519,7 +527,7 @@ const SHOP: SubscriptionCategory = {
         ],
       },
       en: {
-        level: "Level 3 · E-commerce partnership",
+        level: "Level 3 · Store at scale",
         tagline: "For high volumes",
         bestFor: "High-traffic stores with seasonal campaigns and days where every minute of downtime costs.",
         summary: "We work as your e-commerce department: campaigns, new integrations, continuous conversion optimisation and interventions any day of the week.",

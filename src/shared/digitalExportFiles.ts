@@ -1,4 +1,5 @@
-import {menuArtwork,menuCover} from "./menuArtwork";
+import { completeMenuComposition, menuText } from "./menuComposition";
+import { menuPrintPages } from "./menuArtwork";
 import {menuFormats,isMenuFormat} from "./menuFormats";
 import { designOptionKeys, isPrintStyle, offsetLabel, printStyles, validDesignOption } from "./studioDesignOptions";
 import { configuredCardDesign, cardOrnament, cardGeometry, cardTextLines, validCardOption, validCardContact } from "./cardTemplates";
@@ -45,6 +46,7 @@ export function validFields(
       d.toISOString().slice(0, 10) === data.date
     );
   }
+  if (key === "meniu-digital") return completeMenuComposition(data);
   if (key === "studio-produse")
     return data.lines
       .trim()
@@ -90,15 +92,16 @@ export function generateDigitalFile(
   }
   if (key === "evenimente-digitale" && format === "txt")
     return {type:"text/plain",content:[data.name,data.date,...(data.startTime ? [data.startTime + " " + offsetLabel(Number(data.utcOffset)), data.minutes + " min"] : []),data.location].join("\r\n")};
-  if (key === "meniu-digital" && format === "html" && data.menuFormat && isMenuFormat(data.menuFormat)) {
-    const [, , w, h] = menuFormats[data.menuFormat];
-    const pages = menuArtwork(data,lang === "en");
-    if (data.menuFormat === "book") pages.unshift(menuCover(data.name,w,h));
-    const tent = data.menuFormat === "stand";
-    return {type:"text/html",content:`<!doctype html><html lang="${lang === "en" ? "en" : "ro"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${n}</title><style>@page{size:${w}mm ${tent ? h*2 : h}mm;margin:0}body{margin:0;background:#eee}section>svg,.fold>svg{display:block;width:min(100%,${w}mm);height:auto;margin:auto}section{break-after:page}.fold{transform:rotate(180deg)}section:last-child{break-after:auto}.transcript{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}</style><main><div class="transcript"><h1>${n}</h1><ul>${rows.map(row=>"<li>"+escapeMarkup(row)+"</li>").join("")}</ul>${escapeMarkup(data.menuQr||"")}</div>${pages.map(svg=>"<section>"+(tent?'<div class="fold">'+svg+"</div>":"")+svg+"</section>").join("")}</main></html>`};
+  if (key === "meniu-digital" && format === "html" && (data.menuComposition || isMenuFormat(data.menuFormat))) {
+    const format = isMenuFormat(data.menuFormat) ? data.menuFormat : "sheet";
+    const [, , w, h] = menuFormats[format];
+    const pages = menuPrintPages(data, lang === "en");
+    const tent = format === "stand";
+    const transcript = menuText(data, lang === "en").split("\n").filter(Boolean);
+    return {type:"text/html",content:`<!doctype html><html lang="${lang === "en" ? "en" : "ro"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${n}</title><style>@page{size:${w}mm ${tent ? h*2 : h}mm;margin:0}body{margin:0;background:#eee}section>svg,.fold>svg{display:block;width:min(100%,${w}mm);height:auto;margin:auto}section{break-after:page}.fold{transform:rotate(180deg)}section:last-child{break-after:auto}.transcript{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}</style><main><div class="transcript"><h1>${n}</h1><ul>${transcript.map(row=>"<li>"+escapeMarkup(row)+"</li>").join("")}</ul>${escapeMarkup(data.menuQr||"")}</div>${pages.map(({ svg, kind })=>`<section data-menu-page="${kind}">`+(tent?'<div class="fold">'+svg+"</div>":"")+svg+"</section>").join("")}</main></html>`};
   }
   if (key === "meniu-digital" && format === "txt")
-    return {type:"text/plain",content:[data.name,"",...rows,...(data.menuQr ? ["",data.menuQr] : [])].join("\r\n")};
+    return {type:"text/plain",content:[data.name,"",menuText(data,lang === "en").replace(/\n/g,"\r\n"),...(data.menuQr ? ["",data.menuQr] : [])].join("\r\n")};
   const design = configuredCardDesign(data);
   const background = (width: number, height: number, bleed: number) => data.artwork
     ? `<image href="${data.artwork}" x="${-bleed}" y="${-bleed}" width="${width + 2 * bleed}" height="${height + 2 * bleed}" preserveAspectRatio="xMidYMid slice" opacity=".42"/>`

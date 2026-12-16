@@ -48,16 +48,18 @@ it("validates every rendered footer destination and local anchor across the publ
       }
     }
     expect(document.querySelectorAll('[data-testid="footer-legal-row"] a, [data-testid="footer-legal-row"] button'), path).toHaveLength(3);
-    if (path !== "/" && path !== "/en") {
-      const expectedContact = path.startsWith("/en/") ? "/en#cta" : "/#cta";
-      expect(document.querySelector(`.avy-footer-pills a[href="${expectedContact}"]`)?.textContent, path).toBe("Contact");
+    const paymentImages = Array.from(document.querySelectorAll(".avy-footer-payments img"));
+    expect(paymentImages.map(image => image.getAttribute("alt")), path).toEqual(["Powered by Stripe", "NETOPIA Payments"]);
+    for (const image of paymentImages) {
+      expect(existsSync(`${built}${image.getAttribute("src")}`), path).toBe(true);
     }
+    expect(Array.from(document.querySelectorAll(".avy-footer-pills a")).map(link => link.textContent), path).not.toContain("Contact");
     if (path === "/" || path === "/en") {
       expect(actions).toHaveLength(3);
       expect(html).toContain('data-home-header-hidden="false"');
       expect(Array.from(document.querySelectorAll(".avy-footer-pills a")).map(link => link.getAttribute("href")), path).toEqual(path === "/"
-        ? ["/studio", "/blog", "/produse", "/unelte", "/servicii", "/despre-noi", "/configurator", "/cariere", "/mentenanta-si-colaborari", "/biblioteca", "/parteneri", "/portofoliu", "#cta"]
-        : ["/en/studio", "/en/blog", "/en/products", "/en/tools", "/en/services", "/en/about", "/en/configurator", "/en/careers", "/en/maintenance-and-partnerships", "/en/library", "/en/partners", "/en/portfolio", "#cta"]);
+        ? ["/parteneri", "/produse", "/servicii", "/studio", "/configurator", "/biblioteca", "/blog", "/portofoliu", "/despre-noi"]
+        : ["/en/partners", "/en/products", "/en/services", "/en/studio", "/en/configurator", "/en/library", "/en/blog", "/en/portfolio", "/en/about"]);
     }
   }
   expect(checked).toBeGreaterThan(40);

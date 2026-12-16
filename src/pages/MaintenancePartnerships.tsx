@@ -2,7 +2,7 @@ import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
-  Activity, ArrowRight, BadgePercent, BarChart3, Boxes, CalendarClock, Check, Clock, CreditCard, Cpu,
+  Activity, ArrowRight, BadgePercent, BarChart3, Boxes, CalendarClock, Check, CreditCard, Cpu,
   Globe, HeartHandshake, LifeBuoy, ListChecks, MessageCircle, PenLine, Receipt, RefreshCw, Search,
   Server, Shield, ShoppingBag, Smartphone, Sparkles, Wallet, TrendingUp, Gauge, Waypoints, Bug,
 } from "lucide-react";
@@ -15,6 +15,7 @@ import QuickNav, { type QuickNavItem } from "@/components/site/QuickNav";
 import { useLang } from "@/i18n/LanguageContext";
 import { trackEvent } from "@/lib/analytics";
 import { trackFunnel } from "@/lib/siteAnalytics";
+import { ANNUAL_DISCOUNT_PERCENT, annualSubscriptionTotal } from "@/lib/subscriptionCheckout";
 import { useDualPrice } from "@/hooks/useDualPrice";
 import { hasStoredCurrency } from "@/hooks/useCurrency";
 import {
@@ -26,6 +27,7 @@ import { useLivePlans } from "@/features/produse/lib/useLivePlans";
 import SectionBackdrop from "@/components/site/subscriptions/SectionBackdrop";
 import PartnerPlanCarousel from "@/components/site/subscriptions/PartnerPlanCarousel";
 import PlanCarousel from "@/components/site/subscriptions/PlanCarousel";
+import PlanComparisonTable from "@/components/site/subscriptions/PlanComparisonTable";
 import PlanProgressBar from "@/components/site/subscriptions/PlanProgressBar";
 
 const Footer = lazyWithRetry(() => import("@/components/site/Footer"));
@@ -47,6 +49,7 @@ const CATEGORY_ICONS = {
 
 const sectionId = (key: string) => `abonamente-${key}`;
 const productPlansId = sectionId("produse-digitale");
+const tierKeys = ["plus", "pro", "proactiv"] as const;
 const MaintenancePartnerships = () => {
   const { lang } = useLang();
   const ro = lang === "ro";
@@ -65,9 +68,7 @@ const MaintenancePartnerships = () => {
     return () => controller.abort();
   }, []);
   const categories = useMemo(() => categoriesWithSocialRates(socialRates), [socialRates]);
-  const displayCategories = useMemo(() => categories.flatMap<SubscriptionCategory | "developer">(category =>
-    category.key === "ai" ? ["developer", category] : [category],
-  ), [categories]);
+  const displayCategories = useMemo<(SubscriptionCategory | "developer")[]>(() => [...categories, "developer"], [categories]);
   const progressSections = useMemo(() => displayCategories.map(category => category === "developer"
     ? { id: productPlansId, hue: "264 85% 60%" }
     : { id: sectionId(category.key), hue: category.theme.hue }), [displayCategories]);
@@ -81,9 +82,30 @@ const MaintenancePartnerships = () => {
     ? (ro ? "Gratuit" : "Free")
     : `${formatPlanPrice.format(amount)} ${ro ? "lei/an" : "RON/year"}`;
   const productEuroPrice = (amount: number) => `${formatPlanPrice.format(amount)} ${ro ? "€/an" : "€/year"}`;
+  const tierLabels = tierKeys.map((_, index) => `${ro ? "Nivel" : "Tier"} ${index + 1}`);
+  const serviceComparisonRows = (annual: boolean) => categories
+    .filter(category => !annual || (!category.inquiryOnly && !category.monthlyOnly))
+    .map(category => {
+      const Icon = CATEGORY_ICONS[category.icon];
+      return {
+        id: sectionId(category.key),
+        title: category.copy[lang].title,
+        icon: <Icon className={`size-3.5 shrink-0 ${category.theme.text}`} aria-hidden />,
+        cells: tierKeys.map(tier => {
+          const plan = category.plans.find(item => item.tier === tier);
+          if (!plan) return null;
+          const amount = annual ? annualSubscriptionTotal(plan.priceCents) : plan.priceCents;
+          return {
+            name: plan.name,
+            price: `${plan.startingAt ? (ro ? "de la " : "from ") : ""}${primary(amount)}`,
+            secondary: converted ? secondary(amount) : undefined,
+          };
+        }),
+      };
+    });
 
   const path = ro ? SUBSCRIPTION_PATH.ro : SUBSCRIPTION_PATH.en;
-  const cheapest = Math.min(...categories.flatMap(category => category.plans.map(plan => plan.priceCents)));
+
 
   useEffect(() => {
     trackFunnel("page_view", "abonamente", { language: lang, surface: "maintenance_partnerships" });
@@ -130,9 +152,9 @@ const MaintenancePartnerships = () => {
   const faq = useMemo(() => (ro
     ? [
         { q: "Pot renunța oricând la abonament?", a: "Pentru mentenanță se aplică termenii indicați în plan. Pentru Ads recomandăm un contract de minimum 3 luni; durata exactă se confirmă în propunere." },
-        { q: "De ce prețurile sunt afișate în lei?", a: "Facturăm în lei, așa că prețul din abonament este cel real. Poți comuta afișarea în euro oricând — conversia folosește cursul de referință al Băncii Centrale Europene, actualizat zilnic de serverul nostru." },
+        { q: "De ce prețurile sunt afișate în lei?", a: "Factura este în lei. Comutatorul EUR afișează un echivalent orientativ la cursul de referință al Băncii Centrale Europene." },
         { q: "Pot schimba treapta mai târziu?", a: "La abonamentele de mentenanță poți schimba treapta; diferența se calculează proporțional cu zilele rămase din luna curentă, fără taxă de schimbare. Pentru SEO și Ads, modificările se stabilesc în propunere." },
-        { q: "Ce câștig dacă plătesc anual?", a: "Opțiunea anuală se aplică abonamentelor de mentenanță: plătești pentru 12 luni, iar reducerea activă apare înainte de confirmare. Pentru SEO și Ads, condițiile se stabilesc în propunere." },
+        { q: "Ce câștig dacă plătesc anual?", a: "Abonamentele de mentenanță eligibile au o reducere de 20% față de 12 plăți lunare. Vezi totalul înainte de confirmare." },
         { q: "Am mai multe produse. Se cumulează abonamentele?", a: "Pentru mentenanța mai multor produse putem pregăti o ofertă comună. Condițiile fiecărei colaborări sunt indicate în ofertă." },
         { q: "Faceți mentenanță și pentru un produs făcut de altcineva?", a: "Da. Facem întâi o evaluare gratuită, îți spunem exact ce trebuie corectat la preluare și abia apoi pornim abonamentul. Nu preluăm proiecte fără să știm în ce stare sunt." },
         { q: "Ce se întâmplă dacă produsul cade noaptea?", a: "Monitorizarea ne alertează automat. La treptele Pro Activ intervenim și în afara programului, restaurăm din backup dacă e nevoie și îți trimitem un raport cu ce s-a întâmplat și ce am schimbat ca să nu se repete." },
@@ -140,9 +162,9 @@ const MaintenancePartnerships = () => {
       ]
     : [
         { q: "Can I cancel at any time?", a: "Maintenance follows the terms shown in each plan. For Ads, we recommend a minimum 3-month agreement; the exact term is confirmed in the proposal." },
-        { q: "Why are prices shown in lei?", a: "We invoice in RON, so the price on the plan is the real one. You can switch the display to euro at any time — the conversion uses the European Central Bank reference rate, refreshed daily by our server." },
+        { q: "Why are prices shown in lei?", a: "We invoice in RON. The EUR toggle shows an estimate based on the European Central Bank reference rate." },
         { q: "Can I change tier later?", a: "You can change a maintenance tier; the difference is prorated for the days left in the current month, with no switching fee. Changes to SEO and Ads plans are agreed in the proposal." },
-        { q: "What do I gain by paying annually?", a: "Annual billing applies to maintenance plans: you pay for 12 months and see any active discount before confirming. SEO and Ads terms are agreed in the proposal." },
+        { q: "What do I gain by paying annually?", a: "Eligible maintenance plans cost 20% less than 12 monthly payments. Check the total before confirming." },
         { q: "I have several products. Do plans stack?", a: "We can prepare a combined maintenance proposal for multiple products. Each proposal sets out its own terms." },
         { q: "Do you maintain a product built by someone else?", a: "Yes. We first run a free evaluation, tell you exactly what needs fixing at handover and only then start the subscription. We never take over a project blind." },
         { q: "What happens if the product goes down at night?", a: "Monitoring alerts us automatically. On Pro Activ tiers we step in outside working hours too, restore from backup if needed and send you a report on what happened and what we changed so it doesn't repeat." },
@@ -150,16 +172,12 @@ const MaintenancePartnerships = () => {
       ]), [ro]);
 
   useEffect(() => {
-    // Pragul de preț vine din catalog, ca titlul să nu rămână în urmă la o
-    // schimbare de tarif.
-    const fromPrice = Math.round(cheapest / 100);
     const title = ro
-      ? `Mentenanță și colaborări — abonamente de la ${fromPrice} lei/lună | Avyron`
-      : `Maintenance and partnerships — plans from ${fromPrice} RON/month | Avyron`;
-    // Descriere unică pentru această pagină; motoarele de căutare pot alege alt fragment.
+      ? "Abonamente de mentenanță, SEO și marketing | AVYRON"
+      : "Maintenance, SEO and marketing subscriptions | AVYRON";
     const description = ro
-      ? `Compară mentenanța, SEO, Social Media Manager și Ads de la ${fromPrice} lei/lună și explorează planurile pentru dezvoltatori și agenții.`
-      : `Compare maintenance, SEO, Social Media Manager and Ads plans from ${fromPrice} RON/month and explore plans for developers and agencies.`;
+      ? "Compară abonamentele AVYRON pentru site-uri, magazine online, aplicații, SEO, social media și Ads, cu tarife lunare și opțiuni anuale."
+      : "Compare AVYRON plans for websites, online stores, apps, SEO, social media and Ads, with monthly prices and annual options.";
 
     Promise.all([import("@/lib/seo"), import("@/lib/structuredData")]).then(
       ([{ setPageMeta, setJsonLd }, { organizationLd, breadcrumbLd, serviceLd, subscriptionCatalogLd, faqPageLd }]) => {
@@ -197,47 +215,33 @@ const MaintenancePartnerships = () => {
         ]));
       },
     );
-  }, [ro, lang, path, faq, cheapest, categories]);
+  }, [ro, lang, path, faq, categories]);
 
-  const steps = ro
-    ? [
-        { icon: Search, title: "Alegi serviciul", desc: "Compari mentenanța, SEO sau Ads și alegi categoria potrivită proiectului tău." },
-        { icon: CalendarClock, title: "Compari planurile", desc: "Vezi prețul lunar, livrabilele și condițiile fiecărei categorii. Pentru SEO și Ads, detaliile se confirmă după discuție." },
-        { icon: CreditCard, title: "Confirmi colaborarea", desc: "Mentenanța se poate activa din cont. Pentru SEO și Ads soliciți o propunere, fără plată directă pe această pagină." },
-        { icon: BarChart3, title: "Urmărești progresul", desc: "Pentru serviciile contractate, stabilim cum primești actualizări și rapoarte în funcție de proiect și de accesul disponibil." },
-      ]
-    : [
-        { icon: Search, title: "Choose a service", desc: "Compare maintenance, SEO or Ads and select the category that fits your project." },
-        { icon: CalendarClock, title: "Compare plans", desc: "Review monthly prices, deliverables and terms for each category. SEO and Ads details are confirmed after a discussion." },
-        { icon: CreditCard, title: "Confirm the engagement", desc: "Maintenance can be activated from your account. For SEO and Ads, request a proposal; there is no direct payment on this page." },
-        { icon: BarChart3, title: "Track progress", desc: "For contracted services, we agree how updates and reports are delivered based on the project and available access." },
-      ];
-
-  const pillars = [
-    { icon: Server, ro: ["Disponibilitate și incidente", "Urmărim disponibilitatea produsului, verificăm alertele și intervenim în termenele prevăzute de plan."], en: ["Availability and incidents", "We monitor availability, investigate alerts and respond within the timeframes specified in your plan."] },
-    { icon: Shield, ro: ["Securitate și actualizări", "Verificăm actualizările componentelor, certificatul TLS și protecția formularelor. Tratăm cu prioritate problemele care pot afecta datele."], en: ["Security and updates", "We check component updates, TLS certificates and form protection and prioritise issues that could affect data."] },
-    { icon: RefreshCw, ro: ["Backup și recuperare", "Verificăm dacă backupurile s-au executat și ce versiuni sunt disponibile pentru restaurare, în funcție de politica de retenție a pachetului."], en: ["Backups and recovery", "We check backup completion and which versions can be restored under your plan’s retention policy."] },
-    { icon: Gauge, ro: ["Performanță pe mobil", "Urmărim paginile cu încărcare grea și identificăm imaginile, scripturile sau răspunsurile de server care încetinesc navigarea."], en: ["Mobile performance", "We review slow pages and identify images, scripts or server responses that delay browsing."] },
-    { icon: Waypoints, ro: ["Integrări și fluxuri de date", "Verificăm conexiunile esențiale produsului, de la formulare și notificări la checkout, facturare și curierat, acolo unde se aplică."], en: ["Integrations and data flows", "We check the connections your product relies on, from forms and notifications to checkout, invoicing and shipping where applicable."] },
-    { icon: Bug, ro: ["Verificări după actualizări", "Retestăm traseele esențiale după intervențiile incluse și urmărim erorile noi, cu atenție la formulare, conturi și plăți."], en: ["Checks after updates", "We retest essential journeys after covered changes and look for new errors in forms, account access and payments."] },
-    { icon: Search, ro: ["Vizibilitate și indexare", "Pentru planurile cu SEO urmărim erorile de accesare, paginile indexabile și schimbările care afectează vizibilitatea."], en: ["Visibility and indexing", "For plans with SEO, we track crawl errors, indexable pages and changes that affect visibility."] },
-    { icon: Activity, ro: ["Raport și priorități", "În planurile cu raportare, centralizăm ce am verificat, ce s-a schimbat și ce merită făcut în continuare."], en: ["Reporting and priorities", "For plans with reporting, we summarise what we checked, what changed and the next priorities."] },
-    { icon: LifeBuoy, ro: ["Suport și escaladare", "Stabilim canalul de contact, ce informații ajută la diagnostic și când escaladăm o problemă, conform planului."], en: ["Support and escalation", "We agree how to contact us, what information helps diagnosis and when to escalate an issue under your plan."] },
+  const steps = [
+    { icon: Search, ro: ["Alegi categoria", "Site, magazin, aplicație, mentenanță, vizibilitate sau acces la produse digitale."], en: ["Pick a category", "Website, store, app, maintenance, visibility or access to digital products."] },
+    { icon: CalendarClock, ro: ["Compari ce primești", "Vezi ce include fiecare treaptă, tariful lunar și totalul anual, unde este disponibil."], en: ["Compare what’s included", "See what each tier includes, the monthly rate and the yearly total where available."] },
+    { icon: CreditCard, ro: ["Alegi cum începi", "Selectezi planul din cont sau ceri o propunere pentru SEO și Ads."], en: ["Choose how to start", "Select a plan from your account or request a proposal for SEO and Ads."] },
+    { icon: BarChart3, ro: ["Urmărești colaborarea", "Stabilim prioritățile, canalul de comunicare și cum îți trimitem actualizările."], en: ["Follow the work", "We agree on priorities, how to keep in touch and where to send updates."] },
   ];
 
-  const billing = ro
-    ? [
-        { icon: RefreshCw, title: "Lunar, fără obligații", desc: "Factura pleacă la început de lună. Oprești reînnoirea cu 15 zile înainte, printr-un singur mesaj." },
-        { icon: BadgePercent, title: "Anual, cu reducere", desc: "Alegi 12 luni la selectarea abonamentului și reducerea activă se aplică automat, înainte să confirmi." },
-        { icon: Receipt, title: "Factură fiscală completă", desc: "Factura fiscală se emite conform regimului aplicabil. O poți descărca din cont după emitere." },
-        { icon: Wallet, title: "Prețuri în lei, afișate și în euro", desc: "Facturăm în lei. Conversia în euro folosește cursul BCE și este doar informativă." },
-      ]
-    : [
-        { icon: RefreshCw, title: "Monthly, no strings", desc: "The invoice goes out at the start of the month. Stop the renewal 15 days ahead with a single message." },
-        { icon: BadgePercent, title: "Annual, with a discount", desc: "Pick 12 months when selecting the plan and the active discount applies automatically, before you confirm." },
-        { icon: Receipt, title: "Full fiscal invoice", desc: "We issue invoices under the applicable tax regime. You can download each invoice from your account once issued." },
-        { icon: Wallet, title: "Priced in RON, shown in EUR too", desc: "We invoice in RON. The euro conversion uses the ECB rate and is informative only." },
-      ];
+  const pillars = [
+    { icon: Server, ro: ["Disponibilitate și incidente", "Verificăm alertele și intervenim conform planului."], en: ["Availability and incidents", "We review alerts and respond according to your plan."] },
+    { icon: Shield, ro: ["Securitate și actualizări", "Verificăm componentele, certificatul și protecția formularelor."], en: ["Security and updates", "We check components, certificates and form protection."] },
+    { icon: RefreshCw, ro: ["Backup și recuperare", "Verificăm copiile de siguranță și opțiunile de restaurare."], en: ["Backups and recovery", "We check backups and available restore options."] },
+    { icon: Gauge, ro: ["Performanță pe mobil", "Identificăm paginile lente și ce le încetinește."], en: ["Mobile performance", "We identify slow pages and what holds them back."] },
+    { icon: Waypoints, ro: ["Integrări și fluxuri de date", "Verificăm formularele, notificările și fluxurile comerciale relevante."], en: ["Integrations and data flows", "We check forms, notifications and essential commerce flows."] },
+    { icon: Bug, ro: ["Teste după intervenții", "Retestăm conturile, formularele și plățile relevante."], en: ["Post-update testing", "We retest account access, forms and payments where relevant."] },
+    { icon: Search, ro: ["Vizibilitate și indexare", "Planurile SEO urmăresc accesarea și indexarea paginilor."], en: ["Visibility and indexing", "SEO plans monitor page crawling and indexing."] },
+    { icon: Activity, ro: ["Raport și priorități", "Vezi ce am verificat și ce urmează, dacă planul include raportare."], en: ["Reporting and priorities", "See what we checked and what’s next if your plan includes reports."] },
+    { icon: LifeBuoy, ro: ["Suport și escaladare", "Ai un canal de contact și termene de răspuns în funcție de plan."], en: ["Support and escalation", "Your plan defines the support channel and response times."] },
+  ];
+
+  const billing = [
+    { icon: RefreshCw, ro: ["Facturare lunară", "Pentru mentenanță, poți opri reînnoirea cu un preaviz de 15 zile."], en: ["Monthly billing", "Stop maintenance renewal with 15 days’ notice."] },
+    { icon: BadgePercent, ro: ["Mentenanță anuală", "Planurile eligibile costă cu 20% mai puțin decât 12 plăți lunare."], en: ["Annual maintenance", "Eligible plans cost 20% less than 12 monthly payments."] },
+    { icon: Receipt, ro: ["Factură fiscală", "Factura emisă este disponibilă în cont."], en: ["Tax invoice", "Download your invoice from your account once issued."] },
+    { icon: Wallet, ro: ["RON și EUR", "Facturăm în lei. În euro vezi echivalentul informativ la cursul BCE."], en: ["RON and EUR", "We invoice in RON. EUR amounts use the ECB rate for reference."] },
+  ];
 
   const stats = ro
     ? [
@@ -263,6 +267,7 @@ const MaintenancePartnerships = () => {
       icon: CATEGORY_ICONS[category.icon],
     }),
     { id: "comparatie", label: ro ? "Comparație" : "Comparison", icon: BarChart3 },
+    { id: "comparatie-anuala", label: ro ? "Tarife anuale" : "Annual prices", icon: BadgePercent },
     { id: "mentenanta-lunara", label: ro ? "Activități lunare" : "Monthly work", icon: Activity },
     { id: "facturare", label: ro ? "Facturare" : "Billing", icon: CreditCard },
     { id: "faq", label: "FAQ", icon: MessageCircle },
@@ -278,7 +283,7 @@ const MaintenancePartnerships = () => {
 
       <main className="relative min-h-screen overflow-x-clip bg-background text-foreground">
         {/* Hero */}
-        <section id="prezentare" className="relative scroll-mt-28 overflow-hidden pt-24 sm:pt-32">
+        <section id="prezentare" className="relative scroll-mt-28 overflow-hidden pt-20 sm:pt-28">
           <div aria-hidden className="pointer-events-none absolute inset-0">
             <div className="absolute -top-48 left-1/2 size-[46rem] -translate-x-1/2 rounded-full bg-brand/15 blur-3xl" />
             <div className="absolute right-[8%] top-24 size-72 rounded-full bg-brand-2/10 blur-3xl" />
@@ -302,81 +307,59 @@ const MaintenancePartnerships = () => {
               className="mb-4"
             />
 
-            <div className="mt-7 text-center">
-              <div className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-[10px] uppercase tracking-[0.25em] text-brand">
-                <HeartHandshake className="size-3.5" aria-hidden />
-                {ro ? "Abonamente lunare" : "Monthly plans"}
-              </div>
-              <h1 className="mx-auto mt-5 max-w-3xl font-display text-3xl font-extrabold leading-[1.08] tracking-tight sm:text-4xl md:text-5xl">
-                {ro ? "Mentenanță și " : "Maintenance and "}
-                <span className="bg-gradient-to-r from-brand via-brand-3 to-brand-2 bg-clip-text text-transparent">
-                  {ro ? "colaborări lunare" : "monthly partnerships"}
-                </span>
+            <div className="mt-3 text-center sm:mt-5">
+              <h1 className="mx-auto max-w-3xl text-balance font-display text-[clamp(1.75rem,5vw,3rem)] font-extrabold leading-tight tracking-tight">
+                {ro ? "Abonamente pentru proiecte digitale" : "Subscriptions for digital projects"}
               </h1>
-              <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-foreground/75 md:text-lg">
+              <p className="mx-auto mt-3 max-w-xl text-pretty text-sm leading-relaxed text-foreground/75 md:text-base">
                 {ro
-                  ? "Compară planurile de mentenanță, SEO, Social Media Manager și Ads sau alege accesul la biblioteca de produse digitale AVYRON."
-                  : "Compare maintenance, SEO, Social Media Manager and Ads plans or choose access to the AVYRON digital product library."}
+                  ? "Ține site-ul, magazinul sau aplicația în formă. Alege sprijinul tehnic potrivit ori un plan pentru vizibilitate, social media și campanii. Vezi dinainte ce include fiecare opțiune și cât costă."
+                  : "Keep your website, store or app in good shape. Pick the technical support you need or a plan for visibility, social media and campaigns. See what each option includes and what it costs before you decide."}
               </p>
 
-              <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
                 <a
                   href="#comparatie"
-                  className="group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-brand to-brand-2 px-6 py-3 text-sm font-bold text-white shadow-elev transition-all duration-300 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/40"
+                  className="group inline-flex min-h-10 items-center gap-2 rounded-full bg-gradient-to-r from-brand to-brand-2 px-4 py-2 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/40 sm:px-5"
                 >
                   {ro ? "Compară abonamentele" : "Compare plans"}
-                  <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
+                  <ArrowRight className="size-4" aria-hidden />
                 </a>
-                <span className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-foreground/[0.04] px-4 py-2.5 text-sm backdrop-blur">
-                  <span className="text-foreground/60">{ro ? "de la" : "from"}</span>
-                  <strong className="font-display text-base tabular-nums">{primary(cheapest)}</strong>
-                  <span className="text-foreground/65">
-                    {converted ? `${ro ? "facturat" : "billed"} ` : "≈ "}{secondary(cheapest)}
-                  </span>
-                </span>
-                <CurrencySwitch />
+                <CurrencySwitch compact showDetails={false} className="[&_button]:min-h-8 [&_button]:min-w-11" />
               </div>
 
               {/* Sări direct la tipul tău de produs */}
-              <div className="mx-auto mt-6 grid max-w-3xl grid-cols-2 gap-2 sm:mt-8 sm:grid-cols-4">
+              <div className="mx-auto mt-5 flex max-w-4xl flex-wrap justify-center gap-1.5">
                 {displayCategories.map((category) => {
                   if (category === "developer") return (
-                    <a key="developer" href={`#${productPlansId}`} className="inline-flex items-center gap-2.5 rounded-2xl border border-brand/25 bg-brand/[0.06] px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-brand/10">
-                      <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-brand to-brand-2 text-white">
-                        <Boxes className="size-3.5" aria-hidden />
+                    <a key="developer" href={`#${productPlansId}`} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-brand/25 bg-brand/[0.06] px-2.5 py-1 text-[11px] font-semibold transition-colors hover:bg-brand/10">
+                      <span className="shrink-0 text-brand">
+                        <Boxes className="size-3" aria-hidden />
                       </span>
                       {productPlansTitle}
                     </a>
                   );
                   const Icon = CATEGORY_ICONS[category.icon];
-                  const min = Math.min(...category.plans.map((plan) => plan.priceCents));
                   return (
                     <a
                       key={category.key}
                       href={`#${sectionId(category.key)}`}
-                      className={`group inline-flex items-center gap-2.5 rounded-2xl border ${category.theme.border} bg-foreground/[0.03] px-3 py-2 text-left transition-all duration-300 hover:-translate-y-0.5 hover:bg-foreground/[0.07]`}
+                      className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border ${category.theme.border} bg-foreground/[0.03] px-2.5 py-1 text-[11px] font-semibold transition-colors hover:bg-foreground/[0.08]`}
                     >
-                      <span className={`grid size-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br ${category.theme.from} ${category.theme.to} text-white transition-transform duration-300 group-hover:scale-110`}>
-                        <Icon className="size-3.5" aria-hidden />
-                      </span>
-                      <span className="flex flex-col leading-tight">
-                        <span className="text-xs font-semibold">{category.copy[lang].title}</span>
-                        <span className="font-mono text-[10px] tabular-nums text-foreground/65">
-                          {ro ? "de la" : "from"} {primary(min)}
-                        </span>
-                      </span>
+                      <Icon className={`size-3 shrink-0 ${category.theme.text}`} aria-hidden />
+                      {category.copy[lang].title}
                     </a>
                   );
                 })}
 
               </div>
 
-              <dl className="mx-auto mt-9 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4">
+              <dl className="mx-auto mt-4 grid max-w-3xl grid-cols-2 gap-2 sm:mt-6 sm:grid-cols-4">
                 {stats.map((stat) => (
-                  <div key={stat.label} className="rounded-2xl border border-foreground/10 bg-foreground/[0.03] px-3 py-4 transition-colors hover:border-foreground/20">
+                  <div key={stat.label} className="rounded-xl border border-foreground/10 bg-foreground/[0.03] px-2.5 py-2 text-center">
                     <dt className="sr-only">{stat.label}</dt>
                     <dd>
-                      <span className="font-display text-2xl font-extrabold">{stat.value}</span>
+                      <span className="font-display text-lg font-extrabold tabular-nums">{stat.value}</span>
                       <span className="mt-1 block text-[11px] leading-tight text-foreground/70">{stat.label}</span>
                     </dd>
                   </div>
@@ -387,7 +370,7 @@ const MaintenancePartnerships = () => {
         </section>
 
         {/* Cum funcționează */}
-        <section id="cum-functioneaza" className="relative mx-auto max-w-6xl scroll-mt-28 px-4 py-9 sm:py-14">
+        <section id="cum-functioneaza" className="relative mx-auto max-w-6xl scroll-mt-28 px-4 py-6 sm:py-9">
           <div>
             <h2 className="text-center font-display text-2xl font-extrabold md:text-3xl">
               {ro ? "Cum funcționează" : "How it works"}
@@ -398,22 +381,12 @@ const MaintenancePartnerships = () => {
                   : "Four steps to compare plans and start working together, depending on the service you choose."}
             </p>
           </div>
-          <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {steps.map((step, index) => (
-              <li key={step.title} className="h-full">
-                <div className="group relative h-full overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-5 transition-all duration-300 hover:-translate-y-1 hover:border-brand/30">
-                  <span aria-hidden className="absolute -right-6 -top-6 size-20 rounded-full bg-brand/10 blur-2xl transition-opacity duration-500 group-hover:opacity-100 md:opacity-0" />
-                  <div className="relative flex items-center gap-3">
-                    <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-brand to-brand-2 text-white shadow-lg transition-transform duration-300 group-hover:scale-110">
-                      <step.icon className="size-5" aria-hidden />
-                    </span>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-foreground/65">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                  </div>
-                  <h3 className="relative mt-4 font-display font-bold">{step.title}</h3>
-                  <p className="relative mt-2 text-sm leading-relaxed text-foreground/70">{step.desc}</p>
-                </div>
+          <ol className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+            {steps.map((step) => (
+              <li key={step.en[0]} className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-3 text-center sm:p-4">
+                <step.icon className="mx-auto size-5 text-brand" aria-hidden />
+                <h3 className="mt-2 font-display text-sm font-bold">{step[lang][0]}</h3>
+                <p className="mt-1 text-xs leading-snug text-foreground/75 sm:text-sm">{step[lang][1]}</p>
               </li>
             ))}
           </ol>
@@ -422,7 +395,7 @@ const MaintenancePartnerships = () => {
         {/* Abonamente pe tip de produs */}
         {displayCategories.map((category) => {
           if (category === "developer") return (
-            <section key="developer" id={productPlansId} aria-labelledby="product-plans-title" className="relative mx-auto max-w-6xl scroll-mt-24 px-4 py-10 sm:py-12">
+            <section key="developer" id={productPlansId} aria-labelledby="product-plans-title" className="relative mx-auto max-w-6xl scroll-mt-24 px-4 py-6 sm:py-9">
               <div className="rounded-3xl border border-brand/20 bg-gradient-to-br from-brand/[0.08] to-card p-4 sm:p-7">
                 <h2 id="product-plans-title" className="text-center font-display text-2xl font-extrabold md:text-3xl">{productPlansTitle}</h2>
                 <p className="mx-auto mt-2 max-w-xl text-center text-sm leading-relaxed text-foreground/75">
@@ -440,47 +413,18 @@ const MaintenancePartnerships = () => {
           );
           const Icon = CATEGORY_ICONS[category.icon];
           const copy = category.copy[lang];
-          const min = Math.min(...category.plans.map((plan) => plan.priceCents));
-          const max = Math.max(...category.plans.map((plan) => plan.priceCents));
-          const topPlan = category.plans[category.plans.length - 1];
-          const highlights = topPlan.specs.slice(0, 3);
           return (
             <div key={category.key}>
-              <section id={sectionId(category.key)} className="relative scroll-mt-24 overflow-hidden py-9 sm:py-14">
+              <section id={sectionId(category.key)} className="relative scroll-mt-24 overflow-hidden py-6 sm:py-9">
                 <SectionBackdrop theme={category.theme} />
                 <div className="relative mx-auto max-w-6xl px-4">
                   <div className="text-center">
-                    <span className={`inline-flex items-center gap-2 rounded-full border ${category.theme.border} bg-foreground/[0.04] px-3 py-1 text-[10px] uppercase tracking-[0.22em] ${category.theme.text}`}>
-                      <Icon className="size-3.5" aria-hidden />
-                      {copy.kicker}
-                    </span>
-                    <h2 className="mt-4 font-display text-2xl font-extrabold md:text-3xl">{copy.title}</h2>
-                    <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-foreground/75 md:text-base">{copy.lead}</p>
-
-                    <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-[11px]">
-                      <span className={`inline-flex items-center gap-1.5 rounded-full border ${category.theme.border} bg-foreground/[0.05] px-3 py-1.5 font-semibold tabular-nums ${category.theme.text}`}>
-                        {primary(min)} – {category.plans.some(plan => plan.startingAt) ? (ro ? "de la " : "from ") : ""}{primary(max)} / {ro ? "lună" : "mo"}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/12 bg-foreground/[0.03] px-3 py-1.5 tabular-nums text-foreground/60">
-                        {converted ? `${ro ? "facturat" : "billed"} ` : "≈ "}{secondary(min)} – {secondary(max)}
-                      </span>
-                    </div>
-
-                    <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] text-foreground/70">
-                      {highlights.map((spec) => (
-                        <span key={spec.key} className="inline-flex items-center gap-1.5">
-                          <span aria-hidden className={`size-1 rounded-full bg-gradient-to-br ${category.theme.from} ${category.theme.to}`} />
-                          {ro ? spec.ro : spec.en}
-                        </span>
-                      ))}
-                      <span className="inline-flex items-center gap-1.5">
-                        <Clock className="size-3" aria-hidden />
-                        {category.plans.length} {ro ? "trepte" : "tiers"}
-                      </span>
-                    </div>
+                    <Icon className={`mx-auto size-5 ${category.theme.text}`} aria-hidden />
+                    <h2 className="mt-1.5 font-display text-2xl font-extrabold md:text-3xl">{copy.title}</h2>
+                    <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-foreground/75">{copy.lead}</p>
                   </div>
 
-                  <div className="mt-9">
+                  <div className="mt-3 sm:mt-4">
                     <PlanCarousel
                       category={category}
                       prices={{ primary, secondary, converted }}
@@ -492,7 +436,7 @@ const MaintenancePartnerships = () => {
                   </div>
 
                   <div>
-                    <p className="mx-auto mt-6 flex max-w-2xl items-start justify-center gap-2 text-center text-xs leading-relaxed text-foreground/70">
+                    <p className="mx-auto mt-3 flex max-w-2xl items-start justify-center gap-2 text-center text-xs leading-relaxed text-foreground/70">
                       <Check className={`mt-0.5 size-3.5 shrink-0 ${category.theme.text}`} aria-hidden />
                       <span>{copy.note}</span>
                     </p>
@@ -507,84 +451,55 @@ const MaintenancePartnerships = () => {
 
 
 
-        <section id="comparatie" aria-labelledby="comparison-title" className="relative mx-auto max-w-6xl scroll-mt-28 px-4 py-9 sm:py-14">
+        <section id="comparatie" aria-labelledby="comparison-title" className="relative mx-auto max-w-6xl scroll-mt-28 px-4 py-6 sm:py-9">
           <h2 id="comparison-title" className="text-center font-display text-2xl font-extrabold md:text-3xl">
-            {ro ? "Toate abonamentele, dintr-o privire" : "Every plan, at a glance"}
+            {ro ? "Compară tarifele abonamentelor" : "Compare subscription prices"}
           </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-center text-sm text-foreground/70 md:text-base">
+          <p className="mx-auto mt-2 max-w-2xl text-center text-sm text-foreground/75">
             {ro
-              ? "Serviciile au tarife lunare, iar produsele digitale au acces gratuit și planuri anuale. Tarifele SEO și Ads se confirmă prin propunere."
-              : "Service prices are monthly. Digital products have free access and annual plans. SEO and Ads prices are confirmed in a proposal."}
+              ? "Tarife pe lună pentru servicii și pe an pentru planurile Developer/Agenție. Pentru SEO și Ads, confirmăm oferta înainte de începerea colaborării."
+              : "Service prices are monthly. Developer and agency plans are yearly. We confirm SEO and Ads pricing in a proposal before work starts."}
           </p>
-          <div className="mt-6 overflow-hidden rounded-2xl border border-foreground/10 bg-card sm:mt-8 sm:rounded-3xl">
-            <table role="table" className="block w-full text-sm sm:table sm:table-fixed sm:border-collapse">
-              <caption className="sr-only">
-                {ro ? "Comparație între abonamentele lunare și planurile pentru dezvoltatori și agenții" : "Comparison of monthly service plans and developer and agency plans"}
-              </caption>
-              <thead role="rowgroup" className="hidden bg-foreground/[0.04] sm:table-header-group">
-                <tr role="row" className="text-left">
-                  <th scope="col" role="columnheader" className="w-[31%] px-4 py-3 font-display text-xs font-bold">{ro ? "Categorie" : "Category"}</th>
-                  {[1, 2, 3].map(tier => (
-                    <th key={tier} scope="col" role="columnheader" className="px-4 py-3 font-display text-xs font-bold">
-                      {ro ? "Nivel" : "Tier"} {tier}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody role="rowgroup" className="block sm:table-row-group">
-                {displayCategories.map(category => {
-                  if (category === "developer") return (
-                    <tr key="developer" role="row" className="grid grid-cols-3 bg-brand/[0.06] sm:table-row">
-                      <th scope="row" role="rowheader" className="col-span-3 bg-brand/[0.07] px-3 py-2 text-left text-xs font-semibold sm:bg-transparent sm:px-4 sm:py-3 sm:text-sm">
-                        <a href={`#${productPlansId}`} className="inline-flex items-center gap-2 hover:underline">
-                          <span className="grid size-6 shrink-0 place-items-center rounded-md bg-gradient-to-br from-brand to-brand-2 text-white sm:size-7">
-                            <Boxes className="size-3.5" aria-hidden />
-                          </span>
-                          {productPlansTitle}
-                        </a>
-                      </th>
-                      {productPlans.map(plan => (
-                        <td key={plan.id} role="cell" className="min-w-0 border-l border-foreground/10 p-2 text-xs first-of-type:border-l-0 sm:border-l-0 sm:px-4 sm:py-3 sm:text-sm">
-                          <span className="block break-words text-[11px] font-medium leading-tight text-foreground/75">{plan.name}</span>
-                          <span className="mt-1 block font-display font-bold leading-tight tabular-nums">{productPrice(plan.priceRon)}</span>
-                          {plan.priceEur > 0 && <span className="mt-1 block text-[10px] leading-tight tabular-nums text-foreground/70">{productEuroPrice(plan.priceEur)}</span>}
-                        </td>
-                      ))}
-                    </tr>
-                  );
-                  const Icon = CATEGORY_ICONS[category.icon];
-                  return (
-                    <tr key={category.key} role="row" className="grid grid-cols-3 border-b border-foreground/10 sm:table-row">
-                      <th scope="row" role="rowheader" className="col-span-3 bg-foreground/[0.035] px-3 py-2 text-left text-xs font-semibold sm:bg-transparent sm:px-4 sm:py-3 sm:text-sm">
-                        <a href={`#${sectionId(category.key)}`} className="inline-flex items-center gap-2 hover:underline">
-                          <span className={`grid size-6 shrink-0 place-items-center rounded-md bg-gradient-to-br ${category.theme.from} ${category.theme.to} text-white sm:size-7`}>
-                            <Icon className="size-3.5" aria-hidden />
-                          </span>
-                          {category.copy[lang].title}
-                        </a>
-                      </th>
-                      {(["plus", "pro", "proactiv"] as const).map(tier => {
-                        const plan = category.plans.find(item => item.tier === tier);
-                        if (!plan) return <td key={tier} className="p-2 text-muted-foreground" aria-label={ro ? "Indisponibil" : "Unavailable"}>—</td>;
-                        return <td key={plan.key} role="cell" className="min-w-0 border-l border-foreground/10 p-2 text-xs first-of-type:border-l-0 sm:border-l-0 sm:px-4 sm:py-3 sm:text-sm">
-                          <span className="block break-words text-[11px] font-medium leading-tight text-foreground/75">{plan.name}</span>
-                          <span className="mt-1 block font-display font-bold leading-tight tabular-nums">{plan.startingAt ? (ro ? "de la " : "from ") : ""}{primary(plan.priceCents)}</span>
-                          <span className="mt-1 block text-[10px] leading-tight text-foreground/70">
-                            {converted ? `${ro ? "facturat" : "billed"} ` : "≈ "}{secondary(plan.priceCents)}
-                          </span>
-                        </td>;
-                      })}
-                    </tr>
-                  );
-                })}
+          <PlanComparisonTable
+            caption={ro ? "Tarife lunare și planuri Developer/Agenție" : "Monthly service prices and developer and agency plans"}
+            categoryLabel={ro ? "Categorie" : "Category"}
+            tiers={tierLabels}
+            rows={[
+              ...serviceComparisonRows(false),
+              {
+                id: productPlansId,
+                title: productPlansTitle,
+                icon: <Boxes className="size-3.5 shrink-0 text-brand" aria-hidden />,
+                cells: productPlans.map(plan => ({
+                  name: plan.name,
+                  price: productPrice(plan.priceRon),
+                  secondary: plan.priceEur > 0 ? productEuroPrice(plan.priceEur) : undefined,
+                })),
+              },
+            ]}
+          />
 
-              </tbody>
-            </table>
-          </div>
+          <h3 id="comparatie-anuala" className="mt-6 scroll-mt-24 text-center font-display text-xl font-extrabold sm:mt-8">
+            {ro ? `Mentenanță anuală cu ${ANNUAL_DISCOUNT_PERCENT}% reducere` : `Annual maintenance at ${ANNUAL_DISCOUNT_PERCENT}% off`}
+          </h3>
+          <p className="mx-auto mt-2 max-w-xl text-center text-sm text-foreground/75">
+            {ro
+              ? "Total pentru 12 luni, cu reducerea inclusă, la abonamentele eligibile. Plătești o singură dată pe an."
+              : "The discounted 12-month total for eligible plans, paid once a year."}
+          </p>
+          <PlanComparisonTable
+            caption={ro ? "Tarife anuale de mentenanță cu reducerea inclusă" : "Annual maintenance prices after discount"}
+            categoryLabel={ro ? "Categorie" : "Category"}
+            tiers={tierLabels}
+            rows={serviceComparisonRows(true)}
+          />
+          {converted && <p className="mt-2 text-center text-xs text-foreground/70">
+            {ro ? "Sumele în euro sunt estimative. Facturarea se face în lei." : "EUR prices are estimates. Invoices are issued in RON."}
+          </p>}
         </section>
 
         {/* Ce facem lună de lună */}
-        <section id="mentenanta-lunara" className="relative mx-auto max-w-6xl scroll-mt-28 px-4 pb-9 sm:pb-14">
+        <section id="mentenanta-lunara" className="relative mx-auto max-w-6xl scroll-mt-28 px-4 py-4 sm:py-6">
           <div>
             <h2 className="text-center font-display text-2xl font-extrabold md:text-3xl">
               {ro ? "Ce facem lună de lună" : "What we do every month"}
@@ -595,23 +510,19 @@ const MaintenancePartnerships = () => {
                 : "Checks, frequency and response times depend on your product and plan."}
             </p>
           </div>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-3">
             {pillars.map((pillar) => (
-              <article key={pillar.en[0]} className="h-full">
-                <div className="h-full rounded-2xl border border-foreground/10 bg-gradient-to-br from-brand/[0.07] to-foreground/[0.02] p-5 transition-colors hover:border-brand/30">
-                  <div className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-brand to-brand-2 text-white shadow-lg transition-transform duration-300 group-hover:scale-110">
-                    <pillar.icon className="size-5" aria-hidden />
-                  </div>
-                  <h3 className="mt-4 font-display font-bold">{pillar[lang][0]}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-foreground/70">{pillar[lang][1]}</p>
-                </div>
+              <article key={pillar.en[0]} className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-2.5 text-center last:col-span-2 sm:p-3 lg:last:col-span-1">
+                <pillar.icon className="mx-auto size-4 text-brand" aria-hidden />
+                <h3 className="mt-1 font-display text-sm font-bold leading-tight">{pillar[lang][0]}</h3>
+                <p className="mt-1 text-xs leading-snug text-foreground/75">{pillar[lang][1]}</p>
               </article>
             ))}
           </div>
         </section>
 
         {/* Facturare și plată */}
-        <section id="facturare" className="relative scroll-mt-28 overflow-hidden py-9 sm:py-14">
+        <section id="facturare" className="relative scroll-mt-28 overflow-hidden py-5 sm:py-7">
           <div aria-hidden className="pointer-events-none absolute inset-0">
             <div className="absolute left-1/2 top-0 size-[36rem] -translate-x-1/2 rounded-full bg-brand/10 blur-3xl" />
           </div>
@@ -626,38 +537,35 @@ const MaintenancePartnerships = () => {
                   : "The terms below describe maintenance. For SEO and Ads, we confirm price and deliverables in a proposal; media spend is paid separately."}
               </p>
             </div>
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
               {billing.map((item) => (
-                <article key={item.title} className="h-full">
-                  <div className="h-full rounded-2xl border border-foreground/10 bg-gradient-to-br from-brand/[0.07] to-foreground/[0.02] p-5 transition-colors hover:border-brand/30">
-                    <div className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-brand-2 to-brand text-white shadow-lg transition-transform duration-300 group-hover:scale-110">
-                      <item.icon className="size-5" aria-hidden />
-                    </div>
-                    <h3 className="mt-4 font-display font-bold">{item.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-foreground/70">{item.desc}</p>
-                  </div>
+                <article key={item.en[0]} className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-2.5 text-center sm:p-3">
+                  <item.icon className="mx-auto size-4 text-brand" aria-hidden />
+                  <h3 className="mt-1 font-display text-sm font-bold leading-tight">{item[lang][0]}</h3>
+                  <p className="mt-1 text-xs leading-snug text-foreground/75">{item[lang][1]}</p>
                 </article>
               ))}
             </div>
-            <div>
-              <div className="mt-6">
-                <PaymentMethods compact />
-              </div>
-            </div>
+            <details className="mx-auto mt-3 max-w-3xl rounded-xl border border-foreground/10 bg-foreground/[0.03] text-center">
+              <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">
+                {ro ? "Modalități de plată și documente" : "Payment methods and documents"}
+              </summary>
+              <PaymentMethods compact />
+            </details>
           </div>
         </section>
 
         {/* FAQ */}
-        <section id="faq" className="relative mx-auto max-w-3xl scroll-mt-28 px-4 py-9 sm:py-12">
+        <section id="faq" className="relative mx-auto max-w-3xl scroll-mt-28 px-4 py-6 sm:py-8">
           <div>
             <h2 className="text-center font-display text-2xl font-extrabold md:text-3xl">
               {ro ? "Întrebări frecvente" : "Frequently asked questions"}
             </h2>
           </div>
-          <div className="mt-7 space-y-3">
+          <div className="mt-3 space-y-1.5">
             {faq.map((item) => (
               <div key={item.q}>
-                <details className="group rounded-2xl border border-foreground/10 bg-foreground/[0.03] px-5 py-4 transition-colors hover:border-foreground/20 open:border-brand/25">
+                <details className="group rounded-xl border border-foreground/10 bg-foreground/[0.03] px-3 py-2 transition-colors hover:border-foreground/20 open:border-brand/25">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold">
                     <span>{item.q}</span>
                     <span
@@ -675,8 +583,8 @@ const MaintenancePartnerships = () => {
         </section>
 
         {/* CTA final */}
-        <section id="contact" className="mx-auto max-w-4xl scroll-mt-28 px-4 pb-16">
-          <div className="relative scroll-mt-28 overflow-hidden rounded-3xl border border-brand/25 bg-gradient-to-br from-foreground/[0.07] to-transparent p-8 text-center md:p-10">
+        <section id="contact" className="mx-auto max-w-4xl scroll-mt-28 px-4 pb-7 sm:pb-10">
+          <div className="relative scroll-mt-28 overflow-hidden rounded-3xl border border-brand/25 bg-gradient-to-br from-foreground/[0.07] to-transparent p-4 text-center sm:p-6">
             <div aria-hidden className="absolute -top-24 left-1/2 size-72 -translate-x-1/2 rounded-full bg-brand/15 blur-3xl" />
             <div className="relative">
               <span className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-[10px] uppercase tracking-[0.22em] text-brand">
@@ -684,12 +592,12 @@ const MaintenancePartnerships = () => {
                 {ro ? "Evaluare gratuită" : "Free evaluation"}
               </span>
               <h2 className="mt-4 font-display text-2xl font-extrabold md:text-3xl">
-                {ro ? "Nu ești sigur ce treaptă ți se potrivește?" : "Not sure which tier fits you?"}
+                {ro ? "Alegem împreună planul potrivit" : "Find the right plan with us"}
               </h2>
               <p className="mx-auto mt-3 max-w-xl text-sm text-foreground/70 md:text-base">
                 {ro
-                  ? "Îți evaluăm gratuit produsul actual și îți recomandăm treapta potrivită. Dacă nu ai nevoie de abonament, îți spunem și asta."
-                  : "We evaluate your current product for free and recommend the right tier. If you don't need a plan at all, we'll tell you that too."}
+                  ? "Spune-ne ce vrei să întreții sau să îmbunătățești. Evaluăm proiectul și îți recomandăm o opțiune potrivită."
+                  : "Tell us what you want to maintain or improve. We’ll review your project and recommend a suitable option."}
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <a
@@ -718,12 +626,6 @@ const MaintenancePartnerships = () => {
                   {ro ? "Vezi serviciile" : "See the services"}
                 </Link>
               </div>
-              <p className="mt-5 inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[11px] text-foreground/65">
-                <Clock className="size-3" aria-hidden />
-                {ro ? "Răspundem în maximum 24 de ore" : "We reply within 24 hours"}
-                <span aria-hidden>·</span>
-                {ro ? `Abonamente de la ${primary(cheapest)} pe lună` : `Plans from ${primary(cheapest)} per month`}
-              </p>
             </div>
           </div>
         </section>

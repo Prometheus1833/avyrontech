@@ -48,6 +48,9 @@ test("plan details stay stable on mobile, restore focus and reopen from an auth 
   const details = page.getByRole("region", { name: "Site de prezentare — Plus" });
   await expect(details).toBeFocused();
   await expect(details.getByText("Specificații", { exact: true })).toBeVisible();
+  await expect(details.locator("dt").first()).toHaveText("Timp alocat proiectului");
+  await expect(details.locator("dd").first()).toHaveText("120 min/lună");
+  await expect(details.getByText("Timp alocat proiectului · 120 min/lună", { exact: true })).toBeVisible();
   await details.getByRole("button", { name: "Închide detaliile" }).click();
   await expect(plus).toBeFocused();
   await expect(details).toHaveCount(0);
@@ -65,7 +68,7 @@ test("the monthly work and prices are visible in prerendered English content", a
     await expect(page.getByRole("heading", { name: "What we do every month" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Integrations and data flows" })).toBeVisible();
     await expect(page.getByTestId("plan-carousel-site").locator(":scope > li")).toHaveCount(3);
-    const comparison = page.getByRole("table");
+    const comparison = page.getByRole("table", { name: "Monthly service prices and developer and agency plans" });
     await expect(comparison.getByRole("cell", { name: /AVY Partener Free.*Free/ })).toBeVisible();
     await expect(comparison.getByRole("cell", { name: /AVY Partener Pro.*270 RON\/year/ })).toBeVisible();
     await expect(comparison.getByRole("cell", { name: /Avy Partner Max.*520 RON\/year/ })).toBeVisible();
@@ -85,7 +88,18 @@ test("the three digital product plans stay in sync with the catalogue on mobile"
   }] } }));
   await page.goto(path);
   const productPlans = page.getByRole("region", { name: "Developer/Agenție Abonament" });
-  const comparison = page.getByRole("table");
+  const comparison = page.getByRole("table", { name: "Tarife lunare și planuri Developer/Agenție" });
+  const annual = page.getByRole("table", { name: "Tarife anuale de mentenanță cu reducerea inclusă" });
+  const annualSite = annual.getByRole("row").filter({ hasText: "Site de prezentare" });
+  const annualShop = annual.getByRole("row").filter({ hasText: "Magazin online" });
+  await expect(annualSite.getByRole("cell").first()).toContainText("480 RON");
+  await expect(annualShop.getByRole("cell").first()).toContainText(/1[.\s]?920 RON/);
+  await expect(annual.getByRole("rowheader")).toHaveCount(5);
+  await expect(annual).not.toContainText(/Social Media Manager|Ads Start|Developer/);
+  const hero = page.locator("#prezentare");
+  await expect(hero.getByRole("heading", { level: 1 })).toHaveText("Abonamente pentru proiecte digitale");
+  await expect(hero).not.toContainText(/de la|facturat/i);
+  await expect(hero.getByRole("button", { name: /Schimbă moneda/ })).toHaveCount(1);
   await expect(productPlans.getByRole("heading", { level: 3 })).toHaveCount(3);
   await expect(productPlans.getByText("280 lei/an", { exact: true })).toBeVisible();
   await expect(comparison.getByRole("cell", { name: /AVY Partener Pro.*280 lei\/an.*55 €\/an/ })).toBeVisible();
@@ -96,7 +110,7 @@ test("the three digital product plans stay in sync with the catalogue on mobile"
   const sections = page.locator("main section[id^='abonamente-']");
   expect(await sections.evaluateAll(nodes => nodes.map(node => node.id))).toEqual([
     "abonamente-site", "abonamente-shop", "abonamente-blog", "abonamente-app", "abonamente-seo",
-    "abonamente-social", "abonamente-ads", "abonamente-produse-digitale", "abonamente-ai",
+    "abonamente-social", "abonamente-ads", "abonamente-ai", "abonamente-produse-digitale",
   ]);
   const social = page.getByTestId("plan-carousel-social");
   await expect(social.locator(":scope > li")).toHaveCount(3);

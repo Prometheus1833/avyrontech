@@ -180,8 +180,9 @@ for (const service of pages) {
       await expect(page.locator(".growth-pricing")).toContainText("690 lei");
       await expect(page.locator(".growth-pricing")).toContainText("550 lei");
     } else {
-      await expect(page.locator(".growth-pricing")).toContainText("990 lei");
-      await expect(page.locator(".growth-pricing")).toContainText("de la 2.990 lei");
+      await expect(page.locator(".growth-pricing")).toContainText("495 lei");
+      await expect(page.locator(".growth-pricing")).toContainText("845 lei");
+      await expect(page.locator(".growth-pricing")).toContainText("de la 1.495 lei");
     }
     await expect(page.locator('[data-service-intro]')).toHaveCount(0);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://avyron.ro" + service.path);
@@ -217,9 +218,9 @@ test("English service pages retain translated offers and reciprocal language met
       await expect(page.locator(".growth-pricing")).toContainText("free");
       await expect(page.locator(".growth-one-time-list")).toContainText("1,290 RON");
     } else {
-      await expect(page.locator(".growth-pricing")).toContainText("990 RON");
-      await expect(page.locator(".growth-pricing")).toContainText("from 2,990 RON");
-      await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /1,690 RON\/month/);
+      await expect(page.locator(".growth-pricing")).toContainText("495 RON");
+      await expect(page.locator(".growth-pricing")).toContainText("from 1,495 RON");
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Media spend is separate/);
     }
   }
 });
@@ -231,6 +232,6 @@ test("SEO and Ads plans appear in the subscription catalog", async ({ page }) =>
   await expect(page.locator("#abonamente-seo")).toContainText("Essential");
   await expect(page.locator("#abonamente-seo")).toContainText("2.490 RON");
   await expect(page.locator("#abonamente-ads")).toContainText("Ads Performance");
-  await expect(page.locator("#abonamente-ads")).toContainText("de la 2.990 RON");
+  await expect(page.locator("#abonamente-ads")).toContainText("de la 1.495 RON");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

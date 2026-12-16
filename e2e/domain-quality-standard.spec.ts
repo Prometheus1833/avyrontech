@@ -72,6 +72,9 @@ for (const width of [320, 1440])
         });
       });
       await expect(section).toHaveAttribute("data-quality-progress", "100");
+      const intro = await section.locator(".avy-quality-intro").boundingBox();
+      const carousel = await section.locator(".avy-quality-viewport").boundingBox();
+      expect(carousel!.y).toBeCloseTo(intro!.y + intro!.height, 0);
       await expect(section.locator("article")).toHaveCount(5);
       await expect(section.locator(".avy-quality-ring")).toHaveCount(5);
       for (const ring of await section.locator(".avy-quality-ring").all()) {
@@ -118,7 +121,7 @@ for (const width of [320, 1440])
         path: info.outputPath(`quality-${language}-${width}.png`),
       });
     });
-test("quality carousel is separate from the description and responds to drag and keyboard", async ({ page }) => {
+test("quality carousel sits flush with its description and responds to drag and keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto("/#avyron-quality-standard");
   await expect(page.locator("main")).toHaveAttribute("data-anchor-ready", "true", { timeout: 15000 });
@@ -127,7 +130,7 @@ test("quality carousel is separate from the description and responds to drag and
   const lane = section.locator(".avy-quality-viewport");
   await expect(intro.locator(".avy-quality-viewport")).toHaveCount(0);
   const [header, track] = await Promise.all([intro.boundingBox(), lane.boundingBox()]);
-  expect(track!.y).toBeGreaterThan(header!.y + header!.height);
+  expect(track!.y).toBeCloseTo(header!.y + header!.height, 0);
   expect(track!.x + track!.width).toBeLessThanOrEqual(390);
   await expect(lane.getByRole("button")).toHaveCount(0);
   await expect(lane).toHaveAttribute("data-carousel-ready", "true");

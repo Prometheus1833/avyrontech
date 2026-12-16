@@ -1,12 +1,12 @@
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { BookOpen, Handshake, Search, Wrench } from "lucide-react";
+import { BookOpen, Search, Wrench } from "lucide-react";
 import Nav, { type NavLinkDef } from "@/components/site/Nav";
 import Footer from "@/components/site/Footer";
 import type { Lang } from "@/i18n/translations";
 import { detectTier, finePointer, reducedMotion } from "../lib/capability";
-import { faqPath, guidePath, homePath, typePath } from "../lib/paths";
+import { guidePath, homePath, typePath } from "../lib/paths";
 import CartDrawer from "./CartDrawer";
 import PageBackLink from "@/components/site/PageBackLink";
 import ProductLocaleSwitcher from "./ProductLocaleSwitcher";
@@ -166,14 +166,7 @@ export default function Shell({ lang, children }: { lang: Lang; children: ReactN
               <span className="pa-mono hidden sm:inline">{finePointer() ? "⌘K" : ro ? "Caută" : "Search"}</span>
             </button>
 
-            <Link
-              to={faqPath(lang)}
-              className="pa-glass inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11.5px] text-muted-foreground transition hover:text-foreground"
-              aria-label={ro ? "Întrebări frecvente despre produsele Avyron" : "Frequently asked questions about Avyron products"}
-            >
-              <Handshake className="size-3.5" aria-hidden />
-              <span className="hidden sm:inline">{ro ? "Întrebări" : "FAQ"}</span>
-            </Link>
+
           </span>
         </div>
         {children}

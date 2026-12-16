@@ -36,6 +36,48 @@ test("all localized directories expose eleven tools and reciprocal language link
   }
 });
 
+test("mobile navigation, search and tool return reuse the directory", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 750 });
+  await page.addInitScript(() => {
+    Object.defineProperty(AbortSignal, "timeout", { value: undefined, configurable: true });
+  });
+  let directoryRequests = 0;
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/produse/tools") directoryRequests++;
+  });
+
+  const published = page.waitForResponse("**/api/produse/tools");
+  await page.goto("/unelte");
+  await published;
+  const catalogue = page.locator("main");
+  await expect(catalogue.getByRole("heading", { level: 1 })).toHaveText("Unelte AVYRON");
+  const back = catalogue.getByRole("link", { name: "Înapoi" });
+  await expect(back).toHaveAttribute("href", "/");
+  await expect(page.locator("button.avy-chat-launcher")).toBeVisible();
+  await back.click({ trial: true });
+  await expect(catalogue.getByRole("navigation", { name: "Categorii de unelte" }).getByRole("link")).toHaveCount(3);
+
+  await page.locator(".tool-language-menu summary").click();
+  await expect(page.getByRole("link", { name: "English", exact: true })).toHaveAttribute("href", "/en/tools");
+  await page.locator(".tool-language-menu summary").click();
+
+  const search = catalogue.getByRole("searchbox", { name: "Caută o unealtă" });
+  await search.fill(" neverlisted ");
+  await expect(catalogue.getByRole("status")).toContainText("Nicio unealtă găsită");
+  await catalogue.getByRole("button", { name: "Șterge căutarea" }).click();
+  await expect(search).toBeFocused();
+  await expect(catalogue.locator("article")).toHaveCount(11);
+  await search.fill("verificator contrast");
+  await expect(catalogue.getByRole("status")).toContainText("Rezultate găsite: 1");
+  await search.fill("tva");
+  await expect(catalogue.locator("article")).toHaveCount(1);
+  await catalogue.getByRole("link", { name: /calculator de tva/i }).click();
+  await expect(page.locator("main h1")).toHaveText(/TVA/);
+  await page.locator("main").getByRole("link", { name: "Unelte", exact: true }).click();
+  await expect(catalogue.locator("article")).toHaveCount(11);
+  expect(directoryRequests).toBe(1);
+});
+
 test("directory consumes the published OS inventory and hides an archived tool", async ({
   page,
 }) => {

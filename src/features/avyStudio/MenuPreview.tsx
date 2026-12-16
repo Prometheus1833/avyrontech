@@ -1,6 +1,7 @@
 import { useMemo, useState, useRef, type CSSProperties } from "react";
-import { menuArtwork, menuCover } from "@/shared/menuArtwork";
+import { menuPrintPages } from "@/shared/menuArtwork";
 import { menuFormats, isMenuFormat } from "@/shared/menuFormats";
+import { menuText } from "@/shared/menuComposition";
 import "./menuPreview.css";
 
 export default function MenuPreview({
@@ -12,32 +13,25 @@ export default function MenuPreview({
 }) {
   const [angle, setAngle] = useState(-14);
   const [page, setPage] = useState(0);
-  const pages = useMemo(() => menuArtwork(fields, en), [fields, en]);
+  const pages = useMemo(() => menuPrintPages(fields, en), [fields, en]);
   const index = Math.min(page, pages.length - 1);
   const format = isMenuFormat(fields.menuFormat) ? fields.menuFormat : "sheet";
   const drag = useRef<{ x: number; angle: number } | null>(null);
   const book = format === "book";
+  const front = pages.findIndex(entry => entry.kind === "front");
+  const back = pages.findIndex(entry => entry.kind === "back");
   const title = fields.name || (en ? "Your menu" : "Meniul tău");
   const [, , w, h] = menuFormats[format];
+  const pageLabel = (i: number) => pages[i].kind === "front" ? (en ? "Front cover" : "Copertă față")
+    : pages[i].kind === "back" ? (en ? "Back cover" : "Copertă verso")
+    : (en ? "Content page" : "Pagină de conținut") + " " + (i + (front >= 0 ? 0 : 1));
   const art = (i: number) => (
     <img
       width={w}
       height={h}
       draggable={false}
-      src={"data:image/svg+xml;charset=utf-8," + encodeURIComponent(pages[i])}
-      alt={title}
-    />
-  );
-  const cover = (
-    <img
-      width={w}
-      height={h}
-      draggable={false}
-      src={
-        "data:image/svg+xml;charset=utf-8," +
-        encodeURIComponent(menuCover(title, w, h))
-      }
-      alt=""
+      src={"data:image/svg+xml;charset=utf-8," + encodeURIComponent(pages[i].svg)}
+      alt={title + " · " + pageLabel(i)}
     />
   );
   return (
@@ -50,6 +44,8 @@ export default function MenuPreview({
       <div
         className="menu-stage"
         data-format={format}
+        data-menu-page={pages[index].kind}
+        data-menu-side={Math.abs(angle) > 90 ? "back" : "front"}
         onPointerDown={(e) => {
           drag.current = { x: e.clientX, angle };
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -81,17 +77,17 @@ export default function MenuPreview({
             { "--angle": angle + "deg", "--ratio": w / h } as CSSProperties
           }
         >
-          {book && (
+          {book && pages[index].kind === "content" && front >= 0 && (
             <div className="menu-leaf">
               <div className="menu-leaf-inside">
-                {index > 0 ? art(index - 1) : cover}
+                {art(Math.max(0, index - 1))}
               </div>
-              <div className="menu-leaf-cover">{cover}</div>
+              <div className="menu-leaf-cover">{art(front)}</div>
             </div>
           )}
           <div className="menu-face">{art(index)}</div>
           <div className="menu-back">
-            {format === "stand" ? art(index) : book ? cover : null}
+            {format === "stand" ? art(index) : book && back >= 0 ? art(back) : book && front >= 0 ? art(front) : null}
           </div>
           {format === "banner" && (
             <>
@@ -127,14 +123,12 @@ export default function MenuPreview({
               onChange={(e) => setPage(+e.target.value)}
             >
               {pages.map((_, i) => (
-                <option key={i} value={i}>
-                  {i + 1} / {pages.length}
-                </option>
+                <option key={i} value={i}>{pageLabel(i)}</option>
               ))}
             </select>
           </label>
         )}
-        <p className="sr-only">{fields.lines}</p>
+        <p className="sr-only">{menuText(fields, en)}</p>
       </div>
     </aside>
   );
