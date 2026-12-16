@@ -59,10 +59,9 @@ export default function MenuSetup({
             value={fields.menuModel ?? ""}
             onChange={(event) => {
               const i = event.target.value;
-              onChange({
-                ...fields,
-                ...menuModelFields(activity, Number(i), en),
-              });
+              const next = { ...fields, ...menuModelFields(activity, Number(i), en) };
+              delete next.menuComposition;
+              onChange(next);
             }}
           >
             <option value="" disabled>

@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { exportPresets } from "@/features/avyStudio/exportPresets";
+import { completeMenuComposition } from "@/shared/menuComposition";
 import { designOptionKeys } from "@/shared/studioDesignOptions";
 import { validCardLink, validCardContact } from "@/shared/cardTemplates";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -82,6 +83,10 @@ export default function GuestDigitalPurchase({
         setError(en ? "Complete your name, company, email and phone in the card designer." : "Completează numele, compania, e-mailul și telefonul în configuratorul cărții de vizită.");
         return;
       }
+    }
+    if (item === "meniu-digital" && !completeMenuComposition(fields)) {
+      setError(en ? "Enter a name and a price for every item on every menu page." : "Completează denumirea și prețul fiecărei poziții, pe toate paginile meniului.");
+      return;
     }
     if (offer.assisted) fields.brief = String(data.get("brief") ?? "").trim();
     const whatsapp =

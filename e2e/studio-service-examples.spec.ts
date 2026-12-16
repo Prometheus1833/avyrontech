@@ -6,7 +6,7 @@ import {
 
 for (const lang of ["ro", "en"] as const) {
   test(
-    "service artwork and public example access in " + lang,
+    "service artwork without the creative-direction panel in " + lang,
     async ({ page }) => {
       test.setTimeout(240_000);
       // This journey exercises the signed-out public UI in a local preview.
@@ -37,22 +37,7 @@ for (const lang of ["ro", "en"] as const) {
             { message: path },
           )
           .toBeGreaterThan(0);
-        const idea = page.getByText(
-          lang === "ro"
-            ? "Direcție creativă cu AI"
-            : "AI creative direction",
-          { exact: true },
-        );
-        await idea.click();
-        await expect(
-          page.getByRole("link", {
-            name:
-              lang === "ro"
-                ? "Intră în cont pentru o sugestie"
-                : "Sign in to get a suggestion",
-          }),
-          path,
-        ).toBeVisible();
+        await expect(page.getByText(lang === "ro" ? "Direcție creativă cu AI" : "AI creative direction", { exact: true }), path).toHaveCount(0);
         expect(
           await page.evaluate(
             () => document.documentElement.scrollWidth <= innerWidth + 1,

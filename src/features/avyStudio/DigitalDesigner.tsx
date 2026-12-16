@@ -1,4 +1,5 @@
 import MenuSetup from "./MenuSetup";
+import MenuContent from "./MenuContent";
 import MenuPreview from "./MenuPreview";
 import { isPrintStyle, offsetLabel, printStyles } from "@/shared/studioDesignOptions";
 import { studioExports } from "@/shared/digitalExports";
@@ -27,14 +28,14 @@ export default function DigitalDesigner({ item, en, fields, onChange }: {
   const title = titles[item][en ? 1 : 0];
   const date = new Date((fields.date || "") + "T00:00:00Z");
   const control = "min-h-11 w-full rounded-lg border bg-background px-3 py-2";
-  const separator = item === "studio-produse" ? "|" : " · ";
+  const separator = "|";
   const rows = (fields.lines ?? "").split(/\r?\n/).map(line => {
     const split = line.lastIndexOf(separator);
     return split < 0 ? [line, ""] : [line.slice(0, split), line.slice(split + separator.length)];
   });
   const saveRows = (next: string[][]) => onChange({ ...fields, lines: next.map(row => row.join(separator)).join("\n") });
   const priceLabel = en ? "Price" : "Preț";
-  const nameLabel = item === "meniu-digital" ? (en ? "Item" : "Poziție") : (en ? "Product" : "Produs");
+  const nameLabel = en ? "Product" : "Produs";
 
   const style = isPrintStyle(fields.layout) ? printStyles[fields.layout] : undefined;
   const form = "purchase-" + item;
@@ -52,9 +53,10 @@ export default function DigitalDesigner({ item, en, fields, onChange }: {
         </label>}
         {studioExports[item].fields.map(([id, ro, english]) => {
           const props = { name: id, form: "purchase-" + item, required: true, className: control, value: fields[id] || "" };
+          if (id === "lines" && item === "meniu-digital") return <MenuContent key={id} {...{en, fields, onChange}} />;
           if (id === "lines") return (
             <fieldset key={id} className="grid min-w-0 gap-3">
-              <legend className="mb-2 font-semibold">{item === "meniu-digital" ? (en ? "Items and prices" : "Poziții și prețuri") : (en ? "Products and prices" : "Produse și prețuri")}</legend>
+              <legend className="mb-2 font-semibold">{en ? "Products and prices" : "Produse și prețuri"}</legend>
               <input type="hidden" name="lines" form={props.form} value={fields.lines || ""} />
               {rows.map(([name, price], index) => (
                 <div key={index} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(5rem,.5fr)] gap-2 border-b pb-2">
@@ -80,7 +82,7 @@ export default function DigitalDesigner({ item, en, fields, onChange }: {
               ))}
               <button type="button" disabled={rows.length >= 40} className="min-h-11 justify-self-start rounded-lg border px-3 text-sm font-medium disabled:opacity-50"
                 onClick={() => saveRows([...rows, ["", ""]])}>
-                {item === "meniu-digital" ? (en ? "Add an item" : "Adaugă o poziție") : (en ? "Add a product" : "Adaugă un produs")}
+                {en ? "Add a product" : "Adaugă un produs"}
               </button>
             </fieldset>
           );
