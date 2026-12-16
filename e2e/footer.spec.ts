@@ -77,12 +77,12 @@ for (const state of ["visitor", "client", "staff"] as const) {
       const footer = await showFooter(page);
       const actions = footer.getByTestId("footer-contact-actions").locator("a");
       const navigation = footer.locator(".avy-footer-pills");
-      await expect(navigation.getByRole("link")).toHaveText(["Parteneri", "Produse", "Servicii", "Studio", "Configurator", "Bibliotecă", "Blog", "Portofoliu", "Despre noi", "Unelte", "Cariere"]);
+      await expect(navigation.getByRole("link")).toHaveText(["Parteneri", "Produse", "Servicii", "Studio", "Configurator", "Bibliotecă", "Blog", "Portofoliu", "Despre noi", "Unelte", "Cariere", "Abonamente"]);
       const positions = await navigation.getByRole("link").evaluateAll(links => links.map(link => {
         const { x, y } = link.getBoundingClientRect();
         return { x, y };
       }));
-      for (const start of [0, 3, 6]) {
+      for (const start of [0, 3, 6, 9]) {
         const [left, middle, right] = positions.slice(start, start + 3);
         expect(left.y).toBe(middle.y);
         expect(left.y).toBe(right.y);

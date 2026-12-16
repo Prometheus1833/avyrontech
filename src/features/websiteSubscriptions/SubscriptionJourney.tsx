@@ -57,7 +57,7 @@ export default function SubscriptionJourney({ ro }: { ro: boolean }) {
   }, [ro]);
 
   return (
-    <section className="ws-wrap ws-section ws-connections" id="website-connections" aria-labelledby="ws-connections-title">
+    <section className="ws-wrap ws-section ws-connections" id="website-connections" aria-labelledby="ws-connections-title" tabIndex={-1}>
       <div className="ws-section-head">
         <h2 id="ws-connections-title">{ro ? "De la vizită la conversație" : "From a visit to a conversation"}</h2>
         <p>{ro ? "Imaginează-ți un client care tocmai te-a găsit. Iată ce vede și cum ajunge să îți ceară o ofertă sau o programare." : "Imagine a customer who has just found you. Here’s what they see and how they reach out for a quote or an appointment."}</p>

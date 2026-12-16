@@ -37,6 +37,9 @@ test("subscription explains the offer and presents plans in a mobile carousel", 
     await expect(hero.locator(".ws-hero-rates")).toHaveCount(1);
     await expect(hero.locator(".ws-hero-rates")).toContainText("De la 199 lei/lună");
     await expect(hero).not.toContainText(/299 lei|399 lei/);
+    await expect(hero.locator(".ws-offer-start")).toHaveCSS("text-align", "center");
+    await expect(page.locator("#ws-brief-title")).toHaveCSS("text-align", "center");
+    await expect(page.locator(".ws-brief-intro > p")).toHaveCSS("text-align", "center");
     const image = hero.locator("picture img");
     await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).currentSrc)).toMatch(
       width < 760 ? /glass-mobile-\d+\.webp$/ : /glass-wide-\d+\.webp$/,
@@ -145,11 +148,24 @@ test("website offer bar compacts at scroll and keeps anchor destinations visible
     await bar.getByRole("link", { name: "Cere o ofertă" }).click();
     await expect(page).toHaveURL(/#website-brief$/);
     await expect.poll(async () => (await page.locator("#website-brief").boundingBox())!.y).toBeGreaterThan(compact.y + compact.height);
+    const menuButton = bar.getByRole("button", { name: "Meniul paginii" });
+    await menuButton.focus();
+    await menuButton.press("Enter");
+    const menu = page.getByRole("menu", { name: "Meniul paginii" });
+    await expect(menu.getByRole("menuitem", { name: "Conectează-te" })).toHaveAttribute("href", "/auth");
+    await page.keyboard.press("Escape");
+    await expect(menuButton).toBeFocused();
+    await menuButton.click();
+    await menu.getByRole("menuitem", { name: "Compară pachetele" }).click();
+    await expect(page).toHaveURL(/#website-plans$/);
+    const plans = page.locator("#website-plans");
+    await expect(plans).toBeFocused();
+    await expect.poll(async () => (await plans.boundingBox())!.y).toBeGreaterThan(compact.y + compact.height);
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(bar).not.toHaveAttribute("data-compact");
   }
 });
-test("identity messages change pace and the portfolio loops without navigation arrows", async ({ page }) => {
+test("identity messages remain readable during scroll and the portfolio loops without navigation arrows", async ({ page }) => {
   await publicFixture(page);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -165,16 +181,22 @@ test("identity messages change pace and the portfolio loops without navigation a
   await messages.scrollIntoViewIfNeeded();
   await expect(messages).toContainText("Activitatea ta merită o prezență online");
   await expect(messages).toContainText("Clienții te caută pe Google și întreabă ChatGPT");
-  await expect.poll(() => messages.evaluate(root => root.getAnimations({ subtree: true }).filter(animation => animation.playState === "running").length)).toBe(2);
-  expect(await messages.evaluate(root => {
-    window.dispatchEvent(new Event("scroll"));
-    return (root as HTMLElement).dataset.pace;
-  })).toBe("scrolling");
-  await expect(messages).toHaveAttribute("data-pace", "reading");
-
+  const lines = messages.locator(".ws-message-row");
+  await expect(lines).toHaveCount(2);
+  await expect(lines.last()).toContainText("identitate online profesionistă.");
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await messages.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(lines.first()).toHaveCSS("text-align", "center");
+    await expect(lines.last()).toBeInViewport();
+    const before = await lines.last().boundingBox();
+    await page.evaluate(() => window.scrollBy(0, 36));
+    const after = await lines.last().boundingBox();
+    expect(after?.x).toBe(before?.x);
+    expect(await messages.evaluate(root => root.getAnimations({ subtree: true }).length)).toBe(0);
+    expect(await messages.evaluate(root => root.scrollWidth <= root.clientWidth)).toBe(true);
+  }
   await expect(messages.getByRole("button")).toHaveCount(0);
-  await expect(messages.locator(".ws-message-track")).toHaveCount(2);
-  await expect.poll(() => messages.evaluate(root => root.getAnimations({ subtree: true }).filter(animation => animation.playState === "running").length), { timeout: 5000 }).toBe(0);
 
   const portfolio = page.getByTestId("portfolio-section");
   const track = portfolio.getByTestId("portfolio-carousel");
@@ -222,7 +244,7 @@ for (const width of [390, 1440]) {
   });
 }
 for (const width of [390, 1440]) {
-  test(`website offer contact actions and AVY clear the hero and footer at ${width}px`, async ({ page }) => {
+  test(`website offer contact actions and AVY avoid covering the page controls at ${width}px`, async ({ page }) => {
     await publicFixture(page);
     await page.setViewportSize({ width, height: 820 });
     await page.goto(path);
@@ -248,6 +270,15 @@ for (const width of [390, 1440]) {
       expect(contactBounds[index].y).toBeGreaterThan(contactBounds[index - 1].y + contactBounds[index - 1].height);
       expect(Math.abs(contactBounds[index].x - contactBounds[0].x)).toBeLessThan(1);
     }
+    await page.locator("#website-brief").evaluate(el => el.scrollIntoView({ behavior: "instant" }));
+    if (width === 390) {
+      await expect(rail).toBeHidden();
+      await expect(avy).toBeHidden();
+    } else {
+      await expect(rail).toBeVisible();
+    }
+    await page.locator("#website-connections").evaluate(el => el.scrollIntoView({ behavior: "instant" }));
+    await expect(rail).toBeVisible();
     await avy.click();
     const chat = page.getByRole("dialog", { name: "AVY · Asistent Avyron" });
     await expect(chat).toBeVisible();
@@ -407,11 +438,13 @@ test("English website chooser preserves recommendation and opens the middle subs
   await expect(page).toHaveURL('/en/services/website-subscription');
   await expect(page.getByRole('heading',{level:1})).toBeVisible();
 });
-test("three-step brief preserves progress, never requires login, retries one request", async ({
+test("three-step brief preserves progress and retries a timed-out request with the same key", async ({
   page,
 }) => {
   await publicFixture(page);
+  await page.clock.install();
   await page.goto(path + "#website-brief");
+  await expect(page.locator("#ws-brief-title")).toBeInViewport();
   const form = page.locator(".ws-form");
   await expect(form.getByRole("button", { name: /Site Start/ })).toContainText("199 lei");
   await expect(form.getByRole("button", { name: /Site Business/ })).toContainText("299 lei");
@@ -451,17 +484,21 @@ test("three-step brief preserves progress, never requires login, retries one req
   await form.getByLabel("E-mail", { exact: true }).fill("client@example.test");
   const sends: { body: Record<string, unknown>; key: string | undefined }[] =
     [];
-  await page.route("**/api/website-subscriptions/requests", (r) => {
+  let finishFirstRequest: (() => void) | undefined;
+  await page.route("**/api/website-subscriptions/requests", async (r) => {
     sends.push({
       body: r.request().postDataJSON(),
       key: r.request().headers()["idempotency-key"],
     });
-    return sends.length === 1
-      ? r.fulfill({ status: 503, json: { error: { code: "temporary" } } })
-      : r.fulfill({
-          status: 201,
-          json: { reference: "00000000-0000-4000-8000-000000000001" },
-        });
+    if (sends.length === 1) {
+      await new Promise<void>(resolve => { finishFirstRequest = resolve; });
+      await r.abort().catch(() => {});
+      return;
+    }
+    await r.fulfill({
+      status: 201,
+      json: { reference: "00000000-0000-4000-8000-000000000001" },
+    });
   });
   const submit = form.getByRole("button", {
     name: "Trimite cererea",
@@ -471,7 +508,16 @@ test("three-step brief preserves progress, never requires login, retries one req
   expect(sends).toHaveLength(0);
   await form.getByRole("checkbox").check();
   await submit.click();
-  await expect(form.getByRole("alert")).toBeVisible();
+  try {
+    await expect.poll(() => sends.length).toBe(1);
+    await expect(form).toHaveAttribute("aria-busy", "true");
+    await page.clock.fastForward(20_100);
+    await expect(form.getByRole("alert")).toContainText("Detaliile tale rămân în formular");
+    expect(sends).toHaveLength(1);
+    await expect(form.getByLabel("E-mail", { exact: true })).toHaveValue("client@example.test");
+  } finally {
+    finishFirstRequest?.();
+  }
   await submit.click();
   await expect(
     page

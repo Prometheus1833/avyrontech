@@ -34,13 +34,13 @@ export default function WebsiteOfferHero({ ro, plans }: { ro: boolean; plans: We
       </picture>
       <div className="ws-hero-copy">
         <h1 id="ws-hero-title">
-          {ro ? "Site-ul tău, în ritmul afacerii tale." : "A website that grows with your business."}{" "}
+          {ro ? "Site de prezentare prin abonament." : "A business website on subscription."}{" "}
           <em>{ro ? "0 lei pentru dezvoltare." : "No development fee."}</em>
         </h1>
         <p className="ws-lead">
           {ro
-            ? "Construim un site de prezentare în jurul identității tale. Îl testezi, îl aprobi și apoi alegi când inițiezi prima plată."
-            : "We build a custom website around your identity. Test it, approve the result, then choose when to make your first payment."}
+            ? "Construim site-ul în jurul afacerii tale. Îl testezi și îl aprobi înainte să faci prima plată lunară."
+            : "We build a custom website around your business. Test and approve it before making your first monthly payment."}
         </p>
         <div className="ws-actions">
           <a className="ws-button" href="#website-brief">
