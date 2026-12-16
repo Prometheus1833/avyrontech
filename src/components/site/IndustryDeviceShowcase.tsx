@@ -303,7 +303,16 @@ export default function IndustryDeviceShowcase({ domains, activeDomain, onDomain
               <span className="selected-domain">{domain.label}</span>
             </div>}
             {activeStage === 1 && <div className="scene-options" role="group" aria-label={ro ? "Tip aplicație" : "Application type"}>{appModes.map((item) => <button type="button" key={item.key} aria-pressed={appMode === item.key} onClick={() => setAppMode(item.key)}>{ro ? item.ro : item.en}</button>)}</div>}
-            {activeStage === 2 && <div className="scene-options scene-options--automation" role="group" aria-label={ro ? "Tip automatizare" : "Automation type"}>{automationModes.map((item) => <button type="button" key={item.key} aria-pressed={automationMode === item.key} onClick={() => setAutomationMode(item.key)}>{ro ? item.ro : item.en}</button>)}</div>}
+            {activeStage === 2 && (
+              <div className="scene-options scene-options--automation" role="group" aria-label={ro ? "Tip automatizare" : "Automation type"}>
+                {automationModes.map((item) => (
+                  <button type="button" key={item.key} aria-pressed={automationMode === item.key} onClick={() => setAutomationMode(item.key)}>
+                    <img src={`/images/landing-automation/${item.key}.webp`} alt="" width={360} height={150} decoding="async" />
+                    <span>{ro ? item.ro : item.en}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             <p className="scene-scroll-cue"><span/>{activeStage === 2 ? (ro ? "Continuă pentru a descoperi AVYRON" : "Keep scrolling to discover AVYRON") : (ro ? "Continuă scroll-ul pentru următorul serviciu" : "Keep scrolling to explore the next service")}<ArrowDown size={11}/></p>
           </div>
         </div>

@@ -390,7 +390,7 @@ const AvyChat = ({ agent = "avy", initiallyOpen = false, dock = "default" }: { a
       {proactivePrompt && !open && (
         <div
           role="status"
-          className={`fixed z-40 flex max-w-[min(18rem,calc(100vw-5.5rem))] items-start gap-2 rounded-2xl border border-primary/30 bg-background/92 p-2 pl-3 text-sm shadow-xl backdrop-blur-xl motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-left-2 ${
+          className={`avy-chat-prompt fixed z-40 flex max-w-[min(18rem,calc(100vw-5.5rem))] items-start gap-2 rounded-2xl border border-primary/30 bg-background/92 p-2 pl-3 text-sm shadow-xl backdrop-blur-xl motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-left-2 ${
             websiteDock ? "ws-avy-prompt" : pos || onLanding || dock === "bottom-right" ? "" : "left-[4.75rem] top-20"
           }`}
           style={websiteDock ? undefined : pos ? {
@@ -428,7 +428,7 @@ const AvyChat = ({ agent = "avy", initiallyOpen = false, dock = "default" }: { a
           : onLanding
             ? { left: 12, top: "52dvh", right: "auto", bottom: "auto" }
             : dock === "bottom-right" ? { right: 16, bottom: 16 } : undefined}
-        className={`fixed z-40 touch-none select-none rounded-2xl border border-border/60 bg-background/70 p-3 shadow-lg backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+        className={`avy-chat-launcher fixed z-40 touch-none select-none rounded-2xl border border-border/60 bg-background/70 p-3 shadow-lg backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
           websiteDock ? "ws-avy-launcher" : pos || onLanding || dock === "bottom-right" ? "" : "left-3 top-20"
         } ${websiteDock ? "cursor-pointer" : dragging ? "scale-105 cursor-grabbing" : "cursor-grab transition hover:scale-105 hover:bg-background/90"}`}
       >

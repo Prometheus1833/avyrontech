@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { SOCIAL_PROFILES } from "../src/config/socialProfiles";
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -41,7 +42,7 @@ test("home navigation ends at the services heading and the contact shortcuts cle
   await expect(rail).toBeVisible();
 });
 
-test("mobile English homepage keeps compact destinations and network-only social labels", async ({ page }) => {
+test("mobile English homepage keeps compact destinations and links to the four public profiles", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto("/en");
   await page.getByRole("button", { name: "Menu", exact: true }).click();
@@ -57,16 +58,26 @@ test("mobile English homepage keeps compact destinations and network-only social
 
   await page.goto("/en#social");
   const social = page.locator("#social");
-  await expect(social.getByRole("link")).toHaveText(["Instagram", "Facebook", "TikTok", "LinkedIn"]);
-  await expect(social.getByRole("link", { name: "Instagram" })).toHaveAttribute("href", /instagram\.com/);
+  const profiles = social.getByRole("link");
+  await expect(profiles).toHaveCount(4);
+  for (const [index, profile] of SOCIAL_PROFILES.entries()) {
+    const link = profiles.nth(index);
+    await expect(link).toHaveAccessibleName(`${profile.name} ${profile.handle}`);
+    await expect(link).toHaveAttribute("href", profile.url);
+    await expect(link).toHaveAttribute("target", "_blank");
+  }
+  const profileBoxes = await profiles.evaluateAll(links => links.map(link => link.getBoundingClientRect().toJSON()));
+  expect(profileBoxes.every(box => box.x >= 0 && box.right <= 320 && box.height >= 44)).toBe(true);
+  expect(profileBoxes[0].y).toBe(profileBoxes[1].y);
+  expect(profileBoxes[2].y).toBe(profileBoxes[3].y);
+  expect(profileBoxes[2].y).toBeGreaterThan(profileBoxes[0].y);
   const cards = page.locator("#descopera-avyron").getByRole("link");
-  await expect(cards).toHaveCount(5);
-  await expect(cards.last()).toHaveAttribute("href", "/en/blog");
+  await expect(cards).toHaveCount(4);
   await expect(cards.nth(3)).toHaveAttribute("href", "/en/tools");
   await expect(cards.nth(1)).toHaveAttribute("href", "/en/studio");
   const footer = page.locator("footer");
   await expect(footer.getByRole("link", { name: "Portfolio", exact: true })).toHaveAttribute("href", "/en/portfolio");
-  await expect(footer.getByRole("link", { name: "Contact", exact: true })).toHaveAttribute("href", "#cta");
+  await expect(footer.getByRole("link", { name: "Contact", exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
 });
 

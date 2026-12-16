@@ -1,4 +1,4 @@
-import { ArrowUpRight, BookOpen, Layers, PenTool, ShoppingBag, Wrench } from "lucide-react";
+import { ArrowUpRight, Layers, PenTool, ShoppingBag, Wrench } from "lucide-react";
 import { Link } from "react-router-dom";
 import { TOOL_BASE } from "@/features/produse/data/routes";
 import { STUDIO_PATH } from "@/features/avyStudio/registry";
@@ -40,19 +40,11 @@ export default function HomepageQuickLinks() {
       testId: "tools-card",
       tone: "text-fuchsia-700 dark:text-fuchsia-300",
     },
-    {
-      to: ro ? "/blog" : "/en/blog",
-      title: "Blog Avyron",
-      detail: ro ? "Ghiduri și idei practice" : "Practical guides and ideas",
-      icon: BookOpen,
-      testId: "blog-card",
-      tone: "text-rose-700 dark:text-rose-300",
-    },
   ];
 
   return (
     <section id="descopera-avyron" aria-label={ro ? "Descoperă Avyron" : "Discover Avyron"} className="pb-3 pt-6">
-      <div className="mx-auto grid max-w-6xl gap-2 px-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mx-auto grid max-w-6xl gap-2 px-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map(({ to, title, detail, icon: Icon, testId, tone }) => (
           <Link key={to} to={to} data-testid={testId}
             className="group flex min-h-14 min-w-0 items-center gap-2 rounded-xl border border-border/70 bg-card/80 px-2.5 py-2 transition-colors hover:border-brand/40 hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">

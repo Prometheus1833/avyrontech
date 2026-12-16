@@ -105,7 +105,19 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     const controlsBounds = await showcase.locator(".scene-controls").boundingBox();
     expect(tabletBounds!.y).toBeGreaterThanOrEqual(viewportBounds!.y - 2);
     expect(tabletBounds!.y + tabletBounds!.height).toBeLessThanOrEqual(controlsBounds!.y - 2);
-    for (const [label, mode, content] of [["Agent AI Social Media", "social", "Calendar editorial"], ["Leads", "leads", "Aprobă mesajul propus"], ["ChatBot AI web și WhatsApp", "chat", "Context salvat · Predare către echipă"], ["Alte automatizări", "other", "CRM actualizat"]]) {
+    const automationOptions = showcase.locator(".scene-options--automation button");
+    await expect(automationOptions).toHaveCount(3);
+    const optionRows = await automationOptions.evaluateAll((options) =>
+      options.map((option) => option.getBoundingClientRect().top),
+    );
+    expect(Math.max(...optionRows) - Math.min(...optionRows)).toBeLessThan(1);
+    for (const [label, mode, content] of [
+      ["Manager AI Social Media", "social", "Calendar editorial"],
+      ["Chatbot AI pentru site și WhatsApp", "chat", "Context salvat · Predare către echipă"],
+      ["AI Marketing Leads", "leads", "Aprobă mesajul propus"],
+    ]) {
+      const option = showcase.getByRole("button", { name: label, exact: true });
+      await expect.poll(() => option.locator("img").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
       await showcase.getByRole("button", { name: label, exact: true }).click();
       await expect(tablet.locator("[data-screen-variant]")).toHaveAttribute("data-screen-variant", mode);
       await expect(tablet.getByText(content, { exact: true })).toBeVisible();
@@ -132,7 +144,7 @@ test("reduced motion keeps every service accessible without a forced scroll jour
   await expect(showcase).toHaveAttribute("data-motion", "reduced");
   await showcase.getByRole("button", { name: /Automatizări$/ }).click();
   await settledDevice(showcase, "tablet");
-  await expect(showcase.getByRole("button", { name: "Leads", exact: true })).toBeVisible();
+  await expect(showcase.getByRole("button", { name: "AI Marketing Leads", exact: true })).toBeVisible();
   await showcase.getByRole("button", { name: /Website$/ }).click();
   await settledDevice(showcase, "laptop");
   await expect(showcase.locator(".domain-notes li")).toHaveCount(6);
@@ -218,7 +230,7 @@ test("English interfaces fit on mobile and the industry picker supports Escape",
   const tabletBounds = await tablet.locator(".tablet-object").boundingBox();
   const controlsBounds = await showcase.locator(".scene-controls").boundingBox();
   expect(tabletBounds!.y + tabletBounds!.height).toBeLessThanOrEqual(controlsBounds!.y - 2);
-  for (const label of ["Social Media AI Agent", "Leads", "Web & WhatsApp AI ChatBot", "Other automations"]) {
+  for (const label of ["AI Social Media Manager", "Website and WhatsApp AI Chatbot", "AI Marketing Leads"]) {
     await showcase.getByRole("button", { name: label, exact: true }).click();
     expect(await tablet.locator(".tablet-workspace").evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(2);
   }
