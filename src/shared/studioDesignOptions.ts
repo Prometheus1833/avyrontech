@@ -1,3 +1,4 @@
+import { parseMenuComposition } from "./menuComposition";
 import { isMenuFormat } from "./menuFormats";
 import { menuModels } from "./menuModels";
 import type { StudioExportKey } from "./digitalExports";
@@ -14,13 +15,14 @@ export function isPrintStyle(value: string): value is PrintStyle {
   return Object.prototype.hasOwnProperty.call(printStyles, value);
 }
 export function designOptionKeys(item: string): readonly string[] {
-  if (item === "meniu-digital") return ["layout","menuFormat","menuQr","menuActivity","menuModel"];
+  if (item === "meniu-digital") return ["layout","menuFormat","menuQr","menuActivity","menuModel","menuComposition"];
   if (item === "studio-produse") return ["layout"];
   if (item === "evenimente-digitale") return ["startTime", "utcOffset", "minutes"];
   return [];
 }
 export function validDesignOption(item: StudioExportKey, key: string, value: string) {
   if (!designOptionKeys(item).includes(key)) return false;
+  if (key === "menuComposition") return Boolean(parseMenuComposition(value));
   if (key === "menuFormat") return isMenuFormat(value);
   if (key === "menuQr") return Boolean(value.trim()) && new TextEncoder().encode(value).length <= 512;
   if (key === "menuActivity") return Object.prototype.hasOwnProperty.call(menuModels,value);

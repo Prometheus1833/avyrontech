@@ -5,6 +5,7 @@ import type { Lang } from "@/i18n/translations";
 import { FAQ } from "../data/faq";
 import { FEATURED_SLUG, STOREFRONT_ITEMS, ITEM_BY_SLUG } from "../data/items";
 
+import ItemCard from "../components/ItemCard";
 import DemoStage from "../components/DemoStage";
 import { FeatureRequest, OfferSelector } from "../components/Forms";
 import Plans from "../components/Plans";
@@ -64,7 +65,7 @@ export default function Home({ lang }: { lang: Lang }) {
         </Reveal>
 
         <Reveal index={3} className="mt-6 flex flex-wrap items-center justify-center gap-2">
-          <a href="#catalog" className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-br from-brand to-brand-2 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_16px_40px_-20px_hsl(264_90%_60%)]" data-ripple>
+          <a href="#produse-disponibile" className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-br from-brand to-brand-2 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_16px_40px_-20px_hsl(264_90%_60%)]" data-ripple>
             {ro ? "Vezi produsele" : "Browse the products"} <ArrowRight className="size-4" aria-hidden />
           </a>
           <a href="#parteneriate" className="inline-flex items-center gap-1.5 rounded-full border border-foreground/15 px-5 py-2.5 text-sm font-semibold text-foreground" data-ripple>
@@ -104,6 +105,16 @@ export default function Home({ lang }: { lang: Lang }) {
               <DemoStage item={featured} values={defaultValues(featured)} lang={lang} className="h-[300px] sm:h-[380px]" />
             </div>
           </Reveal>
+        </div>
+      </Section>
+
+      <Seam />
+
+      <Section id="produse-disponibile" hue={275}>
+        <SectionHead eyebrow={ro ? "Catalog" : "Catalogue"} title={ro ? "Produse disponibile" : "Available products"}
+          lead={ro ? "Explorează produsele de identitate vizuală și vezi ce poți crea sau descărca." : "Explore the visual identity products and see what you can create or download."} />
+        <div className="grid gap-3 sm:grid-cols-2">
+          {HOME_CATALOG_ITEMS.map((item, index) => <ItemCard key={item.slug} item={item} lang={lang} index={index} />)}
         </div>
       </Section>
 

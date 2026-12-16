@@ -1,4 +1,5 @@
-import { Check, Sparkles } from "lucide-react";
+import { useId, useRef } from "react";
+import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
 import type { Lang } from "@/i18n/translations";
 import { PROGRESSION } from "../data/plans";
 import { useLivePlans } from "../lib/useLivePlans";
@@ -14,11 +15,29 @@ import { Pill, Reveal } from "./Primitives";
 export default function Plans({ lang }: { lang: Lang }) {
   const ro = lang === "ro";
   const plans = useLivePlans();
+  const carouselId = useId();
+  const carousel = useRef<HTMLUListElement>(null);
+  const move = (direction: -1 | 1) => {
+    const track = carousel.current;
+    const card = track?.firstElementChild;
+    if (!track || !card) return;
+    const gap = Number.parseFloat(getComputedStyle(track).columnGap) || 0;
+    track.scrollBy({ left: direction * (card.getBoundingClientRect().width + gap) });
+  };
   return (
     <div>
-      <div className="grid gap-3 lg:grid-cols-3">
-        {plans.map((plan, index) => (
-          <Reveal key={plan.id} index={index}>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">{ro ? "Glisează pentru a compara planurile" : "Swipe to compare plans"}</p>
+        <div className="flex gap-1">
+          <button type="button" aria-controls={carouselId} aria-label={ro ? "Planul anterior" : "Previous plan"} onClick={() => move(-1)} className="grid size-10 place-items-center rounded-full border hover:bg-muted"><ArrowLeft size={17} aria-hidden /></button>
+          <button type="button" aria-controls={carouselId} aria-label={ro ? "Planul următor" : "Next plan"} onClick={() => move(1)} className="grid size-10 place-items-center rounded-full border hover:bg-muted"><ArrowRight size={17} aria-hidden /></button>
+        </div>
+      </div>
+      <ul id={carouselId} ref={carousel} tabIndex={0} aria-label={ro ? "Planuri Parteneriate AVY" : "AVY partnership plans"}
+        className="grid list-none auto-cols-[86%] grid-flow-col snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-1 pb-3 pt-3 sm:auto-cols-[55%] lg:auto-cols-[38%]"
+        data-testid="partnership-plans-carousel">
+        {plans.map(plan => (
+          <li key={plan.id} className="min-w-0 snap-start">
             <div
               className={`pa-edge relative flex h-full flex-col rounded-3xl border p-5 ${
                 plan.recommended ? "border-brand/40 bg-gradient-to-b from-brand/12 to-brand-2/[0.04]" : "border-foreground/10 bg-card/45"
@@ -102,9 +121,9 @@ export default function Plans({ lang }: { lang: Lang }) {
                 </button>
               )}
             </div>
-          </Reveal>
+          </li>
         ))}
-      </div>
+      </ul>
 
       <Reveal index={3} className="mt-4">
         <div className="pa-glass rounded-2xl p-4">

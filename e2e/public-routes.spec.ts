@@ -218,7 +218,7 @@ test.describe("public SEO routes", () => {
     expect(horizontalOverflow).toBeLessThanOrEqual(1);
   });
 
-  test("homepage Studio carousel opens the logo workshops and protects AI examples", async ({ page }) => {
+  test("homepage Studio carousel opens the three logo routes", async ({ page }) => {
     await page.goto("/#logo-studio");
     const studio = page.locator("#avy-studio");
     await expect(studio.getByText("Exportul unui logo 2D standard", { exact: false })).toHaveCount(0);
@@ -229,9 +229,10 @@ test.describe("public SEO routes", () => {
     await logo.click();
     await expect(page.locator("#logo-workshops").getByRole("link", {name:"Deschide atelierul 2D"})).toBeVisible();
     await expect(page.locator("#logo-workshops").getByRole("link", {name:"Explorează atelierul 3D"})).toHaveAttribute("href", "/produse/logo/logo-studio-3d");
-    await page.getByText("Direcție creativă cu AI",{exact:true}).click();
-    await expect(page.getByRole("link",{name:"Intră în cont pentru o sugestie"})).toHaveAttribute("href","/auth");
-    await expect(page.getByRole("button",{name:"Sugerează-mi o idee"})).toHaveCount(0);
+    await expect(page.locator("#logo-workshops article")).toHaveCount(3);
+    await expect(page.locator("#logo-workshops")).toContainText(/75(?:,00)? RON/);
+    await expect(page.locator("#logo-workshops").getByRole("link", { name: "Cere o ofertă pentru logo" })).toHaveAttribute("href", "#logo-request");
+    await expect(page.getByText("Direcție creativă cu AI",{exact:true})).toHaveCount(0);
   });
 
   test("About stays indexable and the portfolio has its own canonical page", async ({ page }) => {

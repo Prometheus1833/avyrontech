@@ -100,3 +100,36 @@ it("prints the configured menu pages, QR artwork and physical format", async () 
   expect(html).toContain("Atelier &amp; spa");
   expect(exportFile("meniu-digital","txt",fields)).toContain(fields.menuQr);
 });
+
+it("retains manual pages, both covers and allergen details through the menu draft and export", async () => {
+  const { blankMenuItem, menuLines, readMenuComposition, parseMenuComposition } = await import("@/shared/menuComposition");
+  const { parseDesignDraft } = await import("@/features/avyStudio/designDraft");
+  const composition = {
+    ...readMenuComposition({ menuFormat: "sheet" }), front: true, back: true,
+    coverTitle: "Casa <Verde>", coverSubtitle: "Meniul de primăvară", backText: "Rezervări pe site",
+    footer: "Prețurile sunt în lei",
+    pages: [
+      { title: "Calde", items: [{ ...blankMenuItem(), name: "Supă & pâine", price: "20 lei", portion: "300 ml", allergens: "Gluten" }] },
+      { title: "Desert", items: [{ ...blankMenuItem(), name: "Tartă", price: "23 lei", description: "De casă" }] },
+    ],
+  };
+  const fields = { name: "Meniul casei", menuFormat: "sheet", menuComposition: JSON.stringify(composition), lines: menuLines(composition) };
+  const draft = parseDesignDraft(JSON.stringify({version:1, service:"meniu-digital", fields}), "meniu-digital");
+  expect(parseMenuComposition(draft.fields.menuComposition)).toEqual(composition);
+  const html = exportFile("meniu-digital", "html", draft.fields);
+  expect([...html.matchAll(/data-menu-page="([^"]+)"/g)].map(match => match[1])).toEqual(["front", "content", "content", "back"]);
+  expect(html).toContain("Casa &lt;Verde&gt;");
+  expect(html).toContain("Alergeni: Gluten");
+  expect(html).toContain("Prețurile sunt în lei");
+  expect(exportFile("meniu-digital", "txt", draft.fields)).toContain("Desert\r\nTartă · 23 lei");
+  expect(validFields("meniu-digital", { ...fields, lines:"Altă poziție · 1 leu" })).toBe(false);
+  expect(validFields("meniu-digital", { ...fields, menuComposition:"{}" })).toBe(false);
+
+  const quotedItem = { ...blankMenuItem(), name: '"'.repeat(65), price: '"'.repeat(24), description: '"'.repeat(35) };
+  const longMenu = { ...composition, pages: [{ title: "", items: Array.from({ length: 29 }, () => quotedItem) }] };
+  const longFields = { ...fields, menuComposition: JSON.stringify(longMenu), lines: menuLines(longMenu) };
+  const raw = JSON.stringify({ version: 1, service: "meniu-digital", fields: longFields });
+  expect(raw.length).toBeGreaterThan(20000);
+  expect(parseDesignDraft(raw, "meniu-digital").fields).toEqual(longFields);
+  expect(validFields("meniu-digital", longFields)).toBe(true);
+});

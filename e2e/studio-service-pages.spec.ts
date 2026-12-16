@@ -172,11 +172,39 @@ test("menu preview and guest checkout use the same edited project", async ({ pag
   await editor.getByLabel("Preț 1", { exact: true }).fill("13 RON");
   await expect(editor.getByRole("complementary")).toContainText("Cafenea pe lac");
   await expect(editor.getByRole("complementary")).toContainText("13 RON");
+  await editor.getByLabel("Titlu pagină sau secțiune").fill("Cafea");
+  await editor.getByText("Descriere, porție și alergeni", { exact: true }).click();
+  await editor.getByLabel("Descriere", { exact: true }).fill("Amestec arabica");
+  await editor.getByLabel("Porție / durată", { exact: true }).fill("30 ml");
+  await editor.getByLabel("Alergeni declarați", { exact: true }).fill("Lapte");
+  await editor.getByRole("button", { name: "Adaugă o pagină", exact: true }).click();
+  await editor.getByLabel("Titlu pagină sau secțiune").fill("Desert");
+  await editor.getByLabel("Poziție 1", { exact: true }).fill("Tartă");
+  await editor.getByLabel("Preț 1", { exact: true }).fill("22 RON");
+  await editor.getByRole("checkbox", { name: "Adaugă copertă față" }).check();
+  await editor.getByRole("checkbox", { name: "Adaugă copertă verso" }).check();
+  await editor.getByLabel("Titlu copertă", { exact: true }).fill("Meniu pe lac");
+  await editor.getByLabel("Text copertă verso", { exact: true }).fill("În fiecare zi de la 9");
+  const preview = editor.locator("#menu-preview");
+  await preview.getByRole("combobox", { name: "Pagina", exact: true }).selectOption({ label: "Pagină de conținut 2" });
+  await expect(preview.locator(".menu-face img")).toHaveAccessibleName(/Pagină de conținut 2/);
+  const previewSrc = await preview.locator(".menu-face img").getAttribute("src");
+  expect(decodeURIComponent(previewSrc || "")).toContain("Desert");
+  await preview.getByRole("combobox", { name: "Pagina", exact: true }).selectOption({ label: "Copertă verso" });
+  await expect(preview.locator(".menu-stage")).toHaveAttribute("data-menu-page", "back");
   const order = page.locator("#purchase-meniu-digital");
   await order.getByRole("checkbox").check();
   const request = page.waitForRequest(req => req.url().endsWith("/digital/checkout"));
   await order.getByRole("button", {name:/Plătește cu cardul/}).click();
-  expect((await request).postDataJSON().fields).toEqual({ name:"Cafenea pe lac", lines:"Espresso · 13 RON", layout:"botanical",menuFormat:"sheet",menuActivity:"dining",menuModel:"0" });
+  const payload = (await request).postDataJSON().fields;
+  expect(payload).toMatchObject({ name:"Cafenea pe lac", lines:"Espresso · 13 RON\nTartă · 22 RON", layout:"botanical",menuFormat:"sheet",menuActivity:"dining",menuModel:"0" });
+  expect(JSON.parse(payload.menuComposition)).toMatchObject({
+    front:true, back:true, coverTitle:"Meniu pe lac", backText:"În fiecare zi de la 9",
+    pages:[
+      { title:"Cafea", items:[{ name:"Espresso", price:"13 RON", description:"Amestec arabica", portion:"30 ml", allergens:"Lapte" }] },
+      { title:"Desert", items:[{ name:"Tartă", price:"22 RON" }] },
+    ],
+  });
 });
 
 test("visitors can customise each digital product before an offer is available", async ({ page }) => {
@@ -348,9 +376,13 @@ test("menu models, physical formats, rotation and QR follow the edited menu", as
     await expect(editor.locator(".menu-stage")).toHaveAttribute("data-format",format);
   }
   const rotation=editor.getByRole("slider");
+  await expect(editor.locator(".menu-stage")).toHaveAttribute("data-menu-side", "front");
+  await expect(editor.locator(".menu-face")).toHaveCSS("visibility", "visible");
+  await expect(editor.locator(".menu-back")).toHaveCSS("visibility", "hidden");
   await rotation.focus();
   await rotation.press("End");
   await expect(rotation).toHaveValue("180");
+  await expect(editor.locator(".menu-back")).toHaveCSS("visibility", "visible");
   await rotation.press("Home");
   await expect(rotation).toHaveValue("-180");
   await rotation.click();

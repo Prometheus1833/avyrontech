@@ -1,6 +1,7 @@
 import { studioExports, type StudioExportKey } from "@/shared/digitalExports";
 import { designOptionKeys, validDesignOption } from "@/shared/studioDesignOptions";
 import { cardSizes, cardTemplates, validCardOption } from "@/shared/cardTemplates";
+import { menuLimits } from "@/shared/menuComposition";
 
 export const designItems = {
   "carte-de-vizita": "carte-de-vizita",
@@ -21,7 +22,9 @@ export const initialCardFields: Record<string, string> = {
 };
 
 export function parseDesignDraft(raw: string, service: DesignService) {
-  if (raw.length > 20000) throw Error("Oversized design");
+  // Menu data is a JSON string inside the draft. Count its possible escaping separately from the other fields.
+  const maxDraftLength = service === "meniu-digital" ? menuLimits.bytes * 2 + 9000 : 20000;
+  if (raw.length > maxDraftLength) throw Error("Oversized design");
   const parsed = JSON.parse(raw);
   if (parsed?.version !== 1 || parsed.service !== service || !parsed.fields || typeof parsed.fields !== "object" || Array.isArray(parsed.fields)) throw Error("Invalid design");
   const item = designItems[service];

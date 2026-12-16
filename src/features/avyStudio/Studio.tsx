@@ -1,6 +1,6 @@
+import { menuText } from "@/shared/menuComposition";
 import { menuModelFields } from "@/shared/menuModels";
 import { LogoWorkshops, LogoRequest } from "./LogoService";
-import StudioExampleIdea from "./StudioExampleIdea";
 import ProductionEnquiry from "./ProductionEnquiry";
 import DigitalDesigner from "./DigitalDesigner";
 import CardDesigner, { type CardFields } from "./CardDesigner";
@@ -37,7 +37,6 @@ import StudioQuote from "./StudioQuote";
 import StudioWorkflow from "./StudioWorkflow";
 import { isStudioQuoteService } from "@/shared/studioQuoteServices";
 
-const logoPath = categoryPaths(publicStudioCategories.find(service => service.id === "logo-profesional")!);
 const passportSeoTitles = {
   "pasaport-locuinta": { ro: "Passport Home – garanții și revizii ale locuinței", en: "Passport Home – warranties and maintenance records" },
   "identificare-animale": { ro: "Passport Pet – identificarea animalului de companie", en: "Passport Pet – pet identification and finder contact" },
@@ -183,10 +182,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
               </p>
               <p className="mt-4 max-w-md leading-relaxed text-slate-200">{intro}</p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <Link to={logoPath[lang]} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-semibold text-slate-950 hover:bg-cyan-100">
-                  {ro ? "Creează un logo" : "Create a logo"} <ArrowRight size={16} aria-hidden />
-                </Link>
-                <a href="#studio-categories" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/50 px-5 font-semibold hover:bg-white/10">
+                <a href="#studio-categories" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-semibold text-slate-950 hover:bg-cyan-100">
                   {ro ? "Explorează serviciile" : "Explore services"} <ArrowRight size={16} aria-hidden />
                 </a>
               </div>
@@ -245,7 +241,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
               title: cardFields.name, content: [cardFields.company, cardFields.email, cardFields.phone].filter(Boolean).join("\n"),
             }} />}
             {digitalItem && <fieldset disabled={workspaceBusy} className="min-w-0"><DigitalDesigner item={digitalItem} en={!ro} fields={digitalFields} onChange={setDigitalFields} /></fieldset>}
-            {isMenu && <SmartLink service="meniu-digital" ro={ro} source={{ title: digitalFields.name || "", content: digitalFields.lines || "" }} />}
+            {isMenu && <SmartLink service="meniu-digital" ro={ro} source={{ title: digitalFields.name || "", content: menuText(digitalFields, !ro) }} />}
             {isLogo && <><LogoWorkshops lang={lang} /><LogoRequest lang={lang} /></>}
             {(isCard || digitalItem) && <DesignWorkspace
               service={category.id}
@@ -280,7 +276,6 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
               </section>
             )}
             </details>
-            <StudioExampleIdea service={category.id} division={category.division} lang={lang} />
 
           </>
         ) : <StudioCatalogue lang={lang} locationKey={locationKey} initialOpen={origin?.expanded} />}

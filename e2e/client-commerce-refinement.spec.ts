@@ -659,6 +659,19 @@ for (const width of [320,390,1280]) test(`catalogul public și contul elimină f
   await expect(page.getByRole('link',{name:'Deschide Avy Cont'})).toBeVisible();
   await expect(page.getByRole('button',{name:/favorite|Salvează în colecție/})).toHaveCount(0);
   await expect(page.getByRole('link',{name:'Vezi colecția de componente'})).toHaveCount(0);
+  const availableProducts = page.locator("#produse-disponibile");
+  await expect(availableProducts.getByRole("article")).toHaveCount(2);
+  await expect(availableProducts.getByRole("link", { name: /monograme/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Întrebări frecvente despre produsele Avyron" })).toHaveCount(0);
+  const partnerships = page.getByTestId("partnership-plans-carousel");
+  await expect(partnerships.locator(":scope > li")).toHaveCount(3);
+  const initialScroll = await partnerships.evaluate(node => node.scrollLeft);
+  await page.getByRole("button", { name: "Planul următor" }).click();
+  await expect.poll(() => partnerships.evaluate(node => node.scrollLeft)).toBeGreaterThan(initialScroll + 32);
+  await page.getByRole("button", { name: "Planul anterior" }).click();
+  await expect.poll(() => partnerships.evaluate(node =>
+    Math.abs(node.firstElementChild!.getBoundingClientRect().left - node.getBoundingClientRect().left),
+  )).toBeLessThanOrEqual(5);
   const flagship = page.locator('#catalog a[href="/produse/logo/logo-studio-3d"]');
   await flagship.click();
   await expect(page).toHaveURL(/\/produse\/logo\/logo-studio-3d$/);
