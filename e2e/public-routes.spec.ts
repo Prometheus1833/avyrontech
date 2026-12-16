@@ -97,7 +97,7 @@ test.describe("public SEO routes", () => {
     await page.goto("/pachete-mentenanta");
     await expect(page).toHaveURL(/\/mentenanta-si-colaborari$/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://avyron.ro/mentenanta-si-colaborari");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Mentenanță");
+    await expect(page.getByRole("heading", { level: 1, name: "Abonamente pentru proiecte digitale", exact: true })).toBeVisible();
   });
 
   test("homepage displays the approved hero and services wording", async ({ page }) => {
@@ -592,7 +592,7 @@ test.describe("public SEO routes", () => {
     await page.getByRole("button", { name: "Meniu" }).click();
 
     await menu.getByRole("link", { name: "Unelte", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Unelte", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Unelte AVYRON", exact: true })).toBeVisible();
     await page.goto("/#cta");
     await expect(page.getByTestId("floating-contact-bar").getByRole("link")).toHaveCount(3);
     const background = await page.getByTestId("cta-visual-panel").evaluate((node) => getComputedStyle(node).backgroundImage);
