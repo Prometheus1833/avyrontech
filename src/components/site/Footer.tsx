@@ -34,9 +34,8 @@ export default function Footer({ children, registrationLabel }: { children?: Rea
   const websiteSubscription = path === SERVICE_ROUTES.websiteSubscription[lang];
   const privacy = en ? "/en/privacy" : "/gdpr";
   const cta = footerAction(path, lang);
-  const isRelevant = ({ h }: { h: string }) => h !== cta?.to && (h !== path || services);
-  const navigation = t.footer.navItems.filter(isRelevant);
-  const relatedLinks = t.footer.relatedLinks.filter(isRelevant);
+  const navigation = (home ? t.footer.navItems : [...t.footer.navItems, t.footer.plansLink])
+    .filter(({ h }) => h !== cta?.to && (h !== path || services));
 
   useEffect(() => {
     if (!footer.current || typeof IntersectionObserver === "undefined") return;
@@ -83,10 +82,7 @@ export default function Footer({ children, registrationLabel }: { children?: Rea
         <nav className="avy-footer-navigation" aria-label={t.footer.nav}>
           <div className="avy-footer-pills">
             {navigation.map(({ h, l }) => <Link key={h} to={h} aria-current={h === path ? "page" : undefined}>{l}</Link>)}
-          </div>
-          <div className="avy-footer-related">
             {websiteSubscription && <Link to={en ? "/en" : "/"}>{en ? "Home" : "Acasă"}</Link>}
-            {relatedLinks.map(({ h, l }) => <Link key={h} to={h}>{l}</Link>)}
           </div>
           <div data-testid="footer-legal-row" className="avy-footer-legal">
             <Link to={privacy}>{en ? "Privacy & GDPR" : "Confidențialitate & GDPR"}</Link>

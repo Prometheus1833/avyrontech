@@ -27,14 +27,10 @@ html[data-footer-contact-visible] .public-contact-shortcut { visibility: hidden;
 
 .avy-footer-navigation { margin-top: 12px; }
 .avy-footer-pills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-width: 768px; margin-inline: auto; padding-inline: 4px; }
-.avy-footer-related { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; margin-top: 4px; }
-.avy-footer-related a { display: inline-flex; align-items: center; min-height: 28px; padding-inline: 4px; border-radius: 4px; color: #d4cbdc; font: 550 11px/1.2 var(--font-display, system-ui); }
 .avy-footer-legal { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 6px; max-width: 510px; margin: 6px auto 0; }
 .avy-footer-pills a, .avy-footer-legal a, .avy-footer-legal button {
   display: inline-flex; align-items: center; justify-content: center; min-width: 0; min-height: 32px; padding: 5px 6px; border: 1px solid #ffffff2e; border-radius: 999px; background: #ffffff10; color: #f1eaf6; text-align: center; overflow-wrap: anywhere; font: 550 11px/1.2 var(--font-display, system-ui);
 }
-.avy-footer-pills a { min-height: 40px; border-radius: 10px; background: linear-gradient(160deg, #ffffff15, #ffffff08); }
-.avy-footer-pills a:hover, .avy-footer-pills a[aria-current="page"] { border-color: #c69ce0a6; background: #482d5b; }
 .avy-footer-legal a, .avy-footer-legal button { font-size: clamp(9.5px, 2.7vw, 11px); }
 .avy-footer-utility { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: 510px; margin: 8px auto 0; }
 .avy-footer-utility--single { grid-template-columns: minmax(0, 1fr); max-width: 251px; }
