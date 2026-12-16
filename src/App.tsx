@@ -87,7 +87,9 @@ const DeferredNewsletterPrompt = () => {
 const AvyLauncher = () => {
   const { pathname } = useLocation();
   const websiteDock = /^\/(servicii\/website-prin-abonament|en\/services\/website-subscription)\/?$/.test(pathname);
-  const bottomDock = websiteDock || ["/parteneri", "/en/partners", "/portofoliu", "/en/portfolio", "/configurator", "/en/configurator"].includes(pathname.replace(/\/$/, ""));
+  const currentPath = pathname.replace(/\/$/, "");
+  const toolsDock = Object.values(TOOL_PATHS).some((path) => currentPath === path || currentPath.startsWith(path + "/"));
+  const bottomDock = websiteDock || toolsDock || ["/parteneri", "/en/partners", "/portofoliu", "/en/portfolio", "/configurator", "/en/configurator"].includes(currentPath);
   const [ready, setReady] = useState(false);
   const [openOnLoad, setOpenOnLoad] = useState(false);
   const excluded = surveyHost || pathname === "/surveys" || pathname.startsWith("/s/") || /^\/(auth|autentificare|staff|admin|profil|checkout|cos|intern|finance|exemple|examples|demo|forgot-password|reset-password|403|500|offline|mentenanta|unsubscribe)/.test(pathname);

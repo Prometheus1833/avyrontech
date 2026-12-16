@@ -48,7 +48,10 @@ test("mobile navigation, search and tool return reuse the directory", async ({ p
   await published;
   const catalogue = page.locator("main");
   await expect(catalogue.getByRole("heading", { level: 1 })).toHaveText("Unelte AVYRON");
-  await expect(catalogue.getByRole("link", { name: "Înapoi" })).toHaveAttribute("href", "/");
+  const back = catalogue.getByRole("link", { name: "Înapoi" });
+  await expect(back).toHaveAttribute("href", "/");
+  await expect(page.locator("button.avy-chat-launcher")).toBeVisible();
+  await back.click({ trial: true });
   await expect(catalogue.getByRole("navigation", { name: "Categorii de unelte" }).getByRole("link")).toHaveCount(3);
 
   await page.locator(".tool-language-menu summary").click();
