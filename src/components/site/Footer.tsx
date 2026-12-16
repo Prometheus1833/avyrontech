@@ -34,8 +34,7 @@ export default function Footer({ children, registrationLabel }: { children?: Rea
   const websiteSubscription = path === SERVICE_ROUTES.websiteSubscription[lang];
   const privacy = en ? "/en/privacy" : "/gdpr";
   const cta = footerAction(path, lang);
-  const navigation = (home ? t.footer.navItems : [...t.footer.navItems, t.footer.plansLink])
-    .filter(({ h }) => h !== cta?.to && (h !== path || services));
+  const navigation = t.footer.navItems.filter(({ h }) => h !== cta?.to && (h !== path || services));
 
   useEffect(() => {
     if (!footer.current || typeof IntersectionObserver === "undefined") return;

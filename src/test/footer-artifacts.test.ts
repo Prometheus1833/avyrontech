@@ -58,8 +58,8 @@ it("validates every rendered footer destination and local anchor across the publ
       expect(actions).toHaveLength(3);
       expect(html).toContain('data-home-header-hidden="false"');
       expect(Array.from(document.querySelectorAll(".avy-footer-pills a")).map(link => link.getAttribute("href")), path).toEqual(path === "/"
-        ? ["/parteneri", "/produse", "/servicii", "/studio", "/configurator", "/biblioteca", "/blog", "/portofoliu", "/despre-noi", "/unelte", "/cariere"]
-        : ["/en/partners", "/en/products", "/en/services", "/en/studio", "/en/configurator", "/en/library", "/en/blog", "/en/portfolio", "/en/about", "/en/tools", "/en/careers"]);
+        ? ["/parteneri", "/produse", "/servicii", "/studio", "/configurator", "/biblioteca", "/blog", "/portofoliu", "/despre-noi", "/unelte", "/cariere", "/mentenanta-si-colaborari"]
+        : ["/en/partners", "/en/products", "/en/services", "/en/studio", "/en/configurator", "/en/library", "/en/blog", "/en/portfolio", "/en/about", "/en/tools", "/en/careers", "/en/maintenance-and-partnerships"]);
     }
   }
   expect(checked).toBeGreaterThan(40);
