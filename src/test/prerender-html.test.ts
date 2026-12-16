@@ -410,6 +410,12 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
     expect(html).not.toContain("examples-section-bg");
   });
 
+  it("describes the paid Logo 3D pack consistently across the product routes", () => {
+    for (const route of ["/produse/logo", "/produse/logo/logo-studio-3d", "/en/products/logo", "/en/products/logo/logo-studio-3d"]) {
+      expect(read(route)).not.toMatch(/previzualizar[^.!?<>]{0,60}gratuit|free preview|the preview is free|browser for free/i);
+    }
+  });
+
   it("keeps Product/Service schema off non-product pages", () => {
     for (const route of ["/", "/servicii"]) {
       const h = head(read(route));

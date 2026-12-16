@@ -38,8 +38,8 @@ export default function LogoPage({ lang }: { lang: Lang }) {
     void applySeo({
       title,
       description: ro
-        ? "Generează un logo 3D în browser, gratuit: text, simbol, material, lumină și rotire. Descarci pachetul PNG, SVG, GLB și animație, sau ceri un logo desenat de echipa Avyron."
-        : "Generate a 3D logo in the browser for free: text, symbol, material, light and rotation. Download the PNG, SVG, GLB and animation pack, or ask the Avyron team to draw one.",
+        ? "Configurează un logo 3D în browser sau solicită un logo desenat de echipa Avyron. Pachetul digital include fișiere PNG, SVG, GLB și animație."
+        : "Configure a 3D logo in your browser or ask the Avyron team to design one. The digital pack includes PNG, SVG and GLB files plus an animation.",
       path,
       lang,
       jsonLd: [
@@ -81,8 +81,8 @@ export default function LogoPage({ lang }: { lang: Lang }) {
           <GuestDigitalPurchase item={studio.slug} lang={lang}/>
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
             {ro
-              ? "Scrii numele, alegi simbolul, materialul și lumina, îl rotești cu mouse-ul și vezi exact cum arată. Previzualizarea e gratuită și nelimitată — plătești doar când vrei pachetul de fișiere."
-              : "Type the name, pick the symbol, material and light, spin it with the mouse and see exactly how it looks. The preview is free and unlimited — you only pay when you want the file pack."}
+              ? "Scrie numele, alege simbolul, materialul și lumina, apoi rotește logo-ul ca să-l vezi din toate unghiurile. Pachetul digital include fișierele finale."
+              : "Enter the name, choose a symbol, material and lighting, then rotate the logo to see it from every angle. The digital pack includes the final files."}
           </p>
         </Reveal>
 
@@ -109,7 +109,7 @@ export default function LogoPage({ lang }: { lang: Lang }) {
         <Reveal index={2} className="mt-5">
           <div className="grid gap-3 sm:grid-cols-3">
             {[
-              { icon: Sparkles, ro: ["Previzualizare gratuită", "Câte variante vrei, fără cont și fără limită."], en: ["Free preview", "As many variants as you like, no account, no limit."] },
+              { icon: Sparkles, ro: ["Atelier de logo 3D", "Compară simbolurile, materialele și culorile în editor."], en: ["3D logo workshop", "Compare symbols, materials and colours in the editor."] },
               { icon: Download, ro: [`Pachet de descărcare${priceLabel(studio,lang)?" — "+priceLabel(studio,lang):" · preț verificat la checkout"}`, "PNG 4K și SVG transparente, GLB, animație MP4/WebM, favicon, ghid."], en: [`Download pack${priceLabel(studio,lang)?" — "+priceLabel(studio,lang):" · price verified at checkout"}`, "4K PNG and transparent SVG, GLB, MP4/WebM animation, favicon, guide."] },
               { icon: PenTool, ro: ["Sau desenat de echipă", "Dacă vrei ceva cu adevărat propriu, serviciul e mai jos."], en: ["Or drawn by the team", "If you want something truly your own, the service is below."] },
             ].map((card, index) => (

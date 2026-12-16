@@ -36,6 +36,31 @@ test("all localized directories expose eleven tools and reciprocal language link
   }
 });
 
+test("keeps the styled directory in view while its JavaScript downloads", async ({ page }) => {
+  let resumeModule!: () => void;
+  const moduleReady = new Promise<void>((resolve) => { resumeModule = resolve; });
+  await page.route("**/assets/ToolHub-*.js", async (route) => {
+    await moduleReady;
+    await route.continue();
+  });
+
+  try {
+    // Vite preview serves the prerendered directory at its trailing-slash URL.
+    await page.goto("/unelte/", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("heading", { name: "Unelte AVYRON" })).toBeVisible();
+    await expect(page.locator("main article a")).toHaveCount(11);
+    await expect(page.locator(".tool-hero")).toHaveCSS("display", "grid");
+    await expect(page.getByRole("searchbox", { name: "Caută o unealtă" })).toBeDisabled();
+  } finally {
+    resumeModule();
+  }
+
+  const search = page.getByRole("searchbox", { name: "Caută o unealtă" });
+  await expect(search).toBeEnabled();
+  await search.fill("tva");
+  await expect(page.locator("main article a")).toHaveCount(1);
+});
+
 test("mobile navigation, search and tool return reuse the directory", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 750 });
   await page.addInitScript(() => {

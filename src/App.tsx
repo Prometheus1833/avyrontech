@@ -50,7 +50,7 @@ const AiOsConsole = lazyWithRetry(() => import("./pages/intern/AiOs.tsx"));
 const LazyAvyStudio = lazyWithRetry(() => import("./features/avyStudio/Studio"));
 import { TOOL_PATHS } from "./features/tools/locales";
 import type { ProductHubLocale } from "./features/produse/data/productLocales";
-const ToolHub = lazyWithRetry(() => import("./features/tools/ToolHub"));
+const LazyToolDirectory = lazyWithRetry(() => import("./features/tools/ToolHub"));
 const ToolDetail = lazyWithRetry(() => import("./features/tools/ToolDetail"));
 const ProduseApp = lazyWithRetry(() => import("./features/produse/ProduseApp.tsx"));
 const InternationalProductsHome = lazyWithRetry(() => import("./features/produse/pages/InternationalHome.tsx"));
@@ -186,7 +186,12 @@ const HeadManager = () => {
   return null;
 };
 
-const App = ({AvyStudio = LazyAvyStudio}: {AvyStudio?: ComponentType} = {}) => {
+type AppProps = {
+  AvyStudio?: ComponentType;
+  ToolDirectory?: ComponentType<{ lang: ProductHubLocale }>;
+};
+
+const App = ({ AvyStudio = LazyAvyStudio, ToolDirectory = LazyToolDirectory }: AppProps = {}) => {
  const checkoutPath=typeof window!=="undefined"&&/^\/(checkout|cos)\/?$/.test(window.location.pathname);
  const servicePreview=typeof window!=="undefined"&&new URLSearchParams(window.location.search).has("servicePreview");
  return <LanguageProvider>
@@ -221,7 +226,7 @@ const App = ({AvyStudio = LazyAvyStudio}: {AvyStudio?: ComponentType} = {}) => {
                     poate retrage temporar din prerender, sitemap și hreflang. */}
                 {FEATURES.produse && (
                   <>
-                    {(Object.keys(TOOL_PATHS) as ProductHubLocale[]).map(lang => <Route key={lang} path={TOOL_PATHS[lang]} element={<ToolHub lang={lang} />} />)}
+                    {(Object.keys(TOOL_PATHS) as ProductHubLocale[]).map(lang => <Route key={lang} path={TOOL_PATHS[lang]} element={<ToolDirectory lang={lang} />} />)}
                     <Route path="/unelte/:slug" element={<ToolDetail lang="ro" />} />
                     <Route path="/en/tools/:slug" element={<ToolDetail lang="en" />} />
                     <Route path="/produse/*" element={<ProduseApp />} />
