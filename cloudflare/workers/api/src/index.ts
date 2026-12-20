@@ -45,6 +45,8 @@ import { sessionCookie, writeSessionCookie, clearSessionCookie, findRefreshSessi
 import { boundaryEntry, authenticatedBoundary } from "./securityBoundary";
 import { boundaryPolicy, safeSecurityMetadata } from "../../../../src/shared/securityBoundary";
 import { cors } from "hono/cors";
+import { refreshThreadsIfDue } from "./threadsSocialConnection";
+import { drainMetaDeliveries } from "./metaSocialDelivery";
 import { cleanupAvyronEditorialContent } from "./aiContentRetention";
 import { funnelSummary,leadPipeline,recordPageEvent } from "./analytics";
 import { checkRateLimit,clientIp,hashKey,verifyTurnstile } from "./antispam";
@@ -2146,11 +2148,13 @@ export default {
       ctx.waitUntil((async()=>{if(await nativeBillingDue(env))await enqueueAsyncJobs(env,["billing_reconcile"]);})().catch(()=>console.error(JSON.stringify({event:"billing_schedule_unavailable",code:"reconciliation_unavailable"}))));
       ctx.waitUntil(maintainMalwareScans(env).catch(() => console.error(JSON.stringify({event:"antivirus_poll_failed",code:"maintenance_unavailable"}))));
       ctx.waitUntil(enqueueScheduledDrains(env));
+      ctx.waitUntil(drainMetaDeliveries(env).catch(() => console.error("meta_social_delivery_deferred")));
       ctx.waitUntil((async()=>{
         const pending=await env.DB.prepare("SELECT 1 FROM avy_skill_runs WHERE status='queued' OR (status='preparing' AND started_at<?) LIMIT 1").bind(Date.now()-15*60_000).first();
         if(pending)await enqueueAsyncJobs(env,["skills_drain"]);
       })().catch(()=>console.error(JSON.stringify({event:"skills_schedule_unavailable",code:"maintenance_unavailable"}))));
       if (new Date(controller.scheduledTime).getUTCMinutes() === 0) {
+        if (new Date(controller.scheduledTime).getUTCHours() === 3) ctx.waitUntil(refreshThreadsIfDue(env).catch(() => console.error("threads_refresh_deferred")));
         ctx.waitUntil(cleanupLogoSimulations(env.DB).catch(()=>console.error(JSON.stringify({event:"logo_metadata_cleanup_failed"}))));
         ctx.waitUntil(cleanupAvyronEditorialContent(env).catch((error) => {
           console.error(JSON.stringify({ event: "ai_editorial_cleanup_failed", error: String(error) }));

@@ -44,6 +44,7 @@ export const socialDraftSchema = z
             account: z.string().trim().max(160).default(""),
             placement: z.string().trim().max(60).default("feed"),
             caption: z.string().trim().max(8000),
+            altText: z.string().trim().max(500).optional(),
           })
           .strict(),
       )

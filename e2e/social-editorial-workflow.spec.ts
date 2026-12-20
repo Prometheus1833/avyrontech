@@ -66,6 +66,21 @@ async function setup(page: Page, canReview = true) {
           automation_mode: "approval",
         },
         permission: { canReview, canCreate: true, canPlan: canReview },
+        integration: {
+          agent: null,
+          operators: [],
+          policy: null,
+          handoff: { lastHandoffAt: null },
+          channels: [],
+          publishingRoutes: {
+            channels: [
+              { channel: "facebook", route: "meta_api", accountLabel: null },
+              { channel: "instagram", route: "meta_api", accountLabel: null },
+              { channel: "threads", route: "threads_api", accountLabel: null },
+            ],
+            metricool: { monthlyLimit: 20, remaining: null },
+          },
+        },
         counts: {
           pending_approval: rows.filter((x) => x.status === "pending_approval")
             .length,
@@ -242,6 +257,79 @@ test("an editor can prepare but cannot approve their own material", async ({
     page.getByRole("button", { name: "Adaugă material" }),
   ).toBeVisible();
 });
-test('a Codex package wrapper opens an editable draft rather than exposing local asset paths',async({page})=>{
- await setup(page);await page.goto('/profil?tab=social-manager');await page.getByLabel('Pachet editorial JSON').setInputFiles({name:'codex-package.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({origin:'internal_generated',assetRoot:'/private/local/resources',assets:[],draft:{title:'Import din Codex',caption:'Un pachet real importat din contractul nativ.',format:'post',channels:['facebook']}}))});const dialog=page.getByRole('dialog',{name:'Material editorial nou'});await expect(dialog.getByLabel('Titlu',{exact:true})).toHaveValue('Import din Codex');await expect(dialog.getByText('/private/local/resources')).toHaveCount(0);
+test("a Codex package wrapper opens an editable draft rather than exposing local asset paths", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.goto("/profil?tab=social-manager");
+  await page.getByLabel("Pachet editorial JSON").setInputFiles({
+    name: "codex-package.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        origin: "internal_generated",
+        assetRoot: "/private/local/resources",
+        assets: [],
+        draft: {
+          title: "Import din Codex",
+          caption: "Un pachet real importat din contractul nativ.",
+          format: "post",
+          channels: ["facebook"],
+        },
+      }),
+    ),
+  });
+  const dialog = page.getByRole("dialog", { name: "Material editorial nou" });
+  await expect(dialog.getByLabel("Titlu", { exact: true })).toHaveValue(
+    "Import din Codex",
+  );
+  await expect(dialog.getByText("/private/local/resources")).toHaveCount(0);
+});
+
+test("the editor preserves an independent platform caption in the approval request", async ({
+  page,
+}) => {
+  const { writes } = await setup(page);
+  await page.goto("/profil?tab=social-manager");
+  await page.getByRole("button", { name: "Adaugă material" }).click();
+  const dialog = page.getByRole("dialog", { name: "Material editorial nou" });
+  await dialog
+    .getByLabel("Titlu", { exact: true })
+    .fill("Texte editoriale pe platformă");
+  await dialog
+    .getByLabel("Text / caption")
+    .fill("Textul principal al materialului aprobat.");
+  await dialog.getByText("Texte pe platformă și plasament").click();
+  await dialog
+    .getByRole("button", { name: "Adaugă text pentru instagram · feed" })
+    .click();
+  await dialog
+    .getByRole("textbox", { name: "instagram · feed", exact: true })
+    .fill("Textul independent destinat Instagram.");
+  await dialog
+    .getByRole("textbox", { name: "Text alternativ · instagram" })
+    .fill("O fotografie a produsului.");
+  await dialog
+    .getByRole("button", { name: "Salvează pentru aprobare" })
+    .click();
+  await expect
+    .poll(
+      () =>
+        writes.find(
+          (entry) => entry.body.title === "Texte editoriale pe platformă",
+        )?.body,
+    )
+    .toMatchObject({
+      caption: "Textul principal al materialului aprobat.",
+      variants: [
+        {
+          channel: "instagram",
+          account: "",
+          placement: "feed",
+          caption: "Textul independent destinat Instagram.",
+          altText: "O fotografie a produsului.",
+        },
+      ],
+      requestApproval: true,
+    });
 });
