@@ -14,7 +14,7 @@ export async function cleanupAvyronEditorialContent(env: Env, timestamp = now())
   const cutoff = timestamp - AVYRON_EDITORIAL_RETENTION_MS;
   const expired = await env.DB.prepare(
     `SELECT id,r2_object_key FROM ai_content_items WHERE project_id=?
-       AND NOT EXISTS(SELECT 1 FROM meta_social_deliveries d WHERE d.content_id=ai_content_items.id AND d.status IN ('queued','processing','sending','published','reconcile'))
+       AND NOT EXISTS(SELECT 1 FROM meta_social_deliveries d WHERE d.content_id=ai_content_items.id AND d.status IN ('queued','processing','sending','verifying','published','reconcile'))
        AND reusable=0 AND status IN (${TEMPORARY_STATES}) AND created_at<=? ORDER BY created_at LIMIT 50`,
   ).bind(project.id, cutoff).all<ExpiredContent>();
   let content = 0;
@@ -42,7 +42,7 @@ export async function cleanupAvyronEditorialContent(env: Env, timestamp = now())
     await env.DB.batch([
       env.DB.prepare("DELETE FROM ai_social_assets WHERE content_id=?").bind(item.id),
       env.DB.prepare(
-        `DELETE FROM ai_content_items WHERE id=? AND project_id=? AND NOT EXISTS(SELECT 1 FROM meta_social_deliveries d WHERE d.content_id=ai_content_items.id AND d.status IN ('queued','processing','sending','published','reconcile'))
+        `DELETE FROM ai_content_items WHERE id=? AND project_id=? AND NOT EXISTS(SELECT 1 FROM meta_social_deliveries d WHERE d.content_id=ai_content_items.id AND d.status IN ('queued','processing','sending','verifying','published','reconcile'))
        AND reusable=0 AND status IN (${TEMPORARY_STATES}) AND created_at<=?`,
       ).bind(item.id, project.id, cutoff),
     ]);

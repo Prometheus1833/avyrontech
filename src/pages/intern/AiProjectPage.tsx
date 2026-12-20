@@ -111,14 +111,15 @@ export default function AiProjectPage() {
     }
     clean.set("section", "channels");
     setParams(clean, { replace: true });
+    const brand = state?.startsWith("threads.") ? "Threads" : "Meta";
     if (params.has("error") || !code || !state) {
-      setMetaNotice("Autorizarea Meta a fost întreruptă. Poți relua conectarea.");
+      setMetaNotice(`Autorizarea ${brand} a fost întreruptă. Poți relua conectarea.`);
       return;
     }
-    setMetaNotice("Se confirmă autorizarea Meta…");
+    setMetaNotice(`Se confirmă autorizarea ${brand}…`);
     void socialManagerApi.completeMeta("aip_avyron_web", code, state)
-      .then(() => setMetaNotice("Autorizarea Meta a fost înregistrată. Verifică mai jos conturile disponibile."))
-      .catch((e: unknown) => setMetaNotice(`Autorizarea Meta nu s-a finalizat. ${e instanceof Error ? e.message : ""}`))
+      .then(() => setMetaNotice(`Autorizarea ${brand} a fost înregistrată. Verifică mai jos conturile disponibile.`))
+      .catch((e: unknown) => setMetaNotice(`Autorizarea ${brand} nu s-a finalizat. ${e instanceof Error ? e.message : ""}`))
       .finally(() => setMetaRevision(value => value + 1));
   }, [params, setParams, slug]);
   const [contentFilter, setContentFilter] = useState<"all" | "pending_approval" | "draft" | "approved">("all");
@@ -580,8 +581,9 @@ export default function AiProjectPage() {
                 {project.slug === "avyron-web" && <>
                   {metaNotice && <p role="status" className="text-sm">{metaNotice}</p>}
                   <MetaConnectionPanel key={project.id + ":" + metaRevision} projectId={project.id} onChanged={() => void load()} />
+                  <MetaConnectionPanel key={project.id + ":threads:" + metaRevision} provider="threads" projectId={project.id} onChanged={() => void load()} />
                 </>}
-                {detail.channels.filter(channel => project.slug !== "avyron-web" || !["facebook", "instagram"].includes(channel.provider)).map((channel) => {
+                {detail.channels.filter(channel => project.slug !== "avyron-web" || !["facebook", "instagram", "threads"].includes(channel.provider)).map((channel) => {
                   const connectedChannel = channelConnected(channel);
                   const verifying = channel.connection_status === "verifying";
                   return <div key={channel.provider} className="rounded-xl border border-border/65 bg-background/55 p-3">

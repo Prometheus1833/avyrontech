@@ -1,3 +1,6 @@
+import {beginThreadsConnection,completeThreadsConnection,disconnectThreadsConnection,threadsConnectionSummary,threadsSourceId,verifyThreadsConnection} from "./threadsSocialConnection";
+import {ThreadsError} from "./threadsSocialDelivery";
+import { platformCreativeBrief } from "../../../../src/shared/socialCreativeBrief";
 import {beginMetaConnection, completeMetaConnection, disconnectMetaConnection, isMetaDirectSource, metaConnectionSummary, MetaConnectionError, metaProject, verifyMetaConnection} from "./metaSocialConnection";
 import { metricoolHandoff } from "./socialPublishingRoutes";
 import { cancelMetaDelivery, listMetaDeliveries, metaDeliveryRequest, scheduleMetaDelivery } from "./metaSocialDelivery";
@@ -194,6 +197,37 @@ aiProjectsRouter.post(`${metaConnectionPath}/:action`, async c => {
   }
 });
 
+const threadsConnectionPath = "/api/ai-projects/:projectId/social-manager/threads-connection";
+aiProjectsRouter.get(threadsConnectionPath, async c => {
+  const access = await projectAccess(c,c.req.param("projectId"));
+  if (access?.project.id !== metaProject) return c.json({error:{code:"not_found"}},404);
+  c.header("Cache-Control","private, no-store");
+  return c.json(await threadsConnectionSummary(c.env,access.canConnect));
+});
+aiProjectsRouter.post(`${threadsConnectionPath}/:action`, async c => {
+  const access = await projectAccess(c,c.req.param("projectId"));
+  if (access?.project.id !== metaProject) return c.json({error:{code:"not_found"}},404);
+  if (!access.canConnect) return c.json({error:{code:"platform_owner_required"}},403);
+  c.header("Cache-Control","private, no-store");
+  const actor = c.get("userId"), session = c.get("sessionId"), action = c.req.param("action");
+  try {
+    if (action === "connect") return c.json(await beginThreadsConnection(c.env,actor,session));
+    if (action === "complete") {
+      const body = await readJsonBodyUpTo(c.req.raw,8192);
+      if (!body.ok) return c.json({error:{code:body.error}},400);
+      const input = body.value as {state?:string;code?:string} | null;
+      await completeThreadsConnection(c.env,actor,session,input?.state || "",input?.code || "");
+    } else if (action === "verify") await verifyThreadsConnection(c.env);
+    else if (action === "disconnect") await disconnectThreadsConnection(c.env);
+    else return c.json({error:{code:"not_found"}},404);
+    await event(c,metaProject,"social.threads." + action,"channel","threads");
+    return c.json(await threadsConnectionSummary(c.env,true));
+  } catch (err) {
+    if (!(err instanceof ThreadsError)) throw err;
+    return c.json({error:{code:err.code}},err.code === "threads_provider_unavailable" ? 502 : 409);
+  }
+});
+
 aiProjectsRouter.get("/api/ai-projects/:slug/social-manager", async c => {
   c.header("Cache-Control", "private, no-store");
   const access=await projectAccess(c,c.req.param("slug"),true);
@@ -235,10 +269,11 @@ aiProjectsRouter.put('/api/ai-projects/:projectId/social-manager/drafts/:content
   const parsed=socialDraftSchema.safeParse(body?.draft);
   if(!parsed.success||!Number.isSafeInteger(body?.expectedUpdatedAt))return c.json({error:{code:'invalid_editorial_material'}},400);
   const draft=parsed.data,stamp=Math.max(now(),Number(body!.expectedUpdatedAt)+1);
+  const replaceVariants = Object.prototype.hasOwnProperty.call(body!.draft, "variants");
   const [updated]=await c.env.DB.batch([
-    c.env.DB.prepare(`UPDATE ai_content_items SET title=?,caption=?,format=?,objective=?,channels_json=?,visual_direction=?,cta=?,hashtags_json=?,scheduled_at=?,reusable=?,status=?,approved_by=NULL,approved_at=NULL,updated_at=?
+    c.env.DB.prepare(`UPDATE ai_content_items SET title=?,caption=?,format=?,objective=?,channels_json=?,visual_direction=?,cta=?,hashtags_json=?,scheduled_at=?,reusable=?,status=?,source_metadata_json=CASE WHEN ? THEN json_set(source_metadata_json,'$.variants',json(?)) ELSE source_metadata_json END,approved_by=NULL,approved_at=NULL,updated_at=?
       WHERE id=? AND project_id=? AND updated_at=? AND archived_at IS NULL AND status IN('draft','pending_approval','rejected') AND expires_at>?`)
-      .bind(draft.title,draft.caption,draft.format,draft.objective,JSON.stringify(draft.channels),draft.visualDirection,draft.cta,JSON.stringify(draft.hashtags),draft.scheduledAt,draft.reusable?1:0,draft.requestApproval?'pending_approval':'draft',stamp,c.req.param('contentId'),access.project.id,body!.expectedUpdatedAt,now()),
+      .bind(draft.title,draft.caption,draft.format,draft.objective,JSON.stringify(draft.channels),draft.visualDirection,draft.cta,JSON.stringify(draft.hashtags),draft.scheduledAt,draft.reusable?1:0,draft.requestApproval?'pending_approval':'draft',replaceVariants?1:0,JSON.stringify(draft.variants),stamp,c.req.param('contentId'),access.project.id,body!.expectedUpdatedAt,now()),
     c.env.DB.prepare(`INSERT INTO ai_project_events(id,project_id,actor_user_id,action,target_type,target_id,metadata_json,created_at) SELECT ?,?,?,'social_studio.draft.revised','ai_content',?,'{}',? WHERE changes()=1`)
       .bind(identifier('aipe'),access.project.id,c.get('userId'),c.req.param('contentId'),stamp),
     c.env.DB.prepare(`UPDATE ai_social_jobs SET status=?,updated_at=? WHERE project_id=? AND content_id=? AND archived_at IS NULL AND plan_review_state<>'rejected' AND status NOT IN('generating','completed') AND EXISTS(SELECT 1 FROM ai_content_items WHERE id=content_id AND updated_at=?)`)
@@ -555,10 +590,13 @@ aiProjectsRouter.patch("/api/ai-projects/:projectId/channels/:provider", async (
     return c.json({ error: { code: "invalid_connection_state" } }, 400);
   }
   const connectionId = body.connectionId || null;
-  if (isMetaDirectSource(connectionId) || (access.project.id === metaProject && ["facebook","instagram"].includes(provider) &&
-    isMetaDirectSource((await c.env.DB.prepare("SELECT connection_id FROM ai_project_channels WHERE project_id=? AND provider=?")
-      .bind(metaProject,provider).first<{connection_id:string|null}>())?.connection_id))) {
-    return c.json({error:{code:"use_meta_connection_settings"}},409);
+  const directSource = (id: string | null | undefined) => id === threadsSourceId || isMetaDirectSource(id);
+  const existing = access.project.id === metaProject && ["facebook","instagram","threads"].includes(provider)
+    ? await c.env.DB.prepare("SELECT connection_id FROM ai_project_channels WHERE project_id=? AND provider=?")
+        .bind(metaProject,provider).first<{connection_id:string|null}>()
+    : null;
+  if (directSource(connectionId) || directSource(existing?.connection_id)) {
+    return c.json({error:{code:provider === "threads" ? "use_threads_connection_settings" : "use_meta_connection_settings"}},409);
   }
   if (status === "connected") {
     const connection = connectionId ? await c.env.DB.prepare(
@@ -1176,10 +1214,11 @@ aiProjectsRouter.post("/api/ai-projects/:projectId/content/generate", async (c) 
     `Audiență: ${access.project.target_audience || "nespecificată"}`,
     `Ofertă: ${access.project.core_offer || "nespecificată"}`,
     `Reguli proiect: ${access.project.agent_instructions || "fără reguli suplimentare"}`,
+    platformCreativeBrief([request.channel], request.format),
     `Subiect: ${request.topic}`,
     access.project.slug === "avyron-web" ? await siteAgentKnowledge(c.env,request.topic) : "",
     request.context ? `Context introdus de operator: ${request.context}` : "",
-    request.format === "story"
+    request.channel === "threads" ? "Folosește cel mult un subiect relevant. Hashtagurile sunt opționale." : request.format === "story"
       ? "Descrierea trebuie să fie scurtă, tematică și lizibilă imediat."
       : `Folosește între ${socialPolicy?.tag_min || 5} și ${socialPolicy?.tag_max || 10} hashtaguri relevante, specifice și curate.`,
     sources.results.length
@@ -1256,7 +1295,7 @@ aiProjectsRouter.post("/api/ai-projects/:projectId/content/generate", async (c) 
   }
 
   const generated = parseGeneratedContent(raw);
-  const requiresTags = request.format !== "story" && request.format !== "message" && request.format !== "article";
+  const requiresTags = request.channel !== "threads" && request.format !== "story" && request.format !== "message" && request.format !== "article";
   const tagMin = socialPolicy?.tag_min || 5;
   const tagMax = socialPolicy?.tag_max || 10;
   if (!generated.caption || (requiresTags && (generated.hashtags.length < tagMin || generated.hashtags.length > tagMax))) {

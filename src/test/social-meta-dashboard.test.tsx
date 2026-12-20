@@ -20,9 +20,9 @@ const api = vi.hoisted(() => ({
   scheduleMeta: vi.fn(),
   disconnectMeta: vi.fn(),
 }));
-vi.mock("../lib/socialManagerApi", () => ({
+vi.mock("../lib/socialManagerApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/socialManagerApi")>()),
   socialManagerApi: api,
-  metaChannelNames: { facebook: "Facebook", instagram: "Instagram" },
 }));
 
 vi.mock("../lib/aiProjectsApi", () => ({
@@ -58,7 +58,9 @@ const item: SocialContent = {
   published_at: null,
   expires_at: Date.now() + 86400000,
 };
-const showDelivery = () =>
+const showDelivery = (
+  options: Partial<React.ComponentProps<typeof MetaDeliveryPanel>> = {},
+) =>
   render(
     <MemoryRouter>
       <MetaDeliveryPanel
@@ -66,6 +68,7 @@ const showDelivery = () =>
         item={item}
         channels={["instagram"]}
         canSchedule
+        {...options}
       />
     </MemoryRouter>,
   );
@@ -139,6 +142,8 @@ describe("AVYRON native publishing controls", () => {
       expect(api.scheduleMeta).toHaveBeenCalledWith("p", "post", {
         channel: "instagram",
         accountId: "123",
+        placement: "feed",
+        caption: item.caption,
         expectedUpdatedAt: 5,
         scheduledAt: expect.any(Number),
         confirmed: true,
@@ -146,6 +151,121 @@ describe("AVYRON native publishing controls", () => {
       }),
     );
   });
+
+  it("publishes the matching Threads caption and keeps other accounts' variants out of the preview", async () => {
+    api.metaConnection.mockResolvedValue({
+      configured: true,
+      canConnect: true,
+      channels: [
+        { ...account, channel: "threads", accountId: "789", label: "@avyron" },
+      ],
+    });
+    showDelivery({
+      channels: ["threads"],
+      variants: [
+        {
+          channel: "threads",
+          account: "other",
+          placement: "feed",
+          caption: "Other account content",
+        },
+        {
+          channel: "threads",
+          account: "",
+          placement: "feed",
+          caption: "Text Threads aprobat",
+          altText: "Descrierea imaginii aprobate",
+        },
+        {
+          channel: "threads",
+          account: "",
+          placement: "story",
+          caption: "Other placement content",
+        },
+      ],
+    });
+    fireEvent.change(await screen.findByLabelText("Destinație"), {
+      target: { value: "threads" },
+    });
+    expect(screen.getByLabelText("Textul care se publică")).toHaveTextContent(
+      "Text Threads aprobat",
+    );
+    expect(screen.queryByText("Other account content")).toBeNull();
+    expect(screen.queryByText("Other placement content")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Tip de conținut"), {
+      target: { value: "photo" },
+    });
+    fireEvent.change(screen.getByLabelText("Adresă HTTPS a fotografiei"), {
+      target: { value: "https://example.com/photo.jpg" },
+    });
+    const altInput = screen.getByLabelText(/Text alternativ pentru fișier/);
+    expect(altInput).toHaveValue("Descrierea imaginii aprobate");
+    const approve = screen.getByRole("checkbox");
+    fireEvent.click(approve);
+    fireEvent.change(altInput, {
+      target: { value: "Descrierea exactă a fotografiei" },
+    });
+    expect(approve).not.toBeChecked();
+    fireEvent.click(approve);
+    fireEvent.change(screen.getByLabelText("Cine poate răspunde pe Threads"), {
+      target: { value: "followers_only" },
+    });
+    expect(approve).not.toBeChecked();
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Programează publicarea" }),
+    );
+    await waitFor(() =>
+      expect(api.scheduleMeta).toHaveBeenCalledWith(
+        "p",
+        "post",
+        expect.objectContaining({
+          channel: "threads",
+          placement: "feed",
+          caption: "Text Threads aprobat",
+          altText: "Descrierea exactă a fotografiei",
+          replyControl: "followers_only",
+        }),
+      ),
+    );
+  });
+
+  it.each(["story", "reel"] as const)(
+    "requires %s media and schedules the approved placement",
+    async (format) => {
+      showDelivery({ item: { ...item, format } });
+      fireEvent.change(await screen.findByLabelText("Destinație"), {
+        target: { value: "instagram" },
+      });
+      if (format === "story")
+        fireEvent.change(screen.getByLabelText("Tip de conținut"), {
+          target: { value: "video" },
+        });
+      fireEvent.click(screen.getByRole("checkbox"));
+      const submit = screen.getByRole("button", {
+        name: "Programează publicarea",
+      });
+      expect(submit).toBeDisabled();
+      fireEvent.change(screen.getByLabelText("Adresă HTTPS a videoclipului"), {
+        target: { value: "https://example.com/film.mp4" },
+      });
+      fireEvent.click(screen.getByRole("checkbox"));
+      fireEvent.click(submit);
+      await waitFor(() =>
+        expect(api.scheduleMeta).toHaveBeenCalledWith(
+          "p",
+          "post",
+          expect.objectContaining({
+            placement: format,
+            videoUrl: "https://example.com/film.mp4",
+          }),
+        ),
+      );
+      expect(api.scheduleMeta.mock.calls[0][2].caption).toBe(
+        format === "story" ? undefined : item.caption,
+      );
+    },
+  );
 
   it("does not offer a duplicate for an uncertain provider result", async () => {
     api.metaDeliveries.mockResolvedValue({
@@ -185,6 +305,8 @@ describe("AVYRON native publishing controls", () => {
     fireEvent.click(await screen.findByText("Deconectează Meta"));
     expect(api.disconnectMeta).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText("Confirmă deconectarea"));
-    await waitFor(() => expect(api.disconnectMeta).toHaveBeenCalledWith("p"));
+    await waitFor(() =>
+      expect(api.disconnectMeta).toHaveBeenCalledWith("p", "meta"),
+    );
   });
 });

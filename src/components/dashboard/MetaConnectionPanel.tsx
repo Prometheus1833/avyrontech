@@ -4,15 +4,21 @@ import {
   socialManagerApi,
   metaChannelNames,
   type MetaConnection,
+  type MetaConnector,
 } from "@/lib/socialManagerApi";
 
 export default function MetaConnectionPanel({
   projectId,
   onChanged,
+  provider = "meta",
 }: {
   projectId: string;
   onChanged?: () => void;
+  provider?: MetaConnector;
 }) {
+  const brand = provider === "threads" ? "Threads" : "Meta";
+  const destinations =
+    provider === "threads" ? "Threads" : "Facebook și Instagram";
   const [connection, setConnection] = useState<MetaConnection | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -24,36 +30,45 @@ export default function MetaConnectionPanel({
     setError("");
     setConnection(null);
     socialManagerApi
-      .metaConnection(projectId)
+      .metaConnection(projectId, provider)
       .then((result) => {
         if (active) setConnection(result);
       })
       .catch(() => {
-        if (active) setError("Starea conexiunii Meta nu a putut fi citită.");
+        if (active) setError("Starea conexiunii nu a putut fi citită.");
       });
     return () => {
       active = false;
     };
-  }, [projectId, revision]);
+  }, [projectId, revision, provider]);
 
   const update = async (action: "connect" | "verify" | "disconnect") => {
     setBusy(true);
     setError("");
     try {
       if (action === "connect") {
-        const { authorizationUrl } =
-          await socialManagerApi.connectMeta(projectId);
+        const { authorizationUrl } = await socialManagerApi.connectMeta(
+          projectId,
+          provider,
+        );
         const destination = new URL(authorizationUrl);
-        if (destination.origin !== "https://www.facebook.com") {
-          throw new Error("Destinația de autorizare Meta este invalidă.");
+        if (
+          destination.origin !==
+          (provider === "threads"
+            ? "https://threads.com"
+            : "https://www.facebook.com")
+        ) {
+          throw new Error("Destinația de autorizare este invalidă.");
         }
         window.location.assign(destination.href);
       } else {
         if (action === "disconnect") {
-          setConnection(await socialManagerApi.disconnectMeta(projectId));
+          setConnection(
+            await socialManagerApi.disconnectMeta(projectId, provider),
+          );
           setConfirmDisconnect(false);
         } else {
-          setConnection(await socialManagerApi.verifyMeta(projectId));
+          setConnection(await socialManagerApi.verifyMeta(projectId, provider));
         }
         onChanged?.();
       }
@@ -65,7 +80,9 @@ export default function MetaConnectionPanel({
       );
       if (action === "verify") {
         try {
-          setConnection(await socialManagerApi.metaConnection(projectId));
+          setConnection(
+            await socialManagerApi.metaConnection(projectId, provider),
+          );
         } catch {
           setConnection(null);
         }
@@ -77,10 +94,12 @@ export default function MetaConnectionPanel({
 
   return (
     <section
-      aria-label="Conexiune Meta API"
+      aria-label={`Conexiune ${brand} API`}
       className="space-y-3 rounded-xl border border-violet-400/25 p-4"
     >
-      <h3 className="font-semibold">Facebook și Instagram · API Meta</h3>
+      <h3 className="font-semibold">
+        {destinations} · API {brand}
+      </h3>
       {connection && (
         <>
           <dl className="grid gap-3 sm:grid-cols-2">
@@ -98,6 +117,14 @@ export default function MetaConnectionPanel({
                     ? "Conexiune verificată pentru publicare"
                     : "Publicare indisponibilă"}
                 </dd>
+                {account.expiresAt && (
+                  <dd className="mt-1 text-xs opacity-70">
+                    Autorizare valabilă până la{" "}
+                    {new Date(account.expiresAt).toLocaleString("ro-RO", {
+                      timeZone: "Europe/Bucharest",
+                    })}
+                  </dd>
+                )}
                 {account.verifiedAt && (
                   <dd className="mt-1 text-xs opacity-70">
                     Verificat la{" "}
@@ -111,7 +138,7 @@ export default function MetaConnectionPanel({
           </dl>
           {!connection.configured && (
             <p className="text-xs">
-              Configurarea aplicației Meta este incompletă.
+              Configurarea aplicației {brand} este incompletă.
             </p>
           )}
           {connection.canConnect && (
@@ -121,7 +148,7 @@ export default function MetaConnectionPanel({
                 disabled={busy || !connection.configured}
                 onClick={() => void update("connect")}
               >
-                Autorizează în Meta
+                Autorizează în {brand}
               </Button>
               <Button
                 size="sm"
@@ -140,7 +167,7 @@ export default function MetaConnectionPanel({
                   disabled={busy || confirmDisconnect}
                   onClick={() => setConfirmDisconnect(true)}
                 >
-                  Deconectează Meta
+                  Deconectează {brand}
                 </Button>
               )}
             </div>
@@ -149,7 +176,7 @@ export default function MetaConnectionPanel({
             <div className="space-y-2 text-sm">
               <p>
                 Ștergi autorizarea locală și oprești publicarea AVYRON pe
-                Facebook și Instagram?
+                {destinations}?
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -189,7 +216,7 @@ export default function MetaConnectionPanel({
           </Button>
         ) : (
           <p role="status" className="text-xs">
-            Se încarcă starea Meta…
+            Se încarcă starea {brand}…
           </p>
         ))}
     </section>

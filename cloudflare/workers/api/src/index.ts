@@ -45,6 +45,7 @@ import { sessionCookie, writeSessionCookie, clearSessionCookie, findRefreshSessi
 import { boundaryEntry, authenticatedBoundary } from "./securityBoundary";
 import { boundaryPolicy, safeSecurityMetadata } from "../../../../src/shared/securityBoundary";
 import { cors } from "hono/cors";
+import { refreshThreadsIfDue } from "./threadsSocialConnection";
 import { drainMetaDeliveries } from "./metaSocialDelivery";
 import { cleanupAvyronEditorialContent } from "./aiContentRetention";
 import { funnelSummary,leadPipeline,recordPageEvent } from "./analytics";
@@ -2153,6 +2154,7 @@ export default {
         if(pending)await enqueueAsyncJobs(env,["skills_drain"]);
       })().catch(()=>console.error(JSON.stringify({event:"skills_schedule_unavailable",code:"maintenance_unavailable"}))));
       if (new Date(controller.scheduledTime).getUTCMinutes() === 0) {
+        if (new Date(controller.scheduledTime).getUTCHours() === 3) ctx.waitUntil(refreshThreadsIfDue(env).catch(() => console.error("threads_refresh_deferred")));
         ctx.waitUntil(cleanupLogoSimulations(env.DB).catch(()=>console.error(JSON.stringify({event:"logo_metadata_cleanup_failed"}))));
         ctx.waitUntil(cleanupAvyronEditorialContent(env).catch((error) => {
           console.error(JSON.stringify({ event: "ai_editorial_cleanup_failed", error: String(error) }));

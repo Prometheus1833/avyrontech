@@ -43,6 +43,7 @@ import {
 } from "@/components/ui/dialog";
 const routeLabels: Record<PublishingRoute, string> = {
   meta_api: "API Meta",
+  threads_api: "API Threads",
   existing_connection: "Conexiune directă a proiectului",
   metricool_free_handoff: "Metricool · verifică profilul și cota",
   native_editorial: "Platforma internă",
@@ -74,6 +75,7 @@ const metadata = (item: SocialContent) => {
       variants?: {
         channel: string;
         account?: string;
+        altText?: string;
         placement?: string;
         caption: string;
       }[];
@@ -392,9 +394,9 @@ export default function SocialMediaManagerTab() {
     return (
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" variant="outline" onClick={() => review(item, null)}>
-          {item.status === "approved" && data?.project.slug === "avyron-web" && item.format === "post" &&
-            strings(item.channels_json).some(channel => channel === "facebook" || channel === "instagram")
-            ? "Previzualizare și programare Meta" : "Previzualizează"}
+          {item.status === "approved" && data?.project.slug === "avyron-web" && ["post", "reel", "story"].includes(item.format) &&
+            strings(item.channels_json).some(channel => ["facebook", "instagram", "threads"].includes(channel))
+            ? "Previzualizare și programare API" : "Previzualizează"}
         </Button>
         {data?.permission.canCreate &&
           ["draft", "pending_approval", "rejected"].includes(item.status) &&
@@ -1010,9 +1012,9 @@ export default function SocialMediaManagerTab() {
               />
               {!decision && data?.project.slug === "avyron-web" &&
                 ["approved", "scheduled", "published"].includes(selected.status) &&
-                strings(selected.channels_json).some(ch => ch === "facebook" || ch === "instagram") && (
+                strings(selected.channels_json).some(ch => ["facebook", "instagram", "threads"].includes(ch)) && (
                 <MetaDeliveryPanel key={selected.id + ":" + selected.updated_at} projectId={data.project.id} item={selected}
-                  channels={strings(selected.channels_json)} canSchedule={data.permission.canReview} />
+                  channels={strings(selected.channels_json)} variants={metadata(selected).variants} canSchedule={data.permission.canReview} />
               )}
               {!decision && contentActions(selected)}
             </>
@@ -1257,7 +1259,7 @@ export default function SocialMediaManagerTab() {
                 <Link className="inline-block text-xs underline" to={`/intern/ai-projects/${encodeURIComponent(slug)}?section=channels`}>Gestionează conexiunile</Link>
               </div>}
               <div className="space-y-1">
-                {data.integration.channels.filter(ch => !data.integration?.publishingRoutes?.channels.some(entry => entry.channel === ch.provider && entry.route === "meta_api")).map((ch) => (
+                {data.integration.channels.filter(ch => !data.integration?.publishingRoutes?.channels.some(entry => entry.channel === ch.provider && ["meta_api", "threads_api"].includes(entry.route))).map((ch) => (
                   <p
                     className="flex flex-wrap justify-between gap-2 text-xs text-slate-400"
                     key={ch.provider}
@@ -1341,6 +1343,10 @@ function DraftEditor({
     ),
     [saving, setSaving] = useState(false),
     [error, setError] = useState("");
+  const placement = draft.format === "post" ? "feed" : draft.format;
+  const variants = draft.variants || [];
+  const nativeChannels = draft.channels.filter(channel => routes?.some(entry =>
+    entry.channel === channel && (entry.route === "meta_api" || entry.route === "threads_api")));
   const submit = async (requestApproval: boolean) => {
     const scheduledAt = socialDateEpoch(at);
     const parsed = socialDraftSchema.safeParse({
@@ -1464,6 +1470,33 @@ function DraftEditor({
           onChange={(e) => setDraft({ ...draft, caption: e.target.value })}
         />
       </label>
+      {nativeChannels.length > 0 && <details className="space-y-2 rounded-xl border border-white/10 p-3">
+        <summary className="cursor-pointer text-sm">Texte pe platformă și plasament</summary>
+        {nativeChannels.map(channel => {
+          const matching = variants.map((variant, index) => ({variant, index})).filter(({variant}) =>
+            variant.channel === channel && (variant.placement || "feed") === placement);
+          return <div key={channel} className="space-y-2">
+            {matching.map(({variant, index}) => <div key={index}><label className="block text-xs">
+              {channel} · {placement}{variant.account && ` · ${variant.account}`}
+              <textarea rows={3} maxLength={8000} className={field + " mt-1"} value={variant.caption}
+                onChange={e => setDraft({...draft, variants: variants.map((old, i) => i === index ? {...old, caption:e.target.value} : old)})} />
+              </label>
+              {placement === "feed" && (channel === "threads" || channel === "instagram") && <label className="mt-2 block text-xs">Text alternativ · {channel}
+                <textarea rows={2} maxLength={500} className={field + " mt-1"} value={variant.altText || ""}
+                  onChange={e => setDraft({...draft, variants:variants.map((old,i) => i === index ? {...old,altText:e.target.value} : old)})}/>
+              </label>}
+              <Button type="button" size="sm" variant="ghost" onClick={() => setDraft({...draft, variants: variants.filter((_, i) => i !== index)})}>
+                Elimină varianta {channel}
+              </Button>
+            </div>)}
+            {!matching.some(({variant}) => !variant.account) && variants.length < 24 && <Button type="button" size="sm" variant="outline"
+              onClick={() => setDraft({...draft, variants:[...variants,{channel, placement, account:"", caption:draft.caption}]})}>
+              Adaugă text pentru {channel} · {placement}
+            </Button>}
+          </div>;
+        })}
+        {placement === "story" && <p className="text-xs text-slate-400">La publicarea prin API, Story folosește doar fișierul media. Textul pentru Story poate fi inclus în design.</p>}
+      </details>}
       <label className="block text-sm">
         Îndemn / CTA
         <input

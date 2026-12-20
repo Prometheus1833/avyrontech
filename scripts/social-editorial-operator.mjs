@@ -57,7 +57,7 @@ export async function socialOperator(
       throw Error("Delivery confirmation is too large.");
     const delivery = JSON.parse(raw);
     if (delivery?.confirmed !== true)
-      throw Error("Confirm the exact feed publication before scheduling.");
+      throw Error("Confirm the exact placement before scheduling.");
     path += `/social-manager/drafts/${encodeURIComponent(id)}/meta-deliveries`;
     method = "POST";
     body = JSON.stringify({ ...delivery, approvalReference: reference });
@@ -65,12 +65,14 @@ export async function socialOperator(
     if (!id) throw Error("Exact delivery ID is required.");
     path += `/social-manager/meta-deliveries/${encodeURIComponent(id)}/cancel`;
     method = "POST";
-  } else if (command === "metricool-handoff") {
+  } else if (command === "threads-connection")
+    path += "/social-manager/threads-connection";
+  else if (command === "metricool-handoff") {
     if (
       !id ||
       !Number.isSafeInteger(revision) ||
       revision <= 0 ||
-      !["threads", "tiktok"].includes(channel) ||
+      channel !== "tiktok" ||
       !account?.trim() ||
       !placement?.trim()
     )
@@ -118,7 +120,7 @@ export async function socialOperator(
     });
   } else
     throw Error(
-      "Supported commands: agenda, connections, handoff, review, meta-deliveries, meta-schedule, meta-cancel, metricool-handoff.",
+      "Supported commands: agenda, connections, threads-connection, handoff, review, meta-deliveries, meta-schedule, meta-cancel, metricool-handoff.",
     );
   const response = await fetcher(new URL(path, url), {
     method,

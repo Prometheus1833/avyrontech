@@ -14,18 +14,20 @@ export function publishingRoutes(channels: PublishingChannel[]) {
       const row = channels.find((entry) => entry.provider === channel);
       let route:
         | "meta_api"
+        | "threads_api"
         | "existing_connection"
         | "native_editorial"
         | "metricool_free_handoff"
         | "manual" = "manual";
       if (channel === "facebook" || channel === "instagram") route = "meta_api";
+      else if (channel === "threads") route = "threads_api";
       else if (channel === "blog") route = "native_editorial";
       else if (
         row?.purpose === "publishing" ||
         ["paused", "verifying", "error"].includes(row?.connection_status || "")
       ) {
         route = "existing_connection";
-      } else if (channel === "threads" || channel === "tiktok")
+      } else if (channel === "tiktok")
         route = "metricool_free_handoff";
       return { channel, route, accountLabel: row?.account_label ?? null };
     }),

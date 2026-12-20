@@ -3,6 +3,7 @@ import {
   socialManagerApi,
   metaChannelNames,
   type MetaDelivery,
+  threadReplyLabels,
 } from "@/lib/socialManagerApi";
 import { socialDateInput } from "@/shared/socialEditorial";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ const states: Record<string, string> = {
   processing: "În pregătire",
   sending: "În curs de publicare",
   published: "Publicată",
+  verifying: "Trimisă · în verificare la platformă",
   blocked: "Blocată",
   cancelled: "Anulată",
   reconcile: "Rezultat incert. Verifică postarea în cont înainte de reluare.",
@@ -35,13 +37,21 @@ export function DeliveryRow({
         <p className="mb-1 font-medium">Material · {d.content_id}</p>
       )}
       <p>
-        {metaChannelNames[d.channel]} · {d.account_id} ·{" "}
-        {states[d.status] || d.status}
+        {metaChannelNames[d.channel]} · {d.placement || "feed"} · {d.account_id}{" "}
+        · {states[d.status] || d.status}
       </p>
       <p>
         {socialDateInput(d.scheduled_at).replace("T", " ")} · Europe/Bucharest
       </p>
-      {d.external_id && <p>ID Meta · {d.external_id}</p>}
+      {d.alt_text && <p>Text alternativ · {d.alt_text}</p>}
+      {d.reply_control && (
+        <p>Pot răspunde · {threadReplyLabels[d.reply_control]}</p>
+      )}
+      {d.external_id && (
+        <p>
+          ID {metaChannelNames[d.channel]} · {d.external_id}
+        </p>
+      )}
       {d.error_code && <p>Detaliu · {d.error_code}</p>}
       {canCancel && ["queued", "processing"].includes(d.status) && (
         <Button
@@ -89,7 +99,9 @@ export default function MetaDeliveryJournal({
       aria-label="Programări Meta"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">Programări Facebook și Instagram</h3>
+        <h3 className="font-semibold">
+          Programări Facebook, Instagram și Threads
+        </h3>
         <Button
           size="sm"
           variant="outline"
@@ -114,7 +126,9 @@ export default function MetaDeliveryJournal({
           showContent
         />
       ))}
-      {rows?.length === 0 && <p className="text-xs">Nicio programare Meta.</p>}
+      {rows?.length === 0 && (
+        <p className="text-xs">Nicio programare prin API.</p>
+      )}
       {rows?.length === 100 && (
         <p className="text-xs">
           Se afișează cele mai recente 100 de programări.

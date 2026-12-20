@@ -582,7 +582,7 @@ export async function disconnectMetaConnection(env: Env) {
       "DELETE FROM meta_social_grants WHERE project_id=? RETURNING secret_reference",
     ).bind(metaProject),
     env.DB.prepare(
-      "UPDATE meta_social_deliveries SET status='cancelled',error_code='meta_disconnected',updated_at=? WHERE project_id=? AND status IN ('queued','processing')",
+      "UPDATE meta_social_deliveries SET status='cancelled',error_code='meta_disconnected',updated_at=? WHERE project_id=? AND channel IN ('facebook','instagram') AND status IN ('queued','processing')",
     ).bind(time, metaProject),
   ]);
   const reference = (

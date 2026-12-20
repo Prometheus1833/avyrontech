@@ -16,6 +16,7 @@ export type SocialActivity = AiSocialJob & {
 };
 export type PublishingRoute =
   | "meta_api"
+  | "threads_api"
   | "existing_connection"
   | "metricool_free_handoff"
   | "native_editorial"
@@ -23,8 +24,18 @@ export type PublishingRoute =
 export const metaChannelNames = {
   facebook: "Facebook",
   instagram: "Instagram",
+  threads: "Threads",
 } as const;
-export type MetaChannel = "facebook" | "instagram";
+export type MetaChannel = keyof typeof metaChannelNames;
+export type NativePlacement = "feed" | "story" | "reel";
+export const threadReplyLabels = {
+  everyone: "Oricine",
+  accounts_you_follow: "Conturile urmărite de AVYRON",
+  followers_only: "Urmăritorii contului",
+  mentioned_only: "Doar conturile menționate",
+} as const;
+export type ThreadReplyControl = keyof typeof threadReplyLabels;
+export type MetaConnector = "meta" | "threads";
 export type MetaConnection = {
   configured: boolean;
   canConnect: boolean;
@@ -33,6 +44,7 @@ export type MetaConnection = {
     accountId: string | null;
     label: string | null;
     verifiedAt: number | null;
+    expiresAt?: number | null;
     ready: boolean;
   }[];
 };
@@ -41,9 +53,12 @@ export type MetaDelivery = {
   content_id: string;
   channel: MetaChannel;
   account_id: string;
+  placement?: NativePlacement;
   scheduled_at: number;
   status: string;
   external_id: string | null;
+  reply_control?: ThreadReplyControl | null;
+  alt_text?: string | null;
   error_code: string | null;
 };
 export type SocialSnapshot = {
@@ -106,29 +121,51 @@ export type SocialSnapshot = {
   generatedAt: number;
 };
 const root = (id: string) => `/api/ai-projects/${encodeURIComponent(id)}`;
+async function readConnection(
+  id: string,
+  provider: MetaConnector,
+  action = "",
+): Promise<MetaConnection> {
+  const url = `${root(id)}/social-manager/${provider}-connection${action}`;
+  const init = action
+    ? {
+        method: "POST",
+        ...(action === "/disconnect"
+          ? { body: JSON.stringify({ confirmed: true }) }
+          : {}),
+      }
+    : undefined;
+  if (provider === "meta") return cfAuth.request<MetaConnection>(url, init);
+  const channel = await cfAuth.request<
+    MetaConnection["channels"][number] &
+      Pick<MetaConnection, "configured" | "canConnect">
+  >(url, init);
+  if (channel.channel !== "threads")
+    throw Error("Starea contului Threads este indisponibilă.");
+  return {
+    configured: channel.configured,
+    canConnect: channel.canConnect,
+    channels: [channel],
+  };
+}
 export const socialManagerApi = {
-  metaConnection: (id: string) =>
-    cfAuth.request<MetaConnection>(
-      `${root(id)}/social-manager/meta-connection`,
-    ),
-  verifyMeta: (id: string) =>
-    cfAuth.request<MetaConnection>(
-      `${root(id)}/social-manager/meta-connection/verify`,
-      { method: "POST" },
-    ),
-  disconnectMeta: (id: string) =>
-    cfAuth.request<MetaConnection>(
-      `${root(id)}/social-manager/meta-connection/disconnect`,
-      { method: "POST", body: JSON.stringify({ confirmed: true }) },
-    ),
+  metaConnection: (id: string, provider: MetaConnector = "meta") =>
+    readConnection(id, provider),
+  verifyMeta: (id: string, provider: MetaConnector = "meta") =>
+    readConnection(id, provider, "/verify"),
+  disconnectMeta: (id: string, provider: MetaConnector = "meta") =>
+    readConnection(id, provider, "/disconnect"),
   completeMeta: (id: string, code: string, state: string) =>
-    cfAuth.request(`${root(id)}/social-manager/meta-connection/complete`, {
-      method: "POST",
-      body: JSON.stringify({ code, state }),
-    }),
-  connectMeta: (id: string) =>
+    cfAuth.request(
+      `${root(id)}/social-manager/${state.startsWith("threads.") ? "threads" : "meta"}-connection/complete`,
+      {
+        method: "POST",
+        body: JSON.stringify({ code, state }),
+      },
+    ),
+  connectMeta: (id: string, provider: MetaConnector = "meta") =>
     cfAuth.request<{ authorizationUrl: string }>(
-      `${root(id)}/social-manager/meta-connection/connect`,
+      `${root(id)}/social-manager/${provider}-connection/connect`,
       { method: "POST" },
     ),
   metaDeliveries: (id: string, contentId?: string) =>
@@ -153,7 +190,12 @@ export const socialManagerApi = {
       accountId: string;
       expectedUpdatedAt: number;
       scheduledAt: number;
+      placement: NativePlacement;
       imageUrl?: string;
+      videoUrl?: string;
+      caption?: string;
+      altText?: string;
+      replyControl?: ThreadReplyControl;
       replaceDeliveryId?: string;
       confirmed: true;
     },

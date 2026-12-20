@@ -27,7 +27,7 @@ describe("AVYRON agent publishing routes", () => {
         .map((row) => row.channel),
     ).toEqual(["facebook", "instagram"]);
     expect(channels.find((row) => row.channel === "threads")?.route).toBe(
-      "existing_connection",
+      "threads_api",
     );
     expect(metricool).toEqual({ monthlyLimit: 20, remaining: null });
   });
@@ -38,7 +38,7 @@ describe("AVYRON agent publishing routes", () => {
       DB: { prepare: () => ({ bind: () => ({ first }) }) },
     } as unknown as Pick<Env, "DB">;
     const variant = {
-      channel: "threads",
+      channel: "tiktok",
       account: "@avy",
       placement: "feed",
       caption: "Exact caption",
@@ -54,7 +54,7 @@ describe("AVYRON agent publishing routes", () => {
         "aip_avyron_web",
         "content",
         5,
-        "threads",
+        "tiktok",
         "@avy",
         "feed",
       );
