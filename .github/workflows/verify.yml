@@ -52,6 +52,13 @@ jobs:
           cd /tmp
           sudo -u postgres psql -X -d avy_studio_ci -v ON_ERROR_STOP=1 -f "$psql_script/tests/run_postgres.sql"
 
+      - name: Verify isolated Agent Mesh against the AVYRON catalog
+        run: node --test integrations/agent-mesh/bridge.test.mjs
+
+      - name: Check Windows node package with isolated OS fixtures
+        shell: pwsh
+        run: ./integrations/agent-mesh/windows/OperationsNode.Tests.ps1
+
       - name: Audit all D1 migrations
         run: npm run audit:d1
 
