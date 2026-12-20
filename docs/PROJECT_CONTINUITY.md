@@ -1,5 +1,7 @@
 # Continuitatea proiectului AVYRON
 
+Agent Mesh · 20.12.2026. [Audit și inventar verificat](./audits/AGENT_MESH_PHASE_01.md) · [Bridge local, calendar, pachet Windows și faza 02](../integrations/agent-mesh/README.md). Serviciul folosește catalogul AVYRON și are ca destinație Cloudflare. Supabase rămâne pentru spațiile clienților.
+
 AVY Studio — 30.11.2026. [Plan, matrice de reutilizare și stadiu](./avy-studio/IMPLEMENTATION.md) · [Specificația completă](./avy-studio/PRODUCT_SPECIFICATIONS.md).
 
 

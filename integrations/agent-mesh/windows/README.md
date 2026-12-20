@@ -1,0 +1,20 @@
+# AVY-WIN-OPS · pachet de pregătire
+
+Etapa 01 livrează scriptul pentru revizie. Laptopul și discul nu au fost accesate. Profilul țintă este Windows 10 x64 cu HDD extern USB dedicat workspace-ului. Configurația folosește un singur job simultan, heartbeat de cel mult 5 minute și prag minim de 512 MiB pe HDD. Monitorizarea spațiului real se validează pe dispozitiv înainte de conectare.
+
+Pe o stație cu PowerShell, `pwsh -NoProfile -File integrations/agent-mesh/windows/OperationsNode.Tests.ps1` verifică inspecția, refuzul unui disc greșit, refuzul reparse, crearea exclusivă, WhatIf, valorile AC și revenirea. Testul creează un volum logic temporar și înlocuiește comenzile Windows de management cu dubluri de test.
+
+## Inspecție locală pentru etapa următoare
+
+1. Deschide PowerShell 5.1 local. Verifică semnătura commitului sau compară hashul scriptului cu versiunea revizuită a PR-ului. Identifică litera discului extern în Disk Management. Exemplul folosește litera `X`.
+2. Rulează `.\OperationsNode.ps1 -DriveLetter X -Mode Inspect`. Inspect citește discul fizic, volumul, buildul, ultimul hotfix și schema de alimentare. Păstrează ID-ul discului și GUID-ul planului numai local. Dacă discul extern are alt sistem de fișiere, păstrează discul intact și oprește configurarea. Un disc USB identificat de Windows poate fi și SSD. Confirmă fizic HDD-ul autorizat.
+3. Verifică ediția, 22H2, acoperirea ESU aplicabilă utilizării comerciale la data instalării, activarea și instalarea actualizării cumulative curente. Compară hotfix-ul și istoricul Windows Update cu istoricul oficial. Un build 19045 sau o dată de instalare nu dovedesc singure eligibilitatea ori acoperirea ESU. Lipsa unei confirmări blochează conectarea conturilor clienților. [Microsoft ESU](https://learn.microsoft.com/en-us/windows/whats-new/extended-security-updates)
+4. Cu acces și aprobare pentru acel dispozitiv, verifică mai întâi `.\OperationsNode.ps1 -Mode PrepareWorkspace -DriveLetter X -ExpectedDiskId '<ID_LOCAL>' -WhatIf`. Repetă fără `-WhatIf` exclusiv pentru a crea directorul nou `X:\AVYRON-WORKSPACE`. Scriptul refuză directoare existente, junctions, rădăcini reparse și discul de sistem. Nu formata, nu muta date și nu schimba ACL-urile discului. Păstrează dreptul de creare al directorului și al părinților săi sub control administrativ. Validează ACL-urile și proprietarul înainte de a acorda acces unui executor dedicat cu privilegii minime.
+5. După înregistrarea GUID-ului original și aprobarea setărilor AC, rulează `.\OperationsNode.ps1 -Mode PreparePower -DriveLetter X -ExpectedDiskId '<ID_LOCAL>' -WhatIf`, apoi comanda aprobată. Se clonează schema, se stinge ecranul după 5 minute și se dezactivează standby/hibernarea temporizată pe AC. Închide capacul numai după verificarea separată a politicii lui. Nu aplica politici pe baterie în acest flux.
+
+## Acceptare și revenire
+
+- Confirmă după reconectarea USB că ID-ul corespunde și că directorul este privat. Simulează disc absent sau spațiu redus doar cu date de test. Nicio cale nu poate reveni implicit pe SSD.
+- Cu laptopul alimentat și capacul deschis, verifică după stingerea ecranului că ora continuă să avanseze și sistemul răspunde. Verifică separat bateria, restartul și reconectarea. Păstrează local dovezile ESU și Windows Update.
+- Scriptul nu instalează executori, modele, servicii sau sarcini. Înainte de un executor real, verifică în Windows refuzul symlink/junction la fiecare componentă și legarea atomică a deschiderii fișierului de volumul și directorul verificate. Bridge-ul local acceptă obiecte în registru prin ID și nu extrage căi furnizate de agenți. Scrierea liberă în foldere rămâne blocată.
+- Rollback de alimentare, inclusiv fără HDD conectat: `.\OperationsNode.ps1 -Mode RestorePower -DriveLetter X -OriginalPowerScheme '<GUID_ORIGINAL>'`. Comanda simplă de recuperare este `powercfg.exe /setactive <GUID_ORIGINAL>`. O eroare înainte de activarea clonei păstrează planul anterior. Pentru rollback operațional oprește pilotul, revocă grantul viitor și păstrează folderul nou, toate documentele și schema clonată pentru inspecție. Nu executa ștergeri sau curățare.
