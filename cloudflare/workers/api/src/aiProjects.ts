@@ -1,3 +1,6 @@
+import {beginMetaConnection, completeMetaConnection, disconnectMetaConnection, isMetaDirectSource, metaConnectionSummary, MetaConnectionError, metaProject, verifyMetaConnection} from "./metaSocialConnection";
+import { metricoolHandoff } from "./socialPublishingRoutes";
+import { cancelMetaDelivery, listMetaDeliveries, metaDeliveryRequest, scheduleMetaDelivery } from "./metaSocialDelivery";
 import { readJsonBodyUpTo } from "./requestBody";
 import {managedStaff,managedPermission} from "./staffAccessPolicy";
 import { editorialStates, socialManagerSnapshot, socialContentColumns } from "./socialManager";
@@ -160,6 +163,37 @@ aiProjectsRouter.get("/api/ai-projects", async (c) => {
   return c.json({ data: rows.results, platformRole });
 });
 
+const metaConnectionPath = "/api/ai-projects/:projectId/social-manager/meta-connection";
+aiProjectsRouter.get(metaConnectionPath, async c => {
+  const access = await projectAccess(c,c.req.param("projectId"));
+  if (access?.project.id !== metaProject) return c.json({error:{code:"not_found"}},404);
+  c.header("Cache-Control","private, no-store");
+  return c.json(await metaConnectionSummary(c.env,access.canConnect));
+});
+aiProjectsRouter.post(`${metaConnectionPath}/:action`, async c => {
+  const access = await projectAccess(c,c.req.param("projectId"));
+  if (access?.project.id !== metaProject) return c.json({error:{code:"not_found"}},404);
+  if (!access.canConnect) return c.json({error:{code:"platform_owner_required"}},403);
+  c.header("Cache-Control","private, no-store");
+  const actor = c.get("userId"), session = c.get("sessionId"), action = c.req.param("action");
+  try {
+    if (action === "connect") return c.json(await beginMetaConnection(c.env,actor,session));
+    if (action === "complete") {
+      const body = await readJsonBodyUpTo(c.req.raw,8192);
+      if (!body.ok) return c.json({error:{code:body.error}},400);
+      const input = body.value as {state?:string;code?:string} | null;
+      await completeMetaConnection(c.env,actor,session,input?.state || "",input?.code || "");
+    } else if (action === "verify") await verifyMetaConnection(c.env);
+    else if (action === "disconnect") await disconnectMetaConnection(c.env);
+    else return c.json({error:{code:"not_found"}},404);
+    await event(c,metaProject,"social.meta." + action,"channel","meta");
+    return c.json(await metaConnectionSummary(c.env,true));
+  } catch (err) {
+    if (!(err instanceof MetaConnectionError)) throw err;
+    return c.json({error:{code:err.code}},err.code === "meta_provider_unavailable" ? 502 : 409);
+  }
+});
+
 aiProjectsRouter.get("/api/ai-projects/:slug/social-manager", async c => {
   c.header("Cache-Control", "private, no-store");
   const access=await projectAccess(c,c.req.param("slug"),true);
@@ -230,6 +264,35 @@ aiProjectsRouter.post('/api/ai-projects/:projectId/social-manager/drafts/:conten
   return 'error' in result?c.json({error:{code:result.error}},409):c.json(result,result.replayed?200:201);
 });
 
+aiProjectsRouter.get("/api/ai-projects/:projectId/social-manager/meta-deliveries", async c => {
+  c.header("Cache-Control", "private, no-store");
+  const access = await projectAccess(c, c.req.param("projectId"));
+  if (!access) return c.json({error:{code:"not_found"}},404);
+  const contentId = c.req.query("contentId");
+  if (contentId !== undefined && (!contentId || contentId.length > 160)) return c.json({error:{code:"invalid_filter"}},400);
+  return c.json(await listMetaDeliveries(c.env, access.project.id, contentId));
+});
+
+aiProjectsRouter.post("/api/ai-projects/:projectId/social-manager/drafts/:contentId/meta-deliveries", async c => {
+  const access = await projectAccess(c, c.req.param("projectId"));
+  if (!access) return c.json({error:{code:"not_found"}},404);
+  if (!access.canManage) return c.json({error:{code:"approval_required"}},403);
+  const input = await readJsonBodyUpTo(c.req.raw,32768);
+  if (!input.ok) return c.json({error:{code:input.error}},input.error==="payload_too_large"?413:400);
+  const body = metaDeliveryRequest.safeParse(input.value);
+  if (!body.success) return c.json({error:{code:"invalid_meta_delivery"}},400);
+  const result = await scheduleMetaDelivery(c.env, access.project.id, c.req.param("contentId"), c.get("userId"), body.data);
+  return "error" in result ? c.json({error:{code:result.error}},409) : c.json(result);
+});
+
+aiProjectsRouter.post("/api/ai-projects/:projectId/social-manager/meta-deliveries/:deliveryId/cancel", async c => {
+  const access = await projectAccess(c, c.req.param("projectId"));
+  if (!access) return c.json({error:{code:"not_found"}},404);
+  if (!access.canManage) return c.json({error:{code:"approval_required"}},403);
+  const cancelled = await cancelMetaDelivery(c.env, access.project.id, c.req.param("deliveryId"), c.get("userId"));
+  return cancelled ? c.json({ok:true}) : c.json({error:{code:"placement_changed"}},409);
+});
+
 aiProjectsRouter.post('/api/ai-projects/:projectId/social-manager/archive',async c=>{
   const access=await projectAccess(c,c.req.param('projectId'));
   if(!access)return c.json({error:{code:'not_found'}},404);
@@ -240,6 +303,18 @@ aiProjectsRouter.post('/api/ai-projects/:projectId/social-manager/archive',async
   const archived=await archivePastSocialJobs(c.env,now(),access.project.id);
   await event(c,access.project.id,'social_studio.queue.archived','ai_project',access.project.id,{archived});
   return c.json({ok:true,archived});
+});
+
+aiProjectsRouter.get("/api/ai-projects/:projectId/social-manager/metricool-handoff/:contentId", async c => {
+  c.header("Cache-Control", "private, no-store");
+  const access = await projectAccess(c, c.req.param("projectId"));
+  if (!access || access.project.id !== "aip_avyron_web") return c.json({error:{code:"not_found"}},404);
+  if (!access.canManage) return c.json({error:{code:"forbidden"}},403);
+  const {revision,channel,account,placement} = c.req.query();
+  if (!/^[1-9]\d{0,14}$/.test(revision || "") || !channel || !account?.trim() || account.length>160 || !placement?.trim() || placement.length>60)
+    return c.json({error:{code:"exact_placement_required"}},400);
+  const result = await metricoolHandoff(c.env,access.project.id,c.req.param("contentId"),Number(revision),channel,account,placement);
+  return "error" in result ? c.json({error:{code:result.error}},409) : c.json(result);
 });
 
 aiProjectsRouter.get('/api/ai-projects/:projectId/social-assets/:assetId',async c=>{
@@ -480,6 +555,11 @@ aiProjectsRouter.patch("/api/ai-projects/:projectId/channels/:provider", async (
     return c.json({ error: { code: "invalid_connection_state" } }, 400);
   }
   const connectionId = body.connectionId || null;
+  if (isMetaDirectSource(connectionId) || (access.project.id === metaProject && ["facebook","instagram"].includes(provider) &&
+    isMetaDirectSource((await c.env.DB.prepare("SELECT connection_id FROM ai_project_channels WHERE project_id=? AND provider=?")
+      .bind(metaProject,provider).first<{connection_id:string|null}>())?.connection_id))) {
+    return c.json({error:{code:"use_meta_connection_settings"}},409);
+  }
   if (status === "connected") {
     const connection = connectionId ? await c.env.DB.prepare(
       `SELECT id FROM source_connections
@@ -544,6 +624,9 @@ aiProjectsRouter.post("/api/ai-projects/:projectId/audience/accounts", async (c)
     `SELECT connection_id,connection_status FROM ai_project_channels
       WHERE project_id=? AND provider=?`,
   ).bind(access.project.id, provider).first<{ connection_id: string | null; connection_status: string }>();
+  // A manually entered label does not prove that this is the Page or professional
+  // account bound to the native Meta grant.
+  const inheritConnection = channel?.connection_status === "connected" && !isMetaDirectSource(channel.connection_id);
   try {
     await c.env.DB.prepare(
       `INSERT INTO ai_social_accounts
@@ -551,8 +634,8 @@ aiProjectsRouter.post("/api/ai-projects/:projectId/audience/accounts", async (c)
        VALUES (?,?,?,?,?,?,?,?,?)`,
     ).bind(
       id, access.project.id, provider, surface, label,
-      channel?.connection_status === "connected" ? channel.connection_id : null,
-      channel?.connection_status === "connected" ? "connected" : "disconnected",
+      inheritConnection ? channel.connection_id : null,
+      inheritConnection ? "connected" : "disconnected",
       timestamp, timestamp,
     ).run();
   } catch (error) {

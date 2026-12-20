@@ -8,6 +8,9 @@ export async function socialOperator(
     file,
     id,
     revision,
+    channel,
+    account,
+    placement,
     reference,
     decision = "approved",
     intentKey,
@@ -36,8 +39,52 @@ export async function socialOperator(
   let path = `/api/ai-projects/${encodeURIComponent(project)}`,
     method = "GET",
     body;
-  if (command === "agenda") path += "/social-manager?view=focus";
-  else if (command === "handoff") {
+  if (command === "agenda") {
+    const slug = project === "aip_avyron_web" ? "avyron-web" : project;
+    path = `/api/ai-projects/${encodeURIComponent(slug)}/social-manager?view=focus`;
+  } else if (command === "connections")
+    path += "/social-manager/meta-connection";
+  else if (command === "meta-deliveries") {
+    path += "/social-manager/meta-deliveries";
+    if (id) path += "?" + new URLSearchParams({ contentId: id });
+  } else if (command === "meta-schedule") {
+    if (!id || !file || !reference?.trim())
+      throw Error(
+        "Exact material ID, confirmed delivery JSON and human approval reference are required.",
+      );
+    const raw = readFileSync(file);
+    if (raw.byteLength > 16384)
+      throw Error("Delivery confirmation is too large.");
+    const delivery = JSON.parse(raw);
+    if (delivery?.confirmed !== true)
+      throw Error("Confirm the exact feed publication before scheduling.");
+    path += `/social-manager/drafts/${encodeURIComponent(id)}/meta-deliveries`;
+    method = "POST";
+    body = JSON.stringify({ ...delivery, approvalReference: reference });
+  } else if (command === "meta-cancel") {
+    if (!id) throw Error("Exact delivery ID is required.");
+    path += `/social-manager/meta-deliveries/${encodeURIComponent(id)}/cancel`;
+    method = "POST";
+  } else if (command === "metricool-handoff") {
+    if (
+      !id ||
+      !Number.isSafeInteger(revision) ||
+      revision <= 0 ||
+      !["threads", "tiktok"].includes(channel) ||
+      !account?.trim() ||
+      !placement?.trim()
+    )
+      throw Error(
+        "Exact approved revision, eligible channel, account and placement are required.",
+      );
+    const query = new URLSearchParams({
+      revision: String(revision),
+      channel,
+      account,
+      placement,
+    });
+    path += `/social-manager/metricool-handoff/${encodeURIComponent(id)}?${query}`;
+  } else if (command === "handoff") {
     if (!file || !intentKey)
       throw Error(
         "A reviewed JSON package and stable --intent key are required.",
@@ -69,7 +116,10 @@ export async function socialOperator(
       origin: "codex_chat",
       approvalReference: reference,
     });
-  } else throw Error("Supported commands: agenda, handoff, review.");
+  } else
+    throw Error(
+      "Supported commands: agenda, connections, handoff, review, meta-deliveries, meta-schedule, meta-cancel, metricool-handoff.",
+    );
   const response = await fetcher(new URL(path, url), {
     method,
     headers,
@@ -97,6 +147,9 @@ if (
         "file",
         "id",
         "revision",
+        "channel",
+        "account",
+        "placement",
         "reference",
         "decision",
         "intent",

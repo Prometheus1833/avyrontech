@@ -48,3 +48,38 @@ Publicarea/programarea necesită revizie, cont și placement aprobate explicit �
 ## Lansare
 
 Verifică testele SQL/API, autorizarea între proiecte și scenariile desktop/Android/WebKit. Fă backup și aplică 0105 înaintea codului nou, prin fluxul existent de release. Verifică separat datele importate, agentul versionat, bundle-ul live și stările furnizorilor. Pregătit local, PR, migrare și deploy sunt stări distincte; raportul din PR consemnează dovezile efective.
+
+## Rutarea publicării pentru AVYRON WEB
+
+Înaintea fiecărei operațiuni de publicare, agentul social citește agenda și câmpul `integration.publishingRoutes`. Facebook și Instagram folosesc Meta direct. Comanda `node scripts/social-editorial-operator.mjs connections` citește starea autentificată a celor două destinații. Dacă accesul expiră sau furnizorul returnează un rezultat incert, verifică destinația și identificatorul operațiunii înainte de reluare. Postările programate anterior în Metricool se reconciliază la furnizor înainte de orice programare pe ruta directă.
+
+În lista de canale a proiectului, TikTok și Threads pot fi pregătite pentru Metricool Free când lipsește o conexiune directă de publicare. Pentru fiecare destinație, după aprobarea materialului, agentul poate citi varianta prin comanda următoare. Revizia este valoarea `updated_at` după aprobare.
+
+```sh
+node scripts/social-editorial-operator.mjs metricool-handoff --id ID --revision REVIZIE --channel threads --account CONT --placement feed
+```
+
+Handofful este o citire. Agentul verifică aprobarea umană pentru varianta, contul, formatul și ora exactă, deschide brandul AVYRON prin Metricool MCP sau Planner și reconciliază materialele deja programate ori publicate. Dacă soldul, contul ori rezultatul unei încercări precedente rămân incerte, păstrează plasarea în așteptare. După programare, păstrează ID-ul furnizorului și starea returnată. Înregistrează publicarea numai după confirmarea nativă.
+
+Plafonul gratuit este comun întregului brand, cu 20 de plasări publicate în luna calendaristică. O copie publicată pe două rețele consumă două locuri. La planificare, scade și plasările deja programate pentru luna țintă. Soldul din dashboard rămâne necunoscut până la citirea furnizorului. Conectorul MCP funcționează pe planul Free. API-ul HTTP Metricool cere Advanced sau Custom. LinkedIn și X nu sunt incluse în Free. [Condiții Metricool Free](https://help.metricool.com/main-differences-between-free-and-paid-plans-bl0v9) · [Acces MCP și API](https://help.metricool.com/plans-add-ons-and-api-access-explained-xux1u)
+
+### Programarea prin Meta
+
+Pentru o postare în feed, verifică în `connections` ID-ul paginii Facebook sau al contului profesional Instagram. Verifică și jurnalul materialului și programările existente în Metricool. Înregistrează confirmarea umană pentru revizia aprobată, destinație, text, imagine și oră într-un fișier JSON local. Câmpurile sunt `channel`, `accountId`, `expectedUpdatedAt`, `scheduledAt` (timp Unix în milisecunde) și `confirmed: true`. Adaugă `imageUrl` pentru fotografii. Instagram necesită un JPEG public prin HTTPS. Textul implicit este `caption` din material. Pentru o variantă de feed importată poți specifica textul aprobat în `caption`.
+
+```sh
+node scripts/social-editorial-operator.mjs meta-deliveries --id ID_MATERIAL
+node scripts/social-editorial-operator.mjs meta-schedule --id ID_MATERIAL --file CONFIRMARE.json --reference REFERINTA_APROBARE
+node scripts/social-editorial-operator.mjs meta-cancel --id ID_LIVRARE
+```
+
+O comandă acceptată întoarce ID-ul livrării. Workerul verifică scadențele la fiecare 15 minute. Poți anula stările `queued` și `processing`. Pentru reprogramarea explicită a unei livrări `blocked` sau `cancelled`, adaugă `replaceDeliveryId` cu ID-ul acelei încercări. În starea `reconcile` verifică manual contul și istoricul Meta înainte de orice altă acțiune. Păstrează ID-ul furnizorului și confirmarea vizibilă a rezultatului. Reels, Stories și caruselele necesită un flux de publicare separat.
+
+### Activarea aplicației Meta în AVYRON
+
+1. În portofoliul AVYRON, identifică Pagina cu dreptul de creare de conținut și verifică ID-ul paginii și ID-ul numeric al contului Instagram profesional asociat prin Graph. Profilul Facebook personal, ID-ul portofoliului și numele Instagram sunt identificatori diferiți.
+2. În aplicația Meta a organizației, configurează Facebook Login și URL-ul de întoarcere exact `https://<ADMIN_HOSTNAME>/intern/ai-projects/avyron-web`. Dacă Workerul nu definește `ADMIN_HOSTNAME`, adresa folosită este `https://app.avyron.ro/intern/ai-projects/avyron-web`. Autorizează `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic` și `instagram_content_publish` pentru activele AVYRON. Pentru Facebook Login for Business, selectează aceste permisiuni în configurația aplicației și furnizează ID-ul configurației.
+3. Configurează în Workerul API AVYRON `META_SOCIAL_APP_ID`, `META_SOCIAL_APP_SECRET`, `META_SOCIAL_PAGE_ID`, `META_SOCIAL_INSTAGRAM_ID` și, dacă este cazul, `META_SOCIAL_LOGIN_CONFIG_ID`. Folosește secretele Cloudflare pentru secretul aplicației și cheia existentă `MFA_ENCRYPTION_KEY` pentru seiful de tokenuri. Folosește legături separate pentru preview și producție. Migrarea aprobată aplică `0137` și `0138` înaintea activării versiunii.
+4. Din proiectul AVYRON WEB, deschide **Canale și conturi → Autorizează în Meta** cu un administrator autorizat. **Verifică accesul API** confirmă identitatea și permisiunile prin citiri Graph. Compară fiecare ID afișat cu destinația așteptată. Verificarea nu creează o postare. Deconectarea șterge tokenul din seiful platformei. Administratorul poate revoca separat accesul aplicației și la Meta.
+
+Aprobarea reviziei trebuie să fie valabilă până la prima verificare programată după ora aleasă și la trimiterea efectivă. AVYRON WEB verifică expirarea înregistrată și fereastra editorială de trei zile de la creare. Pentru publicarea ulterioară a unui material reutilizabil, creează o instanță nouă și aprobă revizia ei. Pauza politicii editoriale oprește programarea și livrarea în curs de pregătire.

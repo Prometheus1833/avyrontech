@@ -125,8 +125,9 @@ export const contentExpiry = (createdAt: number, retentionDays: number) =>
 
 // Avyron WEB keeps temporary editorial material for three days. Published and
 // scheduled items remain part of the delivery/audit record.
+export const AVYRON_EDITORIAL_RETENTION_MS = 3 * 86_400_000;
 export const editorialExpiry = (createdAt: number, slug: string, retentionDays: number) =>
-  slug === "avyron-web" ? createdAt + 3 * 86_400_000 : contentExpiry(createdAt, retentionDays);
+  slug === "avyron-web" ? createdAt + AVYRON_EDITORIAL_RETENTION_MS : contentExpiry(createdAt, retentionDays);
 
 export const canTransitionContent = (current: string, next: string) => ({
   draft: ["pending_approval", "rejected"],

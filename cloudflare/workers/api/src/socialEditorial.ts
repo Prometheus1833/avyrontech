@@ -1,3 +1,4 @@
+import { publishingRoutes, type PublishingChannel } from "./socialPublishingRoutes";
 import type { Env } from "./types";
 import { editorialExpiry } from "./aiProjectPolicy";
 import { sha256 } from "./security";
@@ -136,13 +137,14 @@ export async function socialAgentSnapshot(
       .bind(projectId)
       .first(),
     env.DB.prepare(
-      `SELECT ch.provider,ch.account_label,ch.connection_status,cn.status verified_status,cn.last_validated_at
+      `SELECT ch.provider,ch.account_label,ch.connection_status,cn.status verified_status,cn.last_validated_at,cn.purpose
       FROM ai_project_channels ch LEFT JOIN source_connections cn ON cn.id=ch.connection_id WHERE ch.project_id=?`,
     )
       .bind(projectId)
-      .all(),
+      .all<PublishingChannel & { verified_status: string | null; last_validated_at: number | null }>(),
   ]);
   return {
+    publishingRoutes: projectId === "aip_avyron_web" ? publishingRoutes(channels.results) : undefined,
     agent,
     operators: operators.results,
     policy: policy

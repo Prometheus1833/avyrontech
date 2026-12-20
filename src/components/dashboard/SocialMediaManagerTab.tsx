@@ -21,6 +21,7 @@ import {
   type SocialActivity,
   type SocialContent,
   type SocialSnapshot,
+  type PublishingRoute,
 } from "@/lib/socialManagerApi";
 import {
   socialChannels,
@@ -31,6 +32,7 @@ import {
   type SocialDraftInput,
   type SocialView,
 } from "@/shared/socialEditorial";
+import MetaDeliveryPanel from "./MetaDeliveryPanel";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -39,6 +41,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+const routeLabels: Record<PublishingRoute, string> = {
+  meta_api: "API Meta",
+  existing_connection: "Conexiune directă a proiectului",
+  metricool_free_handoff: "Metricool · verifică profilul și cota",
+  native_editorial: "Platforma internă",
+  manual: "Publicare manuală",
+};
 const field =
   "w-full min-h-10 min-w-0 rounded-xl border border-white/15 bg-[#090f20] px-3 py-2.5 text-base text-slate-100 sm:text-sm focus:outline-none focus:ring-2 focus:ring-violet-400";
 const date = (at: number | null | undefined) =>
@@ -383,7 +392,9 @@ export default function SocialMediaManagerTab() {
     return (
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" variant="outline" onClick={() => review(item, null)}>
-          Previzualizează
+          {item.status === "approved" && data?.project.slug === "avyron-web" && item.format === "post" &&
+            strings(item.channels_json).some(channel => channel === "facebook" || channel === "instagram")
+            ? "Previzualizare și programare Meta" : "Previzualizează"}
         </Button>
         {data?.permission.canCreate &&
           ["draft", "pending_approval", "rejected"].includes(item.status) &&
@@ -621,6 +632,9 @@ export default function SocialMediaManagerTab() {
               />
               <span className="hidden sm:inline">Actualizează</span>
             </Button>
+            {data?.project.slug === "avyron-web" && (
+              <Button variant="outline" asChild><Link to="/intern/ai-projects/avyron-web?section=channels">Conexiuni sociale</Link></Button>
+            )}
             {data?.permission.canCreate && (
               <Button onClick={() => setEditor({ key: crypto.randomUUID() })}>
                 <FilePlus2 className="mr-1 size-4" />
@@ -991,7 +1005,15 @@ export default function SocialMediaManagerTab() {
               <MaterialResources
                 projectId={data?.project.id || ""}
                 item={selected}
+                metricoolChannels={data?.permission.canReview && selected.status === "approved" ?
+                  data.integration?.publishingRoutes?.channels.filter(entry => entry.route === "metricool_free_handoff").map(entry => entry.channel) : undefined}
               />
+              {!decision && data?.project.slug === "avyron-web" &&
+                ["approved", "scheduled", "published"].includes(selected.status) &&
+                strings(selected.channels_json).some(ch => ch === "facebook" || ch === "instagram") && (
+                <MetaDeliveryPanel key={selected.id + ":" + selected.updated_at} projectId={data.project.id} item={selected}
+                  channels={strings(selected.channels_json)} canSchedule={data.permission.canReview} />
+              )}
               {!decision && contentActions(selected)}
             </>
           )}
@@ -1160,6 +1182,7 @@ export default function SocialMediaManagerTab() {
               key={editor.key}
               item={editor.item}
               initial={editor.initial}
+              routes={data?.integration?.publishingRoutes?.channels}
               onSave={saveDraft}
             />
           )}
@@ -1223,8 +1246,18 @@ export default function SocialMediaManagerTab() {
                     : "neasociat"}
                 </p>
               </div>
+              {data.integration.publishingRoutes && <div className="space-y-2 rounded-xl border border-white/10 p-3">
+                <h3 className="text-sm font-medium">Rute de publicare</h3>
+                {data.integration.publishingRoutes.channels.map(entry => <p key={entry.channel} className="flex flex-wrap justify-between gap-2 text-xs">
+                  <span>{entry.channel}{entry.accountLabel && ` · ${entry.accountLabel}`}</span><span>{routeLabels[entry.route]}</span>
+                </p>)}
+                <p className="pt-2 text-xs text-slate-400">Metricool Free · {data.integration.publishingRoutes.metricool.monthlyLimit} postări pe lună.
+                  {" "}{data.integration.publishingRoutes.metricool.remaining === null ? "Soldul disponibil se verifică în Metricool." : `Disponibile: ${data.integration.publishingRoutes.metricool.remaining}.`}
+                </p>
+                <Link className="inline-block text-xs underline" to={`/intern/ai-projects/${encodeURIComponent(slug)}?section=channels`}>Gestionează conexiunile</Link>
+              </div>}
               <div className="space-y-1">
-                {data.integration.channels.map((ch) => (
+                {data.integration.channels.filter(ch => !data.integration?.publishingRoutes?.channels.some(entry => entry.channel === ch.provider && entry.route === "meta_api")).map((ch) => (
                   <p
                     className="flex flex-wrap justify-between gap-2 text-xs text-slate-400"
                     key={ch.provider}
@@ -1233,7 +1266,7 @@ export default function SocialMediaManagerTab() {
                       {ch.provider} · {ch.account_label || "cont neprecizat"}
                     </span>
                     <span>
-                      {ch.verified_status === "connected" &&
+                      {ch.verified_status === "active" && ch.last_validated_at &&
                       ch.connection_status === "connected"
                         ? "Conexiune verificată"
                         : "Publicare manuală / conexiune neverificată"}
@@ -1277,10 +1310,12 @@ function Metric({ label, value }: { label: string; value: number }) {
 function DraftEditor({
   item,
   initial,
+  routes,
   onSave,
 }: {
   item?: SocialContent;
   initial?: SocialDraftInput;
+  routes?: {channel: string; route: PublishingRoute}[];
   onSave: (draft: SocialDraftInput) => Promise<void>;
 }) {
   const meta = item ? metadata(item) : {};
@@ -1414,6 +1449,8 @@ function DraftEditor({
             </label>
           ))}
         </div>
+        {routes?.filter(entry => draft.channels.some(ch => ch === entry.channel)).map(entry =>
+          <p key={entry.channel} className="mt-1 text-xs text-slate-400">{entry.channel} · {routeLabels[entry.route]}</p>)}
       </fieldset>
       <label className="block text-sm">
         Text / caption
@@ -1485,10 +1522,27 @@ function DraftEditor({
 function MaterialResources({
   projectId,
   item,
+  metricoolChannels,
 }: {
   projectId: string;
   item: SocialContent;
+  metricoolChannels?: string[];
 }) {
+  const [exporting, setExporting] = useState(false);
+  const exportHandoff = async (channel: string, account: string, placement: string) => {
+    setExporting(true);
+    try {
+      const handoff = await socialManagerApi.metricoolHandoff(projectId, item, channel, account, placement);
+      const url = URL.createObjectURL(new Blob([JSON.stringify(handoff, null, 2)], {type: "application/json"}));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `metricool-${channel}-${item.id}.json`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Pachetul Metricool nu este disponibil.");
+    } finally { setExporting(false); }
+  };
   const meta = metadata(item),
     [images, setImages] = useState<{ id: string; url: string }[]>([]),
     [visibleFrames, setVisibleFrames] = useState(3);
@@ -1573,6 +1627,12 @@ function MaterialResources({
           <p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-300">
             {v.caption}
           </p>
+          {metricoolChannels?.includes(v.channel) && v.account && v.placement && (
+            <Button className="mt-2" size="sm" variant="outline" disabled={exporting}
+              onClick={() => void exportHandoff(v.channel, v.account!, v.placement!)}>
+              Descarcă pentru Metricool
+            </Button>
+          )}
         </details>
       ))}
       {meta.placements?.map((p, i) => (
