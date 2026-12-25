@@ -133,3 +133,29 @@ Verificați că formularul acceptă o solicitare pentru serviciul ales și că c
 În Search Console, inspectați din nou articolul SEO EN și pagina magazinului după verificarea publică a modificărilor. Trimiteți cereri individuale de indexare pentru adresele prioritare actualizate. Google recitește periodic sitemapul deja acceptat. [Inspecția URL](https://support.google.com/webmasters/answer/12482179), [raportul sitemapurilor](https://support.google.com/webmasters/answer/7451001)
 
 HTML-ul prerandat pentru site de prezentare, SEO și Ads include stylesheetul specific paginii. Crawlerul și vizitatorul primesc aspectul paginii înainte de executarea modulului React. Buildul folosește fișierul cu hash din același bundle, cu același URL folosit de încărcătorul Vite.
+
+## Audit public din 25 decembrie 2026
+
+Baza GitHub a lotului este `5395a746`. La verificarea de producție, Workerul `avyrontech` servea versiunea 332, `f4189567-e383-468e-a05b-09da4646b4e9`, la 100%. HTML-ul homepage-ului includea `/assets/index-DoXOVWxN.js`. Metadatele versiunii Cloudflare nu identificau commitul Git al acelui bundle.
+
+| URL sau pereche RO / EN | Dovadă în producție | Rezultat în preview |
+| --- | --- | --- |
+| `/`, `/en` | La 390 px, cu JavaScript dezactivat, lista serviciilor avea un link SEO vizibil și zero linkuri Ads vizibile. | Ambele servicii sunt vizibile înainte de extinderea listei, pe desktop și mobil. |
+| `/servicii/seo-ai-visibility-performance`, `/en/services/seo-ai-visibility-performance` | Ghidul trimitea la un articol SEO. Lipsea trimiterea sa la fișa unui proiect documentat. | Ghidul leagă fișa Masaj la Birou în limba paginii. Formularul de audit păstrează contextul serviciului. |
+| `/servicii/digital-marketing-ads`, `/en/services/digital-marketing-ads` | Ghidul explica măsurarea conversiilor și trimitea la auditul site-ului. | Exemplul Cutiuța Magică arată traseul de la produs la coș. Textul folosește funcționalități documentate în portofoliu. |
+| `/portofoliu`, `/en/portfolio` | Fișele celor două proiecte trimiteau la site și la discuția comercială. | Ambele fișe au și link la studiul de caz. Versiunea EN indică limba română a articolului. |
+| `/blog/benvora-masaj-la-birou-website-prezentare-b2b`, `/blog/cutiuta-magica-magazin-online-experienta-cadouri` | HTTP 200, în sitemap, zero alte pagini cu link HTML către articole. Sufixul de brand apărea de două ori în titlu. | Fiecare articol are două pagini de intrare și un singur sufix de brand în titlu. Pentru aceste două studii există doar ediția RO. |
+| `/blog/qa-website-browsere-dispozitive-2026`, `/en/blog/cross-browser-website-testing-devices-2026` | Pereche publicată în AVYRON OS, cu hreflang reciproc și zero pagini de intrare în HTML-ul inițial. | Serviciul QA din fiecare limbă trimite la ghidul său. |
+| `/servicii`, `/en/services`, `/?request=seo-ai#cta`, `/en?request=seo-ai#cta` | Huburile și formularul contextual sunt publice. | Traseu testat la 390 și 1440 px, cu și fără JavaScript. Parametrul UTM rămâne în URL. Canonicalul formularului este homepage-ul limbii. |
+
+Registrul public stabilește rutele pe care le construiește prerenderul. Generatorul sitemapului citește același registru și verifică directiva robots a HTML-ului. Auditul compară fișierele găsite pe disc cu registrul, astfel încât un document lipsă sau suplimentar să oprească verificarea. Workerul adaugă separat articolele publicate în AVYRON OS folosind sursa editorială existentă.
+
+Verificarea locală a cuprins 340 de documente prerandate, inclusiv patru pagini de stare. Sitemapul principal static conținea 136 de pagini. În preview-ul cu router Cloudflare și copie locală a celor patru articole publicate, sitemapul avea 140 de pagini canonice cu HTTP 200 și zero articole fără linkuri de intrare. Surveys are sitemap propriu. Cele 199 de pagini publice cu noindex rămân accesibile la adresa lor. În producție, domeniul Surveys primește un 301 de la `/surveys`. Pe localhost, pagina delegată are canonical extern.
+
+Pentru verificarea ulterioară a versiunii aprobate, auditul include o opțiune care cere un link dintr-o altă pagină canonică pentru fiecare articol din sitemap, inclusiv cele publicate din AVYRON OS.
+
+```bash
+npm run seo:audit:live -- --require-growth-routes --require-product-routes --require-gsc-fixes --require-service-enquiries --require-editorial-discovery
+```
+
+Arhiva privată a auditului conține inventarul pe URL și reconcilierea cu rapoartele Google. Datele de cont și inspecțiile individuale se consultă în proprietatea de domeniu. Ghidurile oficiale susțin conținutul verificabil și ușor de găsit și folosirea unei date editoriale pentru modificările semnificative. [Google Search Central, funcțiile AI](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) · [Google Search Central, sitemapuri](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) · [Bing Webmaster, vizibilitatea în răspunsuri AI](https://blogs.bing.com/webmaster/2026/2/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview)

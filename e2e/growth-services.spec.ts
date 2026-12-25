@@ -99,10 +99,10 @@ test("new services are linked from the catalog and extended homepage list", asyn
   const seo = serviceList.getByRole("link", { name: /SEO & AI Performance/ });
   const ads = serviceList.locator('a[href="/servicii/digital-marketing-ads"]');
   await expect(seo).toBeVisible();
-  await expect(ads).toBeHidden();
+  await expect(ads).toBeVisible();
   const listId = await serviceList.getByRole("button", { name: "Vezi toate serviciile" }).getAttribute("aria-controls");
   const firstRows = serviceList.locator(`[id="${listId}"] a:visible`);
-  await expect(firstRows).toHaveCount(3);
+  await expect(firstRows).toHaveCount(4);
   await expect(firstRows.nth(0)).toContainText("Blog Profesional");
   await expect(firstRows.nth(1)).toContainText("Identitate Social Media");
   await expect(firstRows.nth(2)).toContainText("SEO & AI Performance");

@@ -4,7 +4,7 @@ import { SERVICE_DECISION_GUIDES } from "@/data/serviceDecisionGuides";
 import type { ServiceEnquiryKey } from "@/shared/serviceEnquiries";
 
 export default function ServiceDecisionGuide({ service, lang }: { service: ServiceEnquiryKey; lang: "ro" | "en" }) {
-  const { title, steps, related } = SERVICE_DECISION_GUIDES[service][lang];
+  const { title, steps, related, project } = SERVICE_DECISION_GUIDES[service][lang];
 
   return (
     <section className="mt-14 border-y border-current/15 py-8 md:py-12" aria-labelledby="service-decision-title">
@@ -20,6 +20,13 @@ export default function ServiceDecisionGuide({ service, lang }: { service: Servi
       <Link to={related.path} className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4">
         {related.label}<ArrowRight size={16} aria-hidden />
       </Link>
+      {project && (
+        <p className="mt-2">
+          <Link to={project.path} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4">
+            {project.label}<ArrowRight size={16} aria-hidden />
+          </Link>
+        </p>
+      )}
     </section>
   );
 }

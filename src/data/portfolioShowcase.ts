@@ -12,6 +12,7 @@ export type PortfolioProject = {
   description: PortfolioCopy;
   delivered: PortfolioCopy[];
   note?: PortfolioCopy;
+  caseStudyRo?: string;
 };
 const copy = (ro: string, en: string): PortfolioCopy => ({ ro, en });
 export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
@@ -75,6 +76,7 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
   },
   {
     id: "masajlabirou",
+    caseStudyRo: "/blog/benvora-masaj-la-birou-website-prezentare-b2b",
     sector: "wellness",
     name: "Masaj la Birou",
     url: "https://masajlabirou.com/",
@@ -91,6 +93,7 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
   },
   {
     id: "cutiutamagica",
+    caseStudyRo: "/blog/cutiuta-magica-magazin-online-experienta-cadouri",
     sector: "marketing",
     name: "Cutiuța Magică",
     url: "https://cutiutamagica.eu/",
