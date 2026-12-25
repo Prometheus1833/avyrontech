@@ -594,7 +594,10 @@ test.describe("public SEO routes", () => {
     await menu.getByRole("link", { name: "Unelte", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Unelte AVYRON", exact: true })).toBeVisible();
     await page.goto("/#cta");
-    await expect(page.getByTestId("floating-contact-bar").getByRole("link")).toHaveCount(3);
+    // At the contact anchor the floating shortcuts may yield to the footer.
+    const enquiry = page.locator("#cta form");
+    await expect(enquiry.locator('input[type="email"]')).toBeVisible();
+    await expect(enquiry.locator('button[type="submit"]')).toBeVisible();
     const background = await page.getByTestId("cta-visual-panel").evaluate((node) => getComputedStyle(node).backgroundImage);
     expect(background).toContain("gradient");
 

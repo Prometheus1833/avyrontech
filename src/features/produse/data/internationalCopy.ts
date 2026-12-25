@@ -3,6 +3,7 @@ import type { ProductHubLocale } from "./productLocales";
 export type InternationalProductLocale = Exclude<ProductHubLocale, "ro" | "en">;
 
 type ProductCardCopy = {
+  previewAlt?: string;
   name: string;
   summary: string;
   category: string;
@@ -71,7 +72,7 @@ export const INTERNATIONAL_HUB_COPY: Record<InternationalProductLocale, Internat
     showcaseTitle: "Identità visiva",
     showcaseBody: "Esplora le opzioni di Logo Studio 3D.",
     cards: {
-      "logo-studio-3d": { name: "Logo Studio 3D", summary: "Crea, illumina e ruota un logo nello spazio direttamente nel browser.", category: "Identità" },
+      "logo-studio-3d": { previewAlt: "Una sfera di punti rosa su uno sfondo scuro a griglia.", name: "Logo Studio 3D", summary: "Crea, illumina e ruota un logo nello spazio direttamente nel browser.", category: "Identità" },
       "hero-spatial-particule": { name: "Hero spaziale a particelle", summary: "Un'apertura immersiva che reagisce al puntatore senza sacrificare la leggibilità.", category: "Esperienza 3D" },
       "template-landing-saas": { name: "Template landing SaaS", summary: "Una struttura di conversione completa per prodotti software e servizi digitali.", category: "Template" },
       "calculator-cost-proiect": { name: "Calcolatore del costo progetto", summary: "Un estimatore trasparente che trasforma requisiti complessi in una prima fascia di budget.", category: "Strumento" },
@@ -121,7 +122,7 @@ export const INTERNATIONAL_HUB_COPY: Record<InternationalProductLocale, Internat
     showcaseTitle: "Vizuális arculat",
     showcaseBody: "Ismerd meg a Logo Studio 3D beállításait.",
     cards: {
-      "logo-studio-3d": { name: "Logo Studio 3D", summary: "Készíts, világíts meg és forgass logót térben közvetlenül a böngészőben.", category: "Arculat" },
+      "logo-studio-3d": { previewAlt: "Rózsaszín pontokból kirajzolódó gömb sötét rácshálón.", name: "Logo Studio 3D", summary: "Készíts, világíts meg és forgass logót térben közvetlenül a böngészőben.", category: "Arculat" },
       "hero-spatial-particule": { name: "Térbeli részecske hero", summary: "Magával ragadó nyitókép, amely reagál a mutatóra, miközben olvasható marad.", category: "3D élmény" },
       "template-landing-saas": { name: "SaaS landing sablon", summary: "Teljes konverziós struktúra szoftvertermékekhez és digitális szolgáltatásokhoz.", category: "Sablon" },
       "calculator-cost-proiect": { name: "Projektköltség-kalkulátor", summary: "Átlátható becslő, amely az összetett igényeket első költségsávvá alakítja.", category: "Eszköz" },
@@ -171,7 +172,7 @@ export const INTERNATIONAL_HUB_COPY: Record<InternationalProductLocale, Internat
     showcaseTitle: "Visuelle Identität",
     showcaseBody: "Entdecke die Gestaltungsmöglichkeiten von Logo Studio 3D.",
     cards: {
-      "logo-studio-3d": { name: "Logo Studio 3D", summary: "Logo direkt im Browser gestalten, beleuchten und frei im Raum drehen.", category: "Identität" },
+      "logo-studio-3d": { previewAlt: "Eine Kugel aus rosa Punkten vor einem dunklen Raster.", name: "Logo Studio 3D", summary: "Logo direkt im Browser gestalten, beleuchten und frei im Raum drehen.", category: "Identität" },
       "hero-spatial-particule": { name: "Räumlicher Partikel-Hero", summary: "Ein immersiver Einstieg, der auf den Zeiger reagiert und dennoch lesbar bleibt.", category: "3D-Erlebnis" },
       "template-landing-saas": { name: "SaaS-Landingpage-Template", summary: "Eine vollständige Conversion-Struktur für Softwareprodukte und digitale Services.", category: "Template" },
       "calculator-cost-proiect": { name: "Projektkosten-Rechner", summary: "Ein transparenter Schätzer, der komplexe Anforderungen in einen ersten Budgetrahmen übersetzt.", category: "Tool" },
@@ -221,7 +222,7 @@ export const INTERNATIONAL_HUB_COPY: Record<InternationalProductLocale, Internat
     showcaseTitle: "Identité visuelle",
     showcaseBody: "Explorez les réglages de Logo Studio 3D.",
     cards: {
-      "logo-studio-3d": { name: "Logo Studio 3D", summary: "Créer, éclairer et faire pivoter un logo dans l'espace, directement dans le navigateur.", category: "Identité" },
+      "logo-studio-3d": { previewAlt: "Une sphère de points roses sur une grille sombre.", name: "Logo Studio 3D", summary: "Créer, éclairer et faire pivoter un logo dans l'espace, directement dans le navigateur.", category: "Identité" },
       "hero-spatial-particule": { name: "Hero spatial à particules", summary: "Une ouverture immersive qui réagit au pointeur sans sacrifier la lisibilité.", category: "Expérience 3D" },
       "template-landing-saas": { name: "Modèle de landing SaaS", summary: "Une structure de conversion complète pour les logiciels et services numériques.", category: "Modèle" },
       "calculator-cost-proiect": { name: "Calculateur de coût de projet", summary: "Une estimation transparente qui transforme des besoins complexes en première fourchette budgétaire.", category: "Outil" },
@@ -271,7 +272,7 @@ export const INTERNATIONAL_HUB_COPY: Record<InternationalProductLocale, Internat
     showcaseTitle: "Identyfikacja wizualna",
     showcaseBody: "Odkryj możliwości Logo Studio 3D.",
     cards: {
-      "logo-studio-3d": { name: "Logo Studio 3D", summary: "Twórz, oświetlaj i obracaj logo w przestrzeni bezpośrednio w przeglądarce.", category: "Identyfikacja" },
+      "logo-studio-3d": { previewAlt: "Kula z różowych punktów na tle ciemnej siatki.", name: "Logo Studio 3D", summary: "Twórz, oświetlaj i obracaj logo w przestrzeni bezpośrednio w przeglądarce.", category: "Identyfikacja" },
       "hero-spatial-particule": { name: "Przestrzenny hero z cząsteczkami", summary: "Immersyjne otwarcie reagujące na wskaźnik bez utraty czytelności.", category: "Doświadczenie 3D" },
       "template-landing-saas": { name: "Szablon landing page SaaS", summary: "Kompletna struktura konwersji dla oprogramowania i usług cyfrowych.", category: "Szablon" },
       "calculator-cost-proiect": { name: "Kalkulator kosztu projektu", summary: "Przejrzysta wycena, która zamienia złożone wymagania we wstępny przedział budżetu.", category: "Narzędzie" },

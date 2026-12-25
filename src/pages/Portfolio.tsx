@@ -293,8 +293,8 @@ export default function Portfolio() {
             </h1>
             <p className="pf-hero-description">
               {ro
-                ? "Website-uri de prezentare, branduri și platforme. Construite în jurul oamenilor care le folosesc și al afacerilor pe care le reprezintă."
-                : "Business websites, brands and platforms. Built around the people who use them and the businesses they represent."}
+                ? "Vezi cum prezintă Benvora serviciile de masaj la birou și cum își vinde Cutiuța Magică produsele online. Pentru fiecare proiect poți explora site-ul și funcțiile livrate."
+                : "See how Benvora presents its workplace massage services and how Cutiuța Magică sells gifts online. Explore the live websites and the features delivered for each business."}
             </p>
             <div className="pf-hero-actions">
               <a href="#proiecte" className="pf-button">

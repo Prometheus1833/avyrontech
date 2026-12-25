@@ -181,7 +181,26 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
     }
     const llms = readFileSync(resolve(distDir, "llms.txt"), "utf8");
     expect(llms).toContain("[Verificare disponibilitate domeniu](https://avyron.ro/#verificare-domeniu)");
+    for (const [lang, path] of Object.entries({ ro: "/unelte", en: "/en/tools", de: "/de/werkzeuge", it: "/it/strumenti", fr: "/fr/outils", hu: "/hu/eszkozok", pl: "/pl/narzedzia" })) {
+      expect(llms).toContain(`](https://avyron.ro${path}) (${lang}):`);
+    }
     expect(llms).toContain("[AVYRON Smart Surveys](https://surveys.avyron.ro/)");
+  });
+
+  it("serves localized tool descriptions and labels the English editor links before hydration", () => {
+    const examples = {
+      "/de/werkzeuge": "Verwandle eine Webadresse",
+      "/fr/outils": "Transformez une adresse web",
+      "/it/strumenti": "Trasforma un indirizzo web",
+      "/hu/eszkozok": "Alakíts egy webcímet",
+      "/pl/narzedzia": "Zamień adres strony",
+    };
+    for (const [path, qrDescription] of Object.entries(examples)) {
+      const html = read(path);
+      expect(html).toContain(qrDescription);
+      expect(html.match(/class="tool-card-text"/g)).toHaveLength(11);
+      expect(html.match(/hrefLang="en"/gi)?.length).toBeGreaterThanOrEqual(11);
+    }
   });
 
   it("international Products hubs publish reciprocal seven-language hreflang", () => {
@@ -399,14 +418,23 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
     expect(body).not.toContain("Agenție web din Iași · proiecte în România și UE");
   });
 
+  it("keeps the Meta subscriptions article titles focused in both languages", () => {
+    for (const prefix of ["", "/en"]) {
+      const html = read(`${prefix}/blog/meta-conturi-platite-facebook-instagram-2026`);
+      const title = head(html).match(/<title>([^<]+)<\/title>/)?.[1];
+      expect(title).toMatch(/Facebook.*Instagram/);
+      expect(title!.length).toBeLessThan(70);
+    }
+  });
+
   it("ships a professional, location-neutral homepage social preview", () => {
     const roHead = head(read("/"));
     const enHead = head(read("/en"));
 
-    expect(roHead).toContain('property="og:title" content="Avyron — Website-uri, aplicații și produse digitale"');
-    expect(roHead).toContain('property="og:description" content="Avyron creează experiențe digitale premium');
-    expect(enHead).toContain('property="og:title" content="Avyron — Websites, apps and digital products"');
-    expect(enHead).toContain('property="og:description" content="Avyron creates premium digital experiences');
+    expect(roHead).toContain('property="og:title" content="AVYRON | Agenție de dezvoltare web și aplicații pentru firme"');
+    expect(roHead).toContain('property="og:description" content="AVYRON dezvoltă site-uri de prezentare');
+    expect(enHead).toContain('property="og:title" content="AVYRON | Web and app development agency for businesses"');
+    expect(enHead).toContain('property="og:description" content="Explore business websites, online stores');
     expect(roHead).not.toContain("Agenție web din Iași");
     expect(enHead).not.toContain("Web agency in Iași");
   });

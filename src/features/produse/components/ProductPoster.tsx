@@ -13,7 +13,7 @@ const icons = {
   tool: Wrench,
 };
 
-export default function ProductPoster({ item, note, eager = false }: { item: CatalogItem; note?: string; eager?: boolean }) {
+export default function ProductPoster({ item, note, alt = "", eager = false }: { item: CatalogItem; note?: string; alt?: string; eager?: boolean }) {
   const [failed, setFailed] = useState("");
   const Icon = icons[item.type];
   return (
@@ -24,7 +24,7 @@ export default function ProductPoster({ item, note, eager = false }: { item: Cat
       {failed !== item.slug && (
         <img
           src={`/previews/produse/${item.slug}.webp`}
-          alt=""
+          alt={alt}
           width={480}
           height={300}
           loading={eager ? "eager" : "lazy"}

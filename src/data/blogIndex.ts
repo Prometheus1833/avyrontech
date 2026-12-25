@@ -366,6 +366,7 @@ Nu. Ele ajută motoarele să înțeleagă informația, dar [Google precizează](
   {
     id: "b2da7874-14c4-4c18-afe7-6ef12306090f",
     title: "Abonamentele Meta pe Facebook și Instagram: ce contează pentru branduri",
+    seo_title: "Abonamente Meta pe Facebook și Instagram pentru branduri",
     slug: "meta-conturi-platite-facebook-instagram-2026",
     excerpt: "Cum evaluezi opțiunile plătite Meta fără să confunzi abonamentul cu o strategie reală de conținut, website și relație directă cu publicul.",
     content: `O funcție sau un abonament nou pe Facebook și Instagram poate fi util, dar nu înlocuiește strategia digitală a unei afaceri. Beneficiile, disponibilitatea și costurile produselor Meta diferă în funcție de țară și tipul contului, de aceea decizia trebuie luată după verificarea condițiilor afișate în contul propriu.
@@ -870,6 +871,7 @@ Choose a family with more than one size and colour. Change both attributes, open
   {
     ...BLOG_INDEX[2],
     title: "Meta subscriptions on Facebook and Instagram: what matters for brands",
+    seo_title: "Facebook and Instagram subscriptions for brands",
     excerpt: "How to assess paid Meta options without mistaking a subscription for a durable content, website, and customer-relationship strategy.",
     content: `A new Facebook or Instagram feature can be useful, but it does not replace a business's digital strategy. Benefits, availability, and pricing can vary by country and account type, so decisions should be based on the current terms displayed inside the relevant account.
 

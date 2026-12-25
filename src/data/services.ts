@@ -681,6 +681,10 @@ const CATALOG: Service[] = [
             q: "Se leagă de site-ul meu?",
             a: "Da. Conectăm conturile cu website-ul, instalăm pixelurile Meta și TikTok și configurăm link-in-bio, ca traficul social să ajungă direct în paginile care convertesc.",
           },
+          {
+            q: "Cum scriu o descriere bio pentru Instagram?",
+            a: "Spune ce oferi, cui te adresezi și ce poate face cititorul în continuare. De exemplu, pentru un atelier de ceramică: «Cești lucrate manual pentru iubitorii de cafea. Vezi colecția de sezon ↓». Linkul din profil ar trebui să deschidă chiar colecția menționată.",
+          },
         ],
         ctaTitle: "Pornim identitatea ta socială?",
         ctaDesc: "Îți spunem gratuit ce lipsește acum din prezența ta online și ce ar aduce cel mai repede rezultate.",
@@ -735,6 +739,7 @@ const CATALOG: Service[] = [
           { q: "I already have accounts. Can you improve them?", a: "Yes. We audit the existing accounts, fix the settings, rewrite the bios and bring the visual identity to the same standard, without losing your current followers." },
           { q: "What if I have no photos?", a: "We can create graphics, edit the photos you already have or use licensed images. We discuss the options during the brief." },
           { q: "Does it connect to my website?", a: "Yes. We link the accounts to your site, install the Meta and TikTok pixels and configure link-in-bio so social traffic lands on pages that convert." },
+          { q: "What should a business Instagram bio say?", a: "Name the product, its audience and one next step. A pottery studio might write: ‘Handmade mugs for coffee lovers. Shop the seasonal collection ↓’. Link straight to that collection so the next step matches the promise." },
         ],
         ctaTitle: "Ready to launch your social identity?",
         ctaDesc: "We'll tell you for free what's missing from your online presence and what would bring results fastest.",

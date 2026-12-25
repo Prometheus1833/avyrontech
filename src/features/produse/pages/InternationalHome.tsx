@@ -182,7 +182,7 @@ export default function InternationalHome({ lang }: { lang: InternationalProduct
               const card = copy.cards[item.slug];
               return (
                 <article key={item.slug} className="pa-edge group overflow-hidden rounded-[1.75rem] border border-foreground/10 bg-card/60 shadow-[0_30px_80px_-55px_#000] transition duration-500 hover:-translate-y-1 hover:border-brand/30">
-                  <div className="aspect-[16/10] w-full border-b border-foreground/10"><ProductPoster item={item} /></div>
+                  <div className="aspect-[16/10] w-full border-b border-foreground/10"><ProductPoster item={item} alt={card.previewAlt} /></div>
                   <div className="p-5">
                     <p className="pa-mono text-[10px] uppercase tracking-[0.18em] text-brand">{card.category}</p>
                     <h3 className="mt-2 font-display text-xl font-bold">{card.name}</h3>

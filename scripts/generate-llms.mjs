@@ -60,7 +60,7 @@ for (const node of sitemap.querySelectorAll("url")) {
     const alternates = Object.fromEntries([...page.querySelectorAll('link[rel="alternate"][hreflang]')].map(link => [link.hreflang, link.href]));
     studioIndex.push({url:loc, language:page.documentElement.lang, title, description, section:studio.dataset.studioSection, formats:(studio.dataset.studioFormats || "").split(" ").filter(Boolean), alternates});
   }
-  sections.get(studio ? "AVY Studio" : sectionFor(path)).push(`- [${title}](${loc}): ${description}`);
+  sections.get(studio ? "AVY Studio" : sectionFor(path)).push(`- [${title}](${loc}) (${page.documentElement.lang}): ${description}`);
 }
 
 const home = new JSDOM(readFileSync(join(dist, "index.html"), "utf8")).window.document;
@@ -70,7 +70,7 @@ const output = [
   "",
   `> ${summary}`,
   "",
-  "Pagini canonice publice, generate din sitemap și HTML-ul prerandat la fiecare build. Prețurile, disponibilitatea și condițiile sunt cele afișate pe paginile de destinație.",
+  "Pagini canonice publice, generate din sitemap și HTML-ul prerandat la fiecare build. Fiecare intrare indică limba conținutului. Each entry identifies the language of the linked page. Consult the destination for current terms and availability.",
   "",
   ...[...sections].flatMap(([heading, entries]) => entries.length ? [`## ${heading}`, "", ...entries, ""] : []),
   "## Instrumente publice / Public tools",

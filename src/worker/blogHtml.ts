@@ -47,7 +47,7 @@ export function mergeBlogLlms(base: string, entries: EdgeSitemapEntry[]) {
     const url = `${SITE_URL}${entry.language === "en" ? "/en" : ""}/blog/${entry.slug}`;
     if (seen.has(url)) continue;
     seen.add(url);
-    additions.push(`- [${title}](${url}): ${excerpt}`);
+    additions.push(`- [${title}](${url}) (${entry.language}): ${excerpt}`);
   }
   return additions.length ? `${base.trimEnd()}\n\n## Articole publicate în AVYRON OS / Articles published in AVYRON OS\n\n${additions.join("\n")}\n` : base;
 }
