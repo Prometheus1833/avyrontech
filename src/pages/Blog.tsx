@@ -1,3 +1,4 @@
+import { blogPageTitle } from "../shared/blogTitle";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import DOMPurify from "dompurify";
@@ -149,7 +150,7 @@ const Blog = () => {
     const alternates = article ? (article.alternate_slug ? (language === "ro" ? { ro: path, en: `/en/blog/${article.alternate_slug}` } : { ro: `/blog/${article.alternate_slug}`, en: path }) : undefined) : { ro: "/blog", en: "/en/blog" };
     Promise.all([import("@/lib/seo"), import("@/lib/structuredData")]).then(([{ setPageMeta, setJsonLd }, { organizationLd, breadcrumbLd }]) => {
       const rawTitle = article?.seo_title || article?.title;
-      const title = rawTitle ? `${rawTitle} | Avyron` : (language === "en" ? "Avyron Insights — Websites, SEO, AI & digital strategy" : "Avyron Insights — Website-uri, SEO, AI și strategie digitală");
+      const title = rawTitle ? blogPageTitle(rawTitle) : (language === "en" ? "Avyron Insights — Websites, SEO, AI & digital strategy" : "Avyron Insights — Website-uri, SEO, AI și strategie digitală");
       const description = article?.seo_description || article?.excerpt || (language === "en" ? "Applied analysis on business websites, SEO for Google and AI search, online security, automation and scalable digital products." : "Analize aplicate despre site-uri pentru afaceri, SEO pentru Google și căutări AI, securitate online, automatizare și produse digitale scalabile.");
       setPageMeta({
         title, description, path, alternates,

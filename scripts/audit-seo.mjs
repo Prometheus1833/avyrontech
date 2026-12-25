@@ -8,12 +8,16 @@ import { discoveryReport } from "./lib/seo-discovery.mjs";
 import { produseIndexableRoutePairs } from "../src/features/produse/data/routes.ts";
 import { INTERNATIONAL_PRODUCT_HUB_ROUTES } from "../src/features/produse/data/productLocales.ts";
 
+import { loadPublicRouteRegistry } from "./lib/public-route-registry.mjs";
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = existsSync(join(root, "dist/client/index.html")) ? join(root, "dist/client") : join(root, "dist");
 const origin = "https://avyron.ro";
-const delegatedCanonicals = new Map([
-  ["/surveys", { canonical: "https://surveys.avyron.ro/", sitemap: "surveys-sitemap.xml" }],
-]);
+const { PRERENDER_ROUTES, isNoindexPath, DELEGATED_PUBLIC_ROUTES } = await loadPublicRouteRegistry();
+const expectedRoutes = new Set(PRERENDER_ROUTES);
+const delegatedCanonicals = new Map(Object.entries(DELEGATED_PUBLIC_ROUTES).map(([route, canonical]) =>
+  [route, { canonical, sitemap: `${route.slice(1)}-sitemap.xml` }],
+));
 
 if (!existsSync(join(dist, "index.html"))) {
   throw new Error("SEO audit: dist/index.html is missing; run the production build first");
@@ -58,6 +62,8 @@ for (const file of htmlFiles(dist)) {
   const canonical = document.querySelector('link[rel="canonical"]')?.getAttribute("href") || "";
   const robots = document.querySelector('meta[name="robots"]')?.getAttribute("content") || "";
   const noindex = /(?:^|[\s,])noindex(?:$|[\s,])/i.test(robots);
+  if (!expectedRoutes.delete(route)) failures.push(`${route}: HTML outside the public registry`);
+  if (isNoindexPath(route) !== noindex) failures.push(`${route}: robots differs from the public registry`);
   const alternates = [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map((link) => ({
     language: link.getAttribute("hreflang") || "",
     href: link.getAttribute("href") || "",
@@ -150,6 +156,8 @@ for (const file of htmlFiles(dist)) {
   pages.push({ language: document.documentElement.lang, ogImage, studio: Boolean(document.querySelector("main[data-studio-section]")), articleDates, route, title, description, canonical, robots, noindex, ids, schemaTypes: [...schemaTypes], links });
   document.defaultView.close();
 }
+
+for (const missing of expectedRoutes) failures.push(`${missing}: registered page missing from the build`);
 
 const sitemap = readFileSync(join(dist, "sitemap.xml"), "utf8");
 const sitemapDocument = new JSDOM(sitemap, { contentType: "application/xml" }).window.document;

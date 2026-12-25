@@ -36,6 +36,22 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
     for (const cover of covers) expect(existsSync(resolve(root, "public", cover!.slice(1)))).toBe(true);
   });
 
+  it("links both growth services before expanding the homepage and connects their public project evidence", () => {
+    for (const lang of ["ro", "en"] as const) {
+      const parse = (path: string) => new DOMParser().parseFromString(read(path), "text/html");
+      const home = parse(lang === "ro" ? "/" : "/en");
+      const portfolioPath = lang === "ro" ? "/portofoliu" : "/en/portfolio";
+      const portfolio = parse(portfolioPath);
+      for (const [route, id] of [[SERVICE_ROUTES.seoAi[lang], "masajlabirou"], [SERVICE_ROUTES.digitalMarketing[lang], "cutiutamagica"]]) {
+        const link = home.querySelector(`[data-testid="service-list"] a[href="${route}"]`);
+        expect(link, route).not.toBeNull();
+        expect(link?.closest("[hidden], .hidden"), route).toBeNull();
+        expect(parse(route).querySelector(`a[href="${portfolioPath}#proiect-${id}"]`), route).not.toBeNull();
+        expect(portfolio.querySelector(`#proiect-${id} a[hreflang="ro"][href^="/blog/"]`), id).not.toBeNull();
+      }
+    }
+  });
+
   it("keeps editorial dates in the sitemap without stamping the release date on undated URLs", () => {
     const sitemap = new DOMParser().parseFromString(readFileSync(resolve(distDir, "sitemap.xml"), "utf8"), "application/xml");
     const rows = new Map([...sitemap.querySelectorAll("url")].map((url) => [url.querySelector("loc")?.textContent, url]));

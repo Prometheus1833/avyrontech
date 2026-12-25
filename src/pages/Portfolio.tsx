@@ -108,6 +108,12 @@ function ProjectCard({
             {ro ? "Vezi proiectul" : "View project"}
             <ArrowUpRight size={16} />
           </a>
+          {project.caseStudyRo && (
+            <Link to={project.caseStudyRo} hrefLang="ro">
+              {ro ? `Studiu de caz · ${project.name}` : `${project.name} case study (Romanian)`}
+              <ArrowRight size={14} aria-hidden />
+            </Link>
+          )}
           <a
             href={`https://wa.me/40734605055?text=${encodeURIComponent(ro ? `Bună! Am văzut ${project.name} în portofoliul Avyron și aș dori să discutăm un proiect pentru afacerea mea.` : `Hello! I saw ${project.name} in the Avyron portfolio and would like to discuss a project for my business.`)}`}
             target="_blank"

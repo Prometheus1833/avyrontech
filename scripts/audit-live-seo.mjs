@@ -36,6 +36,8 @@ const editorialPages = new Map(Object.entries(SERVICE_DECISION_GUIDES).flatMap((
   ]),
 ));
 const errors = [];
+const linkedArticles = new Set();
+const requireEditorialDiscovery = process.argv.includes("--require-editorial-discovery");
 const htmlAlternates = new Map();
 const sitemapMetadata = new Map();
 
@@ -107,6 +109,14 @@ async function checkPage(location) {
     }
     if (document.querySelectorAll("h1").length !== 1) {
       errors.push(`${location}: expected one H1`);
+    }
+    if (requireEditorialDiscovery && new URL(location).origin === sites[0].origin) {
+      for (const link of document.querySelectorAll("a[href]")) {
+        const target = new URL(link.getAttribute("href"), location);
+        if (target.origin !== sites[0].origin || !/^\/(?:en\/)?blog\/[^/]+$/.test(target.pathname)) continue;
+        const article = target.origin + target.pathname;
+        if (article !== location) linkedArticles.add(article);
+      }
     }
     const lang = document.documentElement.lang;
     const alternateLinks = [...document.querySelectorAll('link[rel="alternate"][hreflang]')];
@@ -237,6 +247,14 @@ for (const [location, { lang, alternates }] of htmlAlternates) {
     if (language === "x-default" || !target || destination === location) continue;
     const reciprocal = target.alternates.get(lang);
     if (reciprocal !== location) errors.push(`${location}: ${language} hreflang ${destination} has no reciprocal ${lang} link`);
+  }
+}
+
+if (requireEditorialDiscovery) {
+  for (const location of avyronSitemapUrls) {
+    if (/^\/(?:en\/)?blog\/[^/]+$/.test(new URL(location).pathname) && !linkedArticles.has(location)) {
+      errors.push(`${location}: no incoming HTML article link from another canonical sitemap page`);
+    }
   }
 }
 

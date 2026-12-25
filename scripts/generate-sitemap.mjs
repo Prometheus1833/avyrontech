@@ -1,32 +1,16 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { serviceEditorialDates } from "../src/data/serviceDecisionGuides.ts";
+
+import { loadPublicRouteRegistry } from "./lib/public-route-registry.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = existsSync(join(root, "dist/client/index.html")) ? join(root, "dist/client") : join(root, "dist");
 const base = "https://avyron.ro";
-const delegatedCanonicals = new Map([
-  ["/surveys", "https://surveys.avyron.ro/"],
-]);
-
-function routeFor(file) {
-  const rel = relative(dist, file).replaceAll("\\", "/");
-  if (rel === "index.html") return "/";
-  return `/${rel.replace(/\/index\.html$/, "")}`;
-}
-
-function htmlFiles(dir) {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) return htmlFiles(path);
-    return entry.name === "index.html" ? [path] : [];
-  });
-}
-
-const routes = htmlFiles(dist)
-  .map(routeFor)
-  .sort((a, b) => a.localeCompare(b));
+const { PRERENDER_ROUTES, DELEGATED_PUBLIC_ROUTES, isNoindexPath } = await loadPublicRouteRegistry();
+const delegatedCanonicals = new Map(Object.entries(DELEGATED_PUBLIC_ROUTES));
+const routes = [...PRERENDER_ROUTES].sort((a, b) => a.localeCompare(b));
 
 const esc = (value) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
@@ -52,6 +36,9 @@ function pageMetadata(route) {
 const metadataByRoute = new Map(routes.map(route => [route, pageMetadata(route)]));
 const indexableRoutes = routes.filter((route) => {
   const metadata = metadataByRoute.get(route);
+  if (metadata.noindex !== isNoindexPath(route)) {
+    throw new Error(`sitemap: robots directive differs from the public registry for ${route}`);
+  }
   if (metadata.noindex) return false;
   const expectedCanonical = `${base}${route === "/" ? "/" : route}`;
   const delegatedCanonical = delegatedCanonicals.get(route);
@@ -86,5 +73,7 @@ const body = indexableRoutes.map((route) => {
 }).join("\n");
 
 writeFileSync(join(dist, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${body}\n</urlset>\n`);
-writeFileSync(join(dist, "surveys-sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>https://surveys.avyron.ro/</loc>\n  </url>\n</urlset>\n`);
+for (const [route, canonical] of delegatedCanonicals) {
+  writeFileSync(join(dist, `${route.slice(1)}-sitemap.xml`), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>${esc(canonical)}</loc>\n  </url>\n</urlset>\n`);
+}
 console.log(`sitemap: ${indexableRoutes.length} avyron.ro URLs and ${delegatedCanonicals.size} delegated URLs written with editorial lastmod where verified`);

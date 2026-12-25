@@ -5,6 +5,7 @@ type GuideCopy = {
   title: string;
   steps: readonly (readonly [string, string])[];
   related: { label: string; path: string };
+  project?: { label: string; path: string };
 };
 
 type ServiceGuide = {
@@ -77,13 +78,14 @@ export const SERVICE_DECISION_GUIDES: Record<ServiceEnquiryKey, ServiceGuide> = 
   },
   "seo-ai": {
     route: "seoAi",
-    updatedOn: "2026-12-15",
+    updatedOn: "2026-12-25",
     ro: {
       title: "Ce verifici dacă sitemapul a fost citit, iar pagina încă lipsește din Google?",
       steps: [
         ["Accesul Googlebot", "Testează în Search Console adresa publică și verifică dacă pagina răspunde cu 200, poate fi accesată și trimite către adresa canonică pe care vrei s-o găsească utilizatorii."],
         ["Conținutul și legăturile", "Verifică separat verdictul din indexul Google. Dacă pagina este eligibilă, caută legături din paginile relevante și compară ce răspunde ea cu restul site-ului. Condițiile, exemplele și criteriile de decizie ajută clienții să înțeleagă oferta inclusiv când caută sub formă de întrebare."],
       ],
+      project: { label: "Masaj la Birou · cum sunt prezentate serviciile pentru companii", path: "/portofoliu#proiect-masajlabirou" },
       related: { label: "Ghid pentru indexare și vizibilitate în căutarea AI", path: "/blog/seo-2026-google-ai-search" },
     },
     en: {
@@ -92,18 +94,20 @@ export const SERVICE_DECISION_GUIDES: Record<ServiceEnquiryKey, ServiceGuide> = 
         ["Googlebot access", "Test the public URL in Search Console. Check whether it returns HTTP 200, is crawlable and points to the canonical URL you want people to find."],
         ["Content and links", "Check the Google index verdict separately. If the page is eligible, look for links from relevant pages and compare what this page answers with the rest of the site. Specific requirements, examples and decision criteria help buyers understand your offer when they search by asking a question."],
       ],
+      project: { label: "Masaj la Birou · how the site explains its corporate services", path: "/en/portfolio#proiect-masajlabirou" },
       related: { label: "Guide to indexing and visibility in AI search", path: "/en/blog/seo-2026-google-ai-search" },
     },
   },
   "marketing-ads": {
     route: "digitalMarketing",
-    updatedOn: "2026-12-15",
+    updatedOn: "2026-12-25",
     ro: {
       title: "Ce verifici înainte să plătești pentru primele clicuri din Google Ads?",
       steps: [
         ["Potrivirea cu pagina", "Separă căutările care conțin numele firmei de cele în care oamenii caută serviciul. Trimite anunțul către pagina care explică oferta respectivă, aria deservită și pasul pe care îl poate face vizitatorul."],
         ["Conversia", "Verifică pe telefon că formularul ajunge în registrul de solicitări. Măsoară cererea salvată și urmărește ulterior câte cereri sunt calificate. Pentru magazine, verifică plata confirmată și trimite evenimentul o singură dată pentru aceeași comandă."],
       ],
+      project: { label: "Cutiuța Magică · traseul de la prezentarea cadoului la coș", path: "/portofoliu#proiect-cutiutamagica" },
       related: { label: "Verifică pagina și măsurarea înainte de campanie", path: SERVICE_ROUTES.audit.ro },
     },
     en: {
@@ -112,6 +116,7 @@ export const SERVICE_DECISION_GUIDES: Record<ServiceEnquiryKey, ServiceGuide> = 
         ["Landing page fit", "Separate searches for your business name from searches for the service. Send each ad to the page that explains the offer, the area served and the next step for the visitor."],
         ["The conversion", "Check on a phone that an enquiry reaches your lead records. Measure saved enquiries, then track how many qualify. For ecommerce, verify payment confirmation and emit one purchase event per order."],
       ],
+      project: { label: "Cutiuța Magică · the path from gift selection to the cart", path: "/en/portfolio#proiect-cutiutamagica" },
       related: { label: "Audit your landing page and measurement before launch", path: SERVICE_ROUTES.audit.en },
     },
   },
