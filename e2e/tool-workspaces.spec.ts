@@ -24,6 +24,7 @@ test("all localized directories expose eleven tools and reciprocal language link
   for (const [lang, path] of Object.entries(TOOL_PATHS)) {
     await page.goto(path);
     await expect(page.locator("main article a")).toHaveCount(11);
+    await expect(page.locator("main article p")).toHaveCount(11);
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
     await expect(
       page.locator('head link[rel="alternate"][hreflang="fr"]'),

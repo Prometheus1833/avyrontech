@@ -187,6 +187,22 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
     expect(llms).toContain("[AVYRON Smart Surveys](https://surveys.avyron.ro/)");
   });
 
+  it("serves localized tool descriptions and labels the English editor links before hydration", () => {
+    const examples = {
+      "/de/werkzeuge": "Verwandle eine Webadresse",
+      "/fr/outils": "Transformez une adresse web",
+      "/it/strumenti": "Trasforma un indirizzo web",
+      "/hu/eszkozok": "Alakíts egy webcímet",
+      "/pl/narzedzia": "Zamień adres strony",
+    };
+    for (const [path, qrDescription] of Object.entries(examples)) {
+      const html = read(path);
+      expect(html).toContain(qrDescription);
+      expect(html.match(/class="tool-card-text"/g)).toHaveLength(11);
+      expect(html.match(/hrefLang="en"/gi)?.length).toBeGreaterThanOrEqual(11);
+    }
+  });
+
   it("international Products hubs publish reciprocal seven-language hreflang", () => {
     const expected = {
       ro: "/produse",
