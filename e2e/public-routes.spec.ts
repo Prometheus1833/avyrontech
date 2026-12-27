@@ -245,7 +245,7 @@ test.describe("public SEO routes", () => {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://avyron.ro/despre-noi");
     await expect(page.locator('link[hreflang="en"]')).toHaveAttribute("href", "https://avyron.ro/en/about");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("soluții digitale");
-    await expect(page.getByText(/Avyron este o echipă/i).first()).toBeVisible();
+    await expect(page.getByText("AVYRON este brandul DIGITAL ECOTECH SOLUTIONS S.R.L.")).toBeVisible();
     await expect(page.getByText("Cybersecurity", { exact: true })).toBeVisible();
     await expect(page.getByText("QA Testing", { exact: true })).toBeVisible();
     await expect(page.getByText("Vibe Development", { exact: true })).toBeVisible();
@@ -254,6 +254,11 @@ test.describe("public SEO routes", () => {
     }
     await expect(page.getByRole("link", { name: "Vezi biblioteca", exact: true })).toHaveAttribute("href", "/biblioteca");
     await expect(page.locator("footer").getByRole("link", { name: /Vezi portofoliul/ })).toHaveAttribute("href", "/portofoliu");
+
+    await page.goto("/en/about");
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://avyron.ro/en/about");
+    await expect(page.locator('link[hreflang="ro"]')).toHaveAttribute("href", "https://avyron.ro/despre-noi");
+    await expect(page.getByText("AVYRON is the brand of DIGITAL ECOTECH SOLUTIONS S.R.L.")).toBeVisible();
 
     await page.goto("/portofoliu");
     await expect(page).toHaveURL(/\/portofoliu$/);
