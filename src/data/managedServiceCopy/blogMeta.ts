@@ -2,13 +2,13 @@ export const meta = {
   ro: {
     title: "Creare Blog Profesional & Content Hub | AVYRON",
     description:
-      "Blog profesional și content hub cu CMS propriu, SEO tehnic, analytics și module AI opționale. Configurează-ți platforma editorială și vezi estimarea de preț, de la 1.500 lei.",
+      "Creare blog profesional cu administrare, SEO tehnic și module AI opționale. Configurează platforma editorială și vezi estimarea de preț.",
     name: "Creare blog profesional și content hub",
   },
   en: {
     title: "Professional Blog & Content Hub Development | AVYRON",
     description:
-      "A professional blog and content hub with its own CMS, technical SEO, analytics and optional AI modules. Configure your editorial platform and see the price estimate.",
+      "Build a professional blog with a CMS, technical SEO and optional AI tools. Choose publishing features and explore your project estimate.",
     name: "Professional blog and content hub development",
   },
 } as const;

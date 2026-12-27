@@ -191,7 +191,7 @@ const CATALOG: Service[] = [
         tagline: "Un site care poartă semnătura ta.",
         metaTitle: "Creare site de prezentare profesional pentru firme | AVYRON",
         metaDescription:
-          "Creare site de prezentare pentru firme și profesioniști. Design personalizat, pagini de servicii, portofoliu, contact și administrare simplă. Vezi proiectele AVYRON.",
+          "Creare site de prezentare pentru firme, cu design personalizat, pagini de servicii, portofoliu și formular de ofertă. Vezi proiectele AVYRON.",
         heroTitle: "Site de prezentare pe măsura afacerii tale.",
         heroLead:
           "Un site de prezentare care explică limpede cine ești, ce faci și cum poți fi contactat. Design, texte și imagini construite în jurul identității tale.",
@@ -606,7 +606,7 @@ const CATALOG: Service[] = [
         tagline: "Prezență socială coerentă, construită de la zero.",
         metaTitle: "Identitate vizuală pentru Instagram, Facebook și TikTok | AVYRON",
         metaDescription:
-          "Construim identitatea ta în social media de la zero: conturi business, bio optimizate, grid vizual coerent, 6–9 postări inițiale și calendar editorial 30 de zile. De la 250€.",
+          "Identitate vizuală pentru Instagram, Facebook și TikTok. Pregătim profilurile firmei, descrierile bio și primele postări într-un stil unitar.",
         heroTitle: "Identitate Social Media",
         heroLead:
           "Conturi profesionale pe Facebook, Instagram și TikTok, unite de aceeași identitate vizuală și pregătite să transforme urmăritorii în clienți.",
@@ -701,7 +701,7 @@ const CATALOG: Service[] = [
         tagline: "A coherent social presence, built from scratch.",
         metaTitle: "Social Media Identity — Facebook, Instagram, TikTok | Avyron",
         metaDescription:
-          "We build your social media identity from scratch: business accounts, optimized bios, a coherent visual grid, 6–9 starter posts and a 30-day editorial calendar. From €250.",
+          "Set up business profiles for Instagram, Facebook and TikTok with a consistent avatar, tailored bios and a visual style for your first posts.",
         heroTitle: "Social Media Identity",
         heroLead:
           "Professional Facebook, Instagram and TikTok accounts, united by one visual identity and ready to turn followers into clients.",
@@ -778,7 +778,7 @@ const CATALOG: Service[] = [
         tagline: "Vinzi online, fără bătăi de cap tehnice.",
         metaTitle: "Creare magazin online Shopify, WooCommerce sau custom | AVYRON",
         metaDescription:
-          "Vinde online cu un catalog de produse, plăți cu cardul și integrări pentru curieri, facturare sau marketplace. Compară Shopify, WooCommerce și dezvoltarea custom.",
+          "Creare magazin online cu plăți, livrare și facturare. Compară Shopify, WooCommerce și dezvoltarea la comandă pentru catalogul și stocul tău.",
         heroTitle: "Magazin Online",
         heroLead:
           "Magazin complet, optimizat pentru vânzări reale — catalog, coș, checkout securizat, plăți online, curieri și facturare, toate într-un singur panou.",
@@ -835,7 +835,7 @@ const CATALOG: Service[] = [
         tagline: "Sell online without the technical headaches.",
         metaTitle: "Ecommerce development for Shopify and WooCommerce | AVYRON",
         metaDescription:
-          "A complete online store: catalog, secure checkout, card payments, courier and marketplace integrations, automated invoicing and per-product SEO. Shopify or custom. From €1000.",
+          "Build an online store with product variants, payments, shipping and stock sync. Compare Shopify, WooCommerce and custom ecommerce development.",
         heroTitle: "Online Store",
         heroLead:
           "A complete store optimized for real sales — catalog, cart, secure checkout, online payments, couriers and invoicing, all in one panel.",
@@ -969,7 +969,7 @@ const CATALOG: Service[] = [
         tagline: "From idea to published app.",
         metaTitle: "Web and Mobile Apps — iOS, Android and PWA development | Avyron",
         metaDescription:
-          "Custom mobile and web app development: prototype, UX/UI design, secure backend, App Store and Google Play publishing, push notifications and maintenance. From €1500.",
+          "Custom web and mobile app development for iOS and Android. Scope your prototype, interface, integrations and release with AVYRON.",
         heroTitle: "Web and Mobile Apps",
         heroLead:
           "We build custom apps that solve a real problem in your business — from prototype and UX to publishing on the App Store, Google Play or your own domain.",

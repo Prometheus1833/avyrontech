@@ -4,8 +4,8 @@ export const SERVICE_INLINE_QA = {
     "en": "Web and mobile QA testing services | AVYRON"
   },
   "text_0cbfe04e1470": {
-    "ro": "Servicii QA Testing pentru web și mobile: testare funcțională, regresie, cross-browser, dispozitive reale, performanță, securitate, accesibilitate și automatizare end-to-end. Pe proiect, fără abonament, de la 1.600 lei.",
-    "en": "QA testing services for web and mobile: functional, regression, cross-browser, real devices, performance, security, accessibility and end-to-end automation. Per project, no subscription, from 1,600 RON."
+    "ro": "Testare QA pentru site-uri și aplicații mobile. Verificăm formulare, plăți și navigarea pe dispozitive reale. Primești pași de reproducere și priorități.",
+    "en": "Test key website and mobile app journeys across browsers and devices. Get a QA report with reproducible steps, severity and retest priorities."
   },
   "text_ba5b15e4766b": {
     "ro": "Pe proiect · fără abonament",

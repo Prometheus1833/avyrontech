@@ -609,7 +609,7 @@ Pentru o evaluare independentă poți porni cu [testare QA web și mobile](/serv
     id: "648c6087-2caf-4a69-b5e0-2be03f7db1aa",
     title: "AI Act după 2 august 2026: noile reguli de transparență pentru inteligența artificială",
     slug: "ai-act-reguli-transparenta-2-august-2026",
-    excerpt: "Aplicarea AI Act schimbă modul în care sunt prezentate chatboturile, conținutul generat de AI și deepfake-urile. Ce trebuie să verifice firmele și echipele digitale.",
+    excerpt: "Ce schimbă AI Act pentru asistenții virtuali și conținutul generat cu AI? Vezi exemple de transparență și întrebări utile înainte de lansare.",
     seo_title: "AI Act și transparența asistenților AI",
     content: `Din 2 august 2026, o parte importantă a Regulamentului european privind inteligența artificială a devenit aplicabilă, iar instituțiile desemnate au început etapa de supraveghere și aplicare. Pentru public, schimbarea cea mai vizibilă este transparența: oamenii trebuie să poată înțelege când interacționează cu un sistem AI și când o imagine, o înregistrare sau un text a fost generat ori manipulat artificial.
 

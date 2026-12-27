@@ -176,6 +176,13 @@ Arhiva privată a auditului conține inventarul pe URL și reconcilierea cu rapo
 - Studiile de caz publicate din OS pot lipsi din buildul static. Verifică destinațiile și sitemapul live după lansarea aprobată. Pentru un studiu publicat doar în română, marchează limba linkului pe pagina EN. Adaugă alternanța EN după publicarea traducerii.
 - Pentru performanță compară cel puțin trei încărcări cu aceeași configurație și profil de mișcare. Verifică poziția introducerii în timpul tranziției și a subsolului la încărcarea catalogului. Separă rezultatele de laborator de datele de teren.
 
+### Control după publicare
+
+- Păstrați data raportului GSC și coloana de stare pe fiecare URL. Comparați separat inspecțiile individuale, cu ultima accesare și canonicalul ales. Excludeți subdomeniile și adresele retrase când calculați acoperirea sitemapului principal. Păstrați exporturile, cifrele din conturi și datele CRM în arhiva privată.
+- Folosiți testul de conversie cu adrese fictive din `e2e/growth-services.spec.ts`. Un refuz urmat de o salvare confirmată trebuie să emită exact un eveniment. Verificați separat refuzul consimțământului și nu trimiteți formulare de probă în producție.
+- Verificați Bing Live URL separat de index. Revedeți recomandările de descriere din `seo-audit.json`. Păstrați alternativele vide la imaginile decorative. Verificați eligibilitatea paginilor pentru [Crawler Hints](https://developers.cloudflare.com/cache/advanced-configuration/crawler-hints/) și dovada livrării înainte de a introduce altă integrare IndexNow. Omiterea din raport nu justifică trimiterea repetată.
+- Reluați PageSpeed Insights pentru aceeași adresă și același profil de dispozitiv. Notați mediana a trei teste de laborator separat de intervalul de colectare a datelor de teren.
+
 ### Actualizări Google și vizibilitate în răspunsurile AI
 
 Google a încheiat actualizarea de bază din decembrie pe 18 decembrie. A vizat toate limbile și a inclus îmbunătățiri pentru întrebări lungi și complexe. Actualizarea anti-spam din aceeași lună a fost separată. Actualizarea pentru ianuarie 2027 era doar anunțată la data acestei revizuiri. Pentru întrebările comerciale publică răspunsul în HTML, leagă-l de un exemplu verificabil și datează o modificare numai când conținutul s-a schimbat semnificativ. [Actualizarea de bază](https://status.search.google.com/incidents/AXrqxXXdtSjj3672ux7X) · [Actualizarea anti-spam](https://status.search.google.com/incidents/heo3hA3QQ3rnMjqxFW5z) · [Anunț pentru ianuarie](https://status.search.google.com/incidents/fU879N8NogSGvAqh2dqp)

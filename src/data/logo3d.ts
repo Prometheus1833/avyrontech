@@ -17,14 +17,14 @@ export const LOGO3D_META: L<{ title: string; description: string; name: string; 
   ro: {
     title: "Logo Profesional 3D — logo 3D și animat, de la 500 lei | AVYRON",
     description:
-      "Creăm logo-uri originale gândite pentru print, 3D și mișcare: variante vectoriale, model 3D, animație și logo interactiv pentru site. Pachete de la 500 lei, drepturi cedate integral.",
+      "Logo profesional pentru tipar, animație și web. Compară variantele vectoriale, modelul 3D și logo-ul interactiv. Pachete de la 500 lei.",
     name: "Logo Profesional 3D",
     short: "Logo profesional 3D",
   },
   en: {
-    title: "Professional 3D Logo — 3D and animated logo design from 500 lei | AVYRON",
+    title: "Professional 3D logo design and animation | AVYRON",
     description:
-      "Original logos designed for print, 3D and motion: vector files, a 3D model, animation and an interactive logo for your website. Packages from 500 lei, full rights transferred.",
+      "Explore custom logo design for print, motion and websites. Compare vector artwork, 3D models and interactive logos, with packages from RON 500.",
     name: "Professional 3D Logo",
     short: "Professional 3D logo",
   },

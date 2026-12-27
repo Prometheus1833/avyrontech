@@ -84,6 +84,10 @@ for (const file of htmlFiles(dist)) {
   }
 
   if (!title) failures.push(`${route}: missing title`);
+  // Bing URL Inspection treats this as editorial guidance, not an indexing rule.
+  if (!noindex && description && (description.length < 25 || description.length > 160)) {
+    recommendations.push({ route, code: "description_length", recommendation: "Revizuiește descrierea pentru intervalul recomandat de Bing de 25–160 de caractere." });
+  }
   if (!description) failures.push(`${route}: missing meta description`);
   const expectedCanonical = delegatedCanonicals.get(route)?.canonical || `${origin}${route}`;
   if (canonical !== expectedCanonical) failures.push(`${route}: canonical is ${canonical || "missing"}`);
