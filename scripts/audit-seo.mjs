@@ -3,12 +3,11 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
 import sharp from "sharp";
-import { serviceEditorialDates } from "../src/data/serviceDecisionGuides.ts";
 import { discoveryReport } from "./lib/seo-discovery.mjs";
-import { produseIndexableRoutePairs } from "../src/features/produse/data/routes.ts";
+import { produseIndexableRoutePairs, TOOL_BASE, TOOL_SLUGS } from "../src/features/produse/data/routes.ts";
 import { INTERNATIONAL_PRODUCT_HUB_ROUTES } from "../src/features/produse/data/productLocales.ts";
 
-import { loadPublicRouteRegistry } from "./lib/public-route-registry.mjs";
+import { editorialDates, loadPublicRouteRegistry } from "./lib/public-route-registry.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = existsSync(join(root, "dist/client/index.html")) ? join(root, "dist/client") : join(root, "dist");
@@ -219,7 +218,7 @@ for (const page of indexable) {
   if (entry) {
     const { published, modified } = page.articleDates;
     const expectedLastmod = /^\/(?:en\/)?blog\/[^/]+$/.test(page.route) && published > 0 && modified >= published && modified <= Date.now()
-      ? new Date(modified).toISOString() : serviceEditorialDates.get(page.route) ?? "";
+      ? new Date(modified).toISOString() : editorialDates.get(page.route) ?? "";
     if (entry.lastmod !== expectedLastmod) failures.push(`${page.route}: sitemap lastmod must match the rendered editorial date`);
   }
   const delegated = delegatedCanonicals.get(page.route);
@@ -304,6 +303,21 @@ for (const page of pages.filter(page => ["/produse", "/en/products", ...INTERNAT
   for (const href of new Set(page.links)) {
     const link = new URL(href, origin);
     if (link.origin === origin && developerItemPath.test(link.pathname)) failures.push(`${page.route}: storefront links to a developer component (${link.pathname})`);
+  }
+}
+
+// A generic footer link to the service hub is not a contextual next step.
+for (const [lang, base] of Object.entries(TOOL_BASE)) {
+  for (const slug of TOOL_SLUGS) {
+    const path = base + "/" + slug;
+    const editor = indexedProductRoutes.find(page => page.route === path);
+    if (!editor) continue; // Missing editors are checked by the route inventory above.
+    const hasOffer = editor.links.some(href => indexable.some(target =>
+      target.route === href && target.language === lang && sitemapSet.has(href) &&
+      (target.studio || target.schemaTypes.includes("Service")) &&
+      !["/studio", "/en/studio"].includes(href)
+    ));
+    if (!hasOffer) failures.push(`${path}: missing direct link to an indexable offer in ${lang}`);
   }
 }
 

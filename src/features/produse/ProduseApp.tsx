@@ -37,7 +37,8 @@ export default function ProduseApp() {
   }
   return (
     <Shell lang={effective}>
-      <Suspense fallback={<div className="min-h-[50vh]" aria-hidden />}>
+      {/* Keep the footer below the fold while the catalogue chunk downloads. */}
+      <Suspense fallback={<div className={route.kind === "home" ? "min-h-screen" : "min-h-[50vh]"} aria-hidden />}>
         {route.kind === "home" && <Home lang={effective} />}
         {route.kind === "guide" && <GuidePage lang={effective} />}
         {route.kind === "faq" && <FaqPage lang={effective} />}

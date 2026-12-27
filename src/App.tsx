@@ -180,8 +180,8 @@ const HeadManager = () => {
   const { pathname } = useLocation();
   const last = useRef<string | null>(null);
   if (last.current !== pathname) {
+    resetManagedHead(last.current === null ? pathname : undefined);
     last.current = pathname;
-    resetManagedHead();
   }
   return null;
 };

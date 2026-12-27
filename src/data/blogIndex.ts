@@ -366,7 +366,7 @@ Nu. Ele ajută motoarele să înțeleagă informația, dar [Google precizează](
   {
     id: "b2da7874-14c4-4c18-afe7-6ef12306090f",
     title: "Abonamentele Meta pe Facebook și Instagram: ce contează pentru branduri",
-    seo_title: "Abonamente Meta pe Facebook și Instagram pentru branduri",
+    seo_title: "Abonamente Meta pe Facebook și Instagram",
     slug: "meta-conturi-platite-facebook-instagram-2026",
     excerpt: "Cum evaluezi opțiunile plătite Meta fără să confunzi abonamentul cu o strategie reală de conținut, website și relație directă cu publicul.",
     content: `O funcție sau un abonament nou pe Facebook și Instagram poate fi util, dar nu înlocuiește strategia digitală a unei afaceri. Beneficiile, disponibilitatea și costurile produselor Meta diferă în funcție de țară și tipul contului, de aceea decizia trebuie luată după verificarea condițiilor afișate în contul propriu.

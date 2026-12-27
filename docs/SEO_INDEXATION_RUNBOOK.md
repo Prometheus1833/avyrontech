@@ -169,6 +169,13 @@ Arhiva privată a auditului conține inventarul pe URL și reconcilierea cu rapo
 - **Produse, Studio și unelte.** Catalogul de produse ajută la alegere, serviciul de logo răspunde unui brief, iar editorul și generatorul răspund unor sarcini practice. În DE, FR, HU, IT și PL sunt localizate huburile de produse și de unelte. Păstrează canonicalul propriu, alternativele reciproce și indicarea limbii editorului la trecerea din hub în editor.
 - **Contact și pagini utilitare.** CTA-urile și briefurile din Smart Surveys sunt destinații de conversie. Surveys are sitemap propriu și poate răspunde intenției „brief pentru proiect web”. Paginile private, filtrele, variantele UTM, paginile de stare și destinațiile cu noindex nu primesc expresii în sitemapul principal. Parametrii campaniei sunt păstrați la navigare, iar canonicalul indică URL-ul curat.
 
+### Verificări pentru unelte și servicii
+
+- Pentru fiecare editor public RO și EN, `seo:audit` cere o legătură HTML către o ofertă indexabilă în aceeași limbă. Alege ruta din registrul existent. Nu include valori introduse, fișiere, rezultate sau identificatori în destinație. Păstrează accesul la editor conform regulilor produsului.
+- Verifică separat HTML-ul inițial, intervalul de încărcare a modulului de rută și DOM-ul stabil. La prima încărcare pe aceeași adresă, păstrează canonicalul, alternanțele și graful JSON-LD. La navigarea SPA confirmă că schema anterioară a fost eliminată.
+- Studiile de caz publicate din OS pot lipsi din buildul static. Verifică destinațiile și sitemapul live după lansarea aprobată. Pentru un studiu publicat doar în română, marchează limba linkului pe pagina EN. Adaugă alternanța EN după publicarea traducerii.
+- Pentru performanță compară cel puțin trei încărcări cu aceeași configurație și profil de mișcare. Verifică poziția introducerii în timpul tranziției și a subsolului la încărcarea catalogului. Separă rezultatele de laborator de datele de teren.
+
 ### Actualizări Google și vizibilitate în răspunsurile AI
 
 Google a încheiat actualizarea de bază din decembrie pe 18 decembrie. A vizat toate limbile și a inclus îmbunătățiri pentru întrebări lungi și complexe. Actualizarea anti-spam din aceeași lună a fost separată. Actualizarea pentru ianuarie 2027 era doar anunțată la data acestei revizuiri. Pentru întrebările comerciale publică răspunsul în HTML, leagă-l de un exemplu verificabil și datează o modificare numai când conținutul s-a schimbat semnificativ. [Actualizarea de bază](https://status.search.google.com/incidents/AXrqxXXdtSjj3672ux7X) · [Actualizarea anti-spam](https://status.search.google.com/incidents/heo3hA3QQ3rnMjqxFW5z) · [Anunț pentru ianuarie](https://status.search.google.com/incidents/fU879N8NogSGvAqh2dqp)

@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { expect, test } from "@playwright/test";
 import { registerStudioSession } from "./studio-account";
 import { TOOL_ITEMS } from "../src/features/produse/data/items";
@@ -60,6 +61,36 @@ test("keeps the styled directory in view while its JavaScript downloads", async 
   await expect(search).toBeEnabled();
   await search.fill("tva");
   await expect(page.locator("main article a")).toHaveCount(1);
+});
+
+test("editor retains its alternates during startup and offers a readable path to the service", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    let seen = false;
+    new MutationObserver(() => {
+      const count = document.querySelectorAll("head link[hreflang]").length;
+      if (seen && !count) document.documentElement.dataset.lostAlternates = "true";
+      if (count === 3) seen = true;
+    }).observe(document, { subtree: true, childList: true });
+  });
+  const published = page.waitForResponse("**/api/produse/tools");
+  await page.goto("/unelte/verificator-contrast/?utm_source=test");
+  await published;
+  await expect(page.locator("head link[hreflang]")).toHaveCount(3);
+  await expect(page.locator("html")).not.toHaveAttribute("data-lost-alternates", "true");
+  await expect(page.locator("link[rel=canonical]")).toHaveAttribute("href", "https://avyron.ro/unelte/verificator-contrast");
+  const link = page.getByRole("link", { name: "Continuă cu verificarea accesibilității site-ului" });
+  await expect(link).toHaveAttribute("href", "/servicii/audit-website");
+  await page.addScriptTag({ path: createRequire(import.meta.url).resolve("axe-core/axe.min.js") });
+  const violations = await page.evaluate(async () => {
+    const { axe } = window as typeof window & { axe: typeof import("axe-core") };
+    const result = await axe.run(".tool-jumps", { runOnly: ["color-contrast", "link-name"] });
+    return result.violations.map(v => v.id);
+  });
+  expect(violations).toEqual([]);
+  await link.click();
+  await expect(page.locator("link[rel=canonical]")).toHaveAttribute("href", "https://avyron.ro/servicii/audit-website");
+  await expect(page.locator("#ld-graph")).not.toContainText("WebApplication");
 });
 
 test("mobile navigation, search and tool return reuse the directory", async ({ page }) => {
