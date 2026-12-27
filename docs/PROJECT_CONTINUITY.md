@@ -1,5 +1,7 @@
 # Continuitatea proiectului AVYRON
 
+SEO • 27.12.2026. Baza [5de85b0f](https://github.com/Prometheus1833/avyrontech/commit/5de85b0f7933f71ccbe0c1f1a422ca7bd3e58dab) include PR #268 și #269, cu [CI din 25 decembrie](https://github.com/Prometheus1833/avyrontech/actions/runs/51745496961). La începutul lotului [#270](https://github.com/Prometheus1833/avyrontech/pull/270) era activă versiunea 334. Pentru starea curentă verificați [publicarea](DEPLOYMENT.md) și [auditul live](SEO_INDEXATION_RUNBOOK.md). Datele din conturile de căutare se păstrează în afara Git.
+
 AVY Studio — 30.11.2026. [Plan, matrice de reutilizare și stadiu](./avy-studio/IMPLEMENTATION.md) · [Specificația completă](./avy-studio/PRODUCT_SPECIFICATIONS.md).
 
 

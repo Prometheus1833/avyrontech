@@ -7,7 +7,7 @@ import type { Lang } from "@/i18n/translations";
 import { useLivePlans } from "../lib/useLivePlans";
 import { CopyButton, Reveal, Seam, Section, SectionHead } from "../components/Primitives";
 import { faqPath, guidePath, homePath } from "../lib/paths";
-import { applySeo, breadcrumb, STATS } from "../lib/seo";
+import { applySeo, breadcrumb } from "../lib/seo";
 
 /**
  * Ghidul: introducere, de ce Avyron, licențe și instalare, într-o singură
@@ -19,12 +19,12 @@ export default function GuidePage({ lang }: { lang: Lang }) {
   const path = guidePath(lang);
 
   useEffect(() => {
-    const title = ro ? "Ghid — cum folosești Produsele Avyron" : "Guide — how to use Avyron Products";
+    const title = ro ? "Ghid pentru produse digitale și Logo Studio 3D | AVYRON" : "Digital products and Logo Studio 3D guide | AVYRON";
     void applySeo({
       title,
       description: ro
-        ? "Introducere, standardele pe care le ținem, licența de utilizare în proiecte proprii și de client, plus instalarea din CLI, cod, MCP sau prompt AI."
-        : "Introduction, the standards we hold, the licence for personal and client projects, plus installing from the CLI, code, MCP or an AI prompt.",
+        ? "Află cum previzualizezi un logo, unde verifici opțiunile de export și când ai acces la codul unei componente pentru proiectul tău."
+        : "Learn how to preview a logo, check available export options and install a component when your account includes source access.",
       path,
       lang,
       jsonLd: [
@@ -33,7 +33,7 @@ export default function GuidePage({ lang }: { lang: Lang }) {
           {
             "@context": "https://schema.org",
             "@type": "HowTo",
-            name: ro ? "Cum instalezi un produs Avyron" : "How to install an Avyron product",
+            name: ro ? "Cum instalezi o componentă cu acces la cod" : "How to install a component with source access",
             step: [
               { "@type": "HowToStep", name: ro ? "Alege produsul" : "Pick the product", text: ro ? "Deschide pagina produsului și reglează setările din Editor Mode." : "Open the product page and adjust the settings in Editor Mode." },
               { "@type": "HowToStep", name: ro ? "Obține codul" : "Get the code", text: ro ? "Apasă butonul Obține produsul și alege CLI, cod, MCP sau prompt AI." : "Press Get the product and choose CLI, code, MCP or an AI prompt." },
@@ -61,17 +61,15 @@ export default function GuidePage({ lang }: { lang: Lang }) {
         <SectionHead
           titleAs="h1"
           eyebrow={ro ? "Ghid" : "Guide"}
-          title={ro ? "Introducere" : "Introduction"}
-          lead={
-            ro
-              ? `Produsele Avyron sunt ${STATS.total} piese de interfață și integrări pe care le folosim în proiectele clienților noștri: componente React, secțiuni întregi, template-uri, efecte 3D, unelte și API-uri. ${STATS.free} sunt gratuite pentru conturile înregistrate.`
-              : `Avyron Products are ${STATS.total} interface pieces and integrations we use in our own client projects: React components, whole sections, templates, 3D effects, tools and APIs. ${STATS.free} are free for registered accounts.`
-          }
+          title={ro ? "Cum folosești produsele digitale AVYRON" : "How to use AVYRON digital products"}
+          lead={ro
+            ? "În catalog poți previzualiza un logo în 3D. Verifică pe pagina produsului ce poți exporta și ce drepturi de utilizare ai. Pașii de instalare de mai jos se aplică doar componentelor pentru care ai acces la cod în cont."
+            : "Preview a 3D logo in the catalogue and check the product page for export options and usage rights. The installation steps below apply only to components with source access in your account."}
         />
         <Reveal>
           <div className="grid gap-3 sm:grid-cols-3">
             {[
-              { ro: ["1. Cauți", "Bara de căutare sau ⌘K găsește după nume, categorie și tehnologie, cu sau fără diacritice."], en: ["1. Search", "The search bar or ⌘K finds by name, category and technology, with or without diacritics."] },
+              { ro: ["1. Alegi componenta", "Bara de căutare sau ⌘K găsește după nume, categorie și tehnologie, cu sau fără diacritice."], en: ["1. Search", "The search bar or ⌘K finds by name, category and technology, with or without diacritics."] },
               { ro: ["2. Încerci", "Demo-ul rulează în pagină, iar Editor Mode îți schimbă setările pe loc."], en: ["2. Try", "The demo runs on the page and Editor Mode changes the settings live."] },
               { ro: ["3. Iei codul", "CLI, cod, MCP sau prompt pentru asistentul tău AI — toate cu setările tale."], en: ["3. Take the code", "CLI, code, MCP or a prompt for your AI assistant — all with your settings."] },
             ].map((step, index) => (
@@ -175,7 +173,7 @@ export default function GuidePage({ lang }: { lang: Lang }) {
       <Seam />
 
       <Section id="instalare" hue={265}>
-        <SectionHead eyebrow={ro ? "Instalare" : "Installation"} title={ro ? "Patru căi spre același fișier" : "Four ways to the same file"} />
+        <SectionHead eyebrow={ro ? "Instalare" : "Installation"} title={ro ? "Instalarea componentelor cu acces la cod" : "Installing components with source access"} />
         <Reveal>
           <div className="grid gap-3 lg:grid-cols-2">
             <div className="pa-glass min-w-0 rounded-2xl p-4">

@@ -20,8 +20,8 @@ export default function Partners() {
   useEffect(() => {
     const title = ro ? "Avy Partner — Recomandări și parteneriate B2B | AVYRON" : "Avy Partner — Referrals and B2B partnerships | AVYRON";
     const description = ro
-      ? "Recomandă servicii AVYRON sau propune un produs digital pentru clienții tăi. Descoperă programul Avy Partner și trimite o propunere de colaborare."
-      : "Refer a business to AVYRON or develop a digital product for your clients. Explore the Avy Partner programme and send your partnership proposal.";
+      ? "Propune o colaborare B2B cu AVYRON. Spune-ne ce livrează agenția ta, cine discută cu beneficiarul și ce parte din proiect vrei să preluăm."
+      : "Explore AVYRON referrals and delivery partnerships. Outline your agency’s role, who talks to the client and which technical work you want us to handle.";
     setPageMeta({ title, description, path: paths[lang], alternates: paths, image: "/images/avy-studio/business-card.webp", imageWidth: 720, imageHeight: 480 });
     setJsonLd("ld-breadcrumb", breadcrumbLd([{ name: ro ? "Acasă" : "Home", path: home }, { name: "Avy Partner", path: paths[lang] }]));
   }, [lang, ro, home]);

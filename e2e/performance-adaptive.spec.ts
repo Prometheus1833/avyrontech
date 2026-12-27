@@ -37,6 +37,12 @@ test("low-end phones receive the lighter cinematic tier without losing the effec
   await page.goto("/servicii/website-prezentare-profesional", { waitUntil: "domcontentloaded" });
   const intro = page.locator("[data-service-intro]");
   await expect(intro).toHaveAttribute("data-quality", "usor");
+  // A transformed route wrapper can stretch the overlay to the entire page.
+  const bounds = await intro.evaluate(element => ({
+    height: element.getBoundingClientRect().height,
+    viewport: window.innerHeight,
+  }));
+  expect(bounds.height).toBeCloseTo(bounds.viewport, 0);
   await expect(page.locator("html")).toHaveAttribute("data-motion-fps", "30");
   await expect(intro).toBeHidden({ timeout: 3_100 });
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

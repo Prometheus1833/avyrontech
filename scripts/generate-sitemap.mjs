@@ -1,9 +1,8 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { serviceEditorialDates } from "../src/data/serviceDecisionGuides.ts";
 
-import { loadPublicRouteRegistry } from "./lib/public-route-registry.mjs";
+import { editorialDates, loadPublicRouteRegistry } from "./lib/public-route-registry.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = existsSync(join(root, "dist/client/index.html")) ? join(root, "dist/client") : join(root, "dist");
@@ -29,7 +28,7 @@ function pageMetadata(route) {
   const modified = Date.parse(html.match(/<meta\b(?=[^>]*\sproperty="article:modified_time")[^>]*\scontent="([^"]+)"/)?.[1] || "");
   const lastmod = /^\/(?:en\/)?blog\/[^/]+$/.test(route) && published > 0 && modified >= published && modified <= Date.now()
     ? new Date(modified).toISOString()
-    : serviceEditorialDates.get(route);
+    : editorialDates.get(route);
   return { alternates, image, lastmod, noindex: /(?:^|[\s,])noindex(?:$|[\s,])/i.test(robots), canonical };
 }
 

@@ -95,7 +95,7 @@ export const INTERNATIONAL_HUB_COPY: Record<InternationalProductLocale, Internat
   },
   hu: {
     metaTitle: "Vizuális arculati termékek és Logo Studio | AVYRON",
-    metaDescription: "Fedezd fel a Logo Studio lehetőségeit, alakítsd ki projekted arculatát, és hasonlítsd össze az AVYRON digitális termékeinek hozzáférési és licencelési feltételeit.",
+    metaDescription: "Próbáld ki a Logo Studiót, tervezd meg márkád arculatát, és nézd meg az AVYRON digitális termékeinek hozzáférési és licencfeltételeit.",
     languageLabel: "Nyelv",
     backHome: "Avyron",
     openCatalog: "Teljes katalógus",
@@ -195,7 +195,7 @@ export const INTERNATIONAL_HUB_COPY: Record<InternationalProductLocale, Internat
   },
   fr: {
     metaTitle: "Produits d’identité visuelle et Logo Studio | AVYRON",
-    metaDescription: "Découvrez Logo Studio, façonnez l’identité visuelle de votre projet et comparez les options de personnalisation, de licence et d’accès aux produits numériques AVYRON.",
+    metaDescription: "Explorez Logo Studio et créez votre identité visuelle. Comparez les options de personnalisation, les licences et les accès aux produits AVYRON.",
     languageLabel: "Langue",
     backHome: "Avyron",
     openCatalog: "Catalogue complet",

@@ -323,6 +323,7 @@ export const STUDIO_FAQ: L<Array<{ q: string; a: string }>> = {
     { q: "Pot folosi logo-ul comercial?", a: "Da, după plată primești dreptul de folosire comercială. Logo-urile generate folosesc forme geometrice simple și fonturi open-source, deci pot semăna cu alte mărci; dacă vrei să-l înregistrezi la OSIM, îți recomandăm o verificare de anterioritate sau un logo desenat de echipa noastră." },
     { q: "Care e diferența față de pachetele Logo Profesional 3D?", a: "Aici îți creezi singur logo-ul, rapid și ieftin. În pachetele Logo Profesional 3D (de la 500 lei) designerii noștri desenează concepte originale, cu runde de revizie, ghid de utilizare și drepturi cedate prin contract." },
     { q: "Cum primesc fișierele?", a: "După ce trimiți comanda primești pe email linkul de plată. După confirmarea plății îți trimitem arhiva cu fișierele finale." },
+    { q: "Cum testez schița înainte de export?", a: "Încearcă semnul pe un fundal deschis și unul închis. Micșorează-l până la dimensiunea unui avatar și verifică dacă inițialele se mai disting. Pentru o animație, pregătește separat exemplul de mișcare dorit." },
   ],
   en: [
     { q: "Is creating the logo really free?", a: "Yes. Standard options, editing and export are free after registering an Avyron account. If you choose an AI-created concept, the final export costs 150 lei." },
@@ -330,5 +331,6 @@ export const STUDIO_FAQ: L<Array<{ q: string; a: string }>> = {
     { q: "Can I use the logo commercially?", a: "Yes, after payment you get commercial usage rights. Generated logos use simple geometric shapes and open-source fonts, so they may resemble other marks; if you plan to register a trademark, we recommend a prior-mark search or a logo drawn by our team." },
     { q: "How is this different from the Professional 3D Logo packages?", a: "Here you create the logo yourself, fast and affordably. In the Professional 3D Logo packages (from 500 lei) our designers draw original concepts, with revision rounds, a usage guide and a copyright transfer by contract." },
     { q: "How do I get the files?", a: "After you send the order you receive a payment link by email. Once payment is confirmed we send you the archive with the final files." },
+    { q: "How do I check my draft before exporting?", a: "Try the mark on light and dark backgrounds, then reduce it to avatar size. If the initials merge, simplify the shape. A motion brief can build on that static design." },
   ],
 };

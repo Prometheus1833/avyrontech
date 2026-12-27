@@ -16,6 +16,22 @@ describe("SPA head cleanup between routes", () => {
     resetManagedHead();
   });
 
+  it("preserves matching prerendered metadata until the route effect replaces it", () => {
+    const meta = { title: "Tools", description: "Tools", path: "/en/tools", alternates: { ro: "/unelte", en: "/en/tools" } };
+    setPageMeta(meta);
+    setJsonLd("tools", { "@type": "CollectionPage" });
+    resetManagedHead(meta.path + "/");
+    expect(document.querySelectorAll("link[hreflang]")).toHaveLength(3);
+    expect(types()).toEqual(["CollectionPage"]);
+    setPageMeta(meta);
+    setJsonLd("tools", { "@type": "CollectionPage" });
+    expect(document.querySelectorAll("link[hreflang]")).toHaveLength(3);
+    expect(document.querySelectorAll("#ld-graph")).toHaveLength(1);
+    resetManagedHead("/en/services");
+    expect(document.querySelectorAll("link[hreflang]")).toHaveLength(0);
+    expect(types()).toEqual([]);
+  });
+
   it("drops Product schema and stale alternates when leaving a product page", () => {
     // product page
     setPageMeta({

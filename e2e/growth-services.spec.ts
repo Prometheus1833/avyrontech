@@ -43,9 +43,14 @@ test("a Romanian SEO enquiry opens the contextual form and measures a saved requ
   });
   await page.route("https://www.googletagmanager.com/**", (route) => route.abort());
   await page.route("**/api/public/service-pages/**", (route) => route.fulfill({ json: { values: {} } }));
+  let attempts = 0;
   await page.route("**/api/contact/demo", async (route) => {
     expect(route.request().postData()).toContain('name="product"\r\n\r\nenquiry-seo-ai');
     expect(route.request().postData()).toContain("playwright-turnstile-token");
+    if (++attempts === 1) {
+      await route.fulfill({ status: 429, json: { saved: false } });
+      return;
+    }
     await route.fulfill({ status: 503, json: { saved: true, delivered: false, leadId: "test-seo-lead" } });
   });
   const conversionEvents: unknown[] = [];
@@ -72,6 +77,11 @@ test("a Romanian SEO enquiry opens the contextual form and measures a saved requ
   await section.locator("#email").fill("lead@example.test");
   await section.locator("#description").fill("Vreau să verific indexarea paginilor de servicii.");
   await section.getByRole("button", { name: "Trimite solicitarea" }).click();
+  await expect(section.locator("#demo-form-error")).toBeVisible();
+  expect(attempts).toBe(1);
+  expect(conversionEvents).toEqual([]);
+  await section.getByRole("button", { name: "Trimite solicitarea" }).click();
+  await expect.poll(() => attempts).toBe(2);
   await expect(section.getByRole("status")).toContainText("Am înregistrat solicitarea.");
   await expect.poll(() => conversionEvents).toEqual([
     expect.objectContaining({ event: "generate_lead", page: "seo-ai", lang: "ro", path: "/" }),

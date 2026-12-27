@@ -17,7 +17,7 @@ export type BlogIndexEntry = {
   updated_at: string;
 };
 
-const UPDATED_AT = "2026-08-24T00:00:00.000+03:00";
+const DECEMBER_EDITORIAL_REVIEW = "2026-12-27T23:25:00.000+02:00";
 
 /** Complete, visible Romanian articles used by prerendering and as a resilient data fallback. */
 export const BLOG_INDEX: BlogIndexEntry[] = [
@@ -29,6 +29,10 @@ export const BLOG_INDEX: BlogIndexEntry[] = [
     content: `Pe 21 octombrie 2026, echipa PHP a publicat actualizări de securitate pentru două vulnerabilități critice care puteau permite executarea de cod de la distanță fără autentificare. Pentru un antreprenor, detaliul important nu este doar numele incidentului — „PHP2Shell” — ci întrebarea pe care acesta o readuce în prim-plan: **cine urmărește, actualizează și verifică website-ul după lansare?**
 
 Un website poate arăta impecabil și poate funcționa bine în fiecare zi, dar continuă să depindă de un runtime, biblioteci, extensii, servicii de găzduire și configurații care evoluează. Securitatea nu este o bifă pusă la predare. Este un proces cu inventar, alerte, responsabilități și dovezi.
+
+## Ce verificăm după o actualizare
+
+După o actualizare de mentenanță, repetă o cerere de ofertă pe un mediu de test. Confirmă că mesajul ajunge o singură dată la destinatarul de test și că pagina afișează rezultatul corect. Păstrează în fișa intervenției data, versiunea și rezultatul verificării.
 
 ## Ce s-a întâmplat în PHP
 
@@ -190,7 +194,7 @@ Un website profesional înseamnă design și conversie, dar și ownership, mente
     social_description: "Incidentul PHP din octombrie 2026 arată de ce un website profesional are nevoie de update-uri testate, backup, QA și responsabilități clare.",
     has_translation: true,
     published_at: "2026-10-31T14:00:00.000+02:00",
-    updated_at: "2026-10-31T14:00:00.000+02:00",
+    updated_at: DECEMBER_EDITORIAL_REVIEW,
   },
   {
     id: "8c8d67ef-1e11-4b13-a726-b6dd5c15875c",
@@ -200,6 +204,10 @@ Un website profesional înseamnă design și conversie, dar și ownership, mente
     content: `O fotografie bună poate opri scroll-ul. Un Reel poate trezi dorința de a pleca la munte. Dar între „mi-ar plăcea să ajung aici” și o solicitare reală există o etapă pe care multe afaceri din turism o lasă neclară: **locul în care oaspetele verifică dacă proprietatea i se potrivește și face următorul pas**.
 
 Pentru o pensiune, un hotel boutique sau o vilă, website-ul propriu nu concurează cu Instagram, Facebook ori platformele de rezervări. Rolurile sunt diferite. Social media creează interes și menține relația. Platformele terțe pot aduce expunere. Website-ul reunește informația controlată de afacere, explică experiența și poate conduce vizitatorul spre o cerere directă, fără să-l oblige să caute răspunsuri în postări vechi sau conversații fragmentate.
+
+## Cum testezi o cerere de rezervare
+
+Alege o cameră pentru două persoane și două nopți. Înainte de trimitere, verifică dacă vizitatorul vede datele sejurului, ce include tariful și cine confirmă disponibilitatea. Dacă pensiunea confirmă manual, mesajul final trebuie să spună că a primit cererea.
 
 ## Interesul nu este încă o rezervare
 
@@ -361,15 +369,19 @@ Nu. Ele ajută motoarele să înțeleagă informația, dar [Google precizează](
     social_description: "Șapte elemente care ajută site-ul unei pensiuni să transforme interesul din social media și Google într-un pas clar spre rezervare.",
     has_translation: true,
     published_at: "2026-10-16T16:00:00.000+03:00",
-    updated_at: "2026-10-16T19:30:00.000+03:00",
+    updated_at: DECEMBER_EDITORIAL_REVIEW,
   },
   {
     id: "b2da7874-14c4-4c18-afe7-6ef12306090f",
     title: "Abonamentele Meta pe Facebook și Instagram: ce contează pentru branduri",
-    seo_title: "Abonamente Meta pe Facebook și Instagram pentru branduri",
+    seo_title: "Abonamente Meta pe Facebook și Instagram",
     slug: "meta-conturi-platite-facebook-instagram-2026",
     excerpt: "Cum evaluezi opțiunile plătite Meta fără să confunzi abonamentul cu o strategie reală de conținut, website și relație directă cu publicul.",
     content: `O funcție sau un abonament nou pe Facebook și Instagram poate fi util, dar nu înlocuiește strategia digitală a unei afaceri. Beneficiile, disponibilitatea și costurile produselor Meta diferă în funcție de țară și tipul contului, de aceea decizia trebuie luată după verificarea condițiilor afișate în contul propriu.
+
+## Ce verifici înainte de următoarea factură
+
+Urmărește separat costul abonamentului, bugetul de promovare și cererile acceptate de echipă. Dacă un vizitator vine din profil, verifică și destinația linkului de pe telefon. O pagină generală poate pierde contextul unei oferte sezoniere.
 
 ## Ce merită evaluat înainte de activare
 
@@ -394,14 +406,19 @@ Pornește cu un inventar al canalelor, uniformizează numele, logo-ul, datele de
     tags: ["meta", "facebook", "instagram", "social-media", "strategie-digitala"],
     category: "tech",
     published_at: "2026-06-02T04:58:50.799028+00:00",
-    updated_at: UPDATED_AT,
+    updated_at: DECEMBER_EDITORIAL_REVIEW,
   },
   {
     id: "67c81192-3954-4b98-ae03-4112c54bfce3",
     title: "De ce un site de prezentare este vital pentru o afacere în 2026",
     slug: "importanta-website-afacere-2026",
     excerpt: "Un website propriu este punctul verificabil în care clienții înțeleg oferta, compară opțiuni și pot face următorul pas fără fricțiune.",
+    seo_title: "Când merită să refaci site-ul firmei",
     content: `Când cineva caută o firmă, un cabinet, un salon, o pensiune sau un furnizor local, vrea răspunsuri rapide: ce servicii oferi, pentru cine, în ce zonă, cât de credibilă este activitatea și cum poate lua legătura cu tine. Un site de prezentare bine organizat pune aceste răspunsuri într-un spațiu controlat de afacere.
+
+## Ai nevoie de un site nou sau de o pagină mai bună?
+
+Alege ultima întrebare primită de la un client și caută răspunsul pe telefon. Dacă serviciul apare în ofertă, dar lipsesc condițiile și formularul, începe cu acea pagină. Un proiect mai amplu merită evaluat când nu poți actualiza oferta sau primi cereri în mod fiabil.
 
 ## Ce face un website util, nu doar frumos
 
@@ -428,14 +445,19 @@ Avyron construiește [site-uri de prezentare premium](/servicii/website-prezenta
     tags: ["site-prezentare", "website-firma", "business", "web-design", "seo"],
     category: "business",
     published_at: "2026-05-15T22:33:26.25089+00:00",
-    updated_at: UPDATED_AT,
+    updated_at: DECEMBER_EDITORIAL_REVIEW,
   },
   {
     id: "11603ca0-b79f-44e3-8e89-f9655bad2add",
     title: "Cum lucrează Avyron: de la obiectivul afacerii la produsul digital",
     slug: "de-ce-alegi-avyron-studio-prezenta-digitala",
     excerpt: "Strategie, design, cod, SEO, securitate și mentenanță într-un proces în care livrabilele și responsabilitățile sunt explicate de la început.",
+    seo_title: "Cum planificăm un proiect software la AVYRON",
     content: `Avyron este o agenție de produse digitale din județul Iași care lucrează cu afaceri locale, profesii liberale, organizații și proiecte aflate în extindere. Nu pornim de la efecte vizuale, ci de la întrebarea pe care produsul trebuie să o rezolve: mai multe solicitări relevante, administrare mai simplă, comunicare mai clară sau automatizarea unui proces repetitiv.
+
+## Cum formulezi un criteriu de acceptare
+
+Pentru un portal de clienți, „gestionarea cererilor” poate însemna lucruri diferite. Un criteriu testabil este ca solicitantul să vadă numărul propriei cereri, iar responsabilul să o poată prelua o singură dată. Conveniți și ce se întâmplă dacă lipsesc date.
 
 ## Descoperire și structură
 
@@ -456,14 +478,19 @@ Poți explora [serviciile și costurile](/servicii), [portofoliul](/servicii/web
     tags: ["avyron", "agentie-web-iasi", "proces", "dezvoltare-web", "cloudflare"],
     category: "avyron",
     published_at: "2026-05-02T13:32:14.247985+00:00",
-    updated_at: UPDATED_AT,
+    updated_at: DECEMBER_EDITORIAL_REVIEW,
   },
   {
     id: "4e02bb0b-7df3-4965-b5be-064f42e817c6",
     title: "Website profesionist: identitate digitală, încredere și conversie",
     slug: "website-profesionist-identitate-digitala-2026",
     excerpt: "Un site profesionist leagă identitatea vizuală de informații verificabile, navigare clară și un traseu simplu de la întrebare la contact.",
+    seo_title: "Identitate digitală de la profil la formular",
     content: `Identitatea digitală nu înseamnă numai logo, culori și un font modern. Ea include felul în care o afacere își explică serviciile, dovedește că este reală, răspunde întrebărilor și îl ajută pe vizitator să ia o decizie în siguranță.
+
+## Cum verifici identitatea de la profil la formular
+
+Deschide profilul social, pagina serviciului și confirmarea formularului. Compară denumirea firmei, promisiunea, exemplul de lucru și adresa de răspuns. Dacă un vizitator trebuie să ghicească cine îl va contacta, clarifică semnătura și următorul pas.
 
 ## Elemente care construiesc încredere
 
@@ -484,14 +511,19 @@ Același nume, aceeași descriere de bază, același domeniu și aceleași date 
     tags: ["website-profesionist", "identitate-digitala", "web-design", "ux", "conversie"],
     category: "web-design",
     published_at: "2026-05-02T13:24:19.854279+00:00",
-    updated_at: UPDATED_AT,
+    updated_at: DECEMBER_EDITORIAL_REVIEW,
   },
   {
     id: "09c79fe5-ffdb-4e8c-944d-c612b2726ad3",
     title: "SEO în 2026: cum crești vizibilitatea pe Google și în răspunsurile AI",
     slug: "seo-2026-google-ai-search",
     excerpt: "Indexare tehnică, conținut textual util, entitate coerentă și experiență bună: aceeași fundație susține căutarea clasică și funcțiile AI.",
+    seo_title: "SEO pentru Google și căutarea AI în 2026",
     content: `Vizibilitatea nu pornește de la repetarea unei expresii, ci de la o pagină pe care motorul o poate accesa, înțelege și considera utilă pentru o nevoie reală. Google precizează că funcțiile sale AI folosesc aceleași principii SEO de bază: pagina trebuie să fie indexabilă, informația importantă să existe în text, iar datele structurate să corespundă conținutului vizibil.
+
+## Ce faci când o pagină primește afișări fără clicuri?
+
+În Search Console, filtrează adresa paginii și compară aceleași interogări, limbă și dispozitiv în două perioade complete. Dacă o căutare despre cost ajunge la o pagină tehnică, explică factorii de preț și leagă un exemplu de ofertare. Verifică separat dacă solicitările primite se potrivesc serviciului.
 
 ## Fundația tehnică
 
@@ -524,14 +556,19 @@ Pentru verificarea paginilor, a intențiilor și a conversiilor, vezi [auditul d
     tags: ["seo-2026", "google", "ai-search", "indexare", "schema-org"],
     category: "seo",
     published_at: "2026-05-02T13:24:19.854279+00:00",
-    updated_at: "2026-12-15T00:00:00.000+02:00",
+    updated_at: DECEMBER_EDITORIAL_REVIEW,
   },
   {
     id: "cfd7e077-d0f6-46a0-9549-aa187844664c",
     title: "Securitatea website-ului: 7 greșeli frecvente ale afacerilor mici",
     slug: "securitate-internet-greseli-afaceri-mici",
     excerpt: "Un ghid practic despre parole, actualizări, formulare, acces, backup și monitorizare pentru site-uri și conturile care le administrează.",
+    seo_title: "Securitatea site-ului unei firme mici",
     content: `Un site mic poate procesa date importante: solicitări, documente, conturi, programări sau informații de facturare. Securitatea nu depinde de mărimea afacerii, ci de expunere și de impactul unei erori.
+
+## Cine răspunde când o funcție nu mai merge?
+
+Înainte de predare, stabiliți un responsabil pentru raportare, un canal de suport și o probă prin care echipa confirmă revenirea serviciului. Pentru un formular, verificați atât mesajul vizibil, cât și primirea cererii de test.
 
 ## 1. Aceeași parolă în mai multe servicii
 
@@ -566,16 +603,21 @@ Pentru o evaluare independentă poți porni cu [testare QA web și mobile](/serv
     tags: ["securitate-website", "parole", "backup", "cloudflare", "gdpr"],
     category: "securitate",
     published_at: "2026-05-02T13:24:19.854279+00:00",
-    updated_at: UPDATED_AT,
+    updated_at: DECEMBER_EDITORIAL_REVIEW,
   },
   {
     id: "648c6087-2caf-4a69-b5e0-2be03f7db1aa",
     title: "AI Act după 2 august 2026: noile reguli de transparență pentru inteligența artificială",
     slug: "ai-act-reguli-transparenta-2-august-2026",
-    excerpt: "Aplicarea AI Act schimbă modul în care sunt prezentate chatboturile, conținutul generat de AI și deepfake-urile. Ce trebuie să verifice firmele și echipele digitale.",
+    excerpt: "Ce schimbă AI Act pentru asistenții virtuali și conținutul generat cu AI? Vezi exemple de transparență și întrebări utile înainte de lansare.",
+    seo_title: "AI Act și transparența asistenților AI",
     content: `Din 2 august 2026, o parte importantă a Regulamentului european privind inteligența artificială a devenit aplicabilă, iar instituțiile desemnate au început etapa de supraveghere și aplicare. Pentru public, schimbarea cea mai vizibilă este transparența: oamenii trebuie să poată înțelege când interacționează cu un sistem AI și când o imagine, o înregistrare sau un text a fost generat ori manipulat artificial.
 
 Momentul nu trebuie interpretat ca o interdicție generală a inteligenței artificiale. Este trecerea de la pregătire la responsabilități verificabile, diferențiate după rol, risc și modul de utilizare. [Comisia Europeană a explicat aplicarea regulilor din 2 august](https://digital-strategy.ec.europa.eu/en/news/commission-starts-enforcing-ai-act-rules-and-new-transparency-requirements-2-august), iar ghidurile publicate înaintea termenului detaliază obligațiile de transparență din articolul 50.
+
+## Ce informații pregătești pentru analiza unui asistent AI?
+
+Descrie scopul conversației, momentul în care vizitatorul interacționează cu asistentul și opțiunea de a cere ajutor uman. Folosește exemple fictive pentru revizuirea răspunsurilor. Verifică aplicabilitatea cerințelor cu un specialist pentru utilizarea concretă.
 
 ## Ce se schimbă pentru utilizatori
 
@@ -624,7 +666,7 @@ Pentru un proiect nou, aceste cerințe pot fi incluse în arhitectură, design �
     tags: ["ai-act", "inteligenta-artificiala", "transparenta-ai", "deepfake", "comisia-europeana"],
     category: "technology",
     published_at: "2026-08-28T09:00:00.000+03:00",
-    updated_at: "2026-08-28T09:00:00.000+03:00",
+    updated_at: DECEMBER_EDITORIAL_REVIEW,
   },
   {
     id: "06cd6dd6-e316-47f1-99f8-ee88be0855d2",
@@ -636,6 +678,10 @@ Pentru un proiect nou, aceste cerințe pot fi incluse în arhitectură, design �
 Aici apare întrebarea importantă: **când selectează o variantă, utilizatorul vede și cumpără exact opțiunea pe care crede că a ales-o?**
 
 O pagină de produs reușită nu se limitează la un selector frumos. Ea ține aceeași variantă sincronizată în interfață, coș, stoc, datele pentru motoarele de căutare și confirmarea comenzii. Dacă aceste straturi se contrazic, magazinul devine greu de folosit și greu de verificat.
+
+## Cum verifici stocul după un retur parțial?
+
+Simulează o comandă cu un tricou M și unul L. Clientul returnează doar mărimea M. După recepție și verificare, dacă produsul poate fi revândut, adaugă o unitate la codul M. Stocul L rămâne neschimbat. Compară apoi magazinul cu gestiunea și repetă sincronizarea pentru a exclude o dublare.
 
 ## Ce este, de fapt, o variantă de produs
 
@@ -765,7 +811,7 @@ Testează combinații reale și imposibile, linkurile directe, stocul, coșul ș
     social_description: "Imaginea, prețul, stocul, URL-ul și coșul trebuie să descrie aceeași combinație. Vezi checklistul AVYRON pentru magazine online.",
     has_translation: true,
     published_at: "2026-11-06T20:30:00.000+02:00",
-    updated_at: "2026-11-06T20:30:00.000+02:00",
+    updated_at: DECEMBER_EDITORIAL_REVIEW,
   },
 ];
 
@@ -781,8 +827,11 @@ export const BLOG_INDEX_EN: BlogIndexEntry[] = [
     social_description: "What to ask your hosting provider about the active PHP runtime, security updates, backups and checks after a production release.",
     cover_image_alt: "Technical maintenance of a website running PHP",
     has_translation: true,
-    updated_at: "2026-12-13T00:00:00+02:00",
     content: `On 21 October 2026 the PHP project published fixes for two critical vulnerabilities. A business owner could see a perfectly normal shop or booking form on that day and still have a hosting question to resolve. The version that matters is the runtime actually serving customers.
+
+## A practical post-update check
+
+In a test environment, submit a sample enquiry after maintenance. Check that the test inbox receives one message and that the visitor sees the correct confirmation. Record the date, release and result in the maintenance log.
 
 ## Find out what runs the website
 
@@ -812,8 +861,11 @@ Who monitors advisories for the software you use? Who approves urgent work? When
     social_description: "Help guests choose a room, check dates and enquire directly with mobile-friendly room pages, accurate location details and a clear booking process.",
     cover_image_alt: "Guesthouse website with rooms and direct booking information",
     has_translation: true,
-    updated_at: "2026-12-13T00:00:00+02:00",
     content: `A guest who finds your property on a map or social network usually has a specific question. Will the family fit in one room? Can they arrive late? Is parking close to the entrance? Every unanswered question is another reason to postpone the enquiry.
+
+## Test the booking handoff
+
+Try a two-night stay for two guests. Check the dates, inclusions and who confirms availability. If the owner needs to check the calendar first, the success screen should acknowledge the enquiry without promising a room.
 
 ## Give each room a clear identity
 
@@ -845,8 +897,11 @@ Track visits to room pages, starts and completions of enquiries, and reservation
     social_description: "Keep size, colour, photographs, price and inventory aligned from product selection to checkout. Includes a practical mobile and search checklist.",
     cover_image_alt: "Product page linking colour and size choices to images, stock and price",
     has_translation: true,
-    updated_at: "2026-12-13T00:00:00+02:00",
     content: `A shopper selects a blue jacket in medium. If the photograph still shows black, the price belongs to another size or checkout says only “jacket”, confidence falls. The catalogue, product page and order need to describe the same purchasable combination.
+
+## How should stock change after a partial return?
+
+Test an order containing one medium and one large shirt. Only the medium comes back. Once it passes inspection for resale, restore one unit against the medium SKU. The large count should stay unchanged. Compare the storefront with inventory records and repeat the sync to check for duplicate adjustments.
 
 ## Give each combination a stable identity
 
@@ -875,6 +930,10 @@ Choose a family with more than one size and colour. Change both attributes, open
     excerpt: "How to assess paid Meta options without mistaking a subscription for a durable content, website, and customer-relationship strategy.",
     content: `A new Facebook or Instagram feature can be useful, but it does not replace a business's digital strategy. Benefits, availability, and pricing can vary by country and account type, so decisions should be based on the current terms displayed inside the relevant account.
 
+## Before the next billing cycle
+
+Review subscription fees, ad spend and accepted enquiries separately. Follow the profile link on your phone. A visitor looking for a seasonal offer should arrive at that offer with its terms and enquiry form.
+
 ## What to assess before subscribing
 
 - the exact problem being solved: support, verification, impersonation protection, or distribution;
@@ -900,7 +959,12 @@ Audit the current channels first, align the brand name, logo, contact details, a
     ...BLOG_INDEX[3],
     title: "Why a professional business website matters in 2026",
     excerpt: "An owned website is the verifiable place where customers understand an offer, compare options, and take the next step without friction.",
+    seo_title: "When to rebuild your business website",
     content: `When someone searches for a company, practice, salon, guest house, or local service provider, they need quick answers: what is offered, who it is for, where it is available, whether the business is credible, and how to make contact. A well-structured business website puts those answers in a space controlled by the business.
+
+## Rebuild the site or fix one page?
+
+Take the last question a prospect asked and try to answer it on your phone. If the service is easy to find but its terms and contact form are missing, start there. A rebuild becomes worth comparing when staff cannot update offers or receive enquiries reliably.
 
 ## What makes a website useful, not merely attractive
 
@@ -929,7 +993,12 @@ Avyron builds [professional presentation websites](/en/services/professional-pre
     ...BLOG_INDEX[4],
     title: "How Avyron works: from a business objective to a digital product",
     excerpt: "Strategy, design, code, SEO, security, and maintenance in a process where deliverables and responsibilities are clear from the outset.",
+    seo_title: "How we scope a software project",
     content: `Avyron is a digital product agency based in Iași County, working with local businesses, independent professionals, organizations, and growing projects. We do not begin with visual effects. We start with the problem the product must solve: more relevant enquiries, simpler administration, clearer communication, or automation of a repetitive process.
+
+## Turn a requirement into an acceptance check
+
+For a customer portal, replace a broad request for case management with a test. The customer should see their own reference number and a team member should be able to claim the request once. Agree on the outcome for incomplete submissions too.
 
 ## Discovery and structure
 
@@ -952,7 +1021,12 @@ Explore [services and pricing](/en/services), the [portfolio](/en/services/profe
     ...BLOG_INDEX[5],
     title: "A professional website as digital identity, trust, and conversion",
     excerpt: "A professional website connects visual identity with verifiable information, clear navigation, and a simple journey from question to contact.",
+    seo_title: "Brand consistency from social profile to enquiry",
     content: `Digital identity is more than a logo, colours, and a modern typeface. It includes how a business explains its services, proves it is real, answers questions, and helps a visitor make a safe decision.
+
+## Check continuity from profile to confirmation
+
+Compare the business name, offer, work sample and reply address across the social profile, landing page and form confirmation. A buyer should recognise the supplier and know who will follow up.
 
 ## Elements that build trust
 
@@ -975,7 +1049,12 @@ Before a redesign, a [website audit](/en/services/website-audit) can separate co
     ...BLOG_INDEX[6],
     title: "SEO in 2026: improving visibility in Google and AI answers",
     excerpt: "Technical indexability, useful visible text, a coherent entity, and a good experience form the same foundation for classic and AI search.",
+    seo_title: "SEO for Google and AI search in 2026",
     content: `Visibility does not begin with repeating a phrase. It begins with a page that a search engine can access, understand, and consider useful for a genuine need. Google states that its AI search features rely on the same SEO foundations: a page must be indexable, important information must be available in text, and structured data must match visible content.
+
+## How to investigate impressions without clicks
+
+Filter Search Console to the landing page and compare matching queries and devices over two complete periods. If buyers asking about cost reach a technical overview, explain what affects a quote and show a worked example. Check whether subsequent enquiries fit the service.
 
 ## The technical foundation
 
@@ -1010,7 +1089,12 @@ For help checking crawlability, landing pages and conversion measurement, see ou
     ...BLOG_INDEX[7],
     title: "Website security: 7 common small-business mistakes",
     excerpt: "A practical guide to passwords, updates, forms, access, backups, and monitoring for websites and the accounts that manage them.",
+    seo_title: "Website security for small businesses",
     content: `A small website can process important information: enquiries, documents, accounts, bookings, or billing details. Security depends on exposure and impact, not company size.
+
+## Who checks that service has been restored?
+
+Agree on a reporting contact, a support channel and a recovery check at handover. For an enquiry form, verify both the on-screen response and receipt of a test message.
 
 ## 1. Reusing passwords
 
@@ -1047,9 +1131,14 @@ For an independent review, start with [web and mobile QA testing](/en/services/w
     ...BLOG_INDEX[8],
     title: "The AI Act after 2 August 2026: new transparency rules for artificial intelligence",
     excerpt: "AI Act enforcement changes how chatbots, AI-generated content, and deepfakes are presented. What businesses and digital teams should review now.",
+    seo_title: "AI Act transparency for customer-facing assistants",
     content: `From 2 August 2026, a significant part of the European Artificial Intelligence Act became applicable and designated institutions entered the enforcement phase. For the public, the most visible change is transparency: people should be able to understand when they interact with an AI system and when an image, recording, or text has been generated or manipulated artificially.
 
 This date should not be interpreted as a general ban on artificial intelligence. It marks the move from preparation to verifiable responsibilities that vary by role, risk, and use. The [European Commission explained the enforcement milestone](https://digital-strategy.ec.europa.eu/en/news/commission-starts-enforcing-ai-act-rules-and-new-transparency-requirements-2-august), while guidelines released ahead of the deadline describe the Article 50 transparency duties in more detail.
+
+## How to document a customer-facing assistant
+
+Map where the conversation starts, what the assistant does and how a visitor can reach a person. Review sample replies using fictional examples. Ask a qualified adviser to assess the requirements for that use case.
 
 ## What changes for users
 

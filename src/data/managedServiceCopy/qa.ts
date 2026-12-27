@@ -32,6 +32,7 @@ const faq = ro
         { q: "Reparați și defectele găsite?", a: "Putem. Remedierea se cotează separat, în funcție de complexitate. Dacă lucrezi cu altă echipă de dezvoltare, raportul este suficient de detaliat ca ei să intervină direct." },
         { q: "Cât durează o rundă de testare?", a: "Între 3 și 10 zile lucrătoare pentru majoritatea proiectelor. Un site de prezentare se acoperă în 3–4 zile, un magazin online sau o aplicație cu conturi și plăți în 7–10 zile." },
         { q: "Cât costă?", a: "De la 1.600 lei pentru o rundă completă pe un site de prezentare. Pentru magazine online, aplicații și platforme cotăm în funcție de numărul de fluxuri critice și de dispozitivele acoperite." },
+        { q: "Ce poate rata un scanner de accesibilitate?", a: "Un formular poate avea etichete și totuși să fie greu de folosit. După o eroare, parcurgem câmpurile cu tastatura și verificăm dacă cititorul de ecran anunță problema. Documentăm pașii și repetăm testul după corecție." },
       ]
     : [
         { q: "Is this a monthly subscription?", a: "No. QA testing is contracted per project or per sprint, at a fixed price agreed before we start. You pay once for the testing round, and retesting of reported defects is included." },
@@ -41,6 +42,7 @@ const faq = ro
         { q: "Do you also fix the defects you find?", a: "We can. Fixing is quoted separately based on complexity. If you work with another development team, the report is detailed enough for them to act directly." },
         { q: "How long does a testing round take?", a: "Between 3 and 10 working days for most projects. A presentation website is covered in 3–4 days; an online store or an app with accounts and payments in 7–10 days." },
         { q: "How much does it cost?", a: "From 1,600 RON (€300 when displayed in euro) for a full round on a presentation website. For stores, apps and platforms we quote based on the number of critical flows and the devices covered." },
+        { q: "What can an automated accessibility check miss?", a: "A labelled form can still leave someone stranded after an error. We follow the keyboard focus, check what a screen reader announces and repeat the same steps after a fix." },
       ];
 const modes = {
     manual: {

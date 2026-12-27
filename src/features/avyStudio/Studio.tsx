@@ -23,7 +23,7 @@ import Nav from "@/components/site/Nav";
 import Footer from "@/components/site/Footer";
 import { useLang } from "@/i18n/LanguageContext";
 import { setPageMeta, setJsonLd } from "@/lib/seo";
-import { breadcrumbLd } from "@/lib/structuredData";
+import { breadcrumbLd, organizationLd, webSiteLd } from "@/lib/structuredData";
 import {
   publicStudioCategories, isShareService,
   STUDIO_PATH, DIGITAL_CARD_PATH, legacySmartCardDestination,
@@ -86,8 +86,8 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
   const pageCopy = category && studioSearchCopy[category.id][lang];
   const heading = pageCopy?.[0] ?? "AVY Studio";
   const intro = pageCopy?.[1] ?? (ro
-    ? "Fie că lucrezi pe cont propriu sau conduci o afacere, aici alegi cum te prezinți clienților. Începe cu un logo, o carte de vizită inteligentă sau un meniu digital și dă-le aceeași identitate."
-    : "Whether you work independently or run a business, choose how clients get to know you. Start with a logo, a smart business card or a digital menu, and give them a consistent identity.");
+    ? "Creează un logo, o carte de vizită cu cod QR sau un meniu digital în AVY Studio. Explorează exemplele și alege formatul potrivit pentru afacerea ta."
+    : "Design a logo, create a QR business card or build a digital menu in AVY Studio. Explore examples and choose a format for your business.");
   useEffect(() => {
     const pair = category ? categoryPaths(category) : STUDIO_PATH;
     const serviceTitle = category?.id === "pasaport-locuinta" || category?.id === "identificare-animale"
@@ -116,10 +116,15 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
       { name: "AVY Studio", path: STUDIO_PATH[lang] },
     ];
     if (category) crumbs.push({ name: heading, path: pair[lang] });
+    setJsonLd("organization", organizationLd);
+    setJsonLd("website", webSiteLd);
     setJsonLd("studio-breadcrumb", breadcrumbLd(crumbs));
     const children = publicStudioCategories.map(c => ({ name: c[lang], path: categoryPaths(c)[lang] }));
     setJsonLd("studio-page", {
       "@type": category ? "WebPage" : "CollectionPage",
+      "@id": "https://avyron.ro" + pair[lang] + "#webpage",
+      publisher: { "@id": organizationLd["@id"] },
+      isPartOf: { "@id": webSiteLd["@id"] },
       name: heading,
       description: intro,
       inLanguage: lang,
@@ -172,7 +177,7 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
           <header className="relative isolate overflow-hidden rounded-3xl bg-[#030b18] text-white">
             <picture className="block h-40 sm:h-56 md:absolute md:inset-0 md:h-full">
               <source media="(max-width: 767px)" srcSet="/images/avy-studio/atelier-mobile.webp" />
-              <img src="/images/avy-studio/atelier.webp" width="1440" height="810" alt="" fetchPriority="high" className="size-full object-cover object-right" />
+              <img src="/images/avy-studio/atelier.webp" width="1440" height="810" alt={ro ? "Monogramă, cărți de vizită și fotografie pe masa atelierului AVY Studio" : "Monogram, business cards and a photograph on the AVY Studio workbench"} fetchPriority="high" className="size-full object-cover object-right" />
             </picture>
             <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-[#030b18] via-[#030b18]/85 to-transparent md:block" />
             <div className="relative max-w-xl px-5 pb-8 pt-5 sm:px-8 md:py-12 lg:px-12 lg:py-14">

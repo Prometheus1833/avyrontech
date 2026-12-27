@@ -68,7 +68,7 @@ export function WebsiteScreen({ domain, ro }: { domain: Domain; ro: boolean }) {
             src={photo}
             srcSet={theme.imageSet}
             sizes={theme.imageSet ? "(max-width: 600px) 100vw, 800px" : undefined}
-            alt=""
+            alt={domain.key === "beauty" ? (ro ? "Exemplu de prezentare a unui centru de wellness" : "Sample website for a wellness studio") : ""}
             loading="lazy"
             decoding="async"
             className="web-hero-photo"

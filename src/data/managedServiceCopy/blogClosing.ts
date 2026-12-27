@@ -80,6 +80,7 @@ export const FAQ_ITEMS = {
       q: "Ce se întâmplă după lansare?",
       a: "Poți continua singur sau poți alege servicii recurente de conținut, mentenanță și optimizare, cotate separat.",
     },
+    { q: "Cine scrie și cine aprobă articolele?", a: "Platforma editorială și redactarea se estimează separat. Pentru ofertă, descrie traseul unui articol de la autor la persoana care îl aprobă. Dacă publici și în engleză, precizează cine verifică traducerea și când poate fi publicată." },
   ],
   en: [
     {
@@ -114,6 +115,7 @@ export const FAQ_ITEMS = {
       q: "What happens after launch?",
       a: "You can continue on your own or choose recurring content, maintenance and optimisation services, quoted separately.",
     },
+    { q: "Does the blog build include ongoing copywriting?", a: "The publishing platform and editorial work are scoped separately. Tell us who drafts each post, who signs it off and whether translated versions need their own approval." },
   ],
 } as const;
 export const faqCopy = {

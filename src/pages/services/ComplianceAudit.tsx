@@ -379,8 +379,8 @@ function ComplianceAudit() {
             </h2>
             <p>
               {ro
-                ? "Alege paginile de care depind clienții sau cetățenii tăi. Vezi cum se încarcă pe mobil, cât de accesibile sunt și ce semnale primesc motoarele de căutare. Rezultatele pot evidenția un buton greu de citit, un formular fără etichete sau o pagină servită fără HTTPS."
-                : "Choose the pages your customers or citizens rely on. See how they load on mobile, how accessible they are and what search engines can read. Results can reveal a hard-to-read button, an unlabelled form or a page served without HTTPS."}
+                ? "Scanează o pagină publică pe care ai permisiunea să o testezi. De exemplu, dacă formularul are un câmp fără etichetă, identifică acel câmp, adaugă eticheta și repetă proba cu tastatura și un cititor de ecran. Raportul automat nu certifică respectarea WCAG."
+                : "Scan a public page you have permission to test. If the report flags an unlabelled field, locate it, add a label and repeat the task with a keyboard and a screen reader. An automated report cannot certify WCAG compliance."}
             </p>
             <details className="audit-method">
               <summary>
