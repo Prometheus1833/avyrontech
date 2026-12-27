@@ -159,6 +159,7 @@ const MaintenancePartnerships = () => {
         { q: "Faceți mentenanță și pentru un produs făcut de altcineva?", a: "Da. Facem întâi o evaluare gratuită, îți spunem exact ce trebuie corectat la preluare și abia apoi pornim abonamentul. Nu preluăm proiecte fără să știm în ce stare sunt." },
         { q: "Ce se întâmplă dacă produsul cade noaptea?", a: "Monitorizarea ne alertează automat. La treptele Pro Activ intervenim și în afara programului, restaurăm din backup dacă e nevoie și îți trimitem un raport cu ce s-a întâmplat și ce am schimbat ca să nu se repete." },
         { q: "Ce înseamnă „modificări nelimitate”?", a: "Înseamnă că nu numărăm cererile obișnuite de conținut și de întreținere. Sunt excluse proiectele noi, refacerea completă a produsului sau funcționalitățile mari, care se estimează separat." },
+        { q: "Ce intră în mentenanță și când cer un deviz separat?", a: "Descrie schimbarea prin rezultatul dorit. Actualizarea unui text și introducerea unui sistem de rezervări au cerințe diferite. Verificăm ce acoperă planul ales și stabilim înainte de lucru ce necesită estimare separată." },
       ]
     : [
         { q: "Can I cancel at any time?", a: "Maintenance follows the terms shown in each plan. For Ads, we recommend a minimum 3-month agreement; the exact term is confirmed in the proposal." },
@@ -169,6 +170,7 @@ const MaintenancePartnerships = () => {
         { q: "Do you maintain a product built by someone else?", a: "Yes. We first run a free evaluation, tell you exactly what needs fixing at handover and only then start the subscription. We never take over a project blind." },
         { q: "What happens if the product goes down at night?", a: "Monitoring alerts us automatically. On Pro Activ tiers we step in outside working hours too, restore from backup if needed and send you a report on what happened and what we changed so it doesn't repeat." },
         { q: "What does \"unlimited changes\" mean?", a: "It means we don't count ordinary content and upkeep requests. New projects, full rebuilds or large features are excluded and estimated separately." },
+        { q: "Which changes need a separate quote?", a: "Replacing opening hours and adding a booking system involve different work. Share the expected outcome so we can check your plan and flag anything that needs a separate estimate before work starts." },
       ]), [ro]);
 
   useEffect(() => {

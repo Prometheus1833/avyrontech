@@ -1,3 +1,4 @@
+import { SERVICE_ROUTES } from "@/data/serviceRoutes";
 import { blogPageTitle } from "../shared/blogTitle";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -25,6 +26,26 @@ import { trackFunnel } from "@/lib/siteAnalytics";
 
 const SITE_URL = "https://avyron.ro";
 const ARTICLE_SERVICES: Partial<Record<string, Record<BlogLanguage, { href: string; label: string }>>> = {
+  "php2shell-vulnerabilitati-php-octombrie-2026": {
+    ro: { href: "/mentenanta-si-colaborari", label: "Suport și mentenanță pentru site" },
+    en: { href: "/en/maintenance-and-partnerships", label: "Website support and maintenance" },
+  },
+  "site-pensiune-rezervari-directe-2026": {
+    ro: { href: SERVICE_ROUTES.website.ro, label: "Site de prezentare pentru pensiune" },
+    en: { href: SERVICE_ROUTES.website.en, label: "Plan a guesthouse website" },
+  },
+  "de-ce-alegi-avyron-studio-prezenta-digitala": {
+    ro: { href: SERVICE_ROUTES.apps.ro, label: "Discută cerințele aplicației" },
+    en: { href: SERVICE_ROUTES.apps.en, label: "Scope a custom application" },
+  },
+  "website-profesionist-identitate-digitala-2026": {
+    ro: { href: SERVICE_ROUTES.socialIdentity.ro, label: "Identitate vizuală pentru profiluri sociale" },
+    en: { href: SERVICE_ROUTES.socialIdentity.en, label: "Social media identity design" },
+  },
+  "ai-act-reguli-transparenta-2-august-2026": {
+    ro: { href: SERVICE_ROUTES.automationAi.ro, label: "Automatizări și asistenți AI" },
+    en: { href: SERVICE_ROUTES.automationAi.en, label: "AI assistants and workflow automation" },
+  },
   "variante-produs-magazin-online-ux-seo": {
     ro: { href: "/servicii/magazin-online", label: "Dezvoltare magazin online" },
     en: { href: "/en/services/online-store", label: "Online store development" },

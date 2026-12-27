@@ -606,6 +606,7 @@ export const LOGO3D_FAQ: L<Array<{ q: string; a: string }>> = {
     { q: "Folosiți inteligență artificială?", a: "Doar în explorare, ca să testăm rapid direcții. Logo-ul final e desenat vectorial de designerii noștri și verificat pentru asemănări cu mărci cunoscute." },
     { q: "Pot înregistra logo-ul ca marcă la OSIM?", a: "Da. În pachetul Brand facem o verificare orientativă de anterioritate în bazele OSIM, EUIPO și TMview. Pentru înregistrare îți recomandăm un consilier în proprietate industrială." },
     { q: "Cum plătesc?", a: "Cu cardul, prin transfer bancar sau prin link de plată, pe bază de factură. Termenele de plată sunt trecute în ofertă." },
+    { q: "Ce fișier pregătesc pentru un logo animat?", a: "Trimite varianta vectorială dacă o ai și un exemplu de utilizare. Pentru un intro video contează durata și fundalul. Pentru o pagină web contează și greutatea fișierului, dimensiunea pe mobil și alternativa statică." },
   ],
   en: [
     { q: "What is a dynamic 3D logo?", a: "A logo designed for three states: static (vectors for print), volume (a 3D model with material and light) and motion (animations for web, video and social media). All three keep the same form and idea." },
@@ -618,6 +619,7 @@ export const LOGO3D_FAQ: L<Array<{ q: string; a: string }>> = {
     { q: "Do you use artificial intelligence?", a: "Only for exploration, to test directions quickly. The final logo is drawn as vectors by our designers and checked for similarity with known marks." },
     { q: "Can I register the logo as a trademark?", a: "Yes. In the Brand package we run an indicative prior-mark search in the OSIM, EUIPO and TMview databases. For the filing itself we recommend an IP attorney." },
     { q: "How do I pay?", a: "By card, bank transfer or payment link, against an invoice. Payment terms are set out in the quote." },
+    { q: "What do you need to animate an existing logo?", a: "Share a vector file if available and tell us where the animation will run. For video we need the duration and background. For a website we also discuss mobile size, loading cost and a still image." },
   ],
 };
 

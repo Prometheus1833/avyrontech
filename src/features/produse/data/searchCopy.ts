@@ -167,13 +167,13 @@ export const PRODUCT_SEARCH_COPY = {
       title: "Generator logo 3D online cu previzualizare",
       description: "Alege o monogramă, un simbol, materiale și iluminare. Rotește logo-ul 3D și verifică opțiunile de export pentru web și animație.",
       question: "Ce format de logo alegi pentru web sau animație?",
-      answer: "Folosește PNG transparent pentru inserare rapidă în pagini și materiale sociale, SVG pentru forme scalabile și GLB pentru scene 3D interactive. Verifică în previzualizare dacă simbolul rămâne lizibil și la dimensiuni mici înainte de a alege exportul.",
+      answer: "Folosește PNG transparent pentru inserare rapidă în pagini și materiale sociale, SVG pentru forme scalabile și GLB pentru scene 3D interactive. Rotește monograma și schimbă lumina. Înainte de comandă verifică formatele incluse și drepturile de utilizare. Previzualizarea nu include automat fișierele sursă.",
     },
     en: {
       title: "Online 3D logo maker with live preview",
       description: "Choose a monogram or symbol, materials and lighting. Rotate the 3D logo and explore export options for websites and animation.",
       question: "Which logo format fits websites or animation?",
-      answer: "Use transparent PNG for quick placement on websites and social graphics, SVG for scalable artwork, and GLB for interactive 3D scenes. Check that the symbol stays readable at small sizes before choosing an export.",
+      answer: "Use transparent PNG for quick placement on websites and social graphics, SVG for scalable artwork, and GLB for interactive 3D scenes. Rotate the monogram and adjust the lighting. Check included formats and usage rights before ordering. A live preview does not automatically include source files.",
     },
   },
   "particle-lab": {

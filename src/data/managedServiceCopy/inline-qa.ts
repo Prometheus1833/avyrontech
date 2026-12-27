@@ -1,7 +1,7 @@
 export const SERVICE_INLINE_QA = {
   "text_25c9845c7fee": {
-    "ro": "QA Testing Web/Mobile — testare manuală și automată, de la 1.600 lei | Avyron",
-    "en": "QA Testing Web/Mobile — manual and automated testing, from 1,600 RON | Avyron"
+    "ro": "Testare QA web și mobilă, manuală și automată | AVYRON",
+    "en": "Web and mobile QA testing services | AVYRON"
   },
   "text_0cbfe04e1470": {
     "ro": "Servicii QA Testing pentru web și mobile: testare funcțională, regresie, cross-browser, dispozitive reale, performanță, securitate, accesibilitate și automatizare end-to-end. Pe proiect, fără abonament, de la 1.600 lei.",

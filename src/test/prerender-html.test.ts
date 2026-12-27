@@ -6,6 +6,8 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DELEGATED_PUBLIC_ROUTES, isNoindexPath, PRERENDER_ROUTES } from "@/seo/publicRoutes";
+import { categoryPaths, publicStudioCategories } from "@/features/avyStudio/registry";
+import { studioSearchCopy } from "@/features/avyStudio/searchCopy";
 import { BLOG_INDEX } from "@/data/blogIndex";
 import { BLOG_SLUGS } from "@/data/blogSlugs";
 import { SERVICE_DECISION_GUIDES } from "@/data/serviceDecisionGuides";
@@ -30,6 +32,34 @@ const attr = (html: string, re: RegExp) => html.match(re)?.[1];
 describe.skipIf(!hasBuild)("prerendered HTML", () => {
   it("keeps the dependency-light Worker slug registry aligned with source articles", () => {
     expect([...BLOG_SLUGS]).toEqual(BLOG_INDEX.map((post) => post.slug));
+  });
+
+  it("links each editorial guide to a relevant offer in its language before hydration", () => {
+    for (const slug of BLOG_SLUGS) {
+      for (const prefix of ["", "/en"]) {
+        const path = prefix + "/blog/" + slug;
+        const doc = new DOMParser().parseFromString(read(path), "text/html");
+        const label = prefix ? "Apply this to your project" : "Aplică ideile din ghid în proiectul tău";
+        const prompt = [...doc.querySelectorAll("article p")].find(node => node.textContent?.startsWith(label));
+        const href = prompt?.parentElement?.querySelector("a")?.getAttribute("href");
+        expect(href, path).toMatch(prefix ? /^\/en\/(services\/|maintenance-)/ : /^\/(servicii\/|mentenanta-)/);
+        expect(PRERENDER_ROUTES, path).toContain(href);
+      }
+    }
+  });
+
+  it("exposes the localised usage answer and publisher for every public Studio offer", () => {
+    for (const item of publicStudioCategories) {
+      for (const lang of ["ro", "en"] as const) {
+        const path = categoryPaths(item)[lang];
+        const doc = new DOMParser().parseFromString(read(path), "text/html");
+        const answer = doc.querySelector("#studio-answer")?.nextElementSibling;
+        expect(answer?.textContent, path).toBe(studioSearchCopy[item.id][lang][4]);
+        const schema = [...doc.querySelectorAll('script[type="application/ld+json"]')].map(script => script.textContent).join("");
+        expect(schema, path).toContain("https://avyron.ro" + path + "#webpage");
+        expect(schema, path).toContain("DIGITAL ECOTECH SOLUTIONS");
+      }
+    }
   });
 
   it("gives every source article a distinct optimized editorial cover", () => {
@@ -61,10 +91,10 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
     const article = BLOG_INDEX.find(({ slug }) => slug === "importanta-website-afacere-2026")!;
     expect(rows.get(`https://avyron.ro/blog/${article.slug}`)?.querySelector("lastmod")?.textContent)
       .toBe(new Date(article.updated_at).toISOString());
-    for (const path of ["/unelte/calculator-cost-proiect", "/en/tools/calculator-cost-proiect", "/produse/ghid", "/en/products/faq"]) {
+    for (const path of ["/unelte/calculator-cost-proiect", "/en/tools/calculator-cost-proiect", "/produse/ghid", "/en/products/faq", ...Object.values(SERVICE_ROUTES.automationAi), "/meniu-digital"]) {
       expect(rows.get(`https://avyron.ro${path}`)?.querySelector("lastmod")?.textContent).toBe("2026-12-27");
     }
-    for (const path of ["/", "/unelte/generator-favicon", "/servicii/automatizari-si-ai", "/en/services/automation-and-ai"]) {
+    for (const path of ["/", "/unelte/generator-favicon", "/en/tools/generator-favicon", "/servicii", "/en/services"]) {
       const row = rows.get(`https://avyron.ro${path}`);
       expect(row).toBeDefined();
       expect(row?.querySelector("lastmod")).toBeNull();

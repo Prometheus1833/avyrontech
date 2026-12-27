@@ -180,8 +180,8 @@ export default function Portfolio() {
           ? "Portofoliu Avyron — website-uri, branduri și platforme digitale"
           : "Avyron Portfolio — Websites, Brands & Digital Platforms";
         const description = ro
-          ? "Explorează portofoliul Avyron de website-uri pentru wellness, comerț, servicii și investigații. Vezi proiectele live și funcționalitățile livrate pentru fiecare afacere."
-          : "Explore Avyron websites for wellness, commerce, professional services and investigations. Visit the live projects and see the features built for each business.";
+          ? "Vezi site-uri de prezentare și magazine online realizate de AVYRON. Explorează proiectele live și studiile de caz Benvora și Cutiuța Magică."
+          : "Explore business websites and online stores built by AVYRON. Visit live projects and read the Benvora and Cutiuța Magică case studies in Romanian.";
         setPageMeta({
           title,
           description,

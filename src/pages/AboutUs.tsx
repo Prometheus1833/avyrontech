@@ -48,8 +48,8 @@ const AboutUs = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
     const title = ro
-      ? "Despre Avyron — echipă web development și cybersecurity în România și Europa"
-      : "About Avyron — Web Development & Cybersecurity Team in Romania and Europe";
+      ? "Despre AVYRON | Dezvoltare web și software în România"
+      : "About AVYRON | Web and software development in Romania";
     const description = ro
       ? "Cunoaște echipa Avyron din România, activă în Europa: specialiști în web design, web development, cybersecurity, QA testing și dezvoltare asistată de AI."
       : "Meet the Avyron team from Romania, working across Europe: specialists in web design, web development, cybersecurity, QA testing and AI-assisted engineering.";
@@ -170,8 +170,8 @@ const AboutUs = () => {
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
               {ro
-                ? "Avyron este o echipă din România, activă în Europa, pasionată de Web Development și Web Design. Reunim specialiști în dezvoltare, cybersecurity, QA și experiență digitală pentru a transforma o idee într-un produs coerent, sigur și ușor de folosit."
-                : "Avyron is a Romania-based team working across Europe, passionate about web development and web design. We bring together specialists in engineering, cybersecurity, QA and digital experience to turn an idea into a coherent, secure and easy-to-use product."}
+                ? "AVYRON este brandul DIGITAL ECOTECH SOLUTIONS S.R.L. Echipa noastră din România proiectează și dezvoltă site-uri, magazine online și aplicații pentru companii din Europa. Lucrăm de la distanță, de la definirea cerințelor până la testare și mentenanță."
+                : "AVYRON is the brand of DIGITAL ECOTECH SOLUTIONS S.R.L. Our Romania-based team builds business websites, online stores and custom software for companies in Europe. We work remotely, from scoping the project through testing and ongoing support."}
             </p>
             <div className="mt-8 grid w-full max-w-md grid-cols-2 gap-2.5">
               <a href="#expertiza" className="inline-flex min-h-12 items-center justify-center rounded-full bg-white px-4 text-sm font-bold text-slate-950 transition-transform hover:-translate-y-0.5">

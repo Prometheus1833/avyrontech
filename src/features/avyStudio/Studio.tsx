@@ -23,7 +23,7 @@ import Nav from "@/components/site/Nav";
 import Footer from "@/components/site/Footer";
 import { useLang } from "@/i18n/LanguageContext";
 import { setPageMeta, setJsonLd } from "@/lib/seo";
-import { breadcrumbLd } from "@/lib/structuredData";
+import { breadcrumbLd, organizationLd, webSiteLd } from "@/lib/structuredData";
 import {
   publicStudioCategories, isShareService,
   STUDIO_PATH, DIGITAL_CARD_PATH, legacySmartCardDestination,
@@ -116,10 +116,15 @@ function StudioPage({ path, initialFormat }: { path: string; initialFormat: stri
       { name: "AVY Studio", path: STUDIO_PATH[lang] },
     ];
     if (category) crumbs.push({ name: heading, path: pair[lang] });
+    setJsonLd("organization", organizationLd);
+    setJsonLd("website", webSiteLd);
     setJsonLd("studio-breadcrumb", breadcrumbLd(crumbs));
     const children = publicStudioCategories.map(c => ({ name: c[lang], path: categoryPaths(c)[lang] }));
     setJsonLd("studio-page", {
       "@type": category ? "WebPage" : "CollectionPage",
+      "@id": "https://avyron.ro" + pair[lang] + "#webpage",
+      publisher: { "@id": organizationLd["@id"] },
+      isPartOf: { "@id": webSiteLd["@id"] },
       name: heading,
       description: intro,
       inLanguage: lang,
