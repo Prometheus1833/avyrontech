@@ -62,12 +62,13 @@ test("mobile English homepage keeps compact destinations and links to the four p
   await expect(profiles).toHaveCount(4);
   for (const [index, profile] of SOCIAL_PROFILES.entries()) {
     const link = profiles.nth(index);
-    await expect(link).toHaveAccessibleName(`${profile.name} ${profile.handle}`);
+    await expect(link).toHaveAccessibleName(profile.name);
+    await expect(link).toHaveText(profile.name);
     await expect(link).toHaveAttribute("href", profile.url);
     await expect(link).toHaveAttribute("target", "_blank");
   }
   const profileBoxes = await profiles.evaluateAll(links => links.map(link => link.getBoundingClientRect().toJSON()));
-  expect(profileBoxes.every(box => box.x >= 0 && box.right <= 320 && box.height >= 44)).toBe(true);
+  expect(profileBoxes.every(box => box.x >= 0 && box.right <= 320 && box.height >= 44 && box.height <= 60)).toBe(true);
   expect(profileBoxes[0].y).toBe(profileBoxes[1].y);
   expect(profileBoxes[2].y).toBe(profileBoxes[3].y);
   expect(profileBoxes[2].y).toBeGreaterThan(profileBoxes[0].y);

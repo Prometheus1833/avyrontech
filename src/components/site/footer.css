@@ -26,6 +26,7 @@ html[data-footer-contact-visible] .public-contact-shortcut { visibility: hidden;
 .avy-footer-cta small { display: block; margin-top: 2px; color: #f3e7fd; font: 400 10px/1.25 var(--font-display, system-ui); }
 
 .avy-footer-navigation { margin-top: 12px; }
+.avy-footer-pills > :last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
 .avy-footer-pills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-width: 768px; margin-inline: auto; padding-inline: 4px; }
 .avy-footer-legal { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 6px; max-width: 510px; margin: 6px auto 0; }
 .avy-footer-pills a, .avy-footer-legal a, .avy-footer-legal button {
@@ -51,6 +52,9 @@ html[data-footer-contact-visible] .public-contact-shortcut { visibility: hidden;
 }
 @media (min-width: 640px) {
   .avy-footer-pills a { font-size: 12px; }
+}
+@media (max-width: 879px) {
+  .avy-footer-primary { justify-items: center; }
 }
 @media (min-width: 880px) {
   .avy-footer-primary { grid-template-columns: auto minmax(0, 1fr); align-items: center; }

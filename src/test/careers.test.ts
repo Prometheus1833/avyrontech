@@ -9,7 +9,7 @@ const appSource = readFileSync(resolve(root, "src/App.tsx"), "utf8");
 const pageSource = readFileSync(resolve(root, "src/pages/Careers.tsx"), "utf8");
 
 describe("careers page", () => {
-  it("prerenders both languages and keeps open applications outside search", () => {
+  it("prerenders both languages and keeps the page outside search while hiring is paused", () => {
     expect(ROUTE_ALTERNATES).toContainEqual({ ro: "/cariere", en: "/en/careers" });
     expect(PRERENDER_ROUTES).toEqual(expect.arrayContaining(["/cariere", "/en/careers"]));
     expect(isNoindexPath("/cariere")).toBe(true);
@@ -24,6 +24,8 @@ describe("careers page", () => {
   it("uses honest WebPage structured data instead of advertising fictional vacancies", () => {
     expect(pageSource).toContain('"@type": "WebPage"');
     expect(pageSource).not.toContain('"@type": "JobPosting"');
-    expect(pageSource).toContain("Nu publicăm roluri fictive");
+    expect(pageSource).toContain("Momentan nu recrutăm");
+    expect(pageSource).toContain("We’re not hiring at the moment");
+    expect(pageSource).not.toMatch(/mailto:|#candidatura|send an open application/i);
   });
 });

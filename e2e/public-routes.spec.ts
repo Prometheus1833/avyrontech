@@ -348,7 +348,7 @@ test.describe("public SEO routes", () => {
     await page.addInitScript(() => localStorage.setItem("avyron-cookie-consent-v2", JSON.stringify({
       necessary: true, analytics: false, marketing: false, savedAt: new Date().toISOString(), policyVersion: "2026-09-12",
     })));
-    for (const [path, primary] of [["/", null], ["/servicii", /Cere ofertă personalizată/], ["/servicii/website-prezentare-profesional", /Discutăm despre proiectul tău/], ["/cariere", /Trimite candidatura/], ["/termeni", null]] as const) {
+    for (const [path, primary] of [["/", null], ["/servicii", /Cere ofertă personalizată/], ["/servicii/website-prezentare-profesional", /Discutăm despre proiectul tău/], ["/cariere", null], ["/termeni", null]] as const) {
       await page.goto(path);
       const footer = await showFooter(page);
       const actions = footer.getByTestId("footer-contact-actions").locator("a");
@@ -372,12 +372,34 @@ test.describe("public SEO routes", () => {
         });
       }, {message:`${path}: SAL link must remain accessible`,timeout:8000}).toBe(true);
     }
-    await page.goto("/cariere");
-    await showFooter(page);
-    await page.locator("footer").getByRole("link", { name: /Trimite candidatura/ }).click();
-    await expect(page).toHaveURL(/#candidatura$/);
-    await expect(page.locator("#candidatura")).toBeInViewport();
   });
+
+  for (const [path, title, status, home, portfolio] of [
+    ["/cariere", "Cariere la AVYRON", "Momentan nu recrutăm", "/", "/portofoliu"],
+    ["/en/careers", "Careers at AVYRON", "We’re not hiring at the moment", "/en", "/en/portfolio"],
+  ]) {
+    test(`paused hiring and complete navigation on ${path}`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+      await expect(page.getByText(status, { exact: true })).toBeVisible();
+      await expect(page.locator('a[href="#candidatura"], a[href^="mailto:"][href*="subject="]')).toHaveCount(0);
+      await expect(page.locator(`section a[href="${portfolio}"]`)).toBeVisible();
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+      const footer = await showFooter(page);
+      const links = footer.locator(".avy-footer-pills a");
+      await expect(links).toHaveCount(12);
+      await expect(links.nth(10)).toHaveAttribute("href", home);
+      await expect(footer.locator(".avy-footer-cta")).toHaveCount(0);
+      for (const width of [320, 390, 1280]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.evaluate(() => document.fonts.ready);
+        const rows = await links.evaluateAll(items => items.map(item => item.offsetTop));
+        expect(new Set(rows).size).toBe(4);
+        expect(rows.filter(y => y === rows[11])).toHaveLength(3);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      }
+    });
+  }
 
   test("cookie preference switches stay correctly aligned on mobile", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

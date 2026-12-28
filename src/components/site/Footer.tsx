@@ -34,7 +34,12 @@ export default function Footer({ children, registrationLabel }: { children?: Rea
   const websiteSubscription = path === SERVICE_ROUTES.websiteSubscription[lang];
   const privacy = en ? "/en/privacy" : "/gdpr";
   const cta = footerAction(path, lang);
-  const navigation = t.footer.navItems.filter(({ h }) => h !== cta?.to && (h !== path || services));
+  // Keep the four rows intact. Replace only one redundant destination,
+  // preferring a link already offered by the contextual action.
+  const homeSlot = t.footer.navItems.find(({ h }) => h === cta?.to)?.h ?? (services ? null : path);
+  const navigation = t.footer.navItems.map(item => item.h === homeSlot
+    ? { h: en ? "/en" : "/", l: en ? "Home" : "Acasă" }
+    : item);
 
   useEffect(() => {
     if (!footer.current || typeof IntersectionObserver === "undefined") return;
