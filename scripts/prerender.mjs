@@ -18,6 +18,7 @@ import { JSDOM } from "jsdom";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { PRODUCT_HUB_LOCALES } from "../src/features/produse/data/productLocales.ts";
 import { SERVICE_ROUTES } from "../src/data/serviceRoutes.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -41,11 +42,30 @@ if (studioModules.length !== 1) throw new Error("Expected one AVY Studio module 
 
 // These page layouts need their own CSS even before the SPA loads the route.
 // The same content-addressed URL is reused by Vite's client-side loader.
-const serviceStylesheets = new Map();
+const routeStylesheets = new Map();
 const builtAssets = readdirSync(resolve(distDir, "assets"));
 const toolHubScript = builtAssets.find(file => /^ToolHub-[\w-]+\.js$/.test(file));
 const toolsStylesheet = builtAssets.find(file => /^tools-[\w-]+\.css$/.test(file));
+// Keep boot hints scoped to the matching prerender. The generic SPA shell
+// and client-side navigations still use the router's lazy imports.
+const initialRoutes = new Map();
+for (const key of ["website", "socialIdentity", "onlineStore", "apps", "automationAi"]) {
+  for (const route of Object.values(SERVICE_ROUTES[key])) initialRoutes.set(route, "ServicePage");
+}
+for (const pair of [SERVICE_ROUTES.seoAi, SERVICE_ROUTES.digitalMarketing]) {
+  for (const route of Object.values(pair)) initialRoutes.set(route, "GrowthServicePage");
+}
+for (const { code, path } of PRODUCT_HUB_LOCALES) {
+  initialRoutes.set(path, code === "ro" || code === "en" ? "ProduseApp" : "InternationalHome");
+}
+const initialModules = new Map();
+for (const name of new Set([...initialRoutes.values(), "Home", "ServiceCinematicIntro"])) {
+  const files = builtAssets.filter(file => file.startsWith(name + "-") && file.endsWith(".js"));
+  if (files.length !== 1) throw new Error("Expected one route module for " + name);
+  initialModules.set(name, "/assets/" + files[0]);
+}
 for (const [pattern, routes] of [
+  [/^produse-[\w-]+\.css$/, PRODUCT_HUB_LOCALES.map(({ path }) => path)],
   [/^ServicePage-[\w-]+\.css$/, Object.values(SERVICE_ROUTES.website)],
   [/^GrowthServicePage-[\w-]+\.css$/, [
     ...Object.values(SERVICE_ROUTES.seoAi),
@@ -54,7 +74,7 @@ for (const [pattern, routes] of [
 ]) {
   const stylesheets = builtAssets.filter((file) => pattern.test(file));
   if (stylesheets.length !== 1) throw new Error(`Expected one route stylesheet matching ${pattern}`);
-  for (const route of routes) serviceStylesheets.set(route, `/assets/${stylesheets[0]}`);
+  for (const route of routes) routeStylesheets.set(route, `/assets/${stylesheets[0]}`);
 }
 
 const outDir = resolve(root, "node_modules/.avyron-prerender");
@@ -252,13 +272,32 @@ async function renderRoute(route) {
     preload.href = `/assets/${subscriptionModules[0]}`;
     doc.head.appendChild(preload);
   }
-  const routeStylesheet = serviceStylesheets.get(route);
+  const routeStylesheet = routeStylesheets.get(route);
   if (routeStylesheet) {
     const stylesheet = doc.createElement("link");
     stylesheet.rel = "stylesheet";
     stylesheet.href = routeStylesheet;
     stylesheet.setAttribute("crossorigin", "");
     doc.head.appendChild(stylesheet);
+  }
+  const initialRoute = initialRoutes.get(route);
+  if (initialRoute) {
+    // The static copy is the settled frame. Leave the actual reveal to React
+    // so the hero isn't initially transparent or animated twice at startup.
+    const transition = container.querySelector(".avy-route-transition");
+    if (!transition) throw new Error("Missing route transition for " + route);
+    transition.dataset.initialRoute = initialRoute;
+    transition.style.animation = "none";
+    const modules = [initialRoute];
+    if (initialRoute === "ProduseApp") modules.push("Home");
+    if (initialRoute === "ServicePage" || initialRoute === "GrowthServicePage") modules.push("ServiceCinematicIntro");
+    for (const name of modules) {
+      const preload = doc.createElement("link");
+      preload.rel = "modulepreload";
+      preload.setAttribute("crossorigin", "");
+      preload.href = initialModules.get(name);
+      doc.head.appendChild(preload);
+    }
   }
   // The simulated observer intersects everything. Visibility is runtime state:
   // never ship a hidden contact rail, or a false hydration-ready signal.

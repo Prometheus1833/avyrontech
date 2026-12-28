@@ -41,12 +41,22 @@ const requireEditorialDiscovery = process.argv.includes("--require-editorial-dis
 const htmlAlternates = new Map();
 const sitemapMetadata = new Map();
 
+// Cloudflare serves challenge pages as HTML too. Stop this CLI on the first
+// verified challenge instead of reporting hundreds of fictitious SEO defects.
+function checkAccess(response, url) {
+  if (response.headers.get("cf-mitigated") === "challenge") {
+    console.error(`Live SEO audit incomplete: Cloudflare challenge at ${url} (HTTP ${response.status}). Check Security Events before retrying.`);
+    process.exit(1);
+  }
+}
+
 async function get(url) {
   const response = await fetch(url, {
     headers: { accept: "text/html, application/xml, text/plain" },
     signal: AbortSignal.timeout(15_000),
     redirect: "follow",
   });
+  checkAccess(response, url);
   return { response, body: await response.text() };
 }
 
@@ -210,6 +220,7 @@ if (process.argv.includes("--require-gsc-fixes")) {
   ]) {
     try {
       const response = await fetch(origin + path, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(15000) });
+      checkAccess(response, origin + path);
       const location = response.headers.get("location");
       if (response.status !== 301 || !location || new URL(location, origin).href !== origin + destination)
         errors.push(path + ": expected 301 to " + destination + ", received " + response.status + " " + (location || ""));

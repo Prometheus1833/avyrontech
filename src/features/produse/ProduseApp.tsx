@@ -1,5 +1,6 @@
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
-import { Suspense, useMemo } from "react";
+import type { Lang } from "@/i18n/translations";
+import { Suspense, useMemo, type ComponentType } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { useLang } from "@/i18n/LanguageContext";
 import { ITEM_BY_SLUG } from "./data/items";
@@ -7,7 +8,7 @@ import Shell from "./components/Shell";
 import { typePath, itemPath, homePath, langOfPath, parseRoute } from "./lib/paths";
 import "./produse.css";
 
-const Home = lazyWithRetry(() => import("./pages/Home"));
+const LazyHome = lazyWithRetry(() => import("./pages/Home"));
 const TypePage = lazyWithRetry(() => import("./pages/TypePage"));
 const ItemPage = lazyWithRetry(() => import("./pages/ItemPage"));
 const LogoPage = lazyWithRetry(() => import("./pages/LogoPage"));
@@ -24,7 +25,7 @@ const CollectionsIndex = lazyWithRetry(() => import("./pages/CollectionPage").th
  * cadrul (bara de sus, fundalul 3D, coșul, paleta de căutare) montat între
  * navigări, deci trecerea dintre liste și produse nu reia preloaderul.
  */
-export default function ProduseApp() {
+export default function ProduseApp({ Home = LazyHome }: { Home?: ComponentType<{ lang: Lang }> } = {}) {
   const { lang } = useLang();
   const { pathname, search, hash } = useLocation();
   // URL-ul decide limba: /en/... e engleză chiar dacă preferința din context întârzie.

@@ -482,10 +482,11 @@ const ServiceCinematicIntro = ({ service }: { service: ServiceIntroKey }) => {
         }}
       />
       <canvas ref={canvasRef} aria-hidden className="absolute inset-0 size-full" />
+      {/* Keep the fading skip target tappable above the underlying home link. */}
       <button
         type="button"
         onClick={() => setVisible(false)}
-        className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-10 min-h-11 rounded-full border border-white/25 bg-black/30 px-4 text-xs font-medium text-white/90 backdrop-blur-sm transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+        className="pointer-events-auto absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-10 min-h-11 rounded-full border border-white/25 bg-black/30 px-4 text-xs font-medium text-white/90 backdrop-blur-sm transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
       >
         {lang === "ro" ? "Vezi pagina" : "View page"}
       </button>
