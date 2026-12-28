@@ -383,7 +383,7 @@ export const translations = {
         ii: "Întreprindere individuală",
         startup: "Start-up",
         public_institution: "Instituție publică",
-        avyron_partner: "Avyron Partner",
+        avyron_partner: "Partener Avyron",
         other: "Altele",
       },
       heroTitle: "Bun venit în comunitatea AVYRON.",

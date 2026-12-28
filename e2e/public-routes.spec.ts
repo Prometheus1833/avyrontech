@@ -746,6 +746,7 @@ test.describe("forms and authentication", () => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto("/auth");
     const fields = page.locator("#li-identifier, #li-pass");
+    await expect(fields.first()).toHaveAccessibleName("E-mail, nume de utilizator sau telefon");
     await expect(fields.first()).toBeInViewport();
     await expect(fields.last()).toBeInViewport();
     await expect(page.getByRole("button", { name: "Conectează-te", exact: true })).toBeInViewport({ ratio: 1 });
@@ -780,6 +781,10 @@ test.describe("forms and authentication", () => {
     await expect(page.locator("#rg-entity")).toBeVisible();
     await expect(page).toHaveURL(/\/auth\?tab=register$/);
     expect(await top()).toBeCloseTo(originalTop, 0);
+    await page.locator("#rg-entity").click();
+    await page.getByRole("option", { name: "Partener Avyron", exact: true }).click();
+    await expect(page.locator("#rg-entity")).toHaveText("Partener Avyron");
+    await expect(page.getByText(/Alege „Partener Avyron”/)).toBeVisible();
 
     await page.getByRole("button", { name: /^RO\b.*Schimbă limba/ }).click();
     await page.getByRole("option", { name: "en" }).click();
