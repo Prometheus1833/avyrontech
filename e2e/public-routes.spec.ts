@@ -553,6 +553,33 @@ test.describe("public SEO routes", () => {
     await expect(page.getByTestId("blog-filter-console")).toBeVisible();
   });
 
+  for (const [path, title, query, reset] of [
+    ["/blog", "Ghiduri pentru produse digitale", "rezervari directe", "Resetează filtrele"],
+    ["/en/blog", "Field guides to digital products", "direct booking enquiries", "Reset filters"],
+  ] as const) test(`blog guide and search work on mobile at ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.addInitScript(() => localStorage.setItem("avyron-cookie-consent-v2", JSON.stringify({
+      necessary: true, analytics: false, marketing: false, savedAt: new Date().toISOString(), policyVersion: "2026-09-12",
+    })));
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+    await expect(page.locator(".insights-guide")).toHaveAttribute("href", path + "/seo-2026-google-ai-search");
+    await expect(page.locator(".insights-guide")).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => page.locator(".insights-book").evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+    await page.getByTestId("page-back-link").first().click({ trial: true });
+    const search = page.locator("#blog-search");
+    await search.fill(query);
+    await expect(page.locator("[data-blog-card]")).toHaveCount(1);
+    await expect(page.locator("[data-blog-card] h2 a")).toHaveAttribute("href", path + "/site-pensiune-rezervari-directe-2026");
+    await page.locator("#blog-category-filter").selectOption("security");
+    await expect(page.locator("[data-blog-card]")).toHaveCount(0);
+    await page.getByRole("button", { name: reset }).click();
+    await expect(search).toHaveValue("");
+    await expect(page.locator("#blog-category-filter")).toHaveValue("all");
+    await expect(page.locator('[data-blog-card="lead"]')).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+
   test("public service pages do not expose internal billing providers", async ({ page }) => {
     await page.goto("/servicii");
     await expect(page.getByText("Modalități de plată flexibile")).toBeVisible();

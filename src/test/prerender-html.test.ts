@@ -31,6 +31,18 @@ const head = (html: string) => html.split("</head>")[0];
 const attr = (html: string, re: RegExp) => html.match(re)?.[1];
 
 describe.skipIf(!hasBuild)("prerendered HTML", () => {
+  it("renders the editorial hero, matching guide and image before hydration", () => {
+    for (const path of ["/blog", "/en/blog"]) {
+      const html = read(path);
+      expect(head(html)).toContain('id="avyron-blog-hero"');
+      expect(html).toContain('id="insights-heading"');
+      expect(html).toContain(`href="${path}/seo-2026-google-ai-search"`);
+      expect(html).toContain('class="insights-book"');
+      expect(html).toContain('id="blog-search"');
+      expect(read(path + "/seo-2026-google-ai-search")).not.toContain('id="insights-heading"');
+    }
+  });
+
   it("keeps the dependency-light Worker slug registry aligned with source articles", () => {
     expect([...BLOG_SLUGS]).toEqual(BLOG_INDEX.map((post) => post.slug));
   });

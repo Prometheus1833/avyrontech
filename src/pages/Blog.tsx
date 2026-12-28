@@ -8,6 +8,8 @@ import {
   Facebook, FileText, Linkedin, Loader2, Mail, MessageCircle, Search,
   Send, Share2, ShieldCheck, SlidersHorizontal, Tag, Twitter, UserRound,
 } from "lucide-react";
+import { useCriticalStyles } from "@/lib/useCriticalStyles";
+import heroStyles from "./blogHero.css?inline";
 import Nav from "@/components/site/Nav";
 import Footer from "@/components/site/Footer";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -150,6 +152,35 @@ const ArticleCard = ({ post, language, variant = "standard" }: { post: BlogPost;
   </article>;
 };
 
+const searchKey = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[-_\s]+/g, " ").trim();
+
+function BlogHero({ language }: { language: BlogLanguage }) {
+  useCriticalStyles("avyron-blog-hero", heroStyles);
+  const en = language === "en";
+  return (
+    <header className="insights-hero" aria-labelledby="insights-heading">
+      <div className="insights-copy">
+        <p className="insights-label">Avyron Insights</p>
+        <h1 className="font-display" id="insights-heading">
+          {en ? "Field guides to" : "Ghiduri pentru"} <span>{en ? "digital products" : "produse digitale"}</span>
+        </h1>
+        <p className="insights-description">
+          {en
+            ? "Learn how to get direct bookings through your website, organise an online store and see what Google can find on your pages."
+            : "Află cum să obții rezervări direct pe site, să organizezi un magazin online și să verifici ce vede Google în paginile tale."}
+        </p>
+        <Link className="insights-guide" to={en ? "/en/blog/seo-2026-google-ai-search" : "/blog/seo-2026-google-ai-search"}>
+          {en ? "SEO and AI search guide" : "Citește ghidul SEO și AI"} <ArrowRight size={17} aria-hidden />
+        </Link>
+      </div>
+      <img className="insights-book" alt="" width={900} height={600} fetchPriority="high"
+        src="/images/blog/insights-900.webp"
+        srcSet="/images/blog/insights-540.webp 540w, /images/blog/insights-900.webp 900w, /images/blog/insights-1440.webp 1440w"
+        sizes="(max-width: 760px) min(90vw, 368px), (max-width: 1280px) 48vw, 606px" />
+    </header>
+  );
+}
+
 const Blog = () => {
   const { slug } = useParams<{ slug?: string }>();
   const language: BlogLanguage = window.location.pathname.startsWith("/en/") ? "en" : "ro";
@@ -188,13 +219,13 @@ const Blog = () => {
     });
   }, [current, language, loaded, slug]);
 
-  if (slug && loaded && !current) return <main className="min-h-screen bg-background"><Nav /><section className="mx-auto max-w-3xl px-4 pb-24 pt-32 text-center"><div className="flex justify-start"><PageBackLink to={language === "en" ? "/en/blog" : "/blog"} label={language === "en" ? "Back" : "Înapoi"} title={language === "en" ? "Back to insights" : "Înapoi la articole"} /></div><div className="mx-auto mt-8 grid size-16 place-items-center rounded-2xl bg-muted"><FileText className="size-7 text-muted-foreground" /></div><h1 className="mt-6 font-display text-4xl font-bold">{language === "en" ? "Article not found" : "Articolul nu a fost găsit"}</h1><p className="mt-3 text-muted-foreground">{language === "en" ? "It may still be a draft, archived, or the link may be incorrect." : "Este posibil să fie încă o ciornă, să fi fost arhivat sau linkul să fie incorect."}</p></section><Footer /></main>;
+  if (slug && loaded && !current) return <main className="min-h-screen bg-background"><Nav /><section className="mx-auto max-w-3xl px-4 pb-24 pt-32 text-center"><div className="flex justify-end"><PageBackLink to={language === "en" ? "/en/blog" : "/blog"} label={language === "en" ? "Back" : "Înapoi"} title={language === "en" ? "Back to insights" : "Înapoi la articole"} /></div><div className="mx-auto mt-8 grid size-16 place-items-center rounded-2xl bg-muted"><FileText className="size-7 text-muted-foreground" /></div><h1 className="mt-6 font-display text-4xl font-bold">{language === "en" ? "Article not found" : "Articolul nu a fost găsit"}</h1><p className="mt-3 text-muted-foreground">{language === "en" ? "It may still be a draft, archived, or the link may be incorrect." : "Este posibil să fie încă o ciornă, să fi fost arhivat sau linkul să fie incorect."}</p></section><Footer /></main>;
 
   if (slug && current) {
     const basePath = language === "en" ? "/en/blog" : "/blog";
     const related = posts.filter((post) => post.slug !== current.slug && (post.category === current.category || post.tags.some((tag) => current.tags.includes(tag)))).slice(0, 3);
     const relatedService = ARTICLE_SERVICES[current.slug]?.[language];
-    return <main className="min-h-screen overflow-x-hidden bg-background"><Nav /><article className="mx-auto max-w-6xl px-4 pb-20 pt-28 md:pt-36"><PageBackLink to={basePath} label={language === "en" ? "Back" : "Înapoi"} title={language === "en" ? "All insights" : "Toate articolele"} />
+    return <main className="min-h-screen overflow-x-hidden bg-background"><Nav /><article className="mx-auto max-w-6xl px-4 pb-20 pt-28 md:pt-36"><div className="flex justify-end"><PageBackLink to={basePath} label={language === "en" ? "Back" : "Înapoi"} title={language === "en" ? "All insights" : "Toate articolele"} /></div>
       <header className="mx-auto mt-8 max-w-5xl text-center"><Badge variant="secondary" className="rounded-full text-brand">{categoryLabel(current.category, language)}</Badge><h1 className="mt-4 text-balance font-display text-4xl font-bold leading-[1.08] tracking-tight md:text-5xl">{current.title}</h1><p className="mx-auto mt-5 max-w-3xl text-base leading-relaxed text-muted-foreground md:text-lg">{current.excerpt}</p><div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-muted-foreground"><span className="inline-flex items-center gap-1.5"><UserRound className="size-4" />{current.author_name || "Echipa Avyron"}</span><span className="inline-flex items-center gap-1.5"><Calendar className="size-4" />{formatDate(current.published_at, language)}</span><span className="inline-flex items-center gap-1.5"><Clock className="size-4" />{readingTime(current.content)} {language === "en" ? "min read" : "min de citit"}</span></div><div className="mt-5 flex justify-center"><ShareButtons post={current} language={language} compact /></div></header>
       <figure className="mt-8 overflow-hidden rounded-[2rem] border border-border/70 bg-muted shadow-elev"><BlogCover src={current.cover_image_url} alt={current.cover_image_alt || current.title} width={1200} height={630} className="aspect-[40/21] w-full object-cover" /></figure>
       <div className="mx-auto mt-8 grid max-w-6xl gap-7 lg:grid-cols-[minmax(0,1fr)_220px]"><div className="rounded-3xl border border-border/60 bg-card/65 p-5 shadow-soft md:p-8"><MarkdownArticle content={current.content} />{current.tags.length > 0 && <div className="mt-8 flex flex-wrap gap-2 border-t border-border/70 pt-5">{current.tags.map((tag) => <Badge key={tag} variant="outline"><Tag className="mr-1 size-3" />{tag}</Badge>)}</div>}<ShareButtons post={current} language={language} /></div><aside className="space-y-5 lg:sticky lg:top-28 lg:self-start"><div className="rounded-3xl border border-border/70 bg-card/65 p-5"><Avatar className="size-12 border border-border"><AvatarImage src={current.author_avatar_url ? mediaUrl(current.author_avatar_url) : undefined} alt="" /><AvatarFallback>{initials(current.author_name)}</AvatarFallback></Avatar><p className="mt-4 font-semibold">{current.author_name || "Echipa Avyron"}</p><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{language === "en" ? "Practical analysis based on design, development, SEO and infrastructure work." : "Analiză practică bazată pe proiecte de design, dezvoltare, SEO și infrastructură."}</p></div><div className="rounded-3xl border border-brand/20 bg-brand/5 p-5"><ShieldCheck className="size-5 text-brand" /><p className="mt-3 text-sm font-semibold">{language === "en" ? "Editorial standard" : "Standard editorial"}</p><p className="mt-2 text-xs leading-relaxed text-muted-foreground">{language === "en" ? "Clear scope, verifiable statements and no guaranteed outcomes." : "Informații clare, afirmații verificabile și fără rezultate garantate artificial."}</p></div></aside></div>
@@ -209,13 +240,47 @@ const Blog = () => {
     </article><Footer /></main>;
   }
 
-  const normalized = query.trim().toLocaleLowerCase(language === "en" ? "en" : "ro");
-  const filtered = posts.filter((post) => (category === "all" || canonicalCategory(post.category) === category) && (!normalized || `${post.title} ${post.excerpt} ${post.tags.join(" ")}`.toLocaleLowerCase(language === "en" ? "en" : "ro").includes(normalized)));
+  const normalized = searchKey(query);
+  const filtered = posts.filter((post) => {
+    if (category !== "all" && canonicalCategory(post.category) !== category) return false;
+    if (!normalized) return true;
+    return [post.title, post.excerpt, post.seo_description, categoryLabel(post.category, language), ...post.tags]
+      .some(field => field && searchKey(field).includes(normalized));
+  });
   const featured = filtered[0], highlights = filtered.slice(1, 3), rest = filtered.slice(3), categories = [...new Set(posts.map((post) => canonicalCategory(post.category)))];
-  return <main className="min-h-screen overflow-x-hidden bg-background"><Nav /><section className="relative border-b border-border/70 pb-10 pt-28 md:pb-12 md:pt-32"><div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(120deg,hsl(var(--background))_10%,hsl(var(--brand)/.08),hsl(var(--brand-2)/.06),hsl(var(--background))_88%)]" /><div className="pointer-events-none absolute inset-0 -z-10 opacity-[0.035] [background-image:linear-gradient(hsl(var(--foreground))_1px,transparent_1px),linear-gradient(90deg,hsl(var(--foreground))_1px,transparent_1px)] [background-size:32px_32px]" /><div className="mx-auto max-w-7xl px-4"><PageBackLink to={language === "en" ? "/en" : "/"} label={language === "en" ? "Back" : "Înapoi"} title={language === "en" ? "Back to homepage" : "Înapoi la pagina principală"} /><div className="mt-8 grid gap-8 border-y border-foreground/15 py-7 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-end"><div><div className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.22em] text-brand"><span className="h-px w-8 bg-brand" />Avyron Insights</div><h1 className="mt-4 max-w-4xl text-balance font-serif text-5xl font-semibold leading-[0.98] tracking-[-0.045em] sm:text-6xl md:text-7xl">{language === "en" ? "Ideas for digital products that must work in the real world." : "Idei pentru produse digitale care trebuie să funcționeze în lumea reală."}</h1></div><div className="border-l border-foreground/15 pl-5"><p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{language === "en" ? "Editorial desk" : "Redacție digitală"}</p><p className="mt-3 text-sm leading-6 text-foreground/75">{language === "en" ? "Independent explanations about websites, SEO, AI, security and the decisions behind useful digital systems." : "Explicații independente despre website-uri, SEO, AI, securitate și deciziile din spatele sistemelor digitale utile."}</p></div></div><div data-testid="blog-filter-console" className="mt-6 grid gap-2 border-b border-border/70 pb-6 sm:grid-cols-[minmax(0,1fr)_13rem_auto]"><Label htmlFor="blog-search" className="sr-only">{language === "en" ? "Search articles" : "Caută în articole"}</Label><div className="relative"><Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input id="blog-search" value={query} onChange={(event) => setQuery(event.target.value)} className="h-11 rounded-xl border-border/70 bg-card/65 pl-10 text-[13px] shadow-none focus-visible:ring-1 sm:text-sm" placeholder={language === "en" ? "Search the journal…" : "Caută în jurnal…"} /></div><div className="relative"><SlidersHorizontal className="pointer-events-none absolute left-3 top-1/2 z-10 size-3.5 -translate-y-1/2 text-muted-foreground" /><Label htmlFor="blog-category-filter" className="sr-only">{language === "en" ? "Filter by category" : "Filtrează după categorie"}</Label><select id="blog-category-filter" value={category} onChange={(event) => setCategory(event.target.value)} className="h-11 w-full appearance-none rounded-xl border border-border/70 bg-card/65 pl-9 pr-8 text-sm text-foreground outline-none focus-visible:ring-1 focus-visible:ring-brand"><option value="all">{language === "en" ? "All topics" : "Toate subiectele"}</option>{categories.map((item) => <option key={item} value={item}>{categoryLabel(item, language)}</option>)}</select><span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground" aria-hidden>▾</span></div><div className="flex h-11 items-center justify-center rounded-xl border border-border/70 bg-card/45 px-4 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground" aria-live="polite">{filtered.length} {language === "en" ? "stories" : "articole"}</div></div></div></section>
-    <div className="mx-auto max-w-7xl space-y-16 px-4 py-10 md:py-14">{featured ? <section aria-labelledby="current-edition"><div className="mb-5 flex items-end justify-between gap-4 border-b border-foreground/15 pb-3"><div><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-brand">{language === "en" ? "Current selection" : "Selecția curentă"}</p><h2 id="current-edition" className="mt-1 font-serif text-3xl font-semibold">{language === "en" ? "Worth your attention" : "Merită atenția ta"}</h2></div><span className="hidden font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground sm:block">{language === "en" ? "Analysis · Guides · Signals" : "Analize · Ghiduri · Semnale"}</span></div><div className="grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(19rem,.75fr)]"><ArticleCard post={featured} language={language} variant="lead" />{highlights.length > 0 && <div className="grid content-start gap-5">{highlights.map((post) => <ArticleCard key={post.id} post={post} language={language} variant="compact" />)}</div>}</div></section> : <section className="py-16 text-center"><Search className="mx-auto size-8 text-muted-foreground" /><h2 className="mt-4 font-serif text-2xl font-semibold">{language === "en" ? "No matching articles" : "Nu am găsit articole"}</h2><Button variant="outline" className="mt-5 rounded-full" onClick={() => { setQuery(""); setCategory("all"); }}>{language === "en" ? "Reset filters" : "Resetează filtrele"}</Button></section>}
-      {rest.length > 0 && <section><div className="flex items-end justify-between gap-5 border-b border-foreground/15 pb-3"><div><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-brand">{language === "en" ? "From the archive" : "Din arhivă"}</p><h2 className="mt-1 font-serif text-3xl font-semibold md:text-4xl">{language === "en" ? "Recent field notes" : "Note recente de teren"}</h2></div><p className="hidden max-w-sm text-right text-xs leading-5 text-muted-foreground md:block">{language === "en" ? "Focused reading, with sources and practical context." : "Lecturi concentrate, cu surse și context practic."}</p></div><div className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">{rest.map((post) => <ArticleCard key={post.id} post={post} language={language} />)}</div></section>}
-      <section className="grid gap-6 rounded-[2rem] border border-border/70 bg-card/60 p-7 md:grid-cols-[1fr_auto] md:items-center md:p-10"><div><p className="flex items-center gap-2 text-sm font-semibold text-brand"><ShieldCheck className="size-4" />{language === "en" ? "Professional digital guidance" : "Consultanță digitală profesionistă"}</p><h2 className="mt-3 font-display text-3xl font-bold">{language === "en" ? "Need an answer for your project?" : "Ai nevoie de un răspuns pentru proiectul tău?"}</h2><p className="mt-3 max-w-3xl text-muted-foreground">{language === "en" ? "We recommend the appropriate first step: website, audit, application, maintenance or a smaller validation phase." : "Îți recomandăm primul pas potrivit: website, audit, aplicație, mentenanță sau o etapă mai mică de validare."}</p></div><Button asChild size="lg" className="rounded-full"><Link to={language === "en" ? "/en/services" : "/servicii"}>{language === "en" ? "Discuss a project" : "Discută un proiect"}<ExternalLink className="ml-2 size-4" /></Link></Button></section>
+  const en = language === "en";
+  const count = filtered.length;
+  return <main className="min-h-screen overflow-x-hidden bg-background">
+    <Nav />
+    <div className="mx-auto max-w-7xl px-4 pt-24 md:pt-28">
+      <div className="mb-4 flex justify-end"><PageBackLink to={en ? "/en" : "/"} label={en ? "Back" : "Înapoi"} title={en ? "Back to homepage" : "Înapoi la pagina principală"} /></div>
+      <BlogHero language={language} />
+      <div role="search" data-testid="blog-filter-console" className="mt-5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_14rem_auto]">
+        <Label htmlFor="blog-search" className="sr-only">{en ? "Search articles" : "Caută în articole"}</Label>
+        <div className="relative col-span-2 sm:col-span-1">
+          <Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input id="blog-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+            className="h-12 rounded-xl border-border/70 bg-card/65 pl-11 text-base shadow-none focus-visible:ring-2 sm:text-sm"
+            placeholder={en ? "Search articles…" : "Caută în articole…"} />
+        </div>
+        <div className="relative">
+          <SlidersHorizontal className="pointer-events-none absolute left-3 top-1/2 z-10 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Label htmlFor="blog-category-filter" className="sr-only">{en ? "Filter by category" : "Filtrează după categorie"}</Label>
+          <select id="blog-category-filter" value={category} onChange={(event) => setCategory(event.target.value)}
+            className="h-12 w-full appearance-none rounded-xl border border-border/70 bg-card pl-9 pr-7 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-brand">
+            <option value="all">{en ? "All topics" : "Toate subiectele"}</option>
+            {categories.map((item) => <option key={item} value={item}>{categoryLabel(item, language)}</option>)}
+          </select>
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground" aria-hidden>▾</span>
+        </div>
+        <p className="px-1 text-center text-xs tabular-nums text-muted-foreground md:px-4" aria-live="polite">
+          {count} {count === 1 ? (en ? "article" : "articol") : (en ? "articles" : "articole")}
+        </p>
+      </div>
+    </div>
+    <div className="mx-auto max-w-7xl space-y-14 px-4 py-8 md:py-10">{featured ? <section aria-labelledby="current-edition"><div className="mb-5 flex items-end justify-between gap-4 border-b border-foreground/15 pb-3"><div><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-brand">{en ? "AVYRON journal" : "Jurnalul AVYRON"}</p><h2 id="current-edition" className="mt-1 font-serif text-3xl font-semibold">{normalized || category !== "all" ? (en ? "Matching articles" : "Articole găsite") : (en ? "Latest articles" : "Cele mai noi articole")}</h2></div></div><div className="grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(19rem,.75fr)]"><ArticleCard post={featured} language={language} variant="lead" />{highlights.length > 0 && <div className="grid content-start gap-5">{highlights.map((post) => <ArticleCard key={post.id} post={post} language={language} variant="compact" />)}</div>}</div></section> : <section className="py-16 text-center"><Search className="mx-auto size-8 text-muted-foreground" /><h2 className="mt-4 font-serif text-2xl font-semibold">{language === "en" ? "No matching articles" : "Nu am găsit articole"}</h2><Button variant="outline" className="mt-5 rounded-full" onClick={() => { setQuery(""); setCategory("all"); }}>{language === "en" ? "Reset filters" : "Resetează filtrele"}</Button></section>}
+      {rest.length > 0 && <section><div className="flex items-end justify-between gap-5 border-b border-foreground/15 pb-3"><div><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-brand">{language === "en" ? "From the archive" : "Din arhivă"}</p><h2 className="mt-1 font-serif text-3xl font-semibold md:text-4xl">{language === "en" ? "More articles" : "Alte articole"}</h2></div></div><div className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">{rest.map((post) => <ArticleCard key={post.id} post={post} language={language} />)}</div></section>}
+      <section className="grid gap-6 rounded-[2rem] border border-border/70 bg-card/60 p-7 md:grid-cols-[1fr_auto] md:items-center md:p-10"><div><p className="flex items-center gap-2 text-sm font-semibold text-brand"><ShieldCheck className="size-4" />{language === "en" ? "AVYRON services" : "Servicii AVYRON"}</p><h2 className="mt-3 font-display text-3xl font-bold">{language === "en" ? "Planning a digital project?" : "Pregătești un proiect digital?"}</h2><p className="mt-3 max-w-3xl text-muted-foreground">{language === "en" ? "Explore what each service includes and tell us what you want to build." : "Vezi ce include fiecare serviciu și spune-ne ce vrei să construiești."}</p></div><Button asChild size="lg" className="rounded-full"><Link to={language === "en" ? "/en/services" : "/servicii"}>{language === "en" ? "Explore services" : "Vezi serviciile"}<ExternalLink className="ml-2 size-4" /></Link></Button></section>
     </div><Footer /></main>;
 };
 
