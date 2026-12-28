@@ -306,9 +306,14 @@ export default function IndustryDeviceShowcase({ domains, activeDomain, onDomain
             {activeStage === 2 && (
               <div className="scene-options scene-options--automation" role="group" aria-label={ro ? "Tip automatizare" : "Automation type"}>
                 {automationModes.map((item) => (
-                  <button type="button" key={item.key} aria-pressed={automationMode === item.key} onClick={() => setAutomationMode(item.key)}>
-                    <img src={`/images/landing-automation/${item.key}.webp`} alt="" width={360} height={150} decoding="async" />
-                    <span>{ro ? item.ro : item.en}</span>
+                  <button
+                    type="button"
+                    key={item.key}
+                    aria-label={ro ? item.ro : item.en}
+                    aria-pressed={automationMode === item.key}
+                    onClick={() => setAutomationMode(item.key)}
+                  >
+                    {item.label}
                   </button>
                 ))}
               </div>

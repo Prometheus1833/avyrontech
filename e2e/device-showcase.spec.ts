@@ -96,6 +96,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
       await expect(phone.getByRole("heading", { name: heading, exact: true })).toBeVisible();
       expect(await phone.locator(".phone-app-content").evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(2);
     }
+    const appButton = await showcase.locator(".scene-options button").first().boundingBox();
     await page.screenshot({ path: testInfo.outputPath("phone.png") });
 
     await showcase.getByRole("button", { name: /Automatizări$/ }).click();
@@ -117,8 +118,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
       ["AI Marketing Leads", "leads", "Aprobă mesajul propus"],
     ]) {
       const option = showcase.getByRole("button", { name: label, exact: true });
-      await expect.poll(() => option.locator("img").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
-      await showcase.getByRole("button", { name: label, exact: true }).click();
+      await expect(option).toHaveCSS("border-radius", "99px");
+      expect((await option.boundingBox())!.height).toBeLessThanOrEqual(appButton!.height + 1);
+      await option.click();
+      await expect(option).toHaveAttribute("aria-pressed", "true");
       await expect(tablet.locator("[data-screen-variant]")).toHaveAttribute("data-screen-variant", mode);
       await expect(tablet.getByText(content, { exact: true })).toBeVisible();
       expect(await tablet.locator(".tablet-workspace").evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(2);

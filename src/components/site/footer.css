@@ -19,7 +19,7 @@ html[data-footer-contact-visible] .public-contact-shortcut { visibility: hidden;
 .avy-footer-action { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 44px; padding: 6px 8px; border: 1px solid #ffffff33; border-radius: 999px; font: 650 12px/1.2 var(--font-display, system-ui); text-align: center; color: #fff; }
 .avy-footer-action svg { flex: none; }
 .avy-footer-whatsapp { background: linear-gradient(135deg, #116c4d, #086157); border-color: #7ceaba77; }
-.avy-footer-phone { background: #19394a; border-color: #9ae6f755; }
+.avy-footer-phone { padding-inline: 3px; white-space: nowrap; background: #19394a; border-color: #9ae6f755; }
 .avy-footer-phone svg { color: #b9f4ff; }
 .avy-footer-email { width: 44px; height: 44px; padding: 0; background: linear-gradient(135deg, #a92348, #7f1635); border-color: #ffb6c372; }
 .avy-footer-cta { grid-column: 1 / -1; grid-row: 2; background: linear-gradient(110deg, #6935a0, #512c7a); border-color: #d0b3fd87; }

@@ -67,7 +67,7 @@ export default function Footer({ children, registrationLabel }: { children?: Rea
               <MessageCircle size={15} aria-hidden="true" />WhatsApp
             </a>
             <a className="avy-footer-action avy-footer-phone" href="tel:+40734605055" onClick={() => track("phone")}>
-              <Phone size={15} aria-hidden="true" />{en ? "Call us" : "Sună-ne"}
+              <Phone size={15} aria-hidden="true" />{en ? "Call us" : "Apelează-ne"}
             </a>
             <a className="avy-footer-action avy-footer-email" href="mailto:contact@avyron.ro" aria-label={en ? "Email AVYRON" : "E-mail AVYRON"} onClick={() => track("email")}>
               <Mail size={17} aria-hidden="true" />

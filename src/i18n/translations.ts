@@ -20,7 +20,7 @@ export const translations = {
       title2: "care extind online activitatea",
       title3: "automatizând procesele.",
       subtitle:
-        "Construim site-uri pentru firme care primesc cereri de ofertă, magazine care vând online și aplicații pentru echipe cu procese repetitive. Poți explora proiectele livrate sau cere un exemplu pentru afacerea ta.",
+        "Proiectăm experiențe digitale rafinate, performante, scalabile și optimizate pentru conversie — gândite să transforme fiecare vizită într-o oportunitate reală.",
       ctaPrimary: "Solicită un demo",
       ctaSecondary: "Vezi exemple",
       ctaServices: "Servicii și exemple",
@@ -561,7 +561,7 @@ export const translations = {
       title2: "development",
       title3: "that brings customers.",
       subtitle:
-        "We build websites for businesses that need enquiries, online stores for retailers and custom apps for teams with repetitive work. Explore our client projects or request an example for your business.",
+        "We design refined, high-performance, scalable digital experiences optimized for conversion — built to turn every visit into a real opportunity.",
       ctaPrimary: "Request a demo",
       ctaSecondary: "See examples",
       ctaServices: "Services & examples",

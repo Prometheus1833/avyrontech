@@ -112,6 +112,7 @@ test.describe("public SEO routes", () => {
         name: "Soluții digitale care extind online activitatea automatizând procesele.",
       }),
     ).toBeVisible();
+    await expect(page.getByText("Proiectăm experiențe digitale rafinate, performante, scalabile și optimizate pentru conversie — gândite să transforme fiecare vizită într-o oportunitate reală.", { exact: true })).toBeVisible();
     await expect(page.getByText("Soluții digitale gândite pentru rezultate", { exact: true })).toBeVisible();
     await expect(page.getByText("Agenție web din Iași · proiecte în România și UE", { exact: true })).toHaveCount(0);
     const serviceList = page.getByTestId("service-list");
@@ -170,10 +171,9 @@ test.describe("public SEO routes", () => {
     await page.goto("/#exemple");
     const examples = page.locator("#exemple");
     const showcase = examples.getByTestId("industry-device-showcase");
-    await examples.scrollIntoViewIfNeeded();
-    await expect(showcase).toBeAttached();
+    // Prerender uses reduced motion. Wait for the interactive scene before scrolling.
+    await expect(showcase).toHaveAttribute("data-motion", "full");
     await showcase.scrollIntoViewIfNeeded();
-    await page.waitForLoadState("networkidle");
 
     await expect(page.getByRole("heading", { name: "Alege domeniul tău și vezi cum ar arăta." })).toHaveCount(1);
     await showcase.getByRole("button", { name: /Website$/ }).click();
@@ -203,6 +203,7 @@ test.describe("public SEO routes", () => {
     await page.goto("/en#exemple");
     const englishExamples = page.locator("#exemple");
     const englishShowcase = englishExamples.getByTestId("industry-device-showcase");
+    await expect(englishShowcase).toHaveAttribute("data-motion", "full");
     await englishShowcase.scrollIntoViewIfNeeded();
     await expect(page.getByRole("heading", { name: "Pick your industry and see how it would look." })).toHaveCount(1);
     await expect(englishShowcase.getByRole("button", { name: /Automations$/ })).toBeVisible();
@@ -210,6 +211,7 @@ test.describe("public SEO routes", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/#domenii");
     const mobileShowcase = page.getByTestId("industry-device-showcase");
+    await expect(mobileShowcase).toHaveAttribute("data-motion", "full");
     await expect(mobileShowcase).toBeInViewport();
     await mobileShowcase.getByRole("button", { name: /Automatizări$/ }).click();
     await expect(mobileShowcase).toHaveAttribute("data-active-stage", "tablet");
@@ -295,7 +297,7 @@ test.describe("public SEO routes", () => {
     await expect(footer.getByRole("link", { name: /ANPC/ })).toHaveAttribute("href", "https://reclamatiisal.anpc.ro/");
     await expect(footer.locator('img[src="/anpc-sal-pictograma.png"]')).toBeVisible();
     await expect(footer.getByRole("link", { name: "E-mail AVYRON", exact: true })).toHaveAttribute("href", "mailto:contact@avyron.ro");
-    await expect(footer.getByRole("link", { name: "Sună-ne", exact: true })).toHaveAttribute("href", "tel:+40734605055");
+    await expect(footer.getByRole("link", { name: "Apelează-ne", exact: true })).toHaveAttribute("href", "tel:+40734605055");
     await expect(footer.locator(".avy-footer-login")).toHaveAttribute("href", "/auth");
     await expect(footer.getByText("Instagram", { exact: true })).toHaveCount(0);
     await expect(footer.getByText("Facebook", { exact: true })).toHaveCount(0);
@@ -314,6 +316,12 @@ test.describe("public SEO routes", () => {
       await page.setViewportSize({ width, height: 844 });
       await page.goto("/");
       await showFooter(page);
+      const call = page.getByRole("link", { name: "Apelează-ne", exact: true });
+      expect(await call.evaluate((el) => {
+        const label = document.createRange();
+        label.selectNodeContents(el.lastChild!);
+        return label.getClientRects().length === 1 && el.scrollWidth <= el.clientWidth;
+      }), `Phone label must fit on one line at ${width}px`).toBe(true);
       const row = page.getByTestId("footer-legal-row");
       await row.scrollIntoViewIfNeeded();
       const actions = row.locator("a, button");
