@@ -547,6 +547,32 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
     expect(enHead).not.toContain("Web agency in Iași");
   });
 
+  it("ships an inert bilingual intro only on the two home documents", () => {
+    for (const path of PRERENDER_ROUTES) {
+      const html = read(path);
+      if (path !== "/" && path !== "/en") {
+        expect(html.includes("data-home-intro"), path).toBe(false);
+        continue;
+      }
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const entry = doc.querySelector<HTMLScriptElement>("script[data-home-intro]");
+      const frame = doc.querySelector<HTMLTemplateElement>("template[data-home-intro]")?.content;
+      expect(entry?.hasAttribute("defer")).toBe(true);
+      expect(doc.querySelector("head script[src]")).toBe(entry);
+      const mark = doc.querySelector('link[rel="preload"][as="image"][href*="avyron-mark-ai-"]');
+      expect(mark?.getAttribute("href")).toBe(frame?.querySelector("img")?.getAttribute("src"));
+      expect(mark?.getAttribute("media")).toContain("prefers-reduced-motion: no-preference");
+      expect(entry?.getAttribute("src")).toMatch(/^\/assets\/home-intro-[\w-]+\.js$/);
+      expect(frame?.querySelector("button")?.textContent?.trim()).toBe(path === "/" ? "Omite introducerea" : "Skip introduction");
+      for (const asset of [entry, frame?.querySelector("img")]) {
+        expect(existsSync(resolve(distDir, asset!.getAttribute("src")!.slice(1)))).toBe(true);
+      }
+      expect(doc.querySelector(".avy-home-intro")).toBeNull();
+      expect(doc.querySelector("#hero h1")).not.toBeNull();
+    }
+    expect(readFileSync(resolve(distDir, "_shell.html"), "utf8")).not.toContain("data-home-intro");
+  });
+
   it("keeps non-critical third-party and private UI code out of the homepage critical path", () => {
     const html = read("/");
     const h = head(html);

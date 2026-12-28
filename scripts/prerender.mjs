@@ -77,6 +77,27 @@ for (const [pattern, routes] of [
   for (const route of routes) routeStylesheets.set(route, `/assets/${stylesheets[0]}`);
 }
 
+// Keep the first frame independent of the React entry and compatible with
+// script-src 'self'. Emit only the canvas runtime, with a content-hashed URL.
+const homeMark = builtAssets.find(file => /^avyron-mark-ai-[\w-]+\.png$/.test(file));
+const introBuild = await build({
+  configFile: false,
+  root,
+  publicDir: false,
+  logLevel: "warn",
+  resolve: { alias: { "@": resolve(root, "src") } },
+  build: {
+    outDir: distDir,
+    emptyOutDir: false,
+    rollupOptions: {
+      input: resolve(root, "src/components/site/homeIntroEntry.ts"),
+      output: { format: "iife", entryFileNames: "assets/home-intro-[hash].js" },
+    },
+  },
+});
+const introScript = introBuild.output.find(chunk => chunk.type === "chunk" && chunk.isEntry);
+if (!homeMark || !introScript) throw new Error("Missing homepage intro assets");
+
 const outDir = resolve(root, "node_modules/.avyron-prerender");
 
 // 1. Bundle the app for Node (single React instance, CJS deps interop handled
@@ -204,7 +225,7 @@ const templateHead = window.document.head.innerHTML;
 const templateBody = window.document.body.innerHTML;
 
 // ------------------------------------------------------------- render loop
-const { mount, PRERENDER_ROUTES, STATUS_PAGES, WEBSITE_SUBSCRIPTION_PATH } = await import(
+const { mount, homeIntroMarkup, PRERENDER_ROUTES, STATUS_PAGES, WEBSITE_SUBSCRIPTION_PATH } = await import(
   pathToFileURL(resolve(outDir, "entry.mjs")).href
 );
 
@@ -229,6 +250,34 @@ async function renderRoute(route) {
     if (hasH1 && hasCanonical && deferredSettled && (hasLd || i > 20)) break;
   }
   await tick(120);
+
+  if (route === "/" || route === "/en") {
+    const intro = doc.createElement("template");
+    intro.setAttribute("data-home-intro", "");
+    intro.innerHTML = homeIntroMarkup(route === "/", "/assets/" + homeMark);
+    const entry = doc.createElement("script");
+    entry.setAttribute("data-home-intro", "");
+    entry.setAttribute("defer", "");
+    entry.setAttribute("fetchpriority", "high");
+    entry.src = "/" + introScript.fileName;
+    // WebKit can postpone an async script behind a pending app module.
+    // Order the deferred entry first while both downloads run in parallel.
+    const app = doc.head.querySelector('script[type="module"][src]');
+    if (!app) throw new Error("Missing homepage application entry");
+    // Give the original mark time to decode before the short reveal ends.
+    // The animation still runs independently of the image response.
+    const logo = doc.createElement("link");
+    logo.rel = "preload";
+    logo.setAttribute("as", "image");
+    logo.media = "(prefers-reduced-motion: no-preference) and (scripting: enabled)";
+    logo.setAttribute("fetchpriority", "high");
+    logo.href = "/assets/" + homeMark;
+    doc.head.insertBefore(logo, app);
+    doc.head.insertBefore(entry, app);
+    doc.body.prepend(intro);
+    // Keep the underlying static hero visible during startup and without JS.
+    container.querySelector(".avy-route-transition").style.animation = "none";
+  }
 
   const studioMain = container.querySelector("main[data-studio-section]");
   if (studioMain) {

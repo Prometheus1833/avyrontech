@@ -23,6 +23,7 @@ export default tseslint.config(
         allowConstantExport: true,
         allowExportNames: [
           "mount",
+          "homeIntroMarkup",
           "PRERENDER_ROUTES",
           "STATUS_PAGES",
           "mockups",
