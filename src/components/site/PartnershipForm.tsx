@@ -34,6 +34,7 @@ export default function PartnershipForm({ lang }: { lang: "ro" | "en" }) {
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState<ContactReceipt | null>(null);
   const sending = useRef(false);
+  const requestId = useRef<string>();
   const trap = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
@@ -41,7 +42,7 @@ export default function PartnershipForm({ lang }: { lang: "ro" | "en" }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (sending.current) return;
+    if (sending.current || paused || receipt) return;
     setError("");
     if (step === 1) {
       if (proposal.trim().length < 10) {
@@ -64,6 +65,8 @@ export default function PartnershipForm({ lang }: { lang: "ro" | "en" }) {
     setBusy(true);
     try {
       const body = new FormData();
+      requestId.current ??= crypto.randomUUID();
+      body.set("request_id", requestId.current);
       for (const [field, value] of Object.entries({
         name: name.trim(), email: email.trim(), business: sectors[Number(sector)][l],
         product: "avy-partner", description: routes[kind][l] + "\n\n" + proposal.trim(),
@@ -72,8 +75,10 @@ export default function PartnershipForm({ lang }: { lang: "ro" | "en" }) {
       const result = await publicFormRequest<ContactReceipt>(apiUrl("/api/contact/demo"), { method: "POST", body });
       if (isSavedContact(result.response, result.body)) {
         setReceipt(result.body);
-      } else if (result.response.status === 409) {
+      } else if (result.response.status === 409 && result.body.error === "partner_intake_paused") {
         setPaused(true);
+      } else if (result.body.error === "captcha_failed") {
+        setError(ro ? "Verificarea de securitate a expirat. Repetă verificarea și trimite din nou." : "The security check expired. Please verify again and resubmit.");
       } else if (result.response.status === 429) {
         setError(ro ? "Ai trimis mai multe cereri. Încearcă mai târziu." : "Several requests have been made. Try again later.");
       } else throw new Error("unconfirmed");
@@ -90,7 +95,7 @@ export default function PartnershipForm({ lang }: { lang: "ro" | "en" }) {
   return <section id="propunere" className="partner-form-section" aria-labelledby="partner-form-title">
     <div><p className="partner-kicker">Avy Partner</p>
       <h2 id="partner-form-title">{ro ? "Ce putem construi împreună?" : "What could we build together?"}</h2>
-      <p>{ro ? "Spune-ne ce ai în minte. Echipa AVYRON îți va răspunde pe e-mail pentru a discuta următorul pas." : "Tell us what you have in mind. The AVYRON team will reply by email to discuss the next step."}</p>
+      {!paused && !receipt && <p>{ro ? "Descrie proiectul și rolul pe care vrei să îl preluăm. Lasă-ne doar datele tale de contact. Vom discuta pe e-mail despre pașii următori." : "Describe the project and the part you want us to handle. Share only your own contact details. We’ll discuss next steps by email."}</p>}
     </div>
     {receipt ? <div className="partner-receipt" role="status"><Check aria-hidden />
       <h3 ref={heading} tabIndex={-1}>{ro ? "Propunerea ta a fost înregistrată." : "Your proposal has been recorded."}</h3>
@@ -108,12 +113,12 @@ export default function PartnershipForm({ lang }: { lang: "ro" | "en" }) {
           <option value="">{ro ? "Alege domeniul" : "Choose a field"}</option>
           {sectors.map((item, index) => <option key={item[0]} value={index}>{item[l]}</option>)}
         </select></label>
-        <label>{kind === 0 ? (ro ? "Ce serviciu ai vrea să recomanzi și cui?" : "Which service would you refer, and to whom?") : (ro ? "Ce problemă ai vrea să rezolvăm pentru clienții tăi?" : "What problem could we solve for your clients?")}
+        <label>{kind === 0 ? (ro ? "Ce serviciu recomanzi și pentru ce tip de afacere?" : "Which service would you recommend and for what type of business?") : (ro ? "Ce problemă ai vrea să rezolvăm pentru clienții tăi?" : "What problem could we solve for your clients?")}
           <textarea required minLength={10} maxLength={1500} rows={3} value={proposal} onChange={e => setProposal(e.target.value)} />
         </label>
       </> : <>
         <label>{ro ? "Nume" : "Name"}<input name="name" autoComplete="name" required minLength={2} maxLength={80} value={name} onChange={e => setName(e.target.value)} /></label>
-        <label>E-mail<input name="email" type="email" autoComplete="email" required maxLength={120} value={email} onChange={e => setEmail(e.target.value)} /></label>
+        <label>E-mail<input name="email" type="email" autoComplete="email" required pattern=".+@.+[.].+" maxLength={120} value={email} onChange={e => setEmail(e.target.value)} /></label>
         <input ref={trap} name="company_url" type="text" tabIndex={-1} hidden autoComplete="off" />
         <Turnstile lang={lang} onToken={setToken} resetKey={reset} action="contact-demo" size="compact" />
         <Link className="partner-privacy" to={ro ? "/gdpr" : "/en/privacy"}>{ro ? "Cum folosim datele tale" : "How we use your data"}</Link>

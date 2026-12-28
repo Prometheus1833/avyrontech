@@ -59,7 +59,9 @@ contactRouter.post("/api/contact/demo", async (c) => {
   const printService = product.startsWith("studio-print-") ? product.slice("studio-print-".length) : null;
   const partnership = product === "avy-partner";
   const logoDesign = product === "studio-quote-logo-design";
-  const stableRequest = logoDesign || printService !== null;
+  // Older partner pages omit request_id. New submissions can be retried
+  // after a lost response without creating a second proposal or notification.
+  const stableRequest = logoDesign || printService !== null || (partnership && form.has("request_id"));
   const requestTitle = enquiry?.ro.title ?? (logoDesign ? "Solicitare logo profesional AVYRON" : product === "compliance-audit" ? "Solicitare după auditul de conformitate" : partnership ? "Propunere de parteneriat AVY Partner" : printService !== null ? "Cerere de tipar AVY Studio" : studioQuote ? "Cerere de ofertă AVY Studio" : "Cerere exemplu gratuit");
   let configJson = clean(form.get("config"), 4000);
   const estimateRon = Number.parseInt(clean(form.get("estimate"), 12), 10);
@@ -120,7 +122,7 @@ contactRouter.post("/api/contact/demo", async (c) => {
     const requestId = form.get("request_id");
     if (files.length || website || typeof requestId !== "string" ||
         !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
-      return c.json({error:logoDesign ? "invalid_logo_request" : "invalid_print_request"},400);
+      return c.json({error: partnership ? "invalid_partner_request" : logoDesign ? "invalid_logo_request" : "invalid_print_request"},400);
     }
     if (printService !== null) {
       if (!isPrintEnquiryService(printService)) return c.json({error:"invalid_print_request"},400);
@@ -134,7 +136,7 @@ contactRouter.post("/api/contact/demo", async (c) => {
       configJson = "";
     }
     // Opaque stable reference for an exact retry. Never write the same inquiry or send its notification twice.
-    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([product, requestId, email.toLowerCase(), name, business, phone, lang, logoDesign ? description : JSON.parse(configJson)])));
+    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([product, requestId, email.toLowerCase(), name, business, phone, lang, printService === null ? description : JSON.parse(configJson)])));
     const hex = [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
     leadId = [hex.slice(0,8),hex.slice(8,12),"8"+hex.slice(13,16),"8"+hex.slice(17,20),hex.slice(20,32)].join("-");
   }
