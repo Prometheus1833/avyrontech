@@ -112,6 +112,7 @@ test.describe("public SEO routes", () => {
         name: "Soluții digitale care extind online activitatea automatizând procesele.",
       }),
     ).toBeVisible();
+    await expect(page.getByText("Proiectăm experiențe digitale rafinate, performante, scalabile și optimizate pentru conversie — gândite să transforme fiecare vizită într-o oportunitate reală.", { exact: true })).toBeVisible();
     await expect(page.getByText("Soluții digitale gândite pentru rezultate", { exact: true })).toBeVisible();
     await expect(page.getByText("Agenție web din Iași · proiecte în România și UE", { exact: true })).toHaveCount(0);
     const serviceList = page.getByTestId("service-list");
@@ -170,10 +171,9 @@ test.describe("public SEO routes", () => {
     await page.goto("/#exemple");
     const examples = page.locator("#exemple");
     const showcase = examples.getByTestId("industry-device-showcase");
-    await examples.scrollIntoViewIfNeeded();
-    await expect(showcase).toBeAttached();
+    // Prerender uses reduced motion. Wait for the interactive scene before scrolling.
+    await expect(showcase).toHaveAttribute("data-motion", "full");
     await showcase.scrollIntoViewIfNeeded();
-    await page.waitForLoadState("networkidle");
 
     await expect(page.getByRole("heading", { name: "Alege domeniul tău și vezi cum ar arăta." })).toHaveCount(1);
     await showcase.getByRole("button", { name: /Website$/ }).click();
@@ -203,6 +203,7 @@ test.describe("public SEO routes", () => {
     await page.goto("/en#exemple");
     const englishExamples = page.locator("#exemple");
     const englishShowcase = englishExamples.getByTestId("industry-device-showcase");
+    await expect(englishShowcase).toHaveAttribute("data-motion", "full");
     await englishShowcase.scrollIntoViewIfNeeded();
     await expect(page.getByRole("heading", { name: "Pick your industry and see how it would look." })).toHaveCount(1);
     await expect(englishShowcase.getByRole("button", { name: /Automations$/ })).toBeVisible();
@@ -210,6 +211,7 @@ test.describe("public SEO routes", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/#domenii");
     const mobileShowcase = page.getByTestId("industry-device-showcase");
+    await expect(mobileShowcase).toHaveAttribute("data-motion", "full");
     await expect(mobileShowcase).toBeInViewport();
     await mobileShowcase.getByRole("button", { name: /Automatizări$/ }).click();
     await expect(mobileShowcase).toHaveAttribute("data-active-stage", "tablet");
@@ -295,7 +297,7 @@ test.describe("public SEO routes", () => {
     await expect(footer.getByRole("link", { name: /ANPC/ })).toHaveAttribute("href", "https://reclamatiisal.anpc.ro/");
     await expect(footer.locator('img[src="/anpc-sal-pictograma.png"]')).toBeVisible();
     await expect(footer.getByRole("link", { name: "E-mail AVYRON", exact: true })).toHaveAttribute("href", "mailto:contact@avyron.ro");
-    await expect(footer.getByRole("link", { name: "Sună-ne", exact: true })).toHaveAttribute("href", "tel:+40734605055");
+    await expect(footer.getByRole("link", { name: "Apelează-ne", exact: true })).toHaveAttribute("href", "tel:+40734605055");
     await expect(footer.locator(".avy-footer-login")).toHaveAttribute("href", "/auth");
     await expect(footer.getByText("Instagram", { exact: true })).toHaveCount(0);
     await expect(footer.getByText("Facebook", { exact: true })).toHaveCount(0);
@@ -314,6 +316,12 @@ test.describe("public SEO routes", () => {
       await page.setViewportSize({ width, height: 844 });
       await page.goto("/");
       await showFooter(page);
+      const call = page.getByRole("link", { name: "Apelează-ne", exact: true });
+      expect(await call.evaluate((el) => {
+        const label = document.createRange();
+        label.selectNodeContents(el.lastChild!);
+        return label.getClientRects().length === 1 && el.scrollWidth <= el.clientWidth;
+      }), `Phone label must fit on one line at ${width}px`).toBe(true);
       const row = page.getByTestId("footer-legal-row");
       await row.scrollIntoViewIfNeeded();
       const actions = row.locator("a, button");
@@ -340,7 +348,7 @@ test.describe("public SEO routes", () => {
     await page.addInitScript(() => localStorage.setItem("avyron-cookie-consent-v2", JSON.stringify({
       necessary: true, analytics: false, marketing: false, savedAt: new Date().toISOString(), policyVersion: "2026-09-12",
     })));
-    for (const [path, primary] of [["/", null], ["/servicii", /Cere ofertă personalizată/], ["/servicii/website-prezentare-profesional", /Discutăm despre proiectul tău/], ["/cariere", /Trimite candidatura/], ["/termeni", null]] as const) {
+    for (const [path, primary] of [["/", null], ["/servicii", /Cere ofertă personalizată/], ["/servicii/website-prezentare-profesional", /Discutăm despre proiectul tău/], ["/cariere", null], ["/termeni", null]] as const) {
       await page.goto(path);
       const footer = await showFooter(page);
       const actions = footer.getByTestId("footer-contact-actions").locator("a");
@@ -364,12 +372,34 @@ test.describe("public SEO routes", () => {
         });
       }, {message:`${path}: SAL link must remain accessible`,timeout:8000}).toBe(true);
     }
-    await page.goto("/cariere");
-    await showFooter(page);
-    await page.locator("footer").getByRole("link", { name: /Trimite candidatura/ }).click();
-    await expect(page).toHaveURL(/#candidatura$/);
-    await expect(page.locator("#candidatura")).toBeInViewport();
   });
+
+  for (const [path, title, status, home, portfolio] of [
+    ["/cariere", "Cariere la AVYRON", "Momentan nu recrutăm", "/", "/portofoliu"],
+    ["/en/careers", "Careers at AVYRON", "We’re not hiring at the moment", "/en", "/en/portfolio"],
+  ]) {
+    test(`paused hiring and complete navigation on ${path}`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+      await expect(page.getByText(status, { exact: true })).toBeVisible();
+      await expect(page.locator('a[href="#candidatura"], a[href^="mailto:"][href*="subject="]')).toHaveCount(0);
+      await expect(page.locator(`section a[href="${portfolio}"]`)).toBeVisible();
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+      const footer = await showFooter(page);
+      const links = footer.locator(".avy-footer-pills a");
+      await expect(links).toHaveCount(12);
+      await expect(links.nth(10)).toHaveAttribute("href", home);
+      await expect(footer.locator(".avy-footer-cta")).toHaveCount(0);
+      for (const width of [320, 390, 1280]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.evaluate(() => document.fonts.ready);
+        const rows = await links.evaluateAll(items => items.map(item => item.offsetTop));
+        expect(new Set(rows).size).toBe(4);
+        expect(rows.filter(y => y === rows[11])).toHaveLength(3);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      }
+    });
+  }
 
   test("cookie preference switches stay correctly aligned on mobile", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -521,6 +551,33 @@ test.describe("public SEO routes", () => {
     await expect(page.locator('[data-blog-card="compact"]')).toHaveCount(2);
     expect(await page.locator('[data-blog-card="standard"]').count()).toBeGreaterThanOrEqual(3);
     await expect(page.getByTestId("blog-filter-console")).toBeVisible();
+  });
+
+  for (const [path, title, query, reset] of [
+    ["/blog", "Ghiduri pentru produse digitale", "rezervari directe", "Resetează filtrele"],
+    ["/en/blog", "Field guides to digital products", "direct booking enquiries", "Reset filters"],
+  ] as const) test(`blog guide and search work on mobile at ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.addInitScript(() => localStorage.setItem("avyron-cookie-consent-v2", JSON.stringify({
+      necessary: true, analytics: false, marketing: false, savedAt: new Date().toISOString(), policyVersion: "2026-09-12",
+    })));
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+    await expect(page.locator(".insights-guide")).toHaveAttribute("href", path + "/seo-2026-google-ai-search");
+    await expect(page.locator(".insights-guide")).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => page.locator(".insights-book").evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+    await page.getByTestId("page-back-link").first().click({ trial: true });
+    const search = page.locator("#blog-search");
+    await search.fill(query);
+    await expect(page.locator("[data-blog-card]")).toHaveCount(1);
+    await expect(page.locator("[data-blog-card] h2 a")).toHaveAttribute("href", path + "/site-pensiune-rezervari-directe-2026");
+    await page.locator("#blog-category-filter").selectOption("security");
+    await expect(page.locator("[data-blog-card]")).toHaveCount(0);
+    await page.getByRole("button", { name: reset }).click();
+    await expect(search).toHaveValue("");
+    await expect(page.locator("#blog-category-filter")).toHaveValue("all");
+    await expect(page.locator('[data-blog-card="lead"]')).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
   test("public service pages do not expose internal billing providers", async ({ page }) => {
@@ -716,6 +773,7 @@ test.describe("forms and authentication", () => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto("/auth");
     const fields = page.locator("#li-identifier, #li-pass");
+    await expect(fields.first()).toHaveAccessibleName("E-mail, nume de utilizator sau telefon");
     await expect(fields.first()).toBeInViewport();
     await expect(fields.last()).toBeInViewport();
     await expect(page.getByRole("button", { name: "Conectează-te", exact: true })).toBeInViewport({ ratio: 1 });
@@ -750,6 +808,10 @@ test.describe("forms and authentication", () => {
     await expect(page.locator("#rg-entity")).toBeVisible();
     await expect(page).toHaveURL(/\/auth\?tab=register$/);
     expect(await top()).toBeCloseTo(originalTop, 0);
+    await page.locator("#rg-entity").click();
+    await page.getByRole("option", { name: "Partener Avyron", exact: true }).click();
+    await expect(page.locator("#rg-entity")).toHaveText("Partener Avyron");
+    await expect(page.getByText(/Alege „Partener Avyron”/)).toBeVisible();
 
     await page.getByRole("button", { name: /^RO\b.*Schimbă limba/ }).click();
     await page.getByRole("option", { name: "en" }).click();

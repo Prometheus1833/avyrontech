@@ -34,18 +34,12 @@ const partners: Brand[] = [
     href: "https://inuz.ro/",
   },
   {
-    name: "GOTRONIC",
-    logo: "gotronic.svg",
-    tint: "#fae5cb",
-    href: "https://gotronic.ro/",
-  },
-  {
     name: "CLAR Lumânări",
     logo: "clarlumanari.webp",
     tint: "#f5e3cd",
     href: "https://clarlumanari.ro/",
   },
-  { name: "Cabana Perla Suceviței", tint: "#dce9df" },
+  { name: "Hostico", logo: "hostico.svg", tint: "#fae6e5" },
   {
     name: "TDG Resurse Umane",
     logo: "tdg.webp",
@@ -68,13 +62,11 @@ const technologies: Brand[] = [
   { name: "CSS", logo: "css.svg", tint: "#eee2f7" },
   { name: "Tailwind CSS", logo: "tailwind.svg", tint: "#d6f1f8" },
   { name: "Cloudflare", logo: "cloudflare.webp", tint: "#ffecd5" },
-  { name: "Hostico", logo: "hostico.svg", tint: "#fae6e5" },
   { name: "Three.js", logo: "three.svg", tint: "#dee5e9" },
   { name: "GSAP", logo: "gsap.svg", tint: "#e4f6d2" },
-  { name: "Poimandres", logo: "poimandres.webp", tint: "#e1e3e7" },
+  { name: "WebGL", tint: "#f5dce1" },
   { name: "React", logo: "react.svg", tint: "#d5edf7" },
   { name: "TypeScript", logo: "typescript.svg", tint: "#daeafb" },
-  { name: "Vite", logo: "vite.svg", tint: "#eae1fa" },
 ];
 
 function shuffled(brands: Brand[]) {

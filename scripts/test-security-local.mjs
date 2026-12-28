@@ -173,6 +173,7 @@ try {
     statements.push(
       `INSERT INTO user_roles(user_id,role) VALUES(${literal(id)},'user');`,
     );
+    statements.push(`INSERT INTO profiles(id,phone,updated_at) VALUES(${literal(id)},${id === "local-rotate" ? "'+40 700 000 003'" : "NULL"},${now});`);
     if (role === "admin")
       statements.push(
         `INSERT INTO user_roles(user_id,role) VALUES(${literal(id)},'admin');`,
@@ -320,7 +321,36 @@ try {
     a = await login("security-a@example.test", password, "customer"),
     b = await login("security-b@example.test");
   check("host-only session cookie", a.cookie.startsWith("__Host-sid="));
-  const rotation = await login("security-rotate@example.test");
+  const setPhone = (token, phone) => request("/api/profile", { method: "PUT", token, body: { phone } });
+  const signInByPhone = (identifier, options = {}) =>
+    request("/api/auth/login", { body: { identifier, password, ...options } });
+  const deniedPhone = async (label, identifier, options) => {
+    const response = await signInByPhone(identifier, options);
+    const data = await response.json();
+    check(label, response.status === 401 && data.error?.code === "invalid_credentials" &&
+      !data.access_token && !response.headers.has("set-cookie"));
+  };
+  check("customer can save a phone", (await setPhone(a.token, "0700 000 002")).status === 200);
+  const mobile = await signInByPhone("+40 (700) 000-002");
+  const signedIn = await mobile.json();
+  check("shared phone login opens only the customer account", mobile.status === 200 &&
+    signedIn.user?.id === "local-a" && signedIn.user.roles.join() === "user" &&
+    Boolean(signedIn.access_token && cookie(mobile)));
+  await deniedPhone("phone requires the correct password", "0040700000002", { password: "Incorrect-Synthetic-Password" });
+  check("phone login enforces staff portal boundary", (await signInByPhone("0700000002", { portal: "staff" })).status === 403);
+  check("another user cannot claim the same phone", (await setPhone(b.token, "0040 700 000 002")).status === 409);
+  check("customer cannot claim a staff number", (await setPhone(b.token, "0700000003")).status === 409);
+  check("invalid phone rejected", (await setPhone(b.token, "123")).status === 400);
+  sql("UPDATE profiles SET phone='+40700000002' WHERE id='local-b';");
+  await deniedPhone("shared legacy phone cannot select an arbitrary account", "0700 000 002");
+  check("removing a number disables phone login", (await setPhone(b.token, "")).status === 200 &&
+    (await setPhone(a.token, "")).status === 200);
+  await deniedPhone("removed phone denied", "+40700000002");
+  const staffLogin = await signInByPhone("0700 000 003", { portal: "staff" });
+  const staffData = await staffLogin.json();
+  const rotation = { token: staffData.access_token, mustChange: staffData.must_change_password };
+  check("staff phone login keeps forced rotation", staffLogin.status === 200 &&
+    staffData.user?.id === "local-rotate" && rotation.mustChange === true);
   const otherRotation = await login("security-rotate@example.test");
   const nextPassword = "Synthetic-Local-Replacement-2026!";
   const verifyPath = "/api/auth/change-password/verify";

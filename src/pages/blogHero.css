@@ -1,0 +1,59 @@
+@font-face {
+  font-family: "Insights Serif";
+  font-display: swap;
+  src: url("/fonts/logo-studio/dm-serif-display-latin-400-normal.woff") format("woff");
+}
+.insights-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 1.06fr 1fr;
+  align-items: center;
+  overflow: hidden;
+  border-radius: clamp(1.3rem, 3vw, 2.25rem);
+  background: radial-gradient(ellipse at 86% 30%, #0c264d, transparent 55%), linear-gradient(115deg,#070e23,#010615 60%);
+  color: #fff;
+}
+.insights-copy { padding: clamp(2.2rem,4vw,4rem) 0 clamp(2.2rem,4vw,4rem) clamp(2rem,4.4vw,4.5rem); }
+.insights-label {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  font: 600 .72rem/1.5 ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: .22em;
+  color: #8fdbff;
+}
+.insights-label::before { content: ""; width: 2rem; height: 1px; background: currentColor; }
+.insights-hero h1 {
+  margin: 1.2rem 0;
+  font-size: clamp(2.5rem,5.25vw,4.9rem);
+  font-weight: 700;
+  letter-spacing: -.052em;
+  line-height: 1.04;
+  text-wrap: balance;
+  color: white;
+}
+.insights-hero h1 span { display: block; font: 400 1.06em/1.02 "Insights Serif", Georgia, serif; color: #c2e6ff; letter-spacing: -.03em; }
+.insights-description { max-width: 46ch; font-size: clamp(.98rem,1.26vw,1.09rem); line-height: 1.6; color: #ced9ef; text-wrap: pretty; }
+.insights-guide { display: inline-flex; align-items: center; gap: .8rem; margin-top: 1.4rem; min-height: 2.85rem; padding: .65rem 1.3rem; border-radius: 2rem; font-size: .9rem; font-weight: 650; color: #07142b; background: #d3ecff; }
+.insights-guide:hover { background: white; }
+.insights-guide:focus-visible { outline: 3px solid #67e8f9; outline-offset: 4px; }
+.insights-book {
+  grid-area: 1 / 2;
+  mix-blend-mode: screen;
+  width: 100%;
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent),
+    linear-gradient(transparent, #000 15%, #000 79%, transparent);
+  mask-composite: intersect;
+}
+@media (max-width: 760px) {
+  .insights-hero { grid-template-columns: 1fr; text-align: center; }
+  .insights-copy { padding: 2rem 1.1rem 0; }
+  .insights-hero h1 { font-size: clamp(1.95rem,9vw,3.8rem); margin: .85rem 0; }
+  .insights-description { font-size: .94rem; margin-inline: auto; line-height: 1.5; text-wrap: balance; }
+  .insights-label { justify-content: center; font-size: .63rem; }
+  .insights-label::after { content: ""; width: 2rem; height: 1px; background: currentColor; }
+  .insights-guide { margin-top: 1.1rem; font-size: .85rem; }
+  .insights-book { grid-area: auto; width: min(94%, 23rem); justify-self: center; margin-block: -.35rem -.8rem; z-index: -1; }
+}

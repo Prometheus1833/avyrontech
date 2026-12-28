@@ -186,8 +186,8 @@ export const appModes: Array<{ key: AppMode; ro: string; en: string }> = [
   { key: "crm", ro: "CRM", en: "CRM" },
   { key: "platform", ro: "Platformă", en: "Platform" },
 ];
-export const automationModes: Array<{ key: AutomationMode; ro: string; en: string }> = [
-  { key: "social", ro: "Manager AI Social Media", en: "AI Social Media Manager" },
-  { key: "chat", ro: "Chatbot AI pentru site și WhatsApp", en: "Website and WhatsApp AI Chatbot" },
-  { key: "leads", ro: "AI Marketing Leads", en: "AI Marketing Leads" },
+export const automationModes: Array<{ key: AutomationMode; label: string; ro: string; en: string }> = [
+  { key: "social", label: "Social Media", ro: "Manager AI Social Media", en: "AI Social Media Manager" },
+  { key: "chat", label: "Chatbot", ro: "Chatbot AI pentru site și WhatsApp", en: "Website and WhatsApp AI Chatbot" },
+  { key: "leads", label: "Leads", ro: "AI Marketing Leads", en: "AI Marketing Leads" },
 ];

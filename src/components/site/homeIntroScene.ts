@@ -16,13 +16,18 @@ export function runHomeIntroScene(canvas: HTMLCanvasElement, profile: MotionProf
   if (!context) return;
   const interval = 1000 / (profile.targetFps || 24);
   const count = Math.max(32, Math.round(144 * profile.particleScale));
-  const particles = Array.from({ length: count }, (_, i) => ({
-    angle: i * 2.399963,
-    radius: 72 + ((i * 97) % 330),
-    depth: ((i * 139) % 650) - 225,
-    size: (i % 11 === 0 ? 1.7 : .8) + (i % 5) * .13,
-    color: palette[i % palette.length],
-  }));
+  // Store the starting orbit once. Each frame rotates the whole field with
+  // a single sine/cosine pair, including on the low-power canvas fallback.
+  const particles = Array.from({ length: count }, (_, i) => {
+    const radius = 72 + ((i * 97) % 330);
+    return {
+      x: Math.cos(i * 2.399963) * radius,
+      y: Math.sin(i * 2.399963) * radius,
+      depth: ((i * 139) % 650) - 225,
+      size: (i % 11 === 0 ? 1.7 : .8) + (i % 5) * .13,
+      color: palette[i % palette.length],
+    };
+  });
   const slices = enhanced ? 68 : 32;
   const paths = Array.from({ length: slices }, (_, i) => {
     const angle = i / slices * turn;
@@ -43,18 +48,22 @@ export function runHomeIntroScene(canvas: HTMLCanvasElement, profile: MotionProf
     // particle work and bitmap memory, including in landscape orientation.
     const pixels = profile.tier === "ultra" ? 3840 * 2160 : enhanced ? 2560 * 1440 : 1280 * 900;
     dpr = Math.min(devicePixelRatio || 1, profile.maxDpr, Math.sqrt(pixels / (width * height)));
-    canvas.width = Math.max(1, Math.floor(width * dpr));
-    canvas.height = Math.max(1, Math.floor(height * dpr));
+    const w = Math.max(1, Math.floor(width * dpr));
+    const h = Math.max(1, Math.floor(height * dpr));
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
     previous = -Infinity;
   };
   resize();
 
   const draw = (now: number) => {
-    const elapsed = now - start;
+    const elapsed = Math.max(0, now - start);
     if (elapsed >= duration || document.hidden) return;
     frame = requestAnimationFrame(draw);
     if (now - previous < interval - 1 || !width || !height) return;
-    previous = now;
+    // Carry fractional frames so a 45 fps profile does not collapse to
+    // 30 fps on a 60 Hz screen. Do not catch up after a long pause.
+    previous = now - previous >= interval * 2 ? now : previous + interval;
 
     const phase = Math.min(elapsed / duration, 1);
     const ease = 1 - (1 - phase) ** 3;
@@ -67,20 +76,24 @@ export function runHomeIntroScene(canvas: HTMLCanvasElement, profile: MotionProf
     const yawSin = Math.sin(angle);
     const yawCos = Math.cos(angle);
     const alpha = Math.min(1, phase * 7);
-    const project = (x: number, y: number, z: number) => {
-      const rotatedX = x * yawCos - z * yawSin;
-      const depth = z * yawCos + x * yawSin + camera;
-      const perspective = 520 / Math.max(220, 520 + depth);
-      return [centerX + rotatedX * perspective * scale, centerY + y * perspective * scale, perspective] as const;
+    // Reuse projected coordinates instead of allocating a tuple per point.
+    let x = 0, y = 0, perspective = 1;
+    const project = (worldX: number, worldY: number, z: number) => {
+      const rotatedX = worldX * yawCos - z * yawSin;
+      const depth = z * yawCos + worldX * yawSin + camera;
+      perspective = 520 / Math.max(220, 520 + depth);
+      x = centerX + rotatedX * perspective * scale;
+      y = centerY + worldY * perspective * scale;
     };
 
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
     context.clearRect(0, 0, width, height);
+    const orbitCos = Math.cos(ease * .27);
+    const orbitSin = Math.sin(ease * .27);
     for (const particle of particles) {
-      const orbit = particle.angle + ease * .27;
-      const [x, y, perspective] = project(
-        Math.cos(orbit) * particle.radius * spread,
-        Math.sin(orbit) * particle.radius * .88,
+      project(
+        (particle.x * orbitCos - particle.y * orbitSin) * spread,
+        (particle.y * orbitCos + particle.x * orbitSin) * .88,
         particle.depth - ease * 88,
       );
       context.globalAlpha = Math.min(.85, alpha * perspective * .57);
@@ -102,7 +115,7 @@ export function runHomeIntroScene(canvas: HTMLCanvasElement, profile: MotionProf
       const offset = Math.floor(orbit * slices / orbitCount);
       for (let i = 0; i <= revealed; i++) {
         const [cosine, sine] = paths[(i + offset) % slices];
-        const [x, y] = project(
+        project(
           cosine * radius,
           maintenance ? sine * radius * .26 + (orbit - orbitCount / 2) * 36 : sine * radius * tilt,
           sine * radius * .84 - orbit * 12,
@@ -116,7 +129,7 @@ export function runHomeIntroScene(canvas: HTMLCanvasElement, profile: MotionProf
       context.stroke();
       if (maintenance && revealed > 5) {
         const [cosine, sine] = paths[(revealed + offset) % slices];
-        const [x, y] = project(cosine * radius, sine * radius * .26 + (orbit - orbitCount / 2) * 36, sine * radius * .84 - orbit * 12);
+        project(cosine * radius, sine * radius * .26 + (orbit - orbitCount / 2) * 36, sine * radius * .84 - orbit * 12);
         context.globalAlpha = alpha * .8;
         context.fillStyle = palette[orbit % palette.length];
         context.beginPath();

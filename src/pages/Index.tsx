@@ -108,7 +108,7 @@ const Index = () => {
       <Deferred minHeight={520} forceReady={anchorDepth >= 7}><CTA /></Deferred>
       <Deferred minHeight={340} forceReady={anchorDepth >= 8}><LatestBlog /></Deferred>
       <Deferred minHeight={220} forceReady={anchorDepth >= 9}><HomepageQuickLinks /></Deferred>
-      <Deferred minHeight={320} forceReady={anchorDepth >= 10}><Socials /></Deferred>
+      <Deferred minHeight={168} forceReady={anchorDepth >= 10}><Socials /></Deferred>
       {/* Footerul trebuie să existe chiar și când vizitatorul sare direct la
           finalul paginii folosind bara de scroll. */}
       <Deferred minHeight={260} forceReady><Footer /></Deferred>

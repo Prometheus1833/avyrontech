@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/auth/providers", route => route.fulfill({ json: { data: [] } }));
 });
 
-for (const identifier of ["ana-studio", "ana@example.test"]) test(`customer login accepts ${identifier} and preserves the requested session setting`, async ({ page }) => {
+for (const identifier of ["ana-studio", "ana@example.test", "+40 700 000 002"]) test(`customer login accepts ${identifier} and preserves the requested session setting`, async ({ page }) => {
   let loginPayload: unknown;
   const user = { id: "customer", email: "ana@example.test", roles: ["user"], email_verified: 1 };
   await page.route("**/api/auth/me", route => route.fulfill({ json: { user, profile: {}, roles: user.roles } }));
@@ -18,7 +18,7 @@ for (const identifier of ["ana-studio", "ana@example.test"]) test(`customer logi
     return route.fulfill({ json: { access_token: "fixture-session", expires_in: 900, user } });
   });
   await page.goto("/auth");
-  await page.getByLabel("E-mail sau nume de utilizator").fill(identifier);
+  await page.getByLabel("E-mail, nume de utilizator sau telefon", { exact: true }).fill(identifier);
   const password = page.locator("#li-pass");
   await password.fill("FixturePassword123");
   await page.getByRole("button", { name: "Arată parola" }).click();
@@ -45,7 +45,7 @@ for (const role of ["staff", "admin"] as const) {
       return route.fulfill({ json: role === "admin" ? { mfa_required: true, challenge_token: "fixture-challenge" } : session });
     });
     await page.goto("/auth");
-    await page.getByLabel("E-mail sau nume de utilizator").fill(identifier);
+    await page.getByLabel("E-mail, nume de utilizator sau telefon", { exact: true }).fill(identifier);
     await page.locator("#li-pass").fill("FixturePassword123");
     await page.getByRole("button", { name: "Conectează-te", exact: true }).click();
     if (role === "admin") {
@@ -72,7 +72,7 @@ test("an unverified customer can resend confirmation and recover the same email"
       : route.fulfill({ json: { ok: true } });
   });
   await page.goto("/auth");
-  await page.getByLabel("E-mail sau nume de utilizator").fill("ana@example.test");
+  await page.getByLabel("E-mail, nume de utilizator sau telefon", { exact: true }).fill("ana@example.test");
   await page.locator("#li-pass").fill("FixturePassword123");
   await page.getByRole("button", { name: "Conectează-te", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("Confirmă adresa de e-mail");

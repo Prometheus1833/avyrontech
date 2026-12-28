@@ -249,6 +249,37 @@ async function setup(page: Page, portal = false, configured = false) {
     },
   };
 }
+test("staff can match a proposal reference and move it to the next partner stage", async ({ page }) => {
+  await setup(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  let stage = "new";
+  const id = "bb966dd5-2005-4db4-bc19-f4d235965dc4";
+  await page.route("**/api/collaborators/partner-intake**", async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === "PATCH") {
+      expect(url.pathname).toBe("/api/collaborators/partner-intake/" + id);
+      expect(request.postDataJSON()).toEqual({ from: "new", to: "contacted" });
+      stage = "contacted";
+      return route.fulfill({json:{ok:true}});
+    }
+    const row = { id, name:"Ana Test", business:"Marketing", email:"test@example.test", message:"Propose a joint project", language:"en", status:stage, lifecycle_stage:"new_lead", delivery_status:"failed", created_at:Date.now() };
+    return route.fulfill({json:{settings:{accepting:1,response_hours:48,revision:1}, rows:url.searchParams.get("stage") === stage ? [row] : [], totals:[{status:stage,total:1}], manage:true}});
+  });
+  await page.goto("/profil?tab=collaborators");
+  const pipeline = page.getByRole("region", { name: "Cereri Avy Partner" });
+  await expect(pipeline).toContainText(id + " · EN");
+  await expect(pipeline).toContainText("Notificare eșuată");
+  await pipeline.getByRole("combobox", { name: "Etapă" }).selectOption("contacted");
+  // The list refresh may announce its own loading status alongside the confirmation.
+  const confirmation = pipeline.getByRole("status").filter({ hasText: "Cerere mutată" });
+  await expect(confirmation).toHaveText("Cerere mutată în etapa „Contactate”.");
+  await pipeline.getByRole("button", { name: "Contactate · 1" }).click();
+  await expect(pipeline.getByRole("article")).toContainText(id);
+  await expect(pipeline.getByRole("combobox", { name: "Etapă" })).toHaveValue("contacted");
+  expect(await pipeline.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+});
+
 test("staff reviews Avy Partner requests and configures intake on mobile",async({page})=>{
  await setup(page);await page.setViewportSize({width:390,height:844});
  let accepting=true;

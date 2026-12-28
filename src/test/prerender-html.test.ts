@@ -12,6 +12,7 @@ import { BLOG_INDEX } from "@/data/blogIndex";
 import { BLOG_SLUGS } from "@/data/blogSlugs";
 import { SERVICE_DECISION_GUIDES } from "@/data/serviceDecisionGuides";
 import { TOOL_BASE, TOOL_SLUGS } from "@/features/produse/data/routes";
+import { PRODUCT_HUB_LOCALES } from "@/features/produse/data/productLocales";
 import { PRODUCT_SEARCH_COPY } from "@/features/produse/data/searchCopy";
 import { PORTFOLIO_PROJECTS } from "@/data/portfolioShowcase";
 import { SERVICE_ROUTES } from "@/data/serviceRoutes";
@@ -30,6 +31,18 @@ const head = (html: string) => html.split("</head>")[0];
 const attr = (html: string, re: RegExp) => html.match(re)?.[1];
 
 describe.skipIf(!hasBuild)("prerendered HTML", () => {
+  it("renders the editorial hero, matching guide and image before hydration", () => {
+    for (const path of ["/blog", "/en/blog"]) {
+      const html = read(path);
+      expect(head(html)).toContain('id="avyron-blog-hero"');
+      expect(html).toContain('id="insights-heading"');
+      expect(html).toContain(`href="${path}/seo-2026-google-ai-search"`);
+      expect(html).toContain('class="insights-book"');
+      expect(html).toContain('id="blog-search"');
+      expect(read(path + "/seo-2026-google-ai-search")).not.toContain('id="insights-heading"');
+    }
+  });
+
   it("keeps the dependency-light Worker slug registry aligned with source articles", () => {
     expect([...BLOG_SLUGS]).toEqual(BLOG_INDEX.map((post) => post.slug));
   });
@@ -160,6 +173,34 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
       }
     }
     expect([...dates.keys()].some((url) => url?.includes("?request="))).toBe(false);
+  });
+
+  it("only preloads the entry modules and CSS needed for each initial route", () => {
+    const verify = (path: string, modules: string[], catalogue = false) => {
+      const doc = new DOMParser().parseFromString(read(path), "text/html");
+      const entry = doc.querySelector<HTMLElement>(".avy-route-transition[data-initial-route]");
+      expect(entry?.dataset.initialRoute, path).toBe(modules[0]);
+      if (entry) expect(entry.style.animation, path).toBe("none");
+      const preload = [...doc.querySelectorAll('head link[rel="modulepreload"]')]
+        .map((link) => link.getAttribute("href") || "")
+        .filter((href) => /\/(ServicePage|GrowthServicePage|ServiceCinematicIntro|ProduseApp|Home|InternationalHome)-/.test(href));
+      expect(preload.map((href) => href.split("/").pop()?.split("-")[0]), path).toEqual(modules);
+      const styles = [...doc.querySelectorAll('head link[rel="stylesheet"][href^="/assets/produse-"]')];
+      expect(styles, path).toHaveLength(catalogue ? 1 : 0);
+      for (const asset of [...preload, ...styles.map((link) => link.getAttribute("href")!)]) {
+        expect(existsSync(resolve(distDir, asset.slice(1))), path).toBe(true);
+      }
+    };
+    for (const key of ["website", "socialIdentity", "onlineStore", "apps", "automationAi", "seoAi", "digitalMarketing"] as const) {
+      const growth = key === "seoAi" || key === "digitalMarketing";
+      for (const path of Object.values(SERVICE_ROUTES[key])) {
+        verify(path, [growth ? "GrowthServicePage" : "ServicePage", "ServiceCinematicIntro"]);
+      }
+    }
+    for (const { code, path } of PRODUCT_HUB_LOCALES) {
+      verify(path, code === "ro" || code === "en" ? ["ProduseApp", "Home"] : ["InternationalHome"], true);
+    }
+    for (const path of ["/", "/en", "/servicii", "/portofoliu", "/produse/logo"]) verify(path, []);
   });
 
   it("ships the service styles with the initial HTML where its layout depends on them", () => {
@@ -516,6 +557,32 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
     expect(enHead).toContain('property="og:description" content="Explore business websites, online stores');
     expect(roHead).not.toContain("Agenție web din Iași");
     expect(enHead).not.toContain("Web agency in Iași");
+  });
+
+  it("ships an inert bilingual intro only on the two home documents", () => {
+    for (const path of PRERENDER_ROUTES) {
+      const html = read(path);
+      if (path !== "/" && path !== "/en") {
+        expect(html.includes("data-home-intro"), path).toBe(false);
+        continue;
+      }
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const entry = doc.querySelector<HTMLScriptElement>("script[data-home-intro]");
+      const frame = doc.querySelector<HTMLTemplateElement>("template[data-home-intro]")?.content;
+      expect(entry?.hasAttribute("defer")).toBe(true);
+      expect(doc.querySelector("head script[src]")).toBe(entry);
+      const mark = doc.querySelector('link[rel="preload"][as="image"][href*="avyron-mark-ai-"]');
+      expect(mark?.getAttribute("href")).toBe(frame?.querySelector("img")?.getAttribute("src"));
+      expect(mark?.getAttribute("media")).toContain("prefers-reduced-motion: no-preference");
+      expect(entry?.getAttribute("src")).toMatch(/^\/assets\/home-intro-[\w-]+\.js$/);
+      expect(frame?.querySelector("button")?.textContent?.trim()).toBe(path === "/" ? "Omite introducerea" : "Skip introduction");
+      for (const asset of [entry, frame?.querySelector("img")]) {
+        expect(existsSync(resolve(distDir, asset!.getAttribute("src")!.slice(1)))).toBe(true);
+      }
+      expect(doc.querySelector(".avy-home-intro")).toBeNull();
+      expect(doc.querySelector("#hero h1")).not.toBeNull();
+    }
+    expect(readFileSync(resolve(distDir, "_shell.html"), "utf8")).not.toContain("data-home-intro");
   });
 
   it("keeps non-critical third-party and private UI code out of the homepage critical path", () => {

@@ -31,7 +31,7 @@ import { surveyPublic } from "./surveys/public";
 //
 // Routes:
 //   POST /api/auth/signup       { email, password, displayName? }
-//   POST /api/auth/login        { email, password }
+//   POST /api/auth/login        { identifier, password }
 //   POST /api/auth/logout
 //   GET  /api/auth/me
 //   POST /api/auth/refresh
@@ -51,7 +51,7 @@ import { checkRateLimit,clientIp,hashKey,verifyTurnstile } from "./antispam";
 import { isPublicApiCacheable, publicApiCacheRequest } from "./apiCache";
 import { API_VERSION,apiDiscovery,isApiHostname,isApiSurfaceRequest,normalizeVersionedApiRequest,openApiDocument } from "./apiGateway";
 import { hasCapability,isReservedPlatformEmail,platformRoleForUser } from "./authorization";
-import { forcedPasswordAllowedPath,mfaAuthEnabled,normalizeLoginPhone,normalizeUsername,sessionLifetimeSeconds,turnstileAuthEnabled,uniqueStaffPhoneMatch } from "./authPolicy";
+import { forcedPasswordAllowedPath,mfaAuthEnabled,normalizeLoginPhone,normalizeUsername,sessionLifetimeSeconds,turnstileAuthEnabled,loginPhoneMatch } from "./authPolicy";
 import { cleanupDocumentExports,documentCenterRouter } from "./documentCenter";
 import { domainRouter } from "./domain";
 import { engineRouter,runDueEngineDiscovery } from "./engine";
@@ -554,28 +554,27 @@ app.post("/api/auth/login", async (c) => {
   const identifier = String(body.identifier || body.email || "").trim().toLowerCase();
   const password = String(body.password || "");
   const remember = body.remember === true;
-  const loginEmailKey = await hashKey(identifier);
+  // Different spellings of a phone number share one attempt budget.
+  const phone = normalizeLoginPhone(identifier);
+  const loginKey = await hashKey(phone ?? identifier);
   const loginRate = await checkRateLimit(c.env.DB, [
     { key: `login:ip:${await hashKey(clientIp(c.req.raw))}:15m`, limit: 20, windowSec: 900 },
-    { key: `login:mail:${loginEmailKey}:15m`, limit: 8, windowSec: 900 },
-  ], { limiter: c.env.PUBLIC_API_RATE_LIMITER, key: `login:${loginEmailKey}` });
+    { key: `login:mail:${loginKey}:15m`, limit: 8, windowSec: 900 },
+  ], { limiter: c.env.PUBLIC_API_RATE_LIMITER, key: `login:${loginKey}` });
   if (!loginRate.ok) return c.json({ error: { code: "rate_limited", message: "Prea multe încercări" } }, 429, { "Retry-After": String(loginRate.retryAfter) });
-  let row = await c.env.DB.prepare(
-    "SELECT id,password_hash,disabled_at,email_verified,must_change_password FROM users WHERE lower(email)=? OR lower(username)=? LIMIT 1",
-  ).bind(identifier, identifier).first<{ id: string; password_hash: string; disabled_at: number | null; email_verified: number; must_change_password: number }>();
-  if (!row) {
-    const phone = normalizeLoginPhone(identifier);
-    if (phone) {
-      const { results } = await c.env.DB.prepare(
-        `SELECT u.id,u.password_hash,u.disabled_at,u.email_verified,u.must_change_password,p.phone
-           FROM users u JOIN profiles p ON p.id=u.id
-          WHERE p.phone IS NOT NULL AND EXISTS
-            (SELECT 1 FROM user_roles r WHERE r.user_id=u.id AND r.role IN ('staff','admin'))`,
-      ).all<{ id: string; password_hash: string; disabled_at: number | null; email_verified: number; must_change_password: number; phone: string }>();
-      // Ambiguous phone numbers never authenticate either account.
-      row = uniqueStaffPhoneMatch(results, phone);
-    }
-  }
+  const match = phone ? loginPhoneMatch(phone) : null;
+  // A shared legacy number or a conflicting numeric username must not select
+  // an arbitrary account. UNION collapses two identifiers of the same user.
+  const identity = match
+    ? `id = (SELECT min(id) FROM (
+         SELECT id FROM users WHERE lower(username)=?
+         UNION SELECT id FROM profiles WHERE ${match.sql}
+       ) HAVING count(*)=1)`
+    : "lower(email)=? OR lower(username)=?";
+  const row = await c.env.DB.prepare(
+    `SELECT id,password_hash,disabled_at,email_verified,must_change_password FROM users WHERE ${identity} LIMIT 1`,
+  ).bind(identifier, ...(match ? match.numbers : [identifier]))
+    .first<{ id: string; password_hash: string; disabled_at: number | null; email_verified: number; must_change_password: number }>();
   if (!row) {
     await hashPassword(password); // Keep missing-user timing close to a real password check.
     await recordSecurityEvent(c, null, "auth.login", "denied", "warning", { reason: "invalid_credentials" });
@@ -1231,20 +1230,22 @@ app.put("/api/profile", requireAuth, async (c) => {
   if (values.language && !["ro", "en"].includes(values.language)) return c.json({ error: { code: "invalid_language" } }, 400);
   if (values.theme && !["light", "dark", "system"].includes(values.theme)) return c.json({ error: { code: "invalid_theme" } }, 400);
   const userId = c.get("userId");
-  if (values.phone) {
-    const accountRoles = await rolesFor(c.env.DB, userId);
-    if (accountRoles.includes("staff") || accountRoles.includes("admin")) {
-      const phone = normalizeLoginPhone(values.phone);
-      if (!phone) return c.json({ error: { code: "invalid_phone", message: "Introdu un număr de telefon valid." } }, 400);
-      const { results } = await c.env.DB.prepare(
-        `SELECT p.id,p.phone FROM profiles p WHERE p.id <> ? AND p.phone IS NOT NULL
-          AND EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id=p.id AND r.role IN ('staff','admin'))`,
-      ).bind(userId).all<{ id: string; phone: string }>();
-      if (results.some((candidate) => normalizeLoginPhone(candidate.phone) === phone)) return c.json({ error: { code: "phone_taken", message: "Acest telefon aparține deja unui cont staff." } }, 409);
-    }
+  const phone = normalizeLoginPhone(values.phone);
+  if (values.phone && (!phone || String(body.phone).trim().length > profileLimits.phone)) {
+    return c.json({ error: { code: "invalid_phone", message: values.language === "en"
+      ? "Enter a valid phone number." : "Introdu un număr de telefon valid." } }, 400);
   }
-  await c.env.DB.prepare(`UPDATE profiles SET ${patch.map(([field]) => `${field} = ?`).join(", ")}, updated_at = ? WHERE id = ?`)
-    .bind(...patch.map(([, value]) => value || null), now(), userId).run();
+  // Check and write in the same statement so concurrent edits cannot claim
+  // the same number. Clearing a number always remains possible.
+  const match = phone ? loginPhoneMatch(phone) : null;
+  const guard = match ? ` AND NOT EXISTS (SELECT 1 FROM profiles WHERE id <> ? AND ${match.sql})` : "";
+  const updated = await c.env.DB.prepare(
+    `UPDATE profiles SET ${patch.map(([field]) => `${field} = ?`).join(", ")}, updated_at = ? WHERE id = ?${guard}`,
+  ).bind(...patch.map(([, value]) => value || null), now(), userId, ...(match ? [userId, ...match.numbers] : [])).run();
+  if (match && !updated.meta.changes) {
+    return c.json({ error: { code: "phone_taken", message: values.language === "en"
+      ? "This number is unavailable. Use another number." : "Acest număr nu este disponibil. Folosește alt număr." } }, 409);
+  }
   if (values.display_name !== undefined) await c.env.DB.prepare("UPDATE users SET display_name = ?, updated_at = ? WHERE id = ?")
     .bind(values.display_name || null, now(), userId).run();
   const profile = await c.env.DB.prepare(`SELECT ${PROFILE_SELECT} FROM profiles WHERE id = ?`).bind(userId).first();
