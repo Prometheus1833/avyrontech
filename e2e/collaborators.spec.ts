@@ -271,7 +271,9 @@ test("staff can match a proposal reference and move it to the next partner stage
   await expect(pipeline).toContainText(id + " · EN");
   await expect(pipeline).toContainText("Notificare eșuată");
   await pipeline.getByRole("combobox", { name: "Etapă" }).selectOption("contacted");
-  await expect(pipeline.getByRole("status")).toContainText("Cerere mutată");
+  // The list refresh may announce its own loading status alongside the confirmation.
+  const confirmation = pipeline.getByRole("status").filter({ hasText: "Cerere mutată" });
+  await expect(confirmation).toHaveText("Cerere mutată în etapa „Contactate”.");
   await pipeline.getByRole("button", { name: "Contactate · 1" }).click();
   await expect(pipeline.getByRole("article")).toContainText(id);
   await expect(pipeline.getByRole("combobox", { name: "Etapă" })).toHaveValue("contacted");
