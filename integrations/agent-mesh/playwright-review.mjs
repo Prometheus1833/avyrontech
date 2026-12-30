@@ -22,7 +22,7 @@ export async function reviewPreview({ executor, token, project, html, css = new 
   }
   const styles = new Map(css);
   const reference = previewReference(project, html, styles);
-  const job = executor.claim(token);
+  const job = await executor.claim(token);
   if (!job) return null;
   const { id, lease } = job;
   if (
@@ -31,7 +31,7 @@ export async function reviewPreview({ executor, token, project, html, css = new 
     job.agent !== 'ai-prod-content' ||
     job.brief !== reference
   ) {
-    executor.requestApproval(token, id, lease);
+    await executor.requestApproval(token, id, lease);
     throw Error('review_scope_mismatch');
   }
   let browser;
@@ -39,7 +39,7 @@ export async function reviewPreview({ executor, token, project, html, css = new 
     browser = await chromium.launch({ headless: true });
     const results = [];
     for (const viewport of viewports) {
-      executor.progress(token, id, lease, results.length ? 60 : 10);
+      await executor.progress(token, id, lease, results.length ? 60 : 10);
       const context = await browser.newContext({
         viewport,
         javaScriptEnabled: false,
@@ -91,7 +91,7 @@ export async function reviewPreview({ executor, token, project, html, css = new 
   } catch (error) {
     // A revoked or expired lease can no longer be updated.
     try {
-      executor.reportError(token, id, lease);
+      await executor.reportError(token, id, lease);
     } catch {
       /* retain the initial error */
     }

@@ -7,6 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
 import { openBridge } from './bridge.mjs';
+import { checkAndroid, guardedExecutor, runHost } from './host.mjs';
+import { accessPolicy, listenLocal, remoteExecutor } from './transport.mjs';
 import { inventory } from './inventory.mjs';
 
 const project = 'aip_avyron_web';
@@ -352,4 +354,184 @@ test('withdrawn skill cannot be used with an old approval or lease', (t) => {
   admin.control(project, id, 'cancel');
   assert.equal(x.claim(token), null);
   assert.equal(admin.calendar({ state: 'suspended' }).length, 1);
+});
+
+test('USB loss invalidates a lease, clears heartbeat and requires a fresh approval', async (t) => {
+  const { admin, x, register, task } = lab(t);
+  const token = register();
+  let present = true;
+  const guarded = guardedExecutor(x, () => {
+    if (!present) throw Error('private device serial');
+    return { freeBytes: free, ramFree: free };
+  });
+  const taskId = task();
+  const job = await guarded.claim(token);
+  assert.equal(job.id, taskId);
+  present = false;
+  await assert.rejects(guarded.complete(token, job.id, job.lease, 'discard'), /host_unavailable/);
+  assert.equal(admin.devices(project)[0].seen, null);
+  assert.equal(admin.calendar()[0].state, 'suspended');
+  assert.throws(() => x.claim(token), /heartbeat_required/);
+  present = true;
+  assert.equal(await guarded.claim(token), null);
+  assert.throws(() => x.complete(token, job.id, job.lease, 'discard'), /invalid_lease/);
+  admin.control(project, job.id, 'resume');
+  assert.equal(await guarded.claim(token), null);
+  admin.control(project, job.id, 'approve');
+  assert.notEqual((await guarded.claim(token)).lease, job.lease);
+});
+
+test('USB checks only accept locally registered and authorized physical transports', () => {
+  const adb = join(tmpdir(), process.platform === 'win32' ? 'adb.exe' : 'adb');
+  const policy = { adb, serials: ['TEST01', 'TEST02'] };
+  const calls = [];
+  const rows = 'TEST01 device usb:1-1 transport_id:5\nTEST02 device usb:1-2 transport_id:8';
+  const simulate = (raw) => (binary, args) => {
+    assert.equal(binary, adb);
+    assert.deepEqual(args.slice(0, 4), ['-H', '127.0.0.1', '-P', '5037']);
+    const cmd = args.slice(4);
+    calls.push(cmd);
+    if (cmd[0] === 'devices') return 'List of devices attached\n' + raw;
+    if (cmd[0] === '-d') throw Error('no single USB device');
+    if (cmd[2] === 'get-serialno') return cmd[1] === '5' ? 'TEST01' : 'TEST02';
+    if (cmd[2] === 'get-state') return 'device';
+    throw Error('unexpected command');
+  };
+  assert.deepEqual(checkAndroid(policy, simulate(rows)), { ready: 2 });
+  assert.equal(calls.length, 5);
+  for (const listing of [
+    '',
+    rows.replace('device', 'offline'),
+    rows.replace('device', 'unauthorized'),
+    rows.replace('usb:1-1', ''),
+    rows.replace('TEST02', 'TEST01'),
+    rows.replace('id:5', 'id:8'),
+    rows.replace('id:8', 'id:5x'),
+    rows.replace('TEST01', '192.0.2.1:5555'),
+  ]) {
+    assert.throws(() => checkAndroid(policy, simulate(listing)), /^Error: usb_unavailable$/);
+  }
+  assert.throws(
+    () => checkAndroid({ ...policy, serials: ['TEST01', 'TEST01'] }, simulate(rows)),
+    /invalid_usb_policy/,
+  );
+});
+
+test('loopback transport restricts the executor, checks Access and respects revocation', async (t) => {
+  const { admin, x, register, task } = lab(t);
+  const token = register();
+  const fingerprint = createHash('sha256').update(token).digest('hex');
+  const auth = accessPolicy('test', 'a'.repeat(64), fingerprint);
+  await assert.rejects(auth('not-a-jwt', fingerprint));
+  await assert.rejects(auth('not-a-jwt', 'invalid'), /rejected/);
+  await assert.rejects(listenLocal({ executor: x }), /rejected/);
+  assert.throws(() => remoteExecutor({ origin: 'http://example.invalid' }), /rejected/);
+  const server = await listenLocal({
+    enabled: true,
+    executor: x,
+    authorize: async (a, b) => a === 'test-only' && b === fingerprint,
+  });
+  t.after(() => server.close());
+  assert.equal(server.address().address, '127.0.0.1');
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const originalFetch = globalThis.fetch;
+  function post(operation, args = [], assertion = 'test-only', bearer = token) {
+    return originalFetch(origin + '/v1/executor', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: 'Bearer ' + bearer,
+        'cf-access-jwt-assertion': assertion,
+      },
+      body: JSON.stringify({ operation, args }),
+    });
+  }
+  for (const attempt of [
+    ['provision'],
+    ['constructor'],
+    ['__proto__'],
+    ['schedule'],
+    ['claim', [], 'wrong'],
+    ['claim', [], 'test-only', 'z'.repeat(43)],
+    ['heartbeat', [free, { serial: 'private' }]],
+    ['claim', ['extra']],
+  ]) {
+    const res = await post(...attempt);
+    assert.equal(res.status, 403);
+    assert.equal(await res.text(), '{"error":"rejected"}');
+  }
+  // Replace the Access edge in the test only. The client must send each request to the pinned origin.
+  t.mock.method(globalThis, 'fetch', (url, init) => {
+    assert.equal(url, 'https://test.invalid/v1/executor');
+    assert.equal(init.redirect, 'error');
+    assert.equal(init.headers['CF-Access-Client-Id'], 'fixture');
+    assert.equal(init.headers['CF-Access-Client-Secret'], 'test');
+    return originalFetch(origin + '/v1/executor', {
+      ...init,
+      headers: { ...init.headers, 'cf-access-jwt-assertion': 'test-only' },
+    });
+  });
+  const remote = remoteExecutor({
+    origin: 'https://test.invalid',
+    clientId: 'fixture',
+    clientSecret: 'test',
+  });
+  const taskId = task();
+  const gated = guardedExecutor(remote, () => ({ freeBytes: free, ramFree: free }));
+  const job = await gated.claim(token);
+  assert.equal(job.id, taskId);
+  await gated.progress(token, job.id, job.lease, 40);
+  const result = await gated.complete(token, job.id, job.lease, 'internal review');
+  assert.equal(admin.material(project, result).task, taskId);
+  assert.equal(await gated.complete(token, job.id, job.lease, 'internal review'), result);
+  admin.emergency(true);
+  await assert.rejects(gated.claim(token), /bridge_rejected/);
+  admin.emergency(false);
+  admin.revoke(grant.device);
+  await assert.rejects(gated.claim(token), /bridge_rejected/);
+});
+
+test(
+  'Mac foreground session updates local resources and stops on a missing workspace',
+  { skip: process.platform !== 'darwin' },
+  async (t) => {
+    const { admin, x, register } = lab(t);
+    const token = register();
+    const opts = { executor: x, token, policy: { workspace: dir } };
+    await runHost(opts);
+    assert.ok(admin.devices(project)[0].ram_free > 0);
+    await assert.rejects(runHost({ ...opts, cycles: 0 }), /invalid_duration/);
+    await assert.rejects(
+      runHost({ ...opts, policy: { workspace: join(dir, 'absent') } }),
+      /host_unavailable/,
+    );
+    assert.equal(admin.devices(project)[0].seen, null);
+  },
+);
+
+test('Access verifies the signature, application, expiry and local grant with a fixture JWKS', async (t) => {
+  const { generateKeyPair, SignJWT, exportJWK } = await import('jose');
+  const { privateKey, publicKey } = await generateKeyPair('RS256');
+  const key = { ...(await exportJWK(publicKey)), kid: 'fixture', alg: 'RS256' };
+  const issuer = 'https://test.cloudflareaccess.com';
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    assert.equal(String(url), issuer + '/cdn-cgi/access/certs');
+    return Response.json({ keys: [key] });
+  });
+  const audience = 'a'.repeat(64);
+  const grantHash = 'b'.repeat(64);
+  const authorize = accessPolicy('test', audience, grantHash);
+  const issue = (aud, expiry) =>
+    new SignJWT({ type: 'app' })
+      .setProtectedHeader({ alg: 'RS256', kid: 'fixture' })
+      .setIssuer(issuer)
+      .setAudience([aud])
+      .setIssuedAt()
+      .setExpirationTime(expiry)
+      .sign(privateKey);
+  const assertion = await issue(audience, '1m');
+  assert.equal(await authorize(assertion, grantHash), true);
+  await assert.rejects(authorize(assertion, 'c'.repeat(64)));
+  await assert.rejects(authorize(await issue('other', '1m'), grantHash));
+  await assert.rejects(authorize(await issue(audience, 1), grantHash));
 });

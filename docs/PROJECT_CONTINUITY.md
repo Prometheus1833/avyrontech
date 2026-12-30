@@ -1,5 +1,7 @@
 # Continuitatea proiectului AVYRON
 
+Agent Mesh · 30.12.2026. [Pilot local pentru gazde și USB](../integrations/agent-mesh/README.md). Verificarea fizică a stației Windows, autorizarea Android și legătura privată Cloudflare sunt în așteptare. Transportul rămâne oprit implicit.
+
 Avyron Agency · 30.12.2026. [Pachet Windows și verificarea copiilor](../integrations/agent-mesh/windows/README.md) · [Revizuiri statice prin Playwright](../integrations/agent-mesh/README.md). Inventarul privat al spațiilor aparține operatorului. Trebuie confirmate separat asocierea laptopului, configurarea fizică și restaurarea datelor reale.
 
 Agent Mesh · 20.12.2026. [Audit și inventar verificat](./audits/AGENT_MESH_PHASE_01.md) · [Bridge local, calendar, pachet Windows și faza 02](../integrations/agent-mesh/README.md). Serviciul folosește catalogul AVYRON și are ca destinație Cloudflare. Supabase rămâne pentru spațiile clienților.

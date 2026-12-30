@@ -6,6 +6,41 @@
 - [Pregătirea Windows Operations Node](./windows/README.md)
 - [Specificația de pornire pentru faza 02](#mandat-pentru-faza-02)
 
+## Mac, Windows și USB · pilot local, 30 decembrie 2026
+
+**Ce funcționează acum.** Pe Mac se poate verifica spațiul local, numărul de discuri externe și semnalul de disponibilitate către un Bridge de test. Transportul HTTP a fost verificat pe 127.0.0.1. Validarea JWT folosește chei de test. Windows, conectarea prin Cloudflare și Android fizic rămân de verificat. Nu există un serviciu activ în fundal. Niciun program nu este lansat la autentificarea utilizatorului.
+
+**Model de lucru.** Un singur coordonator deține registrul și consimțămintele. Ambele stații pot fi executori. Fiecare solicită activități pentru identitatea proprie și trimite progres și rezultate. Se poate inversa poziția coordonatorului într-un laborator separat. Nu folosi două registre active pentru același flux. Dacă laptopul găzduiește coordonatorul, păstrează registrul privat în Avyron/Sistem pe HDD-ul confirmat. Oprirea coordonatorului întrerupe legătura. Nu folosi SQLite de pe un share și nu replica fișierul live. Pentru disponibilitate independentă de ambele stații rămâne necesar coordonatorul Cloudflare din faza 02.
+
+### Verificare locală, fără rețea și fără credențiale
+
+Cu Node 22.18+ sau 24, rulează din repository sau din pachetul cu aceeași structură de fișiere.
+
+```sh
+node integrations/agent-mesh/host.mjs inspect
+```
+
+- Mac folosește spațiul directorului curent și inventarul fizic extern al sistemului. Un disc extern nu este automat un HDD USB.
+- Windows numără discurile USB online care nu sunt de sistem și candidații între 950 și 1050 GB. Confirmă fizic HDD-ul și tipul de mediu conform [procedurii Windows](./windows/README.md). Inventarul nu validează volumul, litera sau proprietarul.
+- Modul `verify` citește prin stdin un obiect JSON local UTF-8 de maximum 64 KiB, furnizat exclusiv de administrator. Pe Mac folosește `workspace` cu rădăcina absolută. Pe Windows folosește `windows` cu `driveLetter`, `expectedDiskId`, `clients` și `projects`. Apelul fix către VerifyWorkspace recitește discul, structura, drepturile rădăcinii și regulile. Fără copieri, modificări de alimentare sau selecție automată.
+- Nu introduce inventarul în Git, argumente de proces sau taskuri. Un raport local nu confirmă conectivitatea cu cealaltă gazdă. Pe Windows folosește aceeași versiune de OperationsNode.ps1 și AGENTS.md cu care s-a pregătit spațiul. Nu trece peste o regulă locală modificată.
+
+### Telefoane și tabletă
+
+Un dispozitiv USB este atașat unei singure gazde la un moment dat. Pentru dispozitive multiple folosește un hub de date alimentat corespunzător. Pentru lucru de pe celălalt calculator, trimite sarcina la gazda cablului. Nu expune ADB, USB/IP, partajări de disc sau desktop la internet.
+
+Pe dispozitive Android dedicate testării, proprietarul poate autoriza individual gazda după verificarea solicitării afișate pe ecran. [Android pe hardware real](https://developer.android.com/studio/run/device) și [comenzile ADB](https://developer.android.com/tools/adb). În lipsa aprobării lasă depanarea oprită. ADB acordă calculatorului drepturi mai ample decât operațiile de aici. Păstrează telefoanele personale în afara pilotului până la o decizie explicită.
+
+Politica locală poate include `android` cu `adb` (cale absolută către utilitarul oficial verificat) și `serials` (lista privată a dispozitivelor necesare acestui grant). Folosește un server ADB local autorizat. Inspectorul verifică starea și corespondența transportului USB. În lipsa câmpului USB acceptă numai selecția fizică unică prin -d cu serie confirmată. La ambiguitate, stare offline, neautorizată sau dispozitiv absent, execuția se oprește. Seriile sunt indicii de selecție locală, fără valoare de acreditare. Raportul local include doar numărul de dispozitive aprobate disponibile. Nu citește conținut, nu instalează aplicații și nu simulează atingeri. Nu există control iOS.
+
+### Pilot între stații
+
+1. Confirmă contul AVYRON, aplicațiile Access, politicile, tunelurile, domeniile și costurile înaintea oricărei activări. Nicio rută publică nu este creată în acest PR. Folosește un mediu de test aprobat, distinct de domeniile site-urilor. [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/) pornește conexiunea din interior. Limitează destinația la 127.0.0.1 pe portul local al pilotului, exclusiv calea /v1/executor. Închide celelalte căi. Configurează [Service Auth](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/) exclusiv pentru identitatea stației, fără Bypass sau cookie de browser. Folosește audiență, grant, secret și listener distincte pentru fiecare identitate. Nu trimite secrete prin chat.
+2. Pe coordonator deschide Bridge cu un catalog local autorizat și registru privat. Folosește `admin.provision` după validarea proiectului și rutei. Păstrează grantul în depozitul de secrete al stației. Construiește `authorize = accessPolicy(team, audience, grantHash)` cu numele echipei, AUD și SHA-256 hex al grantului. `await listenLocal({enabled:true,executor,authorize,port})` întoarce serverul local. `transport.mjs` verifică [JWT Access](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/), apoi Bridge verifică grantul. Doar operațiile executorului sunt accesibile. Funcția de autorizare injectată în teste rămâne exclusiv în laborator.
+3. Pe executor construiește `executor = remoteExecutor({origin,clientId,clientSecret})` pentru originea HTTPS fixă din configurația privată. Apelează `await runHost({executor,token,policy,cycles:1})` din host.mjs. Verifică semnalul în `admin.devices(project)`. Fără preview se transmite doar starea resurselor. Cu `preview: {project,html,css}` pe un sistem suportat, stația poate executa revizuiri Playwright primite prin Bridge pentru exact resursele locale aprobate. Windows 10 rămâne în modul de verificare a resurselor. Nicio comandă, cale sau pagină web primită prin rețea nu este executată.
+4. După proba inițială permite sesiuni în prim-plan cu 1–480 cicluri, la cel puțin un minut distanță, cu un executor per grant. Oprirea înainte de ciclul următor se face prin AbortSignal. La lipsa unei dependențe executorul cere `unavailable`. Bridge invalidează semnalul și suspendă sarcinile active sau în coadă ale acelui grant. După reconectare cere resume și o nouă aprobare. Dacă și rețeaua lipsește, coordonatorul află prin expirarea semnalului și a lease-ului. Verifică starea înainte de reluare. Protecțiile sunt la punctele de control ale executorului local de încredere, fără atestare hardware continuă.
+5. Pentru acceptare verifică cererile neautorizate, expirarea, retragerea dispozitivului, schimbarea HDD-ului, scoaterea cablului și repornirea. La oprire folosește `admin.emergency(true)` sau `admin.revoke(device)`, oprește sesiunea, închide serverul cu `server.close()`, retrage identitatea Access și ruta de test, apoi revocă autorizarea USB pe dispozitiv. Păstrează istoricul. Nu activa servicii permanente înainte de validarea fizică.
+
 ## Stația operațională și Playwright · 30 decembrie 2026
 
 [Configurarea Windows](./windows/README.md) pregătește Avyron Agency și regulile pentru Codex și Muse. Dot, Gemini și Claude sunt rezervate pentru etape viitoare. Dispozitivele mobile se înscriu separat după stabilirea drepturilor.

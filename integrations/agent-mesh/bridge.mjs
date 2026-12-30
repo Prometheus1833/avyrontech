@@ -257,13 +257,19 @@ export function openBridge({ enabled = false, ledger, catalog, clock = Date.now 
       clock(),
       d.id,
     );
-    if (freeBytes < FLOOR) {
-      for (const t of all("SELECT id FROM tasks WHERE device=? AND state IN ('leased','queued')", d.id)) {
-        run("UPDATE tasks SET state='suspended',lease=NULL,expires=NULL,approved=0 WHERE id=?", t.id);
-        event(d.project, d.id, 'low_storage', t.id);
-      }
-    }
+    if (freeBytes < FLOOR) suspendDevice(d, 'low_storage');
     return { available: freeBytes >= FLOOR };
+  }
+  function suspendDevice(d, reason) {
+    for (const t of all("SELECT id FROM tasks WHERE device=? AND state IN ('leased','queued')", d.id)) {
+      run("UPDATE tasks SET state='suspended',lease=NULL,expires=NULL,approved=0 WHERE id=?", t.id);
+      event(d.project, d.id, reason, t.id);
+    }
+  }
+  function disconnect(d) {
+    run('UPDATE devices SET seen=NULL,free_bytes=NULL,ram_free=NULL,cpu_percent=NULL WHERE id=?', d.id);
+    if (d.seen !== null) event(d.project, d.id, 'device_offline');
+    suspendDevice(d, 'device_unavailable');
   }
   function claim(d) {
     requireValue(
@@ -443,6 +449,7 @@ export function openBridge({ enabled = false, ledger, catalog, clock = Date.now 
     },
     executor: {
       heartbeat: (token, freeBytes, metrics) => metered(token, (d) => resources(d, freeBytes, metrics)),
+      unavailable: (token) => metered(token, disconnect),
       claim: (token) => metered(token, claim),
       progress: (token, id, lease, percent) =>
         metered(token, (d) => update(d, id, lease, 'progress', percent)),
