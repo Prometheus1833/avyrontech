@@ -243,7 +243,12 @@ for (const route of sitemapRoutes) {
 if (sitemapRoutes.length !== sitemapSet.size) failures.push("sitemap contains duplicate URLs");
 
 for (const entry of sitemapEntries) {
-  for (const language of ["ro", "en", "x-default"]) {
+  // Smart Surveys is available only in Romanian.
+  const languages = entry.route === "/surveys" ? ["ro", "x-default"] : ["ro", "en", "x-default"];
+  if (entry.route === "/surveys" && entry.links.some(link => !languages.includes(link.language) || link.href !== entry.loc)) {
+    failures.push("Surveys must only announce the Romanian page as its own default");
+  }
+  for (const language of languages) {
     if (!entry.links.some(link => link.language === language)) failures.push(`${entry.route}: missing ${language} search alternate`);
   }
   for (const link of entry.links) {

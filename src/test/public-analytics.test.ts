@@ -60,7 +60,7 @@ describe("public GA4 measurement", () => {
     }
   });
 
-  it.each(["/profil?tab=documents", "/intern/documents", "/reset-password?token=private", "/servicii?servicePreview=private", "/s/private"])("excludes %s from tracking", async path => {
+  it.each(["/profil?tab=documents", "/intern/documents", "/reset-password?token=private", "/servicii?servicePreview=private", "/s/private", "/surveys?campaign=private"])("excludes %s from tracking", async path => {
     history.replaceState({}, "", path);
     const { updateConsent, pageView, trackEvent } = await import("@/lib/analytics");
     updateConsent({ analytics: true, marketing: false });

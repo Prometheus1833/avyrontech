@@ -14,6 +14,7 @@ let lastPageView = "";
 
 export const isPrivateAnalyticsSurface = () => typeof window !== "undefined" && (
   !["avyron.ro", "www.avyron.ro", "localhost", "127.0.0.1"].includes(window.location.hostname)
+  || /^\/surveys\/?$/.test(window.location.pathname)
   || new URLSearchParams(window.location.search).has("servicePreview")
   || robotsDirectiveForPath(window.location.pathname.replace(/\/+$/, "") || "/") === "noindex, nofollow"
 );

@@ -102,7 +102,7 @@ describe("Social Studio scheduler", () => {
       serviceFocus: "online_store",
       defaultLink: "https://avyron.ro/servicii/magazin-online",
       survey: {
-        publicRoot: "https://surveys.avyron.ro/",
+        publicRoot: "https://avyron.ro/surveys",
         exactRouteAndSubmissionTestRequired: true,
       },
       universalDomains: {

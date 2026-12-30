@@ -10,7 +10,7 @@ export const hiddenPublicTemplates=new Set(['seo','feedback','onboarding','conte
 export const seedPresentations:Record<string,SurveyPresentation>={
   "website": {
     "summary": "Prezintă clar ce oferi și ajută vizitatorii să facă următorul pas: să te contacteze, să ceară o ofertă sau să se programeze.",
-    "description": "Un website începe cu o explicație bună a afacerii tale. Clarificăm mesajul, structura paginilor și drumul de la prima vizită la o discuție cu echipa ta.",
+    "description": "Ce ar trebui să înțeleagă un client la prima vizită? Alegem mesajul, paginile și traseul până la o cerere de ofertă, un apel sau o programare.",
     "features": [
       "Servicii ușor de înțeles",
       "Contact și programări",
@@ -27,7 +27,7 @@ export const seedPresentations:Record<string,SurveyPresentation>={
   },
   "ecommerce": {
     "summary": "Transformă un catalog într-un parcurs de cumpărare clar, de la găsirea produsului până la plată și livrare.",
-    "description": "Punem experiența cumpărătorului alături de operațiunile magazinului. Astfel, brief-ul ține cont atât de vânzare, cât și de gestionarea comenzilor de către echipă.",
+    "description": "De la căutarea unui produs până la livrare, urmărim fiecare pas al comenzii. Clarificăm ce vede clientul și ce trebuie să poată face echipa în magazin.",
     "features": [
       "Catalog și stocuri",
       "Plăți și livrare",
@@ -60,7 +60,7 @@ export const seedPresentations:Record<string,SurveyPresentation>={
     "cta": "Conturăm blogul"
   },
   "application": {
-    "summary": "Simplifică un proces important pentru clienți sau echipă printr-o aplicație construită în jurul modului real de lucru.",
+    "summary": "Descrie un proces care consumă timp. Identificăm ce pot face clienții și echipa într-o aplicație mobilă sau o platformă web.",
     "description": "Nu începem cu o listă lungă de funcții. Înțelegem problema, utilizatorii și acțiunile esențiale, apoi conturăm ce merită inclus în prima versiune.",
     "features": [
       "Fluxuri și roluri",
@@ -77,7 +77,7 @@ export const seedPresentations:Record<string,SurveyPresentation>={
     "cta": "Definim aplicația"
   },
   "ai": {
-    "summary": "Identifică unde un asistent AI poate ajuta concret, folosind surse aprobate și limite clare pentru intervenția umană.",
+    "summary": "Alege sarcinile pe care un agent AI le poate prelua, sursele de informații și momentele în care trebuie să intervină echipa.",
     "description": "Definim sarcina utilă înaintea tehnologiei. Stabilim ce informații poate folosi agentul, ce nu are voie să facă și când trebuie să preia conversația un coleg.",
     "features": [
       "Sarcini bine definite",
@@ -128,7 +128,7 @@ export const seedPresentations:Record<string,SurveyPresentation>={
     "cta": "Pregătim testarea"
   },
   "maintenance": {
-    "summary": "Păstrează proiectul util și actualizat: descrie ce trebuie îmbunătățit, ce te blochează și ce fel de suport ai nevoie.",
+    "summary": "Descrie ce te blochează, ce vrei să modifici și de ce fel de suport ai nevoie pentru site, magazin sau aplicație.",
     "description": "Separăm solicitările urgente de îmbunătățirile planificate. Putem discuta și despre Plus, Pro sau Pro Activ, în funcție de nevoile proiectului, fără activare automată.",
     "features": [
       "Actualizări planificate",
@@ -148,7 +148,7 @@ export const seedPresentations:Record<string,SurveyPresentation>={
     "summary": "Înțelege ce merită îmbunătățit la produsul actual înainte să investești într-un redesign sau într-o dezvoltare nouă.",
     "description": "Punem problemele observate în contextul obiectivelor afacerii. Stabilim ce analizăm și unde este nevoie de claritate pentru o decizie informată.",
     "features": [
-      "Performanță și SEO",
+      "Performanță și navigare",
       "Accesibilitate și securitate",
       "Fluxuri comerciale"
     ],
@@ -160,5 +160,56 @@ export const seedPresentations:Record<string,SurveyPresentation>={
     ],
     "outcome": "Un scop de audit bine definit, care ajută echipa să analizeze ceea ce contează pentru afacerea ta.",
     "cta": "Pregătim auditul"
+  },
+  "subscription": {
+    "summary": "Ai nevoie de un site de prezentare și de ajutor după lansare? Alege ce vrei să incluzi în planul lunar.",
+    "description": "Comparăm Site Start, Site Business și Site Premium în funcție de pagini, funcții și actualizări. Oferta are 0 lei pentru dezvoltare, cu găzduire, SSL și mentenanță în abonamentul lunar.",
+    "features": [
+      "Site personalizat",
+      "Găzduire și SSL",
+      "Actualizări lunare"
+    ],
+    "fit": "Afaceri care preferă un cost lunar și suport pentru actualizarea site-ului.",
+    "steps": [
+      "Alegem paginile și acțiunile importante pentru vizitatori.",
+      "Clarificăm ce păstrăm de pe site-ul existent.",
+      "Estimăm frecvența modificărilor și discutăm pachetul potrivit."
+    ],
+    "outcome": "O listă de cerințe pentru compararea planurilor. Trimiterea briefului nu activează abonamentul.",
+    "cta": "Descriu site-ul dorit"
+  },
+  "ads": {
+    "summary": "Pornește de la o ofertă concretă și alege rezultatul care contează pentru tine, de la un apel până la o comandă.",
+    "description": "Clarificăm ce promovezi, cui și unde ajunge clientul după clic. Pentru Google Ads și Meta Ads contează atât costul, cât și calitatea cererilor.",
+    "features": [
+      "Google Ads",
+      "Meta Ads",
+      "Măsurarea conversiilor"
+    ],
+    "fit": "Echipe care lansează o campanie sau vor să înțeleagă rezultatele reclamelor existente.",
+    "steps": [
+      "Definim oferta, zona și acțiunea dorită.",
+      "Analizăm canalele folosite și pagina de destinație.",
+      "Notăm bugetul media și rezultatele pe care le urmărești."
+    ],
+    "outcome": "Un brief de campanie cu publicul, oferta și criteriile de evaluare. Nu pornește reclame și nu cheltuie buget.",
+    "cta": "Pregătesc campania"
+  },
+  "logo3d": {
+    "summary": "Spune-ne unde va fi văzut logo-ul tău, de la ambalaj și profil social la un site interactiv sau o animație.",
+    "description": "Alegem împreună când ai nevoie de un fișier vectorial, de un model 3D sau de o animație. Pornim de la numele brandului și de la locurile în care îl folosești.",
+    "features": [
+      "Identitate vectorială",
+      "Model 3D",
+      "Animație și web"
+    ],
+    "fit": "Branduri noi sau echipe care își adaptează identitatea la print, ecrane și video.",
+    "steps": [
+      "Notăm numele și elementele vizuale de păstrat.",
+      "Alegem utilizările și formatele necesare.",
+      "Clarificăm stilul, mișcarea și referințele vizuale."
+    ],
+    "outcome": "O direcție vizuală și o listă de formate pentru fiecare utilizare a logo-ului.",
+    "cta": "Descriu logo-ul"
   }
 };

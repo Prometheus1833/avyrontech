@@ -249,7 +249,7 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
     ["/de/produkte", "de", "https://avyron.ro/de/produkte"],
     ["/fr/produits", "fr", "https://avyron.ro/fr/produits"],
     ["/pl/produkty", "pl", "https://avyron.ro/pl/produkty"],
-    ["/surveys", "ro", "https://surveys.avyron.ro/"],
+    ["/surveys", "ro", "https://avyron.ro/surveys"],
   ];
 
   it.each(cases)("%s ships lang, title, description and self-canonical", (route, lang, canonical) => {
@@ -304,7 +304,7 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
     for (const [lang, path] of Object.entries({ ro: "/unelte", en: "/en/tools", de: "/de/werkzeuge", it: "/it/strumenti", fr: "/fr/outils", hu: "/hu/eszkozok", pl: "/pl/narzedzia" })) {
       expect(llms).toContain(`](https://avyron.ro${path}) (${lang}):`);
     }
-    expect(llms).toContain("[AVYRON Smart Surveys](https://surveys.avyron.ro/)");
+    expect(llms.split("](https://avyron.ro/surveys)")).toHaveLength(2);
   });
 
   it("serves localized tool descriptions and labels the English editor links before hydration", () => {
@@ -367,10 +367,11 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
     expect(new Set(locations)).toEqual(new Set(expected));
     expect(locations.some((route) => isNoindexPath(route))).toBe(false);
 
-    const surveysSitemap = readFileSync(resolve(distDir, "surveys-sitemap.xml"), "utf8");
-    expect(surveysSitemap).toContain("<loc>https://surveys.avyron.ro/</loc>");
-    expect(surveysSitemap).not.toContain("<lastmod>");
-    expect(surveysSitemap).not.toContain("/s/");
+    const surveyPage = readFileSync(resolve(distDir, "surveys/index.html"), "utf8");
+    expect(surveyPage).not.toContain('class="survey-error"');
+    expect(surveyPage.match(/class="survey-service (?:selected)?"/g)).toHaveLength(12);
+    expect(locations).toContain("/surveys");
+    expect(locations.some(route => route.startsWith("/s/"))).toBe(false);
   });
 
   it("keeps product utility pages usable without publishing them as separate search results", () => {

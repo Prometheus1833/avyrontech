@@ -76,7 +76,6 @@ const output = [
   "## Instrumente publice / Public tools",
   "",
   "- [Verificare disponibilitate domeniu](https://avyron.ro/#verificare-domeniu): Instrument public de verificare a numelor de domeniu.",
-  "- [AVYRON Smart Surveys](https://surveys.avyron.ro/): Briefuri publice pentru proiecte digitale; răspunsurile individuale sunt private.",
   "",
 ].join("\n");
 writeFileSync(join(dist, "studio-index.json"), JSON.stringify({pages:studioIndex},null,2)+"\n");

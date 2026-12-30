@@ -2,6 +2,9 @@
 import { createRequire } from "node:module";
 import { readdirSync, readFileSync } from "node:fs";
 import type { DatabaseSync as SqliteDatabase, SQLInputValue } from "node:sqlite";
+import { seedTemplates } from "../shared/surveys/templates";
+import { seedPresentations } from "../shared/surveys/catalog";
+import { surveyPath } from "../shared/surveys/engine";
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { surveyPublic } from "../../cloudflare/workers/api/src/surveys/public";
@@ -82,13 +85,32 @@ describe("Smart Surveys public runtime", () => {
     body: body === undefined ? undefined : JSON.stringify(body),
   }, env, { waitUntil: () => {}, passThroughOnException: () => {}, props: {} });
 
-  it("publishes exactly the synchronized nine-template catalog", async () => {
+  it("publishes exactly the current service catalog with matching prerendered content", async () => {
     const response = await request("/api/surveys/templates");
     expect(response.status).toBe(200);
     const payload = await response.json() as { data: Array<{ id: string; presentation: { features: string[] } }> };
-    expect(payload.data).toHaveLength(9);
-    expect(payload.data.map((item) => item.id)).not.toEqual(expect.arrayContaining(["seo", "onboarding", "feedback", "content"]));
+    expect(payload.data).toHaveLength(12);
+    for (const { id, template } of seedTemplates.filter(t => seedPresentations[t.id])) {
+      expect(payload.data.find(t => t.id === id)).toMatchObject({service:template.service, presentation:seedPresentations[id]});
+    }
+    expect(payload.data.filter(t => ["seo", "onboarding", "feedback", "content"].includes(t.id))).toHaveLength(0);
     expect(payload.data.find((item) => item.id === "website")?.presentation.features).toHaveLength(3);
+  });
+
+  it.each([
+    ["ads", "results", {existing_ads:true}],
+    ["subscription", "migration", {website_exists:true}],
+    ["logo3d", "motion", {logo_output:["Animație video"]}],
+  ] as const)("opens %s on the main domain and adapts its questions", async (template, question, answers) => {
+    const body = {template, requestKey:crypto.randomUUID(), turnstileToken:"fixture"};
+    const start = await request("/api/surveys/start",body);
+    expect(start.status).toBe(201);
+    const {url,token} = await start.json();
+    expect(url).toBe("https://avyron.ro/s/"+token);
+    expect((await (await request("/api/surveys/start",body)).json()).url).toBe(url);
+    const data = await (await request("/api/surveys/session",undefined,"GET",token)).json();
+    expect(surveyPath(data.template,{}).some(q=>q.id===question)).toBe(false);
+    expect(surveyPath(data.template,answers).some(q=>q.id===question)).toBe(true);
   });
 
   it("starts, resumes, autosaves and submits a public brief without stale overwrites", async () => {
