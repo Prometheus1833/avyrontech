@@ -1,5 +1,7 @@
 # Continuitatea proiectului AVYRON
 
+Avyron Agency · 30.12.2026. [Pachet Windows și verificarea copiilor](../integrations/agent-mesh/windows/README.md) · [Revizuiri statice prin Playwright](../integrations/agent-mesh/README.md). Inventarul privat al spațiilor aparține operatorului. Trebuie confirmate separat asocierea laptopului, configurarea fizică și restaurarea datelor reale.
+
 Agent Mesh · 20.12.2026. [Audit și inventar verificat](./audits/AGENT_MESH_PHASE_01.md) · [Bridge local, calendar, pachet Windows și faza 02](../integrations/agent-mesh/README.md). Serviciul folosește catalogul AVYRON și are ca destinație Cloudflare. Supabase rămâne pentru spațiile clienților.
 
 SEO • 27.12.2026. Baza [5de85b0f](https://github.com/Prometheus1833/avyrontech/commit/5de85b0f7933f71ccbe0c1f1a422ca7bd3e58dab) include PR #268 și #269, cu [CI din 25 decembrie](https://github.com/Prometheus1833/avyrontech/actions/runs/51745496961). La începutul lotului [#270](https://github.com/Prometheus1833/avyrontech/pull/270) era activă versiunea 334. Pentru starea curentă verificați [publicarea](DEPLOYMENT.md) și [auditul live](SEO_INDEXATION_RUNBOOK.md). Datele din conturile de căutare se păstrează în afara Git.

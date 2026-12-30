@@ -1,20 +1,44 @@
-# AVY-WIN-OPS · pachet de pregătire
+# AVY-WIN-OPS · Avyron Agency
 
-Etapa 01 livrează scriptul pentru revizie. Laptopul și discul nu au fost accesate. Profilul țintă este Windows 10 x64 cu HDD extern USB dedicat workspace-ului. Configurația folosește un singur job simultan, heartbeat de cel mult 5 minute și prag minim de 512 MiB pe HDD. Monitorizarea spațiului real se validează pe dispozitiv înainte de conectare.
+Pachetul este destinat administratorului laptopului. `OperationsNode.ps1` și `AGENTS.md` se folosesc din același director. Codul este versionat în GitHub. Lista reală a clienților și proiectelor se păstrează exclusiv în configurația privată a operatorului.
 
-Pe o stație cu PowerShell, `pwsh -NoProfile -File integrations/agent-mesh/windows/OperationsNode.Tests.ps1` verifică inspecția, refuzul unui disc greșit, refuzul reparse, crearea exclusivă, WhatIf, valorile AC și revenirea. Testul creează un volum logic temporar și înlocuiește comenzile Windows de management cu dubluri de test.
+## Configurare pe stație
 
-## Inspecție locală pentru etapa următoare
+1. În PowerShell 5.1 sau 7, rulează `Get-Disk | Select-Object Number,BusType,Size,IsBoot,IsSystem`. Confirmă HDD-ul USB după capacitate și identificator, apoi litera volumului NTFS. Scriptul refuză discul de sistem, volumele read-only, alte tipuri de bus și volumele cu mai puțin de 512 MiB disponibili. Nu formata sau repartitiona discul.
+2. Rulează `.\OperationsNode.ps1 -Mode Inspect -DriveLetter X` cu litera reală. Inspect citește versiunea Windows, discul, spațiul, ultimul hotfix și GUID-ul planului de alimentare. Salvează local identificatorul discului și GUID-ul original. Pe Windows 10 22H2 verifică ediția, acoperirea ESU comercială și instalarea actualizării cumulative curente înainte de utilizarea datelor și conturilor de client. [Microsoft ESU](https://learn.microsoft.com/en-us/windows/whats-new/extended-security-updates)
+3. Pregătește parametrii pentru acea unitate, folosind numai listele aprobate. În exemplu, variabilele sunt completate local.
 
-1. Deschide PowerShell 5.1 local. Verifică semnătura commitului sau compară hashul scriptului cu versiunea revizuită a PR-ului. Identifică litera discului extern în Disk Management. Exemplul folosește litera `X`.
-2. Rulează `.\OperationsNode.ps1 -DriveLetter X -Mode Inspect`. Inspect citește discul fizic, volumul, buildul, ultimul hotfix și schema de alimentare. Păstrează ID-ul discului și GUID-ul planului numai local. Dacă discul extern are alt sistem de fișiere, păstrează discul intact și oprește configurarea. Un disc USB identificat de Windows poate fi și SSD. Confirmă fizic HDD-ul autorizat.
-3. Verifică ediția, 22H2, acoperirea ESU aplicabilă utilizării comerciale la data instalării, activarea și instalarea actualizării cumulative curente. Compară hotfix-ul și istoricul Windows Update cu istoricul oficial. Un build 19045 sau o dată de instalare nu dovedesc singure eligibilitatea ori acoperirea ESU. Lipsa unei confirmări blochează conectarea conturilor clienților. [Microsoft ESU](https://learn.microsoft.com/en-us/windows/whats-new/extended-security-updates)
-4. Cu acces și aprobare pentru acel dispozitiv, verifică mai întâi `.\OperationsNode.ps1 -Mode PrepareWorkspace -DriveLetter X -ExpectedDiskId '<ID_LOCAL>' -WhatIf`. Repetă fără `-WhatIf` exclusiv pentru a crea directorul nou `X:\AVYRON-WORKSPACE`. Scriptul refuză directoare existente, junctions, rădăcini reparse și discul de sistem. Nu formata, nu muta date și nu schimba ACL-urile discului. Păstrează dreptul de creare al directorului și al părinților săi sub control administrativ. Validează ACL-urile și proprietarul înainte de a acorda acces unui executor dedicat cu privilegii minime.
-5. După înregistrarea GUID-ului original și aprobarea setărilor AC, rulează `.\OperationsNode.ps1 -Mode PreparePower -DriveLetter X -ExpectedDiskId '<ID_LOCAL>' -WhatIf`, apoi comanda aprobată. Se clonează schema, se stinge ecranul după 5 minute și se dezactivează standby/hibernarea temporizată pe AC. Închide capacul numai după verificarea separată a politicii lui. Nu aplica politici pe baterie în acest flux.
+```powershell
+$node = @{
+    DriveLetter = 'X'
+    ExpectedDiskId = $confirmedDiskId
+    Clients = $approvedClients
+    Projects = $ownedProjects
+}
+.\OperationsNode.ps1 @node -Mode PrepareWorkspace -WhatIf
+.\OperationsNode.ps1 @node -Mode PrepareWorkspace
+.\OperationsNode.ps1 @node -Mode VerifyWorkspace
+```
 
-## Acceptare și revenire
+Folderul nou `X:\Avyron Agency` primește o politică de acces pentru contul creator și SYSTEM. Rulează din contul proprietarului. Rădăcina cuprinde Avyron, Clienti și Avyron Projects. Fiecare entitate primește aceleași categorii de resurse și de backup. Regulile `AGENTS.md` se copiază la rădăcină. O cale existentă blochează crearea. VerifyWorkspace verifică în citire directoarele așteptate, regulile și ACL-ul rădăcinii. După o întrerupere, inspectează rezultatul parțial înainte de orice reluare. Înainte de acces multi-utilizator verifică ACL-urile descendente și protecția împotriva înlocuirii concurente a căilor. Acest script este pentru operare locală asistată de administrator.
 
-- Confirmă după reconectarea USB că ID-ul corespunde și că directorul este privat. Simulează disc absent sau spațiu redus doar cu date de test. Nicio cale nu poate reveni implicit pe SSD.
-- Cu laptopul alimentat și capacul deschis, verifică după stingerea ecranului că ora continuă să avanseze și sistemul răspunde. Verifică separat bateria, restartul și reconectarea. Păstrează local dovezile ESU și Windows Update.
-- Scriptul nu instalează executori, modele, servicii sau sarcini. Înainte de un executor real, verifică în Windows refuzul symlink/junction la fiecare componentă și legarea atomică a deschiderii fișierului de volumul și directorul verificate. Bridge-ul local acceptă obiecte în registru prin ID și nu extrage căi furnizate de agenți. Scrierea liberă în foldere rămâne blocată.
-- Rollback de alimentare, inclusiv fără HDD conectat: `.\OperationsNode.ps1 -Mode RestorePower -DriveLetter X -OriginalPowerScheme '<GUID_ORIGINAL>'`. Comanda simplă de recuperare este `powercfg.exe /setactive <GUID_ORIGINAL>`. O eroare înainte de activarea clonei păstrează planul anterior. Pentru rollback operațional oprește pilotul, revocă grantul viitor și păstrează folderul nou, toate documentele și schema clonată pentru inspecție. Nu executa ștergeri sau curățare.
+## Alimentare, conexiune și revenire
+
+- `.\OperationsNode.ps1 @node -Mode PreparePower -WhatIf` arată acțiunea. După verificarea GUID-ului original, rulează aceeași comandă fără `-WhatIf` o singură dată. Scriptul clonează planul activ, stinge ecranul după 5 minute și setează temporizatoarele de suspendare și hibernare AC la zero. Testează cu capacul deschis, apoi verifică revenirea după restart și reconectarea USB.
+- Pentru revenire rulează `.\OperationsNode.ps1 -Mode RestorePower -DriveLetter X -OriginalPowerScheme '<GUID_ORIGINAL>'`. Revenirea funcționează și după deconectarea HDD-ului. Păstrează dosarele, documentele și schema clonată pentru inspecție.
+- Pe gazda autentificată, administratorul confirmă accesul în Settings → Connections → Control this PC, dacă opțiunea este disponibilă. Pe Mac folosește Control other devices. Deschide proiectul pe gazda Windows și execută o probă de citire a stării din VerifyWorkspace. Înregistrează asocierea numai după confirmarea numelui gazdei, rădăcinii și a rezultatului. [Conexiuni Remote](https://learn.chatgpt.com/docs/remote-connections)
+- Pentru oprire, blochează preluările în Bridge și revocă identitatea dispozitivului. Gestionarea conexiunilor Remote se face separat în aplicație. Scriptul nu ascultă pe porturi, nu instalează servicii și nu modifică autentificarea.
+
+## Backup și restaurare
+
+Cloudflare rămâne sursa operațională. `ImportBackup` primește o copie CMS deja criptată și un SHA-256 independent de la expeditorul autorizat. Selectează `-Area Avyron` sau `-Area Clienti` / `-Area 'Avyron Projects'` cu `-Account` corespunzător. Pentru baza agenției se folosește comanda următoare într-o sesiune cu parametrii validați.
+
+```powershell
+.\OperationsNode.ps1 @node -Mode ImportBackup -Area Avyron -BackupKind 'Baza de date' -EncryptedSource $verifiedCmsPath -ExpectedSha256 $senderHash
+```
+
+Importul verifică semnătura de format din antet, spațiul disponibil, checksum-ul sursei și al copiei, apoi emite un fișier JSON de proveniență. Reluarea aceluiași transfer verifică rezultatul existent. O întrerupere poate lăsa un fișier .pending pentru inspecție. Expeditorul validează destinatarul și criptarea. Cheia de recuperare se păstrează separat de HDD. Marchează restaurarea printr-o dovadă separată în Backup/Verificari numai după decriptare și validarea conținutului într-un laborator. Exportul D1 și sincronizarea continuă cer acces la destinația reală și un canal autorizat.
+
+## Teste
+
+`pwsh -NoProfile -File integrations/agent-mesh/windows/OperationsNode.Tests.ps1` folosește un volum temporar și comenzi Windows simulate. Testează rădăcina, numele nesigure, reparse, checksum, respingerea unui fișier fals, duplicarea și recuperarea unui mesaj CMS de test, WhatIf, valorile AC și revenirea. Acceptarea finală cere un test pe Windows fizic al ACL-urilor, USB, economisirii energiei, actualizărilor și accesului Remote.

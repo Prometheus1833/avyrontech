@@ -81,6 +81,9 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
+      - name: Run approved Agent Mesh preview review in Chromium
+        run: node --test integrations/agent-mesh/playwright-review.test.mjs
+
       - name: Verify real HttpOnly cookie transport in isolated localhost
         run: npm run test:security:browser-cookie
 

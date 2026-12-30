@@ -6,6 +6,14 @@
 - [Pregătirea Windows Operations Node](./windows/README.md)
 - [Specificația de pornire pentru faza 02](#mandat-pentru-faza-02)
 
+## Stația operațională și Playwright · 30 decembrie 2026
+
+[Configurarea Windows](./windows/README.md) pregătește Avyron Agency și regulile pentru Codex și Muse. Dot, Gemini și Claude sunt rezervate pentru etape viitoare. Dispozitivele mobile se înscriu separat după stabilirea drepturilor.
+
+`reviewPreview` din `playwright-review.mjs` consumă un singur lease eligibil pentru `ai-prod-content/render_spec_review`. Gazda depune un task cu aprobare explicită și folosește `previewReference(project, html, css)` drept brief. Executorul verifică din nou referința înainte de pornire. Orice diferență de proiect, operație sau conținut cere o nouă decizie. Fiecare dimensiune folosește un context Chromium separat, fără scripturi în pagină sau acces la internet. Raportul din registru include dimensiune, depășirea lățimii, titlu, H1, imagini fără alt și controale vizibile fără etichete. Testele interactive ale site-ului folosesc în continuare `npm run test:e2e`.
+
+După buildul Pages și instalarea Chromium folosește `node --test integrations/agent-mesh/playwright-review.test.mjs`. Pe Windows 10 rulează proba pe Mac sau în CI. Rularea nativă pe PC cere o versiune Windows acceptată. [Cerințele Playwright](https://playwright.dev/docs/intro)
+
 ## Verificare
 
 Din rădăcina repository-ului, cu Node 22.18+ sau 24 și utilitarul `sqlite3` cu JSON și FTS5:
