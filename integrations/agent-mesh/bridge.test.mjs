@@ -9,6 +9,7 @@ import { randomUUID, createHash } from 'node:crypto';
 import { openBridge } from './bridge.mjs';
 import { checkAndroid, guardedExecutor, runHost } from './host.mjs';
 import { accessPolicy, listenLocal, remoteExecutor } from './transport.mjs';
+import './usb.test.mjs';
 import { inventory } from './inventory.mjs';
 
 const project = 'aip_avyron_web';
@@ -385,31 +386,41 @@ test('USB checks only accept locally registered and authorized physical transpor
   const adb = join(tmpdir(), process.platform === 'win32' ? 'adb.exe' : 'adb');
   const policy = { adb, serials: ['TEST01', 'TEST02'] };
   const calls = [];
-  const rows = 'TEST01 device usb:1-1 transport_id:5\nTEST02 device usb:1-2 transport_id:8';
+  const windows = process.platform === 'win32';
+  const rows = 'TEST01 device usb:1-1 model:TB373FU transport_id:5\nTEST02 device usb:1-2 model:22011119UY transport_id:8';
+  const inventoryForTest = windows ? () => [
+    { serial: 'TEST01', vid: '17EF' },
+    { serial: 'TEST02', vid: '2717' },
+  ] : undefined;
   const simulate = (raw) => (binary, args) => {
     assert.equal(binary, adb);
     assert.deepEqual(args.slice(0, 4), ['-H', '127.0.0.1', '-P', '5037']);
     const cmd = args.slice(4);
     calls.push(cmd);
     if (cmd[0] === 'devices') return 'List of devices attached\n' + raw;
-    if (cmd[0] === '-d') throw Error('no single USB device');
+    assert.equal(cmd[0], '-t');
+    assert.ok(['5', '8'].includes(cmd[1]));
+    if (cmd[4] === 'ro.product.model') return cmd[1] === '5' ? 'TB373FU' : '22011119UY';
+    if (cmd[4] === 'ro.product.manufacturer') return cmd[1] === '5' ? 'Lenovo' : 'Xiaomi';
+    if (cmd[4] === 'sys.usb.state') return 'mtp,adb';
     if (cmd[2] === 'get-serialno') return cmd[1] === '5' ? 'TEST01' : 'TEST02';
     if (cmd[2] === 'get-state') return 'device';
     throw Error('unexpected command');
   };
-  assert.deepEqual(checkAndroid(policy, simulate(rows)), { ready: 2 });
-  assert.equal(calls.length, 5);
+  assert.deepEqual(checkAndroid(policy, simulate(rows), inventoryForTest), { ready: 2 });
+  assert.deepEqual(calls.filter(cmd => cmd[2] === 'get-state').map(cmd => cmd[1]), ['5', '8']);
+  assert.equal(calls.filter(cmd => cmd[0] === 'devices').length, 2);
   for (const listing of [
     '',
     rows.replace('device', 'offline'),
     rows.replace('device', 'unauthorized'),
-    rows.replace('usb:1-1', ''),
+    windows ? rows.replace('TB373FU', '22011119UY') : rows.replace('usb:1-1', ''),
     rows.replace('TEST02', 'TEST01'),
     rows.replace('id:5', 'id:8'),
     rows.replace('id:8', 'id:5x'),
     rows.replace('TEST01', '192.0.2.1:5555'),
   ]) {
-    assert.throws(() => checkAndroid(policy, simulate(listing)), /^Error: usb_unavailable$/);
+    assert.throws(() => checkAndroid(policy, simulate(listing), inventoryForTest), /^Error: usb_unavailable$/);
   }
   assert.throws(
     () => checkAndroid({ ...policy, serials: ['TEST01', 'TEST01'] }, simulate(rows)),

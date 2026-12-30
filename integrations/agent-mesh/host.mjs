@@ -14,40 +14,86 @@ const limits = {
 };
 
 // Local operator policy only. Never accept device names, program paths or commands from a task.
-export function checkAndroid({ adb, serials }, call = execFileSync) {
+// Windows reports the serial on the composite parent, not the WinUSB child.
+// Only local operator bindings select roles. Transport IDs expire on reconnect.
+const roles = new Map([
+  ['AVY-LENOVO-CONTROL', { vid: '17EF', model: 'TB373FU', brand: /^lenovo$/i }],
+  ['AVY-REDMI-CONTROL', { vid: '2717', model: '22011119UY', brand: /^(xiaomi|redmi)$/i }],
+]);
+
+function physicalUsb() {
+  return JSON.parse(powershell(String.raw`
+$ErrorActionPreference='Stop'
+$devices=@(Get-CimInstance Win32_PnPEntity -Filter "PNPDeviceID LIKE 'USB%'" | Where-Object { $_.Status -eq 'OK' -and $_.ConfigManagerErrorCode -eq 0 })
+$matchesUsb=@(foreach($child in $devices){
+ if($child.Service -ne 'WinUSB' -or $child.PNPDeviceID -notmatch '^USB\\VID_([0-9A-F]{4})&PID_[0-9A-F]{4}&MI_[0-9A-F]{2}\\'){continue}
+ $vid=$Matches[1]
+ $parent=(Get-PnpDeviceProperty -InstanceId $child.PNPDeviceID -KeyName 'DEVPKEY_Device_Parent').Data
+ $physical=@($devices | Where-Object {$_.PNPDeviceID -eq $parent -and $_.Service -eq 'usbccgp'})
+ if($physical.Count -ne 1 -or $parent -notmatch '^USB\\VID_([0-9A-F]{4})&PID_[0-9A-F]{4}\\([A-Za-z0-9_-]+)$' -or $Matches[1] -ne $vid){continue}
+ [pscustomobject]@{vid=$vid;serial=$Matches[2]}
+})
+ConvertTo-Json -InputObject $matchesUsb -Compress
+`));
+}
+
+export function checkAndroid({ adb, serials, bindings }, call = execFileSync, inventory = physicalUsb) {
   if (
-    typeof adb !== 'string' ||
-    !isAbsolute(adb) ||
-    !['adb', 'adb.exe'].includes(basename(adb)) ||
-    !Array.isArray(serials) ||
-    serials.length < 1 ||
-    serials.length > 12 ||
-    new Set(serials).size !== serials.length ||
-    !serials.every((s) => typeof s === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(s))
-  )
-    throw Error('invalid_usb_policy');
+    typeof adb !== 'string' || !isAbsolute(adb) || !['adb', 'adb.exe'].includes(basename(adb)) ||
+    !Array.isArray(serials) || serials.length < 1 || serials.length > 12 ||
+    !serials.every(s => typeof s === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(s)) ||
+    new Set(serials.map(s => s.toUpperCase())).size !== serials.length ||
+    (bindings !== undefined && (!Array.isArray(bindings) || bindings.length !== serials.length ||
+      !bindings.every(b => b && roles.has(b.device) && b.model === roles.get(b.device).model && serials.includes(b.serial)) ||
+      new Set(bindings.map(b => b.device)).size !== bindings.length ||
+      new Set(bindings.map(b => b.serial)).size !== bindings.length))
+  ) throw Error('invalid_usb_policy');
   function run(args) {
     return call(adb, ['-H', '127.0.0.1', '-P', '5037', ...args], limits).trim();
   }
+  function list() {
+    const lines = run(['devices','-l']).split(/\r?\n/);
+    if (lines.shift().trim() !== 'List of devices attached') throw Error();
+    return lines.filter(s => s.trim()).map(s => s.trim().split(/\s+/));
+  }
+  function resolve(rows, serial) {
+    const matches = rows.filter(r => r[0] === serial);
+    if (matches.length !== 1 || matches[0][1] !== 'device') throw Error();
+    const fields = matches[0].slice(2);
+    const ids = fields.filter(f => f.startsWith('transport_id:'));
+    if (ids.length !== 1 || !/^transport_id:[1-9]\d*$/.test(ids[0]) ||
+        rows.filter(r => r.includes(ids[0])).length !== 1) throw Error();
+    return { id: ids[0].slice(13), fields };
+  }
   try {
-    const devices = run(['devices', '-l'])
-      .split(/\r?\n/)
-      .slice(1)
-      .map((s) => s.trim().split(/\s+/));
-    const used = new Set();
-    for (const serial of serials) {
-      const match = devices.filter((row) => row[0] === serial);
-      if (match.length !== 1 || match[0][1] !== 'device') throw Error();
-      const fields = match[0].slice(2);
-      const id = fields.find((field) => /^transport_id:[1-9]\d*$/.test(field));
-      if (!id || used.has(id)) throw Error();
-      used.add(id);
-      // Some Windows drivers omit usb: from the long listing. -d selects a single USB transport.
-      const selector = fields.some((field) => /^usb:.+/.test(field)) ? ['-t', id.slice(13)] : ['-d'];
-      if (run([...selector, 'get-serialno']) !== serial || run([...selector, 'get-state']) !== 'device')
-        throw Error();
+    const rows = list();
+    const windows = process.platform === 'win32' || inventory !== physicalUsb;
+    const parents = windows ? inventory() : [];
+    const selected = serials.map(serial => {
+      const {id,fields} = resolve(rows, serial);
+      const binding = bindings?.find(b => b.serial === serial);
+      let role = binding && roles.get(binding.device);
+      if (windows) {
+        const usb = parents.filter(p => p.serial.toUpperCase() === serial.toUpperCase());
+        if (usb.length !== 1) throw Error();
+        role ??= [...roles.values()].find(r => r.vid === usb[0].vid);
+        if (!role || role.vid !== usb[0].vid) throw Error();
+      } else if (!fields.some(f => /^usb:.+/.test(f))) throw Error();
+      if (role && (fields.filter(f => f.startsWith('model:')).length !== 1 ||
+          !fields.includes('model:' + role.model))) throw Error();
+      return {id,serial,role};
+    });
+    for (const {id,serial,role} of selected) {
+      const query = (...args) => run(['-t', id, ...args]);
+      if (query('get-serialno') !== serial || query('get-state') !== 'device') throw Error();
+      if (role && (query('shell','getprop','ro.product.model') !== role.model ||
+          !role.brand.test(query('shell','getprop','ro.product.manufacturer')) ||
+          !query('shell','getprop','sys.usb.state').split(',').includes('adb'))) throw Error();
+      if (query('get-serialno') !== serial) throw Error();
     }
-    return { ready: serials.length };
+    const after = list();
+    if (selected.some(d => resolve(after,d.serial).id !== d.id)) throw Error();
+    return { ready: selected.length };
   } catch {
     throw Error('usb_unavailable');
   }
