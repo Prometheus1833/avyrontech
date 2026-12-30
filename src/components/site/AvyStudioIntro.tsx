@@ -12,6 +12,7 @@ import {
 const slides = [
   {
     image: "logo",
+    alt: ["Simbol albastru în relief lângă schița sa în creion.", "A blue dimensional mark beside its pencil sketch."],
     id: "logo-profesional",
     title: ["Logo profesional", "Professional logo"],
     copy: [
@@ -22,6 +23,7 @@ const slides = [
   },
   {
     image: "business-card",
+    alt: ["Cărți de vizită crem cu sigla imprimată în albastru.", "Cream business cards with a blue printed logo."],
     id: "carte-de-vizita",
     format: "print",
     title: ["Carte de vizită", "Business card"],
@@ -33,6 +35,7 @@ const slides = [
   },
   {
     image: "smart-card",
+    alt: ["Un client scanează cu telefonul codul QR de pe ecranul altui telefon.", "A customer scans a QR code displayed on another phone."],
     id: "card-digital-urgenta",
     title: ["Card Digital", "Digital Card"],
     copy: [
@@ -43,6 +46,7 @@ const slides = [
   },
   {
     image: "bistro-menu",
+    alt: ["Meniu tipărit pe o masă, lângă o ceașcă de cafea.", "A printed menu on a table beside a cup of coffee."],
     id: "meniu-digital",
     title: ["Meniu digital", "Digital menu"],
     copy: ["Organizează preparatele și prețurile într-un meniu pentru telefon sau tipar.", "Organise dishes and prices in a menu for phones or print."],
@@ -50,6 +54,7 @@ const slides = [
   },
   {
     image: "scenes/ambalaje-personalizate",
+    alt: ["O cutie de parfum din carton cu ilustrație botanică.", "A cardboard perfume box with a botanical illustration."],
     id: "ambalaje-personalizate",
     title: ["Ambalaje și etichete", "Packaging and labels"],
     copy: ["Pregătește dimensiunile, informațiile și finisajele pentru următorul produs.", "Prepare dimensions, information and finishes for your next product."],
@@ -151,7 +156,7 @@ export default function AvyStudioIntro() {
                     loading="lazy"
                     decoding="async"
                     src={"/images/avy-studio/" + slide.image + ".webp"}
-                    alt=""
+                    alt={slide.alt[i]}
                     className="h-24 w-full object-cover sm:h-28"
                   />
                   <div className="flex flex-1 flex-col items-start px-3 pt-2 pb-1">

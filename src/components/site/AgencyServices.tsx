@@ -145,7 +145,7 @@ const AgencyServices = () => {
   const { lang } = useLang();
   const content = copy[lang];
   const otherServices = content.rest.filter(({ key }) => key !== "logo");
-  const visibleCount = 3;
+  const visibleCount = 4;
   const websitePrice = new Intl.NumberFormat(lang === "ro" ? "ro-RO" : "en-GB").format(WEBSITE_BASE_PRICE_RON);
   const oneTimePrice = lang === "ro"
     ? `Plată unică de la ${websitePrice} lei`
@@ -268,7 +268,7 @@ const AgencyServices = () => {
                     key={key}
                     to={path}
                     hidden={!showAllServices && index >= visibleCount}
-                    className={`group ${showAllServices || index < visibleCount ? "grid" : "hidden"} grid-cols-[2.1rem_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/60 sm:px-4 ${index > 2 ? "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-1 motion-safe:duration-300" : ""}`}
+                    className={`group ${showAllServices || index < visibleCount ? "grid" : "hidden"} grid-cols-[2.1rem_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/60 sm:px-4 ${index >= visibleCount ? "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-1 motion-safe:duration-300" : ""}`}
                   >
                     <span className={`grid size-8 place-items-center rounded-lg bg-gradient-to-br ${tone(key)}`}>
                       <Icon className="size-4" aria-hidden />

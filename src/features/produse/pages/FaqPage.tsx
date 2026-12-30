@@ -28,8 +28,8 @@ export default function FaqPage({ lang }: { lang: Lang }) {
     void applySeo({
       title,
       description: ro
-        ? "Limite zilnice de copiere, licență pentru proiecte de client, facturi și e-Factura, rambursări, tehnologii compatibile — toate răspunsurile despre Produsele Avyron."
-        : "Daily copy limits, licence for client projects, invoices and e-Invoicing, refunds, compatible technologies — every answer about Avyron Products.",
+        ? "Află ce poți previzualiza în catalogul AVYRON, cum verifici accesul la produse și ce condiții se aplică licențelor, facturilor și utilizării în proiecte."
+        : "Find out what you can preview in the AVYRON catalogue and how to check product access, licences, billing and use in client projects.",
       path,
       lang,
       jsonLd: [
@@ -51,8 +51,8 @@ export default function FaqPage({ lang }: { lang: Lang }) {
         <SectionHead
           titleAs="h1"
           eyebrow={ro ? "Întrebări frecvente" : "Frequently asked"}
-          title={ro ? "Tot ce se întreabă înainte de prima copiere" : "Everything people ask before their first copy"}
-          lead={ro ? "Dacă rămâne ceva neclar, scrie-ne — răspunsurile utile ajung aici." : "If something stays unclear, write to us — useful answers end up here."}
+          title={ro ? "Acces, licențe și utilizarea produselor AVYRON" : "AVYRON product access, licensing and use"}
+          lead={ro ? "În catalog găsești produsele de identitate vizuală. Limitele de copiere se aplică resurselor cu acces la cod." : "The catalogue features visual identity products. Copy limits apply to resources with source access."}
         />
         <Reveal>
           <div className="pa-glass mb-5 flex items-center gap-2 rounded-xl px-3 py-2">

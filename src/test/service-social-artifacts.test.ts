@@ -6,7 +6,8 @@ import { expect, it } from "vitest";
 import { JSDOM } from "jsdom";
 import { SERVICE_SOCIAL, serviceSocialForPath } from "../seo/serviceSocial";
 
-it("publishes valid, compact content-addressed JPEGs and complete crawler HTML for every service", async () => {
+// This single inventory check opens every RO/EN document and decodes each JPEG header.
+it("publishes valid, compact content-addressed JPEGs and complete crawler HTML for every service", { timeout: 30_000 }, async () => {
   const dist = existsSync("dist/client/index.html") ? "dist/client" : "dist";
   const titles = new Set<string>(), descriptions = new Set<string>();
   let bytes = 0;

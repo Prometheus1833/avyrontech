@@ -21,8 +21,8 @@ These rules apply to all work in this repository.
 
 ## Hosting and deployment
 
-- The public frontend is built for Cloudflare Pages; API and email services run as Cloudflare Workers.
-- Cloudflare Pages production tracks `main`; task branches produce previews and must never promote themselves to production.
+- As verified on 2026-12-27, the production domains use the `avyrontech` Worker and `dist` assets in the root `wrangler.jsonc`. Keep the Pages and standalone site builds compatible. The email Worker is separate.
+- Task branches are for preview only. After an authorized merge, follow the Cloudflare Workers Builds check for the exact `main` commit. Verify the active deployment and public HTML before claiming success. Never race an automatic release with a manual one.
 - Keep edge routing, static prerendering, API bindings, and Lovable static-preview compatibility intact.
 - For this project, validate the static, Pages, and standalone Worker builds when relevant:
   - `npm run build`

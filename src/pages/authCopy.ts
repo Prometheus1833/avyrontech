@@ -1,6 +1,5 @@
 export const authCopy = {
   ro: {
-    sharedIdentifier: "E-mail sau nume de utilizator (telefon pentru membrii echipei)",
     missingVerification: "Nu ai primit confirmarea?",
     verificationRequired: "Confirmă adresa de e-mail înainte să intri în cont.",
     invalidVerification: "Linkul de confirmare nu mai este valabil. Poți solicita un link nou.",
@@ -10,14 +9,14 @@ export const authCopy = {
     home: "AVYRON — pagina principală",
     account: "CONT AVYRON", staffAccess: "ACCES ECHIPĂ",
     welcome: "Bine ai revenit", staffWelcome: "Bine ai revenit în echipă", start: "Creează-ți contul",
-    loginIntro: "Proiectele și conversațiile tale te așteaptă.", staffIntro: "Intră cu email, username sau telefon.", registerIntro: "Un cont pentru proiectele tale. Completezi restul mai târziu.",
+    loginIntro: "Proiectele și conversațiile tale te așteaptă.", staffIntro: "Folosește adresa de e-mail, numele de utilizator sau numărul de telefon.", registerIntro: "Un cont pentru proiectele tale. Completezi restul mai târziu.",
     accountSection: "Autentificare și înregistrare", staffSection: "Autentificare staff",
     verified: "Adresa a fost confirmată. Te poți autentifica.", emailChanged: "Adresa de email a fost schimbată. Autentifică-te din nou cu noua adresă.", emailUpdated: "Adresa de email a fost actualizată.",
     resend: "Retrimite emailul de confirmare", resendSuccess: "Dacă adresa are un cont neconfirmat, am retrimis linkul.", resendError: "Nu am putut retrimite mesajul acum. Încearcă din nou mai târziu.",
     clientWarning: "Ești conectat cu un cont de client.", clientOpen: "Deschide contul de client", or: "sau", signOut: "deconectează-te", clientStaffOnly: "Acest cont este de client. Intră din pagina pentru clienți.",
     mfaTitle: "Confirmare în doi pași", mfaIntro: "Introdu codul din aplicația de autentificare sau un cod de recuperare.", securityCode: "Cod de securitate", confirmAccess: "Confirmă accesul", backToLogin: "Revino la autentificare", mfaError: "Codul MFA nu este valid.", mfaEnroll: "Activează autentificarea în doi pași ca să deschizi zonele echipei.",
-    identifier: "Email, username sau telefon", remember: "Reține identificatorul", staySignedIn: "Menține-mă conectat", staffSessionDuration: "Pe acest dispozitiv, sesiunea staff expiră după cel mult 7 zile. O poți închide oricând din cont.", invalidCredentials: "Datele de autentificare nu sunt corecte.", loginError: "Autentificarea nu a reușit.",
-    registerAs: "Înregistrezi contul ca", yourName: "Numele tău", contactName: "Persoană de contact", contactPlaceholder: "Numele persoanei de contact", organization: "Nume organizație / brand", taxId: "CUI / identificator fiscal", taxHint: "Pentru SRL, PFA și întreprindere individuală.", partnerHint: "Tipul Avyron Partner descrie contul; accesul echipei se atribuie separat de un administrator.",
+    identifier: "E-mail, nume de utilizator sau telefon", remember: "Reține identificatorul", staySignedIn: "Menține-mă conectat", staffSessionDuration: "Pe acest dispozitiv, sesiunea staff expiră după cel mult 7 zile. O poți închide oricând din cont.", invalidCredentials: "Datele de autentificare nu sunt corecte.", loginError: "Autentificarea nu a reușit.",
+    registerAs: "Înregistrezi contul ca", yourName: "Numele tău", contactName: "Persoană de contact", contactPlaceholder: "Numele persoanei de contact", organization: "Nume organizație / brand", taxId: "CUI / identificator fiscal", taxHint: "Pentru SRL, PFA și întreprindere individuală.", partnerHint: "Alege „Partener Avyron” pentru o colaborare. Accesul la instrumentele echipei se acordă separat de către un administrator.",
     organizationLabels: { individual: "", srl: "Denumirea firmei", pfa: "Denumirea PFA", ii: "Denumirea întreprinderii", startup: "Numele start-upului", public_institution: "Numele instituției", avyron_partner: "Numele partenerului / brandului", other: "Numele organizației / brandului" },
     passwordHint: "Minimum 8 caractere, o literă mare și o cifră.", verificationHint: "Un email de confirmare verifică adresa. Datele suplimentare se completează în profil.", verifySent: "Am creat contul. Deschide e-mailul de confirmare pentru a putea intra.", verifyUnsent: "Contul a fost creat, dar emailul de confirmare nu a putut fi trimis. Reîncearcă trimiterea mai jos.", verifyToast: "Ți-am trimis linkul de confirmare.", verifyUnavailable: "Nu putem trimite acum emailul de confirmare. Contul nu a fost creat; încearcă din nou mai târziu.",
     captcha: "Confirmă verificarea anti-spam.", emailTaken: "Adresa are deja un cont. Intră în cont sau resetează parola.", registerError: "Înregistrarea nu a reușit.",
@@ -26,7 +25,6 @@ export const authCopy = {
     metaStaff: "Acces echipă", metaDescription: "Autentificare și înregistrare în contul Avyron — accesează panoul de proiecte, facturi și mesaje.",
   },
   en: {
-    sharedIdentifier: "Email or username (team members can also use their phone)",
     missingVerification: "Didn’t get a verification email?",
     verificationRequired: "Verify your email address before signing in.",
     invalidVerification: "This verification link is no longer valid. You can request a new one.",

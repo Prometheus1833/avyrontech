@@ -368,7 +368,7 @@ const Auth = ({ staffPage = false }: { staffPage?: boolean }) => {
               <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-3">
                 {loginIssue && <p role="alert" className="auth-feedback">{loginIssue}</p>}
                 <div className="space-y-1.5">
-                  <Label htmlFor="li-identifier">{staffPage ? copy.identifier : copy.sharedIdentifier}</Label>
+                  <Label htmlFor="li-identifier">{copy.identifier}</Label>
                   <Input id="li-identifier" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false}
                     aria-invalid={Boolean(loginForm.formState.errors.identifier)} aria-describedby={loginForm.formState.errors.identifier ? "li-identifier-error" : undefined} {...loginForm.register("identifier")} />
                   {loginForm.formState.errors.identifier && (

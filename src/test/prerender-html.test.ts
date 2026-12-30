@@ -6,9 +6,15 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DELEGATED_PUBLIC_ROUTES, isNoindexPath, PRERENDER_ROUTES } from "@/seo/publicRoutes";
+import { categoryPaths, publicStudioCategories } from "@/features/avyStudio/registry";
+import { studioSearchCopy } from "@/features/avyStudio/searchCopy";
 import { BLOG_INDEX } from "@/data/blogIndex";
 import { BLOG_SLUGS } from "@/data/blogSlugs";
 import { SERVICE_DECISION_GUIDES } from "@/data/serviceDecisionGuides";
+import { TOOL_BASE, TOOL_SLUGS } from "@/features/produse/data/routes";
+import { PRODUCT_HUB_LOCALES } from "@/features/produse/data/productLocales";
+import { PRODUCT_SEARCH_COPY } from "@/features/produse/data/searchCopy";
+import { PORTFOLIO_PROJECTS } from "@/data/portfolioShowcase";
 import { SERVICE_ROUTES } from "@/data/serviceRoutes";
 import { serviceEnquiryHref, type ServiceEnquiryKey } from "@/shared/serviceEnquiries";
 
@@ -25,8 +31,48 @@ const head = (html: string) => html.split("</head>")[0];
 const attr = (html: string, re: RegExp) => html.match(re)?.[1];
 
 describe.skipIf(!hasBuild)("prerendered HTML", () => {
+  it("renders the editorial hero, matching guide and image before hydration", () => {
+    for (const path of ["/blog", "/en/blog"]) {
+      const html = read(path);
+      expect(head(html)).toContain('id="avyron-blog-hero"');
+      expect(html).toContain('id="insights-heading"');
+      expect(html).toContain(`href="${path}/seo-2026-google-ai-search"`);
+      expect(html).toContain('class="insights-book"');
+      expect(html).toContain('id="blog-search"');
+      expect(read(path + "/seo-2026-google-ai-search")).not.toContain('id="insights-heading"');
+    }
+  });
+
   it("keeps the dependency-light Worker slug registry aligned with source articles", () => {
     expect([...BLOG_SLUGS]).toEqual(BLOG_INDEX.map((post) => post.slug));
+  });
+
+  it("links each editorial guide to a relevant offer in its language before hydration", () => {
+    for (const slug of BLOG_SLUGS) {
+      for (const prefix of ["", "/en"]) {
+        const path = prefix + "/blog/" + slug;
+        const doc = new DOMParser().parseFromString(read(path), "text/html");
+        const label = prefix ? "Apply this to your project" : "Aplică ideile din ghid în proiectul tău";
+        const prompt = [...doc.querySelectorAll("article p")].find(node => node.textContent?.startsWith(label));
+        const href = prompt?.parentElement?.querySelector("a")?.getAttribute("href");
+        expect(href, path).toMatch(prefix ? /^\/en\/(services\/|maintenance-)/ : /^\/(servicii\/|mentenanta-)/);
+        expect(PRERENDER_ROUTES, path).toContain(href);
+      }
+    }
+  });
+
+  it("exposes the localised usage answer and publisher for every public Studio offer", () => {
+    for (const item of publicStudioCategories) {
+      for (const lang of ["ro", "en"] as const) {
+        const path = categoryPaths(item)[lang];
+        const doc = new DOMParser().parseFromString(read(path), "text/html");
+        const answer = doc.querySelector("#studio-answer")?.nextElementSibling;
+        expect(answer?.textContent, path).toBe(studioSearchCopy[item.id][lang][4]);
+        const schema = [...doc.querySelectorAll('script[type="application/ld+json"]')].map(script => script.textContent).join("");
+        expect(schema, path).toContain("https://avyron.ro" + path + "#webpage");
+        expect(schema, path).toContain("DIGITAL ECOTECH SOLUTIONS");
+      }
+    }
   });
 
   it("gives every source article a distinct optimized editorial cover", () => {
@@ -36,17 +82,74 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
     for (const cover of covers) expect(existsSync(resolve(root, "public", cover!.slice(1)))).toBe(true);
   });
 
+  it("links both growth services before expanding the homepage and connects their public project evidence", () => {
+    for (const lang of ["ro", "en"] as const) {
+      const parse = (path: string) => new DOMParser().parseFromString(read(path), "text/html");
+      const home = parse(lang === "ro" ? "/" : "/en");
+      const portfolioPath = lang === "ro" ? "/portofoliu" : "/en/portfolio";
+      const portfolio = parse(portfolioPath);
+      for (const [route, id] of [[SERVICE_ROUTES.seoAi[lang], "masajlabirou"], [SERVICE_ROUTES.digitalMarketing[lang], "cutiutamagica"]]) {
+        const link = home.querySelector(`[data-testid="service-list"] a[href="${route}"]`);
+        expect(link, route).not.toBeNull();
+        expect(link?.closest("[hidden], .hidden"), route).toBeNull();
+        expect(parse(route).querySelector(`a[href="${portfolioPath}#proiect-${id}"]`), route).not.toBeNull();
+        expect(portfolio.querySelector(`#proiect-${id} a[hreflang="ro"][href^="/blog/"]`), id).not.toBeNull();
+      }
+    }
+  });
+
   it("keeps editorial dates in the sitemap without stamping the release date on undated URLs", () => {
     const sitemap = new DOMParser().parseFromString(readFileSync(resolve(distDir, "sitemap.xml"), "utf8"), "application/xml");
     const rows = new Map([...sitemap.querySelectorAll("url")].map((url) => [url.querySelector("loc")?.textContent, url]));
     const article = BLOG_INDEX.find(({ slug }) => slug === "importanta-website-afacere-2026")!;
     expect(rows.get(`https://avyron.ro/blog/${article.slug}`)?.querySelector("lastmod")?.textContent)
       .toBe(new Date(article.updated_at).toISOString());
-    for (const path of ["/", "/servicii/automatizari-si-ai", "/en/services/automation-and-ai"]) {
+    for (const path of ["/unelte/calculator-cost-proiect", "/en/tools/calculator-cost-proiect", "/produse/ghid", "/en/products/faq", ...Object.values(SERVICE_ROUTES.automationAi), "/meniu-digital"]) {
+      expect(rows.get(`https://avyron.ro${path}`)?.querySelector("lastmod")?.textContent).toBe("2026-12-27");
+    }
+    for (const path of ["/", "/unelte/generator-favicon", "/en/tools/generator-favicon", "/servicii", "/en/services"]) {
       const row = rows.get(`https://avyron.ro${path}`);
       expect(row).toBeDefined();
       expect(row?.querySelector("lastmod")).toBeNull();
     }
+  });
+
+  it("exposes a useful answer and a localised next step in every static editor", () => {
+    for (const slug of TOOL_SLUGS) {
+      for (const lang of ["ro", "en"] as const) {
+        const path = TOOL_BASE[lang] + "/" + slug;
+        const doc = new DOMParser().parseFromString(read(path), "text/html");
+        const copy = PRODUCT_SEARCH_COPY[slug as keyof typeof PRODUCT_SEARCH_COPY][lang];
+        expect(doc.title, path).toContain(copy.title);
+        const graph = JSON.parse(doc.querySelector("#ld-graph")!.textContent!)["@graph"];
+        expect(graph, path).toContainEqual(expect.objectContaining({
+          "@type": "WebApplication",
+          "@id": "https://avyron.ro" + path + "#application",
+          publisher: { "@id": "https://avyron.ro/#organization" },
+        }));
+        expect(doc.querySelector("main")?.textContent, path).toContain(copy.answer);
+        const href = doc.querySelector("main section p a[href]")?.getAttribute("href");
+        expect(href, path).toBeTruthy();
+        expect(href?.startsWith("/en/"), path).toBe(lang === "en");
+        expect(PRERENDER_ROUTES, path).toContain(href);
+        expect(isNoindexPath(href!), path).toBe(false);
+      }
+    }
+  });
+
+  it("connects the website and shop offers to published Romanian case studies", () => {
+    for (const [routes, id] of [[SERVICE_ROUTES.website, "masajlabirou"], [SERVICE_ROUTES.onlineStore, "cutiutamagica"]] as const) {
+      const article = PORTFOLIO_PROJECTS.find(project => project.id === id)?.caseStudyRo;
+      expect(article).toBeTruthy();
+      for (const path of Object.values(routes)) {
+        const doc = new DOMParser().parseFromString(read(path), "text/html");
+        expect(doc.querySelector(`a[hreflang="ro"][href="${article}"]`), path).not.toBeNull();
+      }
+    }
+    const seo = new DOMParser().parseFromString(read(SERVICE_ROUTES.seoAi.en), "text/html");
+    const subjects = [...seo.querySelectorAll(".growth-one-time-list a")].map(link => new URL(link.getAttribute("href")!).searchParams.get("subject"));
+    expect(subjects.length).toBeGreaterThan(0);
+    for (const subject of subjects) expect(subject).toMatch(/^SEO optimization for .* pages/);
   });
 
   it("publishes bilingual service guides, contextual enquiries and scoped editorial dates", () => {
@@ -59,12 +162,45 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
         const section = document.querySelector("section[aria-labelledby='service-decision-title']");
         expect(section?.querySelector("h2")?.textContent, path).toBe(guide[lang].title);
         expect(section?.querySelector("a")?.getAttribute("href"), path).toBe(guide[lang].related.path);
+        const resource = guide[lang].resource;
+        if (resource) {
+          expect(section?.querySelector(`a[href="${resource.path}"]`), path).not.toBeNull();
+          expect(PRERENDER_ROUTES).toContain(resource.path);
+        }
         const enquiry = serviceEnquiryHref(service as ServiceEnquiryKey, lang);
         expect(document.querySelector(`a[href="${enquiry}"]`), path).not.toBeNull();
         expect(dates.get(`https://avyron.ro${path}`), path).toBe(guide.updatedOn);
       }
     }
     expect([...dates.keys()].some((url) => url?.includes("?request="))).toBe(false);
+  });
+
+  it("only preloads the entry modules and CSS needed for each initial route", () => {
+    const verify = (path: string, modules: string[], catalogue = false) => {
+      const doc = new DOMParser().parseFromString(read(path), "text/html");
+      const entry = doc.querySelector<HTMLElement>(".avy-route-transition[data-initial-route]");
+      expect(entry?.dataset.initialRoute, path).toBe(modules[0]);
+      if (entry) expect(entry.style.animation, path).toBe("none");
+      const preload = [...doc.querySelectorAll('head link[rel="modulepreload"]')]
+        .map((link) => link.getAttribute("href") || "")
+        .filter((href) => /\/(ServicePage|GrowthServicePage|ServiceCinematicIntro|ProduseApp|Home|InternationalHome)-/.test(href));
+      expect(preload.map((href) => href.split("/").pop()?.split("-")[0]), path).toEqual(modules);
+      const styles = [...doc.querySelectorAll('head link[rel="stylesheet"][href^="/assets/produse-"]')];
+      expect(styles, path).toHaveLength(catalogue ? 1 : 0);
+      for (const asset of [...preload, ...styles.map((link) => link.getAttribute("href")!)]) {
+        expect(existsSync(resolve(distDir, asset.slice(1))), path).toBe(true);
+      }
+    };
+    for (const key of ["website", "socialIdentity", "onlineStore", "apps", "automationAi", "seoAi", "digitalMarketing"] as const) {
+      const growth = key === "seoAi" || key === "digitalMarketing";
+      for (const path of Object.values(SERVICE_ROUTES[key])) {
+        verify(path, [growth ? "GrowthServicePage" : "ServicePage", "ServiceCinematicIntro"]);
+      }
+    }
+    for (const { code, path } of PRODUCT_HUB_LOCALES) {
+      verify(path, code === "ro" || code === "en" ? ["ProduseApp", "Home"] : ["InternationalHome"], true);
+    }
+    for (const path of ["/", "/en", "/servicii", "/portofoliu", "/produse/logo"]) verify(path, []);
   });
 
   it("ships the service styles with the initial HTML where its layout depends on them", () => {
@@ -165,7 +301,26 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
     }
     const llms = readFileSync(resolve(distDir, "llms.txt"), "utf8");
     expect(llms).toContain("[Verificare disponibilitate domeniu](https://avyron.ro/#verificare-domeniu)");
+    for (const [lang, path] of Object.entries({ ro: "/unelte", en: "/en/tools", de: "/de/werkzeuge", it: "/it/strumenti", fr: "/fr/outils", hu: "/hu/eszkozok", pl: "/pl/narzedzia" })) {
+      expect(llms).toContain(`](https://avyron.ro${path}) (${lang}):`);
+    }
     expect(llms).toContain("[AVYRON Smart Surveys](https://surveys.avyron.ro/)");
+  });
+
+  it("serves localized tool descriptions and labels the English editor links before hydration", () => {
+    const examples = {
+      "/de/werkzeuge": "Verwandle eine Webadresse",
+      "/fr/outils": "Transformez une adresse web",
+      "/it/strumenti": "Trasforma un indirizzo web",
+      "/hu/eszkozok": "Alakíts egy webcímet",
+      "/pl/narzedzia": "Zamień adres strony",
+    };
+    for (const [path, qrDescription] of Object.entries(examples)) {
+      const html = read(path);
+      expect(html).toContain(qrDescription);
+      expect(html.match(/class="tool-card-text"/g)).toHaveLength(11);
+      expect(html.match(/hrefLang="en"/gi)?.length).toBeGreaterThanOrEqual(11);
+    }
   });
 
   it("international Products hubs publish reciprocal seven-language hreflang", () => {
@@ -383,16 +538,51 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
     expect(body).not.toContain("Agenție web din Iași · proiecte în România și UE");
   });
 
+  it("keeps the Meta subscriptions article titles focused in both languages", () => {
+    for (const prefix of ["", "/en"]) {
+      const html = read(`${prefix}/blog/meta-conturi-platite-facebook-instagram-2026`);
+      const title = head(html).match(/<title>([^<]+)<\/title>/)?.[1];
+      expect(title).toMatch(/Facebook.*Instagram/);
+      expect(title!.length).toBeLessThan(70);
+    }
+  });
+
   it("ships a professional, location-neutral homepage social preview", () => {
     const roHead = head(read("/"));
     const enHead = head(read("/en"));
 
-    expect(roHead).toContain('property="og:title" content="Avyron — Website-uri, aplicații și produse digitale"');
-    expect(roHead).toContain('property="og:description" content="Avyron creează experiențe digitale premium');
-    expect(enHead).toContain('property="og:title" content="Avyron — Websites, apps and digital products"');
-    expect(enHead).toContain('property="og:description" content="Avyron creates premium digital experiences');
+    expect(roHead).toContain('property="og:title" content="AVYRON | Agenție de dezvoltare web și aplicații pentru firme"');
+    expect(roHead).toContain('property="og:description" content="AVYRON dezvoltă site-uri de prezentare');
+    expect(enHead).toContain('property="og:title" content="AVYRON | Web and app development agency for businesses"');
+    expect(enHead).toContain('property="og:description" content="Explore business websites, online stores');
     expect(roHead).not.toContain("Agenție web din Iași");
     expect(enHead).not.toContain("Web agency in Iași");
+  });
+
+  it("ships an inert bilingual intro only on the two home documents", () => {
+    for (const path of PRERENDER_ROUTES) {
+      const html = read(path);
+      if (path !== "/" && path !== "/en") {
+        expect(html.includes("data-home-intro"), path).toBe(false);
+        continue;
+      }
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const entry = doc.querySelector<HTMLScriptElement>("script[data-home-intro]");
+      const frame = doc.querySelector<HTMLTemplateElement>("template[data-home-intro]")?.content;
+      expect(entry?.hasAttribute("defer")).toBe(true);
+      expect(doc.querySelector("head script[src]")).toBe(entry);
+      const mark = doc.querySelector('link[rel="preload"][as="image"][href*="avyron-mark-ai-"]');
+      expect(mark?.getAttribute("href")).toBe(frame?.querySelector("img")?.getAttribute("src"));
+      expect(mark?.getAttribute("media")).toContain("prefers-reduced-motion: no-preference");
+      expect(entry?.getAttribute("src")).toMatch(/^\/assets\/home-intro-[\w-]+\.js$/);
+      expect(frame?.querySelector("button")?.textContent?.trim()).toBe(path === "/" ? "Omite introducerea" : "Skip introduction");
+      for (const asset of [entry, frame?.querySelector("img")]) {
+        expect(existsSync(resolve(distDir, asset!.getAttribute("src")!.slice(1)))).toBe(true);
+      }
+      expect(doc.querySelector(".avy-home-intro")).toBeNull();
+      expect(doc.querySelector("#hero h1")).not.toBeNull();
+    }
+    expect(readFileSync(resolve(distDir, "_shell.html"), "utf8")).not.toContain("data-home-intro");
   });
 
   it("keeps non-critical third-party and private UI code out of the homepage critical path", () => {

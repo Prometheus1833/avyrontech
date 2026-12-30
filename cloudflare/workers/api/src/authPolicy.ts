@@ -29,19 +29,28 @@ export const normalizeUsername = (value: unknown): string | null => {
   return /^[a-z0-9](?:[a-z0-9._-]{1,30}[a-z0-9])?$/.test(username) ? username : null;
 };
 
-/** Canonical contact number for staff login; profile ownership is checked separately. */
+// Accept the same separators for typed identifiers and existing profile values.
+// Only fixed character codes enter SQL. All user data is bound separately.
+const phoneSeparators = " ().-\t\n\r\u00a0\u202f";
+const compactPhoneSql = [...phoneSeparators].reduce(
+  (sql, char) => `replace(${sql},char(${char.charCodeAt(0)}),'')`, "phone",
+);
+
 export const normalizeLoginPhone = (value: unknown): string | null => {
-  const raw = String(value || "").trim();
-  if (!/^\+?[\d\s().-]+$/.test(raw)) return null;
-  let digits = raw.replace(/\D/g, "");
-  if (digits.startsWith("00")) digits = digits.slice(2);
-  else if (digits.startsWith("0") && digits.length === 10) digits = `40${digits.slice(1)}`;
-  return digits.length >= 8 && digits.length <= 15 ? digits : null;
+  const raw = String(value ?? "").trim();
+  if (raw.length > 40) return null;
+  let digits = [...raw].filter(char => !phoneSeparators.includes(char)).join("");
+  if (/^0[1-9]\d{8}$/.test(digits)) digits = "40" + digits.slice(1);
+  else digits = digits.replace(/^(?:\+|00)/, "");
+  return /^[1-9]\d{7,14}$/.test(digits) ? digits : null;
 };
 
-export const uniqueStaffPhoneMatch = <T extends { phone: string }>(candidates: T[], identifier: string): T | null => {
-  const phone = normalizeLoginPhone(identifier);
-  if (!phone) return null;
-  const matches = candidates.filter((candidate) => normalizeLoginPhone(candidate.phone) === phone);
-  return matches.length === 1 ? matches[0] : null;
-};
+/** Match only complete numbers. Never load the directory or its password hashes into the Worker. */
+export function loginPhoneMatch(phone: string) {
+  const numbers = [phone, "+" + phone, "00" + phone];
+  if (/^40[1-9]\d{8}$/.test(phone)) numbers.push("0" + phone.slice(2));
+  return {
+    sql: `phone IS NOT NULL AND ${compactPhoneSql} IN (${numbers.map(() => "?").join(",")})`,
+    numbers,
+  };
+}

@@ -4,6 +4,9 @@ Folosește acești termeni consecvent în cod, UI, PR-uri și documentație. St�
 
 | Termen | Sens în proiect |
 | --- | --- |
+| **AVY Studio public** | Catalogul de la `/studio` și `/en/studio`. Filtrul `publicStudioCategories` din `src/features/avyStudio/registry.ts` stabilește categoriile disponibile. Numele conversației de dezvoltare sau al unui modul intern nu stabilește oferta publică. |
+| **Previzualizare și export** | Creatorul 2D, previzualizarea Logo Studio 3D și comanda de animație au rezultate diferite. Verifică separat accesul, fișierele incluse și drepturile de utilizare. |
+| **Unelte publice** | Directoarele localizate descriu funcțiile. Editorii RO/EN au adrese proprii. Datele introduse și rapoartele private sunt excluse din indexare. O verificare automată de accesibilitate acoperă doar o parte din criterii. |
 | **AVYRON public** | Website-ul văzut fără autentificare; conținutul și designul lui se verifică separat de dashboard. |
 | **AVYRON OS** | Platforma internă pentru staff, clienți, proiecte, Leads, AI, aprobare și finanțe. |
 | **AVY / Avy bot** | Asistentul conversațional; răspunsurile sale trebuie să folosească surse și oferte aprobate, cu handoff când nu poate confirma un fapt. |

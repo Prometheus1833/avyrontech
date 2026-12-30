@@ -54,6 +54,17 @@ it("validates every rendered footer destination and local anchor across the publ
       expect(existsSync(`${built}${image.getAttribute("src")}`), path).toBe(true);
     }
     expect(Array.from(document.querySelectorAll(".avy-footer-pills a")).map(link => link.textContent), path).not.toContain("Contact");
+    const nav = Array.from(document.querySelectorAll(".avy-footer-pills a"), link => link.getAttribute("href"));
+    expect(new Set(nav).size, path).toBe(nav.length);
+    expect(nav.length, path).toBe(["/servicii/website-prin-abonament", "/en/services/website-subscription"].includes(path) ? 13 : 12);
+    if (path === "/cariere" || path === "/en/careers") {
+      const ro = path === "/cariere";
+      expect(actions).toHaveLength(3);
+      expect(nav[10]).toBe(ro ? "/" : "/en");
+      expect(html).toContain(ro ? "Momentan nu recrutăm" : "We’re not hiring at the moment");
+      expect(html).toContain('id="avyron-careers"');
+      expect(html).not.toMatch(/#candidatura|mailto:[^"]+subject=|JobPosting|Trimite candidatura|Send your application/i);
+    }
     if (path === "/" || path === "/en") {
       expect(actions).toHaveLength(3);
       expect(html).toContain('data-home-header-hidden="false"');

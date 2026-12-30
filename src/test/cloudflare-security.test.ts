@@ -37,7 +37,9 @@ describe("Profile privilege escalation guard", () => {
 
   it("never lets the client send staff_role from the profile form", () => {
     const form = readFileSync(resolve(process.cwd(), "src/components/dashboard/ProfileTab.tsx"), "utf8");
-    expect(form).toMatch(/const \{ staff_role: _ignoredRole, \.\.\.safeForm \} = form;/);
+    expect(form).toMatch(/const \{ staff_role: _ignoredRole, phone, \.\.\.details \} = form;/);
+    expect(form).toContain('const safeForm = phone === (profile?.phone ?? "") ? details : { ...details, phone };');
+    expect(form).toContain("cfAuth.updateProfile(safeForm");
     expect(form).not.toMatch(/updateProfile\(\s*form\s*\)/);
   });
 });

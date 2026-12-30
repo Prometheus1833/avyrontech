@@ -1,7 +1,8 @@
-import { ArrowUpRight, Facebook, Instagram, Linkedin } from "lucide-react";
+import { Facebook, Instagram, Linkedin } from "lucide-react";
 import { SOCIAL_PROFILES } from "@/config/socialProfiles";
 import { useLang } from "@/i18n/LanguageContext";
-import "./socials.css";
+import { useCriticalStyles } from "@/lib/useCriticalStyles";
+import styles from "./socials.css?inline";
 
 function TikTok() {
   return (
@@ -15,20 +16,19 @@ const icons = { instagram: Instagram, facebook: Facebook, tiktok: TikTok, linked
 
 const Socials = () => {
   const { lang } = useLang();
+  useCriticalStyles("avyron-socials", styles);
   return (
     <section id="social" className="avy-social" aria-labelledby="home-social-heading">
       <h2 id="home-social-heading">
         {lang === "en" ? "Follow AVYRON" : "Urmărește AVYRON"}
       </h2>
       <div className="avy-social-grid">
-        {SOCIAL_PROFILES.map(({ id, name, handle, url }) => {
+        {SOCIAL_PROFILES.map(({ id, name, url }) => {
           const Icon = icons[id];
           return (
             <a key={id} className="avy-social-card" data-network={id} href={url} target="_blank" rel="noopener noreferrer">
               <span className="avy-social-icon" aria-hidden="true"><Icon /></span>
-              <ArrowUpRight className="avy-social-arrow" size={16} aria-hidden="true" />
               <strong>{name}</strong>
-              <span className="avy-social-handle">{handle}</span>
             </a>
           );
         })}

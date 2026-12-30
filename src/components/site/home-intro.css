@@ -6,7 +6,8 @@
   place-items: center;
   overflow: hidden;
   isolation: isolate;
-  pointer-events: none;
+  /* A tap on the visible scene must not activate a link underneath. */
+  pointer-events: auto;
   color-scheme: dark;
   color: #f4eeff;
   background: #080611;

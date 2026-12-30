@@ -26,7 +26,6 @@ const cases = [
   ["/despre-noi", "/portofoliu", "Vezi portofoliul"],
   ["/portofoliu", "#contact-title", "Discutăm proiectul tău"],
   ["/mentenanta-si-colaborari", "#comparatie", "Compară abonamentele"],
-  ["/cariere", "#candidatura", "Trimite candidatura"],
   ["/configurator", "/servicii/website-prezentare-profesional", "Vezi serviciul website"],
 ] as const;
 
@@ -150,7 +149,7 @@ test("informational pages keep direct contact and the cookie settings work with 
   test.setTimeout(90_000);
   await preferences(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ["/blog", "/en/blog", "/termeni", "/gdpr", "/politica-cookies", "/en/terms"]) {
+  for (const path of ["/blog", "/en/blog", "/cariere", "/en/careers", "/termeni", "/gdpr", "/politica-cookies", "/en/terms"]) {
     await page.goto(path);
     const footer = await showFooter(page);
     await expect(footer.locator(".avy-footer-cta")).toHaveCount(0);

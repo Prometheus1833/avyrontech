@@ -19,6 +19,7 @@ type Proposal = {
   status: Stage;
   lifecycle_stage: string;
   delivery_status: string;
+  language: string | null;
   created_at: number;
 };
 type Pipeline = {
@@ -34,6 +35,7 @@ export default function PartnerIntake() {
     [tick, refresh] = useState(0);
   const [data, setData] = useState<Pipeline>(),
     [error, setError] = useState(""),
+    [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false);
   const [accepting, setAccepting] = useState(true),
     [hours, setHours] = useState(48);
@@ -46,6 +48,10 @@ export default function PartnerIntake() {
       .then((v) => {
         if(!v?.settings||!Array.isArray(v.rows)||!Array.isArray(v.totals)) throw new Error('invalid_pipeline');
         if (active) {
+          if (offset > 0 && !v.rows.length) {
+            setOffset(0);
+            return;
+          }
           setData(v);
           setAccepting(!!v.settings.accepting);
           setHours(v.settings.response_hours);
@@ -58,22 +64,27 @@ export default function PartnerIntake() {
       active = false;
     };
   }, [stage, offset, tick]);
-  async function save(path: string, method: string, body: unknown) {
+  async function save(path: string, method: string, body: unknown, confirmation: string) {
     setBusy(true);
+    setNotice("");
     setError("");
     try {
-      await cfAuth.request(root + path, { method, body: JSON.stringify(body) });
+      const result = await cfAuth.request<{ ok: boolean }>(root + path, { method, body: JSON.stringify(body) });
+      if (result?.ok !== true) throw new Error("unconfirmed");
+      setNotice(confirmation);
       refresh((n) => n + 1);
-    } catch {
+    } catch (reason) {
       setError(
-        "Modificarea nu a fost confirmată. Actualizează lista și reîncearcă.",
+        reason instanceof Error && "status" in reason && reason.status === 409
+          ? "Datele au fost modificate între timp. Actualizează lista înainte de a continua."
+          : "Modificarea nu a fost confirmată. Actualizează lista și reîncearcă.",
       );
     } finally {
       setBusy(false);
     }
   }
   return (
-    <section className="space-y-4 rounded-2xl border border-white/10 p-4">
+    <section aria-label="Cereri Avy Partner" className="min-w-0 space-y-4 rounded-2xl border border-white/10 p-4">
       <header className="flex flex-wrap justify-between gap-2">
         <div>
           <h2 className="font-semibold">Cereri Avy Partner</h2>
@@ -84,22 +95,29 @@ export default function PartnerIntake() {
         <Button
           variant="outline"
           disabled={busy}
-          onClick={() => refresh((n) => n + 1)}
+          onClick={() => { setNotice(""); refresh((n) => n + 1); }}
         >
           Actualizează
         </Button>
       </header>
       {error && <p role="alert">{error}</p>}
+      {notice && <p role="status" className="text-sm text-emerald-200">{notice}</p>}
       {data && (
         <>
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-300">
+            <span>{data.settings.accepting ? "Formular activ" : "Formular suspendat"}</span>
+            <span>Termen intern de răspuns · {data.settings.response_hours} h</span>
+          </div>
           <nav aria-label="Etapele cererilor" className="flex flex-wrap gap-2">
             {(Object.keys(labels) as Stage[]).map((s) => (
               <Button
                 key={s}
                 size="sm"
+                disabled={busy}
                 aria-pressed={s === stage}
                 variant={s === stage ? "default" : "outline"}
                 onClick={() => {
+                  setNotice("");
                   setStage(s);
                   setOffset(0);
                 }}
@@ -112,9 +130,12 @@ export default function PartnerIntake() {
           {data.rows.map((r) => (
             <article
               key={r.id}
-              className="space-y-2 border-t border-white/10 py-3"
+              className="space-y-2 border-t border-white/10 py-3 [overflow-wrap:anywhere]"
             >
               <strong>{r.name}</strong> · {r.business}
+              <p className="text-xs text-slate-300">
+                Referință · {r.id}{r.language === "en" ? " · EN" : r.language === "ro" ? " · RO" : ""}
+              </p>
               <p className="text-xs">
                 {new Date(r.created_at).toLocaleString("ro-RO")} · Notificare{" "}
                 {(
@@ -139,14 +160,12 @@ export default function PartnerIntake() {
                   Etapă{" "}
                   <select
                     className="rounded bg-slate-900 p-2"
-                    value={stage}
+                    value={r.status}
                     disabled={busy || r.lifecycle_stage === "converted"}
-                    onChange={(e) =>
-                      void save("/" + r.id, "PATCH", {
-                        from: r.status,
-                        to: e.target.value,
-                      })
-                    }
+                    onChange={(e) => {
+                      const to = e.target.value as Stage;
+                      void save("/" + r.id, "PATCH", { from: r.status, to }, "Cerere mutată în etapa „" + labels[to] + "”.");
+                    }}
                   >
                     {Object.entries(labels).map(([v, l]) => (
                       <option key={v} value={v}>
@@ -185,7 +204,7 @@ export default function PartnerIntake() {
                     accepting,
                     hours,
                     revision: data.settings.revision,
-                  });
+                  }, "Configurarea formularului a fost salvată.");
                 }}
               >
                 <label>

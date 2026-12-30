@@ -1,75 +1,114 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDownRight, ArrowUpRight, BadgeCheck, BookOpen, MessagesSquare, Network } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, BadgeCheck, Code2, MonitorSmartphone, Workflow } from "lucide-react";
 import { useLang } from "@/i18n/LanguageContext";
 import { setPageMeta, setJsonLd } from "@/lib/seo";
 import { breadcrumbLd } from "@/lib/structuredData";
+import { useCriticalStyles } from "@/lib/useCriticalStyles";
+import { SERVICE_ROUTES } from "@/data/serviceRoutes";
 import LangSwitch from "@/components/site/LangSwitch";
 import Footer from "@/components/site/Footer";
 import TechnologyPartnersCarousel from "@/components/partners/TechnologyPartnersCarousel";
 import PartnershipForm from "@/components/site/PartnershipForm";
 import logo from "@/assets/avyron-logo.webp";
-import "./partners.css";
+import styles from "./partners.css?inline";
 
 const paths = { ro: "/parteneri", en: "/en/partners" };
+const image = "/images/partners/skyline-1200.webp";
 
 export default function Partners() {
   const { lang } = useLang();
   const ro = lang === "ro";
   const home = ro ? "/" : "/en";
+  useCriticalStyles("avyron-partners", styles);
   useEffect(() => {
-    const title = ro ? "Avy Partner — Recomandări și parteneriate B2B | AVYRON" : "Avy Partner — Referrals and B2B partnerships | AVYRON";
+    const title = ro ? "Parteneriate IT pentru agenții și consultanți | AVYRON" : "IT partnerships for agencies and consultants | AVYRON";
     const description = ro
-      ? "Recomandă servicii AVYRON sau propune un produs digital pentru clienții tăi. Descoperă programul Avy Partner și trimite o propunere de colaborare."
-      : "Refer a business to AVYRON or develop a digital product for your clients. Explore the Avy Partner programme and send your partnership proposal.";
-    setPageMeta({ title, description, path: paths[lang], alternates: paths, image: "/images/avy-studio/business-card.webp", imageWidth: 720, imageHeight: 480 });
-    setJsonLd("ld-breadcrumb", breadcrumbLd([{ name: ro ? "Acasă" : "Home", path: home }, { name: "Avy Partner", path: paths[lang] }]));
+      ? "Recomandă un client sau dezvoltă un proiect cu AVYRON. Vezi cum împărțim responsabilitățile pentru site-uri, aplicații și automatizări."
+      : "Refer a client or bring AVYRON into a project. See how we share delivery, support and client communication for websites, apps and automation.";
+    setPageMeta({
+      title, description, path: paths[lang], alternates: paths, image, imageWidth: 1200, imageHeight: 675,
+      imageAlt: ro ? "Doi parteneri de afaceri discutând deasupra orașului la apus" : "Two business partners overlooking the city at dusk",
+    });
+    setJsonLd("ld-breadcrumb", breadcrumbLd([{ name: ro ? "Acasă" : "Home", path: home }, { name: ro ? "Parteneri" : "Partners", path: paths[lang] }]));
   }, [lang, ro, home]);
 
-  const benefits = [
-    { icon: BookOpen, title: ro ? "Biblioteca și AVY Studio" : "The library and AVY Studio", text: ro ? "Explorează biblioteca din contul tău. În AVY Studio poți crea logouri 2D, cărți de vizită și Smart Cards pentru întâlnirile cu clienții." : "Explore the library from your account. Use AVY Studio to create 2D logos, business cards and Smart Cards for client meetings." },
-    { icon: Network, title: ro ? "Vizibilitate în rețea" : "Visibility within the network", text: ro ? "Propune un serviciu pentru promovare în rețeaua de conturi AVYRON. Alegem împreună publicul potrivit și modul în care îl prezinți." : "Put a service forward for promotion across the AVYRON account network. Together we choose the right audience and how to introduce it." },
-    { icon: MessagesSquare, title: ro ? "Sprijin pentru proiecte" : "Support for your projects", text: ro ? "Stabilim prin parteneriat accesul la consultanță de specialitate, asistență IT prioritară și reduceri pentru serviciile AVYRON de care ai nevoie." : "Your partnership agreement sets out specialist advice, priority IT support and discounts on the AVYRON services your work requires." },
+  const expertise = [
+    {
+      icon: MonitorSmartphone, path: SERVICE_ROUTES.website[lang],
+      title: ro ? "Site-uri și magazine online" : "Websites and online stores",
+      text: ro ? "Tu stabilești oferta clientului. Noi proiectăm paginile, configurăm formularele și conectăm magazinul la plăți și livrare." : "You shape the offer. We design the pages, set up enquiry forms and connect the store to payment and shipping providers.",
+      link: ro ? "Dezvoltare web" : "Web development",
+    },
+    {
+      icon: Code2, path: SERVICE_ROUTES.apps[lang],
+      title: ro ? "Aplicații și integrări" : "Apps and integrations",
+      text: ro ? "Transformăm un proces pe care îl cunoști bine într-o aplicație. De exemplu, un portal în care clienții pot urmări stadiul unei comenzi." : "We turn a process you know well into an app. For example, your clients could use a secure portal to track the status of an order.",
+      link: ro ? "Aplicații la comandă" : "Custom applications",
+    },
+    {
+      icon: Workflow, path: SERVICE_ROUTES.automationAi[lang],
+      title: ro ? "Automatizări și AI" : "Automation and AI",
+      text: ro ? "Conectăm formularele la CRM, direcționăm cererile către echipa potrivită și pregătim răspunsuri pe care le poți verifica înainte de trimitere." : "We connect forms to your CRM, route enquiries to the right team and prepare draft replies for review before anyone sends them.",
+      link: ro ? "Automatizări pentru firme" : "Business automation",
+    },
   ];
+
   return <div className="partner-page bg-background text-foreground">
     <header className="partner-nav partner-wrap">
       <Link to={home} aria-label={ro ? "AVYRON — Acasă" : "AVYRON — Home"}><img src={logo} width={30} height={30} alt="" /> AVYRON</Link>
       <LangSwitch otherLanguageOnly />
     </header>
     <main>
-      <section className="partner-hero">
-        <div className="partner-wrap partner-hero-grid">
-          <div>
-            <p className="partner-kicker">Avy Partner</p>
-            <h1>{ro ? "Tu cunoști clienții." : "You know your clients."} <em>{ro ? "Noi construim cu tine." : "We build with you."}</em></h1>
-            <p className="partner-intro">{ro ? "Recomandă serviciile AVYRON unei afaceri care are nevoie de ele sau transformă o nevoie din domeniul tău într-un produs digital pe care îl oferim împreună." : "Introduce a business that could use AVYRON’s services, or turn a need in your field into a digital product we can offer together."}</p>
-            <a className="partner-action" href="#propunere">{ro ? "Propune o colaborare" : "Propose a partnership"} <ArrowDownRight aria-hidden size={18}/></a>
-          </div>
-          <figure><img src="/images/avy-studio/business-card.webp" width={720} height={480} fetchPriority="high" alt={ro ? "Cărți de vizită AVYRON cu sigla în relief" : "AVYRON business cards with an embossed logo"} /></figure>
+      <section className="partner-hero" aria-labelledby="partner-title">
+        <picture>
+          <source media="(max-width: 740px)" srcSet="/images/partners/skyline-540.webp 540w, /images/partners/skyline-940.webp 940w" sizes="100vw" />
+          <img src={image} srcSet={image + " 1200w, /images/partners/skyline-1920.webp 1920w, /images/partners/skyline-3840.webp 3840w"} sizes="100vw" width={1200} height={675} fetchPriority="high" alt="" />
+        </picture>
+        <div className="partner-wrap partner-hero-copy">
+          <p className="partner-kicker">Avy Partner</p>
+          <h1 id="partner-title">{ro ? "Parteneriate IT" : "IT partnerships"} <span>{ro ? "cu AVYRON" : "with AVYRON"}</span></h1>
+          <p className="partner-intro">{ro ? "Recomandă un client sau dezvoltă un produs digital alături de noi. Completăm experiența ta în domeniu cu design, programare și suport tehnic." : "Refer a client or build a digital product with us. You bring industry expertise. We bring design, software engineering and technical support."}</p>
+          <a className="partner-action" href="#propunere">{ro ? "Propune o colaborare" : "Propose a partnership"} <ArrowDownRight aria-hidden size={18}/></a>
         </div>
       </section>
       <div className="partner-wrap">
         <section className="partner-section">
-          <h2>{ro ? "Cum putem lucra împreună" : "Ways to work together"}</h2>
+          <h2>{ro ? "Ce putem livra pentru clienții tăi" : "What we can deliver for your clients"}</h2>
+          <div className="partner-benefits">{expertise.map(({ icon: Icon, title, text, link, path }) => <article key={title}>
+            <Icon size={24} aria-hidden /><h3>{title}</h3><p>{text}</p>
+            <Link to={path}>{link} <ArrowUpRight size={15} aria-hidden /></Link>
+          </article>)}</div>
+          <aside className="partner-offer">
+            <BadgeCheck aria-hidden size={28} />
+            <div>
+              <h3>{ro ? "Website cu dezvoltare gratuită prin abonament" : "A website with no development fee on a subscription"}</h3>
+              <p>{ro ? "Dezvoltarea site-ului de prezentare costă 0 lei. Abonamentul lunar acoperă găzduirea, securitatea și mentenanța. Dacă vrei un domeniu propriu, îl furnizezi separat." : "There is no development fee for a business website. The monthly plan covers hosting, security and maintenance. You supply your own domain if you want to use one."}</p>
+              <Link to={SERVICE_ROUTES.websiteSubscription[lang]}>{ro ? "Compară abonamentele și costurile" : "Compare plans and costs"} <ArrowUpRight size={15} aria-hidden /></Link>
+            </div>
+          </aside>
+        </section>
+        <section className="partner-section">
+          <h2>{ro ? "Cum lucrăm împreună" : "How we work together"}</h2>
           <div className="partner-paths">
-            <article><h3>{ro ? "Recomandă un serviciu" : "Refer a service"}</h3>
-              <p>{ro ? "Ai un client care deschide un cabinet, își extinde echipa sau pregătește un eveniment? Pune-ne în legătură pentru un website, o carte de vizită digitală sau un set de Smart Cards. Poți participa și dacă ești deja client AVYRON." : "Is a client opening a practice, growing a team or planning an event? Introduce us for a website, a digital business card or a set of Smart Cards. Existing AVYRON clients can take part too."}</p>
-              <p><strong>{ro ? "În etapa următoare a programului" : "In the next phase of the programme"}</strong>{ro ? ", clientul recomandat va primi o reducere prin codul tău de partener. După plata serviciului eligibil, valoarea reducerii va intra în contul tău sub formă de credit. De la 500 lei vei putea solicita retragerea pe card." : ", referred clients will receive a discount with your partner code. Once an eligible service is paid for, the value of the discount will be credited to your account. At RON 500 you will be able to request a card payout."}</p>
+            <article><h3>{ro ? "Recomanzi un client" : "Refer a client"}</h3>
+              <p>{ro ? "Descrie serviciul de care are nevoie clientul, fără să ne trimiți datele lui personale. Discutăm întâi cu tine și stabilim cum facem prezentarea, cu acordul clientului." : "Tell us what your client needs without sharing their personal details. We’ll talk to you first and agree on an introduction with the client’s permission."}</p>
+              <p>{ro ? "De exemplu, dacă pregătești o campanie, putem construi pagina de prezentare și conecta formularul la sistemul de vânzări al clientului." : "For example, if you are planning a campaign, we can build the landing page and connect its form to your client’s sales system."}</p>
             </article>
-            <article><h3>{ro ? "Dezvoltă un produs cu noi" : "Develop a product with us"}</h3>
-              <p>{ro ? "Un avocat sau un notar poate propune un portal de documente. Un contabil sau un consultant financiar poate identifica o raportare care consumă ore în fiecare lună. Pornim de la experiența ta și proiectăm soluția împreună." : "A lawyer or notary might propose a document portal. An accountant or financial consultant might spot a reporting task that takes hours each month. We start with your expertise and design the solution together."}</p>
-              <p>{ro ? "Dacă lucrezi în development, marketing sau alte servicii B2B, putem completa oferta ta cu design, integrare ori implementare. Stabilim cine dezvoltă, cine prezintă soluția clienților și ce câștigă fiecare." : "If you work in development, marketing or other B2B services, we can complement your offering with design, integration or delivery. We agree who builds, who introduces the solution to clients and how each partner benefits."}</p>
+            <article><h3>{ro ? "Dezvoltăm un produs comun" : "Build a product together"}</h3>
+              <p>{ro ? "Dacă aceeași problemă apare la mai mulți clienți, alegem un prim caz de utilizare. Pentru o firmă de contabilitate, acesta poate fi colectarea documentelor lunare într-un singur portal." : "When several clients face the same problem, we start with one use case. An accounting firm, for example, might need a single portal to collect monthly documents."}</p>
+              <p>{ro ? "Înainte de implementare stabilim ce intră în prima versiune, bugetul, cine discută cu beneficiarul și cine asigură suportul după lansare." : "Before development begins, we agree on the first release, budget, client contact and responsibility for support after launch."}</p>
             </article>
           </div>
         </section>
-        <section className="partner-section">
-          <span className="partner-badge"><BadgeCheck size={16} aria-hidden />Avy Partner</span>
-          <h2>{ro ? "Ce îți oferă contul de partener" : "Inside your partner account"}</h2>
-          <p className="partner-note">{ro ? "După asocierea contului cu parteneriatul, insigna Avy Partner apare în profil." : "Once your account is linked to your partnership, the Avy Partner badge appears on your profile."}</p>
-          <div className="partner-benefits">{benefits.map(({ icon: Icon, title, text }, i) => <article key={title}>
-            <Icon size={22} aria-hidden /><h3>{title}</h3><p>{text}</p>
-            {i === 0 && <Link to={ro ? "/biblioteca" : "/en/library"}>{ro ? "Deschide biblioteca" : "Open the library"} <ArrowUpRight size={15} aria-hidden /></Link>}
-          </article>)}</div>
+        <section className="partner-section partner-program">
+          <h2>{ro ? "Beneficiile Avy Partner" : "Avy Partner benefits"}</h2>
+          <p>{ro ? "După asocierea contului, insigna Avy Partner apare în profil. Putem include în acord asistență IT prioritară, reduceri pentru servicii sau promovarea unei oferte comune. Confirmăm în scris condițiile și perioada fiecărei promoții." : "Once your account is linked, your profile displays the Avy Partner badge. Your agreement can include priority IT support, service discounts or a joint promotion. We confirm eligibility and dates in writing."}</p>
+          <nav aria-label={ro ? "Resurse pentru parteneri" : "Partner resources"}>
+            <Link to={ro ? "/biblioteca" : "/en/library"}>{ro ? "Biblioteca din cont" : "Account library"} <ArrowUpRight size={15} aria-hidden /></Link>
+            <Link to={ro ? "/studio" : "/en/studio"}>AVY Studio <ArrowUpRight size={15} aria-hidden /></Link>
+            <Link to={ro ? "/portofoliu" : "/en/portfolio"}>{ro ? "Proiecte livrate" : "Our work"} <ArrowUpRight size={15} aria-hidden /></Link>
+          </nav>
         </section>
         <div className="partner-ecosystem"><TechnologyPartnersCarousel lang={lang}/></div>
         <PartnershipForm lang={lang} />

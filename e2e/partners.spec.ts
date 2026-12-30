@@ -16,15 +16,15 @@ test.beforeEach(async ({ page }) => {
         policyVersion: "2026-09-12",
       }),
     );
+    let verify: (() => void) | undefined;
     window.turnstile = {
       render(_element, options) {
-        queueMicrotask(() =>
-          (options.callback as (value: string) => void)("synthetic-partner"),
-        );
+        verify = () => (options.callback as (value: string) => void)("synthetic-partner");
+        queueMicrotask(verify);
         return "synthetic";
       },
-      remove() {},
-      reset() {},
+      remove() { verify = undefined; },
+      reset() { if (verify) queueMicrotask(verify); },
     };
   });
 });
@@ -39,6 +39,7 @@ for (const [width, english] of [
     await page.route("**/api/contact/demo", async (route) => {
       requests++;
       expect(route.request().postData()).toContain("avy-partner");
+      expect(route.request().postData()).toContain('name="request_id"');
       expect(route.request().postData()).toContain("Test partnership proposal");
       await route.fulfill({
         status: english ? 503 : 201,
@@ -52,7 +53,7 @@ for (const [width, english] of [
       await expect(page).toHaveURL(/\/en\/partners$/);
     }
     await expect(page.locator("h1")).toContainText(
-      english ? "You know your clients." : "Tu cunoști clienții.",
+      english ? "IT partnerships" : "Parteneriate IT",
     );
     const partners = page.getByRole("region", {
       name: english ? "Partners" : "Parteneri",
@@ -62,8 +63,18 @@ for (const [width, english] of [
       name: english ? "Technologies" : "Tehnologii",
       exact: true,
     });
-    await expect(partners.getByRole("listitem")).toHaveCount(9);
-    await expect(tech.getByRole("listitem")).toHaveCount(14);
+    await expect(partners.getByRole("listitem")).toHaveCount(8);
+    await expect(tech.getByRole("listitem")).toHaveCount(12);
+    await expect(tech.getByText("Hostico")).toHaveCount(0);
+    await expect(page.locator(".brand-gallery")).not.toContainText(/GOTRONIC|Cabana Perla|Poimandres|Vite/i);
+    await expect(page.locator(".brand-gallery h2")).toHaveCSS("text-align", "center");
+    await expect(page.locator(".partner-hero")).toHaveCSS("text-align", "center");
+    await expect(page.locator(".partner-hero .partner-action")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".partner-offer a")).toHaveAttribute("href", english ? "/en/services/website-subscription" : "/servicii/website-prin-abonament");
+    await expect(page.locator(".partner-benefits a")).toHaveCount(3);
+    const hero = page.locator(".partner-hero img");
+    await expect.poll(() => hero.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+    expect(await hero.evaluate((el: HTMLImageElement) => el.currentSrc)).toMatch(width < 740 ? /skyline-(540|940)\.webp/ : /skyline-(1200|1920|3840)\.webp/);
     for (const brand of [
       "Benvora Grup",
       "TDG Resurse Umane",
@@ -71,15 +82,15 @@ for (const [width, english] of [
       "Flawless Studio",
       "Retuvo",
       "înuz.ro",
-      "GOTRONIC",
+      "Hostico",
       "CLAR Lumânări",
-      "Cabana Perla Suceviței",
     ]) {
       await expect(
         partners.getByRole("listitem").filter({ hasText: brand }),
       ).toHaveCount(1);
     }
     for (const brand of [
+      "WebGL",
       "GitHub",
       "Gmail",
       "Webmail · Roundcube",
@@ -143,6 +154,7 @@ for (const [width, english] of [
         ? "Email notification has not been confirmed"
         : "Notificarea a fost trimisă",
     );
+    await expect(page.locator(".partner-receipt")).toContainText("test-proposal");
     expect(requests).toBe(1);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
@@ -215,3 +227,34 @@ for (const width of [320, 1440]) {
     ).toBeLessThanOrEqual(width);
   });
 }
+
+
+test("the public questionnaire respects the pause set by staff", async ({ page }) => {
+  await page.route("**/api/public/partner-intake", route => route.fulfill({ json: { accepting: false } }));
+  await page.goto("/parteneri#propunere");
+  await expect(page.locator("#propunere [role=status]")).toContainText("suspendată");
+  await expect(page.locator("#propunere form")).toHaveCount(0);
+});
+
+test("retry after a lost response keeps the original request key", async ({ page }) => {
+  const keys: string[] = [];
+  await page.route("**/api/contact/demo", async route => {
+    keys.push(route.request().postData()?.match(/name="request_id"\s+([0-9a-f-]+)/)?.[1] ?? "");
+    if (keys.length === 1) return route.abort();
+    await route.fulfill({ json: { saved: true, delivered: true, leadId: "test-reference" } });
+  });
+  await page.goto("/parteneri#propunere");
+  const form = page.locator("#propunere form");
+  await form.getByRole("combobox").selectOption("0");
+  await form.locator("textarea").fill("Recomand un website de prezentare.");
+  await form.getByRole("button", { name: "Continuă" }).click();
+  await form.getByLabel("Nume", { exact: true }).fill("Ana Test");
+  await form.getByLabel("E-mail").fill("partner@example.test");
+  const submit = form.getByRole("button", { name: "Trimite propunerea" });
+  await submit.click();
+  await expect(form.getByRole("alert")).toContainText("Nu am putut confirma");
+  await submit.click();
+  await expect(page.locator(".partner-receipt")).toContainText("test-reference");
+  expect(keys[0]).toHaveLength(36);
+  expect(keys).toEqual([keys[0], keys[0]]);
+});

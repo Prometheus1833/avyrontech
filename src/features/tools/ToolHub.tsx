@@ -33,26 +33,24 @@ export default function ToolHub({ lang }: { lang: ProductHubLocale }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const languageRef = useRef<HTMLDetailsElement>(null);
   const groups = useMemo(() => {
-    const labels = Object.fromEntries(
-      TOOL_GROUPS.flat().map((slug, index) => [slug, copy.names?.[index]]),
-    );
     return TOOL_GROUPS.map((slugs) =>
       slugs
         .filter((slug) => !directory || directory[slug])
         .map((slug) => {
           const item = TOOL_BY_SLUG.get(slug)!;
+          const translated = copy.tools?.[slug];
           const name =
-            labels[slug] ??
+            translated?.name ??
             directory?.[slug]?.[editorLang === "ro" ? "name_ro" : "name_en"] ??
             item.name[editorLang];
-          return { slug, item, name };
+          return { slug, item, name, description: translated?.description ?? item.short[editorLang] };
         }),
     );
   }, [copy, directory, editorLang]);
   const terms = normalize(query).trim().split(/\s+/).filter(Boolean);
   const searching = terms.length > 0;
-  const visibleGroups = groups.map((entries) => entries.filter(({ slug, item, name }) => {
-    const text = normalize([name, slug.replace(/-/g, " "), item.short[editorLang], ...item.keywords[editorLang]].join(" "));
+  const visibleGroups = groups.map((entries) => entries.filter(({ slug, item, name, description }) => {
+    const text = normalize([name, slug.replace(/-/g, " "), description, item.short[editorLang], ...item.keywords[editorLang]].join(" "));
     return terms.every((term) => text.includes(term));
   }));
   const resultCount = visibleGroups.flat().length;
@@ -179,14 +177,14 @@ export default function ToolHub({ lang }: { lang: ProductHubLocale }) {
               >
                 <h2 id={categories[i].id + "-title"}>{copy.groups[i]}</h2>
                 <div className="tool-grid">
-                  {entries.map(({ slug, item, name }) => (
+                  {entries.map(({ slug, item, name, description }) => (
                     <article key={slug} style={{ "--hue": item.hue } as CSSProperties}>
                       <Link aria-label={name} to={TOOL_PATHS[editorLang] + "/" + slug} hrefLang={editorLang}>
                         <div className="tool-poster"><ProductPoster item={item} /></div>
                         <div className="tool-card-text">
                           <h3>{name}</h3>
-                          {!copy.names && <p>{item.short[editorLang]}</p>}
-                          {copy.names && <span>{copy.editors}</span>}
+                          <p>{description}</p>
+                          {copy.editors && <span>{copy.editors}</span>}
                         </div>
                         <ArrowUpRight size={17} className="tool-card-arrow" aria-hidden />
                       </Link>

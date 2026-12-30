@@ -83,6 +83,7 @@ const faq = [
     "Pot conecta programările, harta sau WhatsApp?",
     "Da, putem propune aceste integrări în funcție de cum lucrezi. Spune-ne ce canale sau furnizori folosești deja. Compatibilitatea, ce include pachetul și eventualele costuri ale furnizorilor se clarifică în ofertă.",
   ],
+  ["Cum compar abonamentul cu un proiect plătit integral?","Alege aceeași perioadă pentru ambele oferte. Adună costul inițial, plățile lunare, domeniul și opțiunile suplimentare. Cere în scris ce poți transfera la încetarea contractului și cât ar costa migrarea."],
 ];
 const faqEn = [
   [
@@ -117,6 +118,7 @@ const faqEn = [
     "Can I add booking, a map or WhatsApp?",
     "Yes, we can propose these integrations based on how you work. Tell us which channels or providers you already use. We confirm compatibility, what the plan includes and any provider fees in the quote.",
   ],
+  ["How do I compare a subscription with an upfront website build?","Use the same time period for both quotes. Add setup, monthly payments, domain renewal and extras. Ask which files and content you can take with you and what a transfer would cost."],
 ];
 function WebsiteSubscriptionContent() {
   useCriticalStyles("avyron-website-subscription-critical", subscriptionStyles);

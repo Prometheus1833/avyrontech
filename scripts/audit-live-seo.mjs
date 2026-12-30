@@ -36,8 +36,19 @@ const editorialPages = new Map(Object.entries(SERVICE_DECISION_GUIDES).flatMap((
   ]),
 ));
 const errors = [];
+const linkedArticles = new Set();
+const requireEditorialDiscovery = process.argv.includes("--require-editorial-discovery");
 const htmlAlternates = new Map();
 const sitemapMetadata = new Map();
+
+// Cloudflare serves challenge pages as HTML too. Stop this CLI on the first
+// verified challenge instead of reporting hundreds of fictitious SEO defects.
+function checkAccess(response, url) {
+  if (response.headers.get("cf-mitigated") === "challenge") {
+    console.error(`Live SEO audit incomplete: Cloudflare challenge at ${url} (HTTP ${response.status}). Check Security Events before retrying.`);
+    process.exit(1);
+  }
+}
 
 async function get(url) {
   const response = await fetch(url, {
@@ -45,6 +56,7 @@ async function get(url) {
     signal: AbortSignal.timeout(15_000),
     redirect: "follow",
   });
+  checkAccess(response, url);
   return { response, body: await response.text() };
 }
 
@@ -107,6 +119,14 @@ async function checkPage(location) {
     }
     if (document.querySelectorAll("h1").length !== 1) {
       errors.push(`${location}: expected one H1`);
+    }
+    if (requireEditorialDiscovery && new URL(location).origin === sites[0].origin) {
+      for (const link of document.querySelectorAll("a[href]")) {
+        const target = new URL(link.getAttribute("href"), location);
+        if (target.origin !== sites[0].origin || !/^\/(?:en\/)?blog\/[^/]+$/.test(target.pathname)) continue;
+        const article = target.origin + target.pathname;
+        if (article !== location) linkedArticles.add(article);
+      }
     }
     const lang = document.documentElement.lang;
     const alternateLinks = [...document.querySelectorAll('link[rel="alternate"][hreflang]')];
@@ -200,6 +220,7 @@ if (process.argv.includes("--require-gsc-fixes")) {
   ]) {
     try {
       const response = await fetch(origin + path, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(15000) });
+      checkAccess(response, origin + path);
       const location = response.headers.get("location");
       if (response.status !== 301 || !location || new URL(location, origin).href !== origin + destination)
         errors.push(path + ": expected 301 to " + destination + ", received " + response.status + " " + (location || ""));
@@ -237,6 +258,14 @@ for (const [location, { lang, alternates }] of htmlAlternates) {
     if (language === "x-default" || !target || destination === location) continue;
     const reciprocal = target.alternates.get(lang);
     if (reciprocal !== location) errors.push(`${location}: ${language} hreflang ${destination} has no reciprocal ${lang} link`);
+  }
+}
+
+if (requireEditorialDiscovery) {
+  for (const location of avyronSitemapUrls) {
+    if (/^\/(?:en\/)?blog\/[^/]+$/.test(new URL(location).pathname) && !linkedArticles.has(location)) {
+      errors.push(`${location}: no incoming HTML article link from another canonical sitemap page`);
+    }
   }
 }
 

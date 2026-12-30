@@ -1,3 +1,4 @@
+import { blogPageTitle } from "../shared/blogTitle";
 import { BLOG_SLUGS_EN } from "../data/blogSlugs";
 const SITE_URL = "https://avyron.ro";
 
@@ -46,7 +47,7 @@ export function mergeBlogLlms(base: string, entries: EdgeSitemapEntry[]) {
     const url = `${SITE_URL}${entry.language === "en" ? "/en" : ""}/blog/${entry.slug}`;
     if (seen.has(url)) continue;
     seen.add(url);
-    additions.push(`- [${title}](${url}): ${excerpt}`);
+    additions.push(`- [${title}](${url}) (${entry.language}): ${excerpt}`);
   }
   return additions.length ? `${base.trimEnd()}\n\n## Articole publicate în AVYRON OS / Articles published in AVYRON OS\n\n${additions.join("\n")}\n` : base;
 }
@@ -155,7 +156,7 @@ export function injectBlogHtml(shell: string, post: EdgeBlogPost) {
   const language = post.language;
   const path = `${language === "en" ? "/en/blog" : "/blog"}/${post.slug}`;
   const canonical = `${SITE_URL}${path}`;
-  const title = `${post.seo_title || post.title} | Avyron`;
+  const title = blogPageTitle(post.seo_title || post.title);
   const description = post.seo_description || post.excerpt;
   const socialTitle = post.social_title || post.title;
   const socialDescription = post.social_description || post.excerpt;

@@ -28,7 +28,6 @@ export function footerAction(pathname: string, lang: Lang): FooterAction | null 
   if (path === "/despre-noi" || path === "/en/about") return action("about", "Vezi portofoliul", "View our portfolio", "Proiecte realizate de AVYRON", "Projects built by AVYRON", en ? "/en/portfolio" : "/portofoliu");
   if (path === "/portofoliu" || path === "/en/portfolio") return action("portfolio", "Discutăm proiectul tău", "Discuss your project", "Pornim de la afacerea ta", "Start with your business", "#contact-title");
   if (path === "/mentenanta-si-colaborari" || path === "/en/maintenance-and-partnerships") return action("maintenance", "Compară abonamentele", "Compare plans", "Alege opțiunea potrivită", "Choose the right option", "#comparatie");
-  if (path === "/cariere" || path === "/en/careers") return action("careers", "Trimite candidatura", "Send your application", "Colaborări cu AVYRON", "Work with AVYRON", "#candidatura");
   if (path === "/configurator" || path === "/en/configurator") return action("configurator", "Vezi serviciul website", "See the website service", "Detalii și pașii următori", "Scope and next steps", SERVICE_ROUTES.website[lang]);
   return null;
 }

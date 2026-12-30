@@ -514,6 +514,14 @@ const QaTestingPage = () => {
           </div>
         </section>
 
+        <p className="mt-6 text-center">
+          <a className="font-semibold underline underline-offset-4" href={ro
+            ? "/blog/qa-website-browsere-dispozitive-2026"
+            : "/en/blog/cross-browser-website-testing-devices-2026"}>
+            {ro ? "Cum testăm un website pe browsere și dispozitive" : "How we test a website across browsers and devices"}
+          </a>
+        </p>
+
         {/* CTA */}
         <section id="cta" className="mt-16 scroll-mt-28">
           <Reveal>

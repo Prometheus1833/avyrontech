@@ -1,0 +1,29 @@
+@font-face {
+  font-family: "Careers Grotesk";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/logo-studio/space-grotesk-latin-700-normal.woff") format("woff");
+}
+@font-face {
+  font-family: "Careers Grotesk";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/logo-studio/space-grotesk-latin-ext-700-normal.woff") format("woff");
+  unicode-range: U+0100-024F, U+1E00-1EFF;
+}
+@font-face {
+  font-family: "Careers Serif";
+  font-display: swap;
+  src: url("/fonts/logo-studio/dm-serif-display-latin-400-normal.woff") format("woff");
+}
+
+.avy-careers :is(h1, h2, h3) {
+  font-family: "Careers Grotesk", "Avenir Next", system-ui, sans-serif;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.avy-careers .careers-title {
+  font-family: "Careers Serif", Georgia, serif;
+  font-weight: 400;
+}
+.avy-careers section p { text-wrap: pretty; }

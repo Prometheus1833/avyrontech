@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLang } from "@/i18n/LanguageContext";
 import {
   SERVICE_INTRO_DURATION_MS,
@@ -273,6 +274,16 @@ const ServiceCinematicIntro = ({ service }: { service: ServiceIntroKey }) => {
       exitTimer = window.setTimeout(() => setVisible(false), SERVICE_INTRO_EXIT_MS);
     };
 
+    // Bound the shadow raster to the primitive and its full blur halo. Otherwise
+    // software canvas can allocate a viewport-sized layer for every glowing dot.
+    const clipGlow = (x: number, y: number, w: number, h: number) => {
+      const margin = 3 + (2 * context.shadowBlur) / dpr;
+      context.save();
+      context.beginPath();
+      context.rect(x - margin, y - margin, w + 2 * margin, h + 2 * margin);
+      context.clip();
+    };
+
     const draw = (progress: number) => {
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
       context.clearRect(0, 0, width, height);
@@ -325,9 +336,11 @@ const ServiceCinematicIntro = ({ service }: { service: ServiceIntroKey }) => {
         context.fillStyle = `rgba(${color} / ${alpha.toFixed(3)})`;
         context.shadowColor = `rgb(${color})`;
         context.shadowBlur = radius * 4;
+        clipGlow(projected.x - radius, projected.y - radius, 2 * radius, 2 * radius);
         context.beginPath();
         context.arc(projected.x, projected.y, radius, 0, Math.PI * 2);
         context.fill();
+        context.restore();
       }
 
       context.shadowBlur = 12;
@@ -337,19 +350,23 @@ const ServiceCinematicIntro = ({ service }: { service: ServiceIntroKey }) => {
         const a = transformed[from];
         const b = transformed[to];
         if (!a || !b) continue;
+        clipGlow(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(a.x - b.x), Math.abs(a.y - b.y));
         context.beginPath();
         context.moveTo(a.x, a.y);
         context.lineTo(b.x, b.y);
         context.stroke();
+        context.restore();
       }
 
       context.shadowBlur = 18;
       context.fillStyle = `rgba(${spec.secondary} / ${0.75 * opacity})`;
       for (let index = 0; index < transformed.length; index += Math.max(1, Math.floor(transformed.length / 22))) {
         const point = transformed[index];
+        clipGlow(point.x - 2, point.y - 2, 4, 4);
         context.beginPath();
         context.arc(point.x, point.y, mobile ? 1.5 : 1.8, 0, Math.PI * 2);
         context.fill();
+        context.restore();
       }
 
       if (spec.motif === "scan") {
@@ -434,7 +451,9 @@ const ServiceCinematicIntro = ({ service }: { service: ServiceIntroKey }) => {
 
   if (!visible) return null;
 
-  return (
+  // The route reveal temporarily transforms its wrapper, which otherwise
+  // positions the fixed overlay relative to the full page instead of the viewport.
+  return createPortal(
     <div
       role="status"
       aria-label={lang === "ro" ? `Se deschide ${spec.label.ro}` : `Opening ${spec.label.en}`}
@@ -463,10 +482,11 @@ const ServiceCinematicIntro = ({ service }: { service: ServiceIntroKey }) => {
         }}
       />
       <canvas ref={canvasRef} aria-hidden className="absolute inset-0 size-full" />
+      {/* Keep the fading skip target tappable above the underlying home link. */}
       <button
         type="button"
         onClick={() => setVisible(false)}
-        className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-10 min-h-11 rounded-full border border-white/25 bg-black/30 px-4 text-xs font-medium text-white/90 backdrop-blur-sm transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+        className="pointer-events-auto absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-10 min-h-11 rounded-full border border-white/25 bg-black/30 px-4 text-xs font-medium text-white/90 backdrop-blur-sm transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
       >
         {lang === "ro" ? "Vezi pagina" : "View page"}
       </button>
@@ -491,7 +511,8 @@ const ServiceCinematicIntro = ({ service }: { service: ServiceIntroKey }) => {
           />
         </span>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 

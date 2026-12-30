@@ -92,7 +92,8 @@ export function ProfileTab() {
     setSaving(true);
     try {
       // staff_role is never sent from the client — only admins can change it server-side.
-      const { staff_role: _ignoredRole, ...safeForm } = form;
+      const { staff_role: _ignoredRole, phone, ...details } = form;
+      const safeForm = phone === (profile?.phone ?? "") ? details : { ...details, phone };
       await cfAuth.updateProfile(safeForm satisfies Partial<CfProfile>);
       if (!isStaff) await billingApi.saveProfile({
         entityType: form.entity_type === "individual" ? "individual" : "company",
@@ -162,8 +163,11 @@ export function ProfileTab() {
             <Input className="h-8 text-sm" value={user?.email ?? ""} disabled />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">{t.auth.profile.phone}</Label>
-            <Input className="h-8 text-sm" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+            <Label className="text-xs" htmlFor="profile-phone">{t.auth.profile.phone}</Label>
+            <Input id="profile-phone" type="tel" autoComplete="tel" maxLength={40} aria-describedby="profile-phone-note" className="h-8 text-sm" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+            <p id="profile-phone-note" className="text-xs text-muted-foreground">
+              {lang === "ro" ? "Dacă numărul este asociat doar acestui cont, îl poți folosi împreună cu parola la conectare." : "If this number is unique to your account, you can use it with your password to sign in."}
+            </p>
           </div>
           <div className="space-y-1 sm:col-span-2">
             <Label className="text-xs">{t.auth.profile.address}</Label>

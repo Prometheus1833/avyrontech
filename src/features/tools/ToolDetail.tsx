@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
-import { setPageMeta, setJsonLd } from "@/lib/seo";
+import { BASE_URL, setPageMeta, setJsonLd } from "@/lib/seo";
 import Footer from "@/components/site/Footer";
 import GuestDigitalPurchase from "@/components/GuestDigitalPurchase";
 import NotFound from "@/pages/NotFound";
@@ -13,6 +13,8 @@ import ExportToolGate from "../produse/components/ExportToolGate";
 import { exportTools } from "../produse/data/exportTools";
 import { defaultValues } from "../produse/lib/item";
 import { breadcrumb, productOgImage } from "../produse/lib/seo";
+import { SERVICE_ROUTES } from "@/data/serviceRoutes";
+import { getAlternatesFor } from "@/i18n/routes";
 import { TOOL_PATHS, TOOL_GROUPS } from "./locales";
 import { useToolDirectory } from "./useToolDirectory";
 import "./tools.css";
@@ -21,6 +23,65 @@ const Favicon = lazy(() => import("../produse/source/FaviconStudio"));
 const GetModal = lazy(() => import("../produse/components/GetModal"));
 const EditorPanel = lazy(() => import("../produse/components/EditorPanel"));
 type Lang = "ro" | "en";
+
+// Only link to registered public offers. Editor inputs never enter the URL.
+const nextSteps: Record<string, { path: string; ro: string; en: string }> = {
+  "calculator-cost-proiect": {
+    path: SERVICE_ROUTES.website.ro,
+    ro: "Vezi ce include un site de prezentare și cere o ofertă",
+    en: "Explore business website options and request a quote",
+  },
+  "calculator-tva": {
+    path: SERVICE_ROUTES.onlineStore.ro,
+    ro: "Cum integrăm prețurile și facturarea în magazinul online",
+    en: "Explore pricing and invoicing integrations for your store",
+  },
+  "convertor-csv-json": {
+    path: SERVICE_ROUTES.apps.ro,
+    ro: "Discută automatizarea importului în aplicația ta",
+    en: "Discuss automated imports for your application",
+  },
+  "generator-cod-qr": {
+    path: "/meniu-digital",
+    ro: "Pregătește un meniu digital pentru restaurant în AVY Studio",
+    en: "Plan a digital restaurant menu in AVY Studio",
+  },
+  "generator-favicon": {
+    path: "/logo-profesional",
+    ro: "Explorează designul unui logo în AVY Studio",
+    en: "Explore professional logo design in AVY Studio",
+  },
+  "generator-json-ld": {
+    path: SERVICE_ROUTES.seoAi.ro,
+    ro: "Vezi cum verificăm paginile și indexarea în Google",
+    en: "See how we review your pages and Google indexing",
+  },
+  "generator-meta-tag": {
+    path: SERVICE_ROUTES.seoAi.ro,
+    ro: "Cere o analiză SEO a paginilor comerciale",
+    en: "Request an SEO review of your commercial pages",
+  },
+  "generator-palete-contrast": {
+    path: SERVICE_ROUTES.socialIdentity.ro,
+    ro: "Folosește paleta în identitatea vizuală pentru social media",
+    en: "Apply your palette to a social media identity",
+  },
+  "optimizator-imagini-webp": {
+    path: SERVICE_ROUTES.audit.ro,
+    ro: "Verifică viteza paginii după optimizarea imaginilor",
+    en: "Check page speed after optimising your images",
+  },
+  "validator-iban": {
+    path: SERVICE_ROUTES.apps.ro,
+    ro: "Discută validarea datelor în formularele aplicației",
+    en: "Discuss input validation for your web application",
+  },
+  "verificator-contrast": {
+    path: SERVICE_ROUTES.audit.ro,
+    ro: "Continuă cu verificarea accesibilității site-ului",
+    en: "Check your website for other accessibility issues",
+  },
+};
 
 export default function ToolDetail({ lang }: { lang: Lang }) {
   const { slug } = useParams();
@@ -67,6 +128,8 @@ function Workspace({
   const [getOpen, setGetOpen] = useState(false);
   const title = (editorial?.title ?? name) + " | AVYRON";
   const description = editorial?.description ?? item.short[lang];
+  const step = nextSteps[item.slug];
+  const destination = step && getAlternatesFor(step.path)?.[lang];
   const Demo = DEMOS[item.demo!];
   const editor =
     item.slug === "generator-favicon" ? (
@@ -94,7 +157,9 @@ function Workspace({
       "@type": "WebApplication",
       name,
       description,
-      url: "https://avyron.ro" + path,
+      url: BASE_URL + path,
+      "@id": BASE_URL + path + "#application",
+      publisher: { "@id": BASE_URL + "/#organization" },
       inLanguage: lang,
       applicationCategory: "UtilitiesApplication",
       operatingSystem: "Web",
@@ -197,6 +262,9 @@ function Workspace({
           </h2>
           <p className="mt-3 leading-relaxed text-muted-foreground">
             {editorial?.answer ?? item.desc[lang]}
+            {destination && (
+              <> <Link to={destination} className="font-semibold underline underline-offset-4">{step[lang]}</Link></>
+            )}
           </p>
         </section>
         <nav

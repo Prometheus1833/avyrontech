@@ -108,6 +108,12 @@ function ProjectCard({
             {ro ? "Vezi proiectul" : "View project"}
             <ArrowUpRight size={16} />
           </a>
+          {project.caseStudyRo && (
+            <Link to={project.caseStudyRo} hrefLang="ro">
+              {ro ? `Studiu de caz · ${project.name}` : `${project.name} case study (Romanian)`}
+              <ArrowRight size={14} aria-hidden />
+            </Link>
+          )}
           <a
             href={`https://wa.me/40734605055?text=${encodeURIComponent(ro ? `Bună! Am văzut ${project.name} în portofoliul Avyron și aș dori să discutăm un proiect pentru afacerea mea.` : `Hello! I saw ${project.name} in the Avyron portfolio and would like to discuss a project for my business.`)}`}
             target="_blank"
@@ -174,8 +180,8 @@ export default function Portfolio() {
           ? "Portofoliu Avyron — website-uri, branduri și platforme digitale"
           : "Avyron Portfolio — Websites, Brands & Digital Platforms";
         const description = ro
-          ? "Explorează portofoliul Avyron de website-uri pentru wellness, comerț, servicii și investigații. Vezi proiectele live și funcționalitățile livrate pentru fiecare afacere."
-          : "Explore Avyron websites for wellness, commerce, professional services and investigations. Visit the live projects and see the features built for each business.";
+          ? "Vezi site-uri de prezentare și magazine online realizate de AVYRON. Explorează proiectele live și studiile de caz Benvora și Cutiuța Magică."
+          : "Explore business websites and online stores built by AVYRON. Visit live projects and read the Benvora and Cutiuța Magică case studies in Romanian.";
         setPageMeta({
           title,
           description,
@@ -287,8 +293,8 @@ export default function Portfolio() {
             </h1>
             <p className="pf-hero-description">
               {ro
-                ? "Website-uri de prezentare, branduri și platforme. Construite în jurul oamenilor care le folosesc și al afacerilor pe care le reprezintă."
-                : "Business websites, brands and platforms. Built around the people who use them and the businesses they represent."}
+                ? "Vezi cum prezintă Benvora serviciile de masaj la birou și cum își vinde Cutiuța Magică produsele online. Pentru fiecare proiect poți explora site-ul și funcțiile livrate."
+                : "See how Benvora presents its workplace massage services and how Cutiuța Magică sells gifts online. Explore the live websites and the features delivered for each business."}
             </p>
             <div className="pf-hero-actions">
               <a href="#proiecte" className="pf-button">

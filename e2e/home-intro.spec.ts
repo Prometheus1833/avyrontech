@@ -6,9 +6,6 @@ async function introFixture(page: Page, mode: "ultra" | "fallback" | "save-data"
       necessary: true, analytics: false, marketing: false,
       savedAt: new Date().toISOString(), policyVersion: "2026-09-12",
     }));
-    // Keep the renderer test deterministic even when CI is starting a cold browser.
-    const entries = performance.getEntriesByType.bind(performance);
-    performance.getEntriesByType = type => type === "navigation" ? [] : entries(type);
     Object.defineProperty(navigator, "hardwareConcurrency", { configurable: true, value: 12 });
     Object.defineProperty(navigator, "deviceMemory", { configurable: true, value: 8 });
     Object.defineProperty(navigator, "connection", {
@@ -105,21 +102,62 @@ test("data saver goes directly to the home content", async ({ page }) => {
   await expect(page.getByTestId("home-intro")).toHaveCount(0);
 });
 
-test("a slow initial load does not play a late introduction", async ({ page }) => {
-  await page.route("**/api/**", route => route.fulfill({ status: 401, json: {} }));
-  await page.route("**/assets/index-*.js", async route => {
-    await new Promise(resolve => setTimeout(resolve, 1300));
-    await route.continue();
+for (const [path, label] of [["/", "Omite introducerea"], ["/en", "Skip introduction"]]) {
+  test(`the ${path} scene starts before a slow app and never restarts over the hero`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.addInitScript(() => {
+      new MutationObserver(records => {
+        for (const record of records) for (const node of record.addedNodes) {
+          if (!(node instanceof HTMLElement) || node.dataset.testid !== "home-intro") continue;
+          const state = document.documentElement.dataset;
+          state.introStarts = String(Number(state.introStarts || 0) + 1);
+          state.skipLabel = node.querySelector("button")?.textContent?.trim();
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
+    let resume!: () => void;
+    const ready = new Promise<void>(resolve => { resume = resolve; });
+    await page.route("**/assets/index-*.js", async route => {
+      await ready;
+      await route.continue();
+    });
+    // Match the exact production HTML for /en instead of the Vite SPA fallback.
+    await page.route(/^http:\/\/127\.0\.0\.1:\d+\/(en)?\?utm_source=intro$/, route =>
+      route.fulfill({ path: path === "/" ? "dist/index.html" : "dist/en/index.html", contentType: "text/html" }));
+    const html = page.locator("html");
+    try {
+      await page.goto(path + "?utm_source=intro", { waitUntil: "commit" });
+      await expect(html).toHaveAttribute("data-skip-label", label);
+      await expect(page.locator("#hero h1")).toBeVisible();
+      await expect(page.getByTestId("home-intro")).toHaveCount(0, { timeout: 3500 });
+    } finally {
+      resume();
+    }
+    await page.waitForLoadState("load");
+    await expect(html).toHaveAttribute("data-intro-starts", "1");
+    await expect(page.getByTestId("home-intro")).toHaveCount(0);
+    expect(new URL(page.url()).search).toBe("?utm_source=intro");
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://avyron.ro" + path);
   });
+}
+
+test("refresh at the top replays once and a tap does not open a covered link", async ({ page }) => {
+  await introFixture(page);
   await page.addInitScript(() => {
     new MutationObserver(() => {
-      if (document.querySelector('[data-testid="home-intro"]')) document.documentElement.dataset.introObserved = "true";
+      const frame = document.querySelector<HTMLElement>('[data-testid="home-intro"]');
+      if (!frame || document.documentElement.dataset.introSeen) return;
+      document.documentElement.dataset.introSeen = "true";
+      frame.click();
     }).observe(document, { childList: true, subtree: true });
   });
   await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-intro-seen", "true");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-intro-seen", "true");
+  await expect(page.getByTestId("home-intro")).toHaveCount(0);
   await expect(page.locator("#hero h1")).toBeVisible();
-  await expect(page.locator("html")).toHaveAttribute("data-motion-tier", /.+/);
-  await expect(page.locator("html")).not.toHaveAttribute("data-intro-observed", "true");
+  expect(new URL(page.url()).pathname).toBe("/");
 });
 
 test("a fully prerendered homepage remains usable without JavaScript", async ({ browser, baseURL }) => {

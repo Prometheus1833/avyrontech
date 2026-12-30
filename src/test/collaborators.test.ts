@@ -3,6 +3,7 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { Hono } from "hono";
 import { beforeEach, afterEach, it, expect, vi } from "vitest";
+import { contactRouter } from "../../cloudflare/workers/api/src/contact";
 import { collaboratorsRouter } from "../../cloudflare/workers/api/src/collaborators";
 import { collaborationIdentity } from "../../cloudflare/workers/api/src/collaboratorPolicy";
 import {
@@ -74,6 +75,7 @@ beforeEach(() => {
   vendor = bouncerFixture();
   env = {
     ...fixtureScannerSettings,
+    PUBLIC_API_RATE_LIMITER: { limit: async () => ({ success: true }) },
     MFA_AUTH_ENABLED: "false",
     DOCUMENT_STORAGE_PRIVACY_VERIFIED: "true",
     FILES: files,
@@ -154,6 +156,52 @@ const detail = async (id: string) => {
   expect(r.status, await r.clone().text()).toBe(200);
   return r.json();
 };
+it("routes one retried proposal from the public form into the restricted partner pipeline even without email", async () => {
+  const publicApp = new Hono<{ Bindings: Env }>().route("/", contactRouter);
+  const root = "/api/collaborators/partner-intake";
+  const requestId = crypto.randomUUID();
+  const send = async (proposal: string) => {
+    const form = new FormData();
+    for (const [field, value] of Object.entries({
+      name: "Ana Test", business: "Marketing", email: "partnership@example.test",
+      product: "avy-partner", description: proposal, lang: "en", request_id: requestId,
+    })) form.set(field, value);
+    return publicApp.request("/api/contact/demo", { method: "POST", body: form }, env, {
+      waitUntil() {}, passThroughOnException() {},
+    } as ExecutionContext);
+  };
+  const proposal = "Propose a joint project\n\nA shared project portal for customers.";
+  const response = await send(proposal);
+  const receipt = await response.json() as { leadId: string };
+  expect(response.status).toBe(503);
+  expect(receipt).toMatchObject({ saved: true, delivered: false, leadId: expect.any(String) });
+  expect(await (await send(proposal)).json()).toMatchObject({ saved: true, leadId: receipt.leadId });
+  expect(db.prepare("SELECT count(*) n FROM leads").get()?.n).toBe(1);
+
+  actor = "a";
+  expect((await req(root)).status).toBe(403);
+  grant("staff", "collaborators.read");
+  actor = "staff";
+  const incoming = await req(root + "?stage=new");
+  expect(incoming.headers.get("Cache-Control")).toContain("no-store");
+  expect(await incoming.json()).toMatchObject({
+    manage: false, totals: [{status:"new", total:1}],
+    rows: [{ id: receipt.leadId, message: proposal.replaceAll("\n", "\r\n"), language: "en", delivery_status: "failed" }],
+  });
+  const path = root + "/" + receipt.leadId;
+  expect((await req(path, { from: "new", to: "contacted" }, "PATCH")).status).toBe(403);
+  actor = "owner";
+  for (const [from,to] of [["new","contacted"],["contacted","qualified"],["qualified","won"]]) {
+    expect((await req(path, { from, to }, "PATCH")).status).toBe(200);
+    expect(await (await req(root + "?stage=" + from)).json()).toMatchObject({rows: []});
+    expect(await (await req(root + "?stage=" + to)).json()).toMatchObject({rows: [{id:receipt.leadId, status:to}]});
+  }
+  expect(db.prepare("SELECT count(*) n FROM audit_log WHERE action='partner.intake.stage'").get()?.n).toBe(3);
+  const other = await (await send(proposal + " Additional scope.")).json() as { leadId: string };
+  expect(other.leadId).toBeTruthy();
+  expect(other.leadId).not.toEqual(receipt.leadId);
+});
+
 it("tracks partner stages and settings without exposing archived or unrelated leads",async()=>{
  const root="/api/collaborators/partner-intake";
  db.exec("INSERT INTO leads(id,product,status,name,created_at) VALUES('p','avy-partner','new','Ana',1),('other','studio','new','Test',1),('old','avy-partner','new','Archive',1);UPDATE leads SET archived_at=1 WHERE id='old'");

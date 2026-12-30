@@ -17,7 +17,7 @@ describe("dynamic blog sitemap", () => {
       { language: "ro", slug: "Invalid Slug", title: "Invalid", excerpt: "Ignore", updated_at: "2026-10-08" },
     ]);
     expect(result.match(/https:\/\/avyron.ro\/blog\/existing/g)).toHaveLength(1);
-    expect(result).toContain("[New guide](https://avyron.ro/en/blog/new-guide): Useful tested guide");
+    expect(result).toContain("[New guide](https://avyron.ro/en/blog/new-guide) (en): Useful tested guide");
     expect(result).not.toContain("Invalid Slug");
   });
 

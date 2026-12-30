@@ -3,17 +3,20 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
 import sharp from "sharp";
-import { serviceEditorialDates } from "../src/data/serviceDecisionGuides.ts";
 import { discoveryReport } from "./lib/seo-discovery.mjs";
-import { produseIndexableRoutePairs } from "../src/features/produse/data/routes.ts";
+import { produseIndexableRoutePairs, TOOL_BASE, TOOL_SLUGS } from "../src/features/produse/data/routes.ts";
 import { INTERNATIONAL_PRODUCT_HUB_ROUTES } from "../src/features/produse/data/productLocales.ts";
+
+import { editorialDates, loadPublicRouteRegistry } from "./lib/public-route-registry.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = existsSync(join(root, "dist/client/index.html")) ? join(root, "dist/client") : join(root, "dist");
 const origin = "https://avyron.ro";
-const delegatedCanonicals = new Map([
-  ["/surveys", { canonical: "https://surveys.avyron.ro/", sitemap: "surveys-sitemap.xml" }],
-]);
+const { PRERENDER_ROUTES, isNoindexPath, DELEGATED_PUBLIC_ROUTES } = await loadPublicRouteRegistry();
+const expectedRoutes = new Set(PRERENDER_ROUTES);
+const delegatedCanonicals = new Map(Object.entries(DELEGATED_PUBLIC_ROUTES).map(([route, canonical]) =>
+  [route, { canonical, sitemap: `${route.slice(1)}-sitemap.xml` }],
+));
 
 if (!existsSync(join(dist, "index.html"))) {
   throw new Error("SEO audit: dist/index.html is missing; run the production build first");
@@ -58,6 +61,8 @@ for (const file of htmlFiles(dist)) {
   const canonical = document.querySelector('link[rel="canonical"]')?.getAttribute("href") || "";
   const robots = document.querySelector('meta[name="robots"]')?.getAttribute("content") || "";
   const noindex = /(?:^|[\s,])noindex(?:$|[\s,])/i.test(robots);
+  if (!expectedRoutes.delete(route)) failures.push(`${route}: HTML outside the public registry`);
+  if (isNoindexPath(route) !== noindex) failures.push(`${route}: robots differs from the public registry`);
   const alternates = [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map((link) => ({
     language: link.getAttribute("hreflang") || "",
     href: link.getAttribute("href") || "",
@@ -79,6 +84,10 @@ for (const file of htmlFiles(dist)) {
   }
 
   if (!title) failures.push(`${route}: missing title`);
+  // Bing URL Inspection treats this as editorial guidance, not an indexing rule.
+  if (!noindex && description && (description.length < 25 || description.length > 160)) {
+    recommendations.push({ route, code: "description_length", recommendation: "Revizuiește descrierea pentru intervalul recomandat de Bing de 25–160 de caractere." });
+  }
   if (!description) failures.push(`${route}: missing meta description`);
   const expectedCanonical = delegatedCanonicals.get(route)?.canonical || `${origin}${route}`;
   if (canonical !== expectedCanonical) failures.push(`${route}: canonical is ${canonical || "missing"}`);
@@ -151,6 +160,8 @@ for (const file of htmlFiles(dist)) {
   document.defaultView.close();
 }
 
+for (const missing of expectedRoutes) failures.push(`${missing}: registered page missing from the build`);
+
 const sitemap = readFileSync(join(dist, "sitemap.xml"), "utf8");
 const sitemapDocument = new JSDOM(sitemap, { contentType: "application/xml" }).window.document;
 if (sitemapDocument.querySelector("parsererror")) failures.push("sitemap.xml is not valid XML");
@@ -211,7 +222,7 @@ for (const page of indexable) {
   if (entry) {
     const { published, modified } = page.articleDates;
     const expectedLastmod = /^\/(?:en\/)?blog\/[^/]+$/.test(page.route) && published > 0 && modified >= published && modified <= Date.now()
-      ? new Date(modified).toISOString() : serviceEditorialDates.get(page.route) ?? "";
+      ? new Date(modified).toISOString() : editorialDates.get(page.route) ?? "";
     if (entry.lastmod !== expectedLastmod) failures.push(`${page.route}: sitemap lastmod must match the rendered editorial date`);
   }
   const delegated = delegatedCanonicals.get(page.route);
@@ -296,6 +307,21 @@ for (const page of pages.filter(page => ["/produse", "/en/products", ...INTERNAT
   for (const href of new Set(page.links)) {
     const link = new URL(href, origin);
     if (link.origin === origin && developerItemPath.test(link.pathname)) failures.push(`${page.route}: storefront links to a developer component (${link.pathname})`);
+  }
+}
+
+// A generic footer link to the service hub is not a contextual next step.
+for (const [lang, base] of Object.entries(TOOL_BASE)) {
+  for (const slug of TOOL_SLUGS) {
+    const path = base + "/" + slug;
+    const editor = indexedProductRoutes.find(page => page.route === path);
+    if (!editor) continue; // Missing editors are checked by the route inventory above.
+    const hasOffer = editor.links.some(href => indexable.some(target =>
+      target.route === href && target.language === lang && sitemapSet.has(href) &&
+      (target.studio || target.schemaTypes.includes("Service")) &&
+      !["/studio", "/en/studio"].includes(href)
+    ));
+    if (!hasOffer) failures.push(`${path}: missing direct link to an indexable offer in ${lang}`);
   }
 }
 

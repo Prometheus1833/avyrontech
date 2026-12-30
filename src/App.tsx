@@ -38,22 +38,24 @@ const ProjectPage = lazyWithRetry(() => import("./pages/intern/ProjectPage.tsx")
 const InternHome = lazyWithRetry(() => import("./pages/intern/InternHome.tsx"));
 const InternBlog = lazyWithRetry(() => import("./pages/intern/InternBlog.tsx"));
 const WebsiteSubscriptionPage = lazyWithRetry(() => import("./features/websiteSubscriptions/WebsiteSubscriptionPage"));
-const ServiceDetail = lazyWithRetry(() => import("./pages/services/ServicePage.tsx"));
+const LazyServiceDetail = lazyWithRetry(() => import("./pages/services/ServicePage.tsx"));
 const QaTesting = lazyWithRetry(() => import("./pages/services/QaTestingPage.tsx"));
 const Partners = lazyWithRetry(() => import("./pages/Partners"));
 const MaintenancePartnerships = lazyWithRetry(() => import("./pages/MaintenancePartnerships.tsx"));
 const BlogProfessional = lazyWithRetry(() => import("./pages/services/BlogProfessional.tsx"));
 const LogoDinamic3D = lazyWithRetry(() => import("./pages/services/LogoDinamic3DPage.tsx"));
 const LogoStudio = lazyWithRetry(() => import("./pages/services/LogoStudioPage.tsx"));
-const GrowthService = lazyWithRetry(() => import("./pages/services/GrowthServicePage.tsx"));
+const LazyGrowthService = lazyWithRetry(() => import("./pages/services/GrowthServicePage.tsx"));
 const AiOsConsole = lazyWithRetry(() => import("./pages/intern/AiOs.tsx"));
 const LazyAvyStudio = lazyWithRetry(() => import("./features/avyStudio/Studio"));
 import { TOOL_PATHS } from "./features/tools/locales";
+import type { GrowthServiceKey } from "./data/growthServices";
+import type { InternationalProductLocale } from "./features/produse/data/internationalCopy";
 import type { ProductHubLocale } from "./features/produse/data/productLocales";
 const LazyToolDirectory = lazyWithRetry(() => import("./features/tools/ToolHub"));
 const ToolDetail = lazyWithRetry(() => import("./features/tools/ToolDetail"));
-const ProduseApp = lazyWithRetry(() => import("./features/produse/ProduseApp.tsx"));
-const InternationalProductsHome = lazyWithRetry(() => import("./features/produse/pages/InternationalHome.tsx"));
+const LazyProduseApp = lazyWithRetry(() => import("./features/produse/ProduseApp.tsx"));
+const LazyInternationalProductsHome = lazyWithRetry(() => import("./features/produse/pages/InternationalHome.tsx"));
 const AiProjects = lazyWithRetry(() => import("./pages/intern/AiProjects.tsx"));
 const AiProjectPage = lazyWithRetry(() => import("./pages/intern/AiProjectPage.tsx"));
 const Finance = lazyWithRetry(() => import("./pages/intern/Finance.tsx"));
@@ -180,19 +182,27 @@ const HeadManager = () => {
   const { pathname } = useLocation();
   const last = useRef<string | null>(null);
   if (last.current !== pathname) {
+    resetManagedHead(last.current === null ? pathname : undefined);
     last.current = pathname;
-    resetManagedHead();
   }
   return null;
 };
 
 type AppProps = {
+  ServiceDetail?: ComponentType;
+  GrowthService?: ComponentType<{ kind: GrowthServiceKey }>;
+  ProduseApp?: ComponentType;
+  InternationalProductsHome?: ComponentType<{ lang: InternationalProductLocale }>;
   AvyStudio?: ComponentType;
   ToolDirectory?: ComponentType<{ lang: ProductHubLocale }>;
   WebsiteSubscriptionOffer?: ComponentType;
 };
 
 const App = ({
+  ServiceDetail = LazyServiceDetail,
+  GrowthService = LazyGrowthService,
+  ProduseApp = LazyProduseApp,
+  InternationalProductsHome = LazyInternationalProductsHome,
   AvyStudio = LazyAvyStudio,
   ToolDirectory = LazyToolDirectory,
   WebsiteSubscriptionOffer = WebsiteSubscriptionPage,

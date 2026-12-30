@@ -191,7 +191,7 @@ const CATALOG: Service[] = [
         tagline: "Un site care poartă semnătura ta.",
         metaTitle: "Creare site de prezentare profesional pentru firme | AVYRON",
         metaDescription:
-          "Creare site de prezentare pentru firme și profesioniști. Design personalizat, pagini de servicii, portofoliu, contact și administrare simplă. Vezi proiectele AVYRON.",
+          "Creare site de prezentare pentru firme, cu design personalizat, pagini de servicii, portofoliu și formular de ofertă. Vezi proiectele AVYRON.",
         heroTitle: "Site de prezentare pe măsura afacerii tale.",
         heroLead:
           "Un site de prezentare care explică limpede cine ești, ce faci și cum poți fi contactat. Design, texte și imagini construite în jurul identității tale.",
@@ -290,6 +290,7 @@ const CATALOG: Service[] = [
             q: "Site-ul apare în Google?",
             a: "Pregătim paginile pentru căutare și trimitem harta site-ului în Google Search Console. Google decide când indexează paginile și unde apar în rezultate.",
           },
+          { q: "Ce schimbă devizul unui site pentru firmă?", a: "Două site-uri cu cinci pagini pot cere bugete diferite. Un formular simplu trimite o cerere. O programare verifică intervale libere, confirmă rezervarea și permite anularea. Pentru o estimare, precizează limbile, cine scrie textele și ce trebuie să se întâmple după trimitere." },
         ],
         ctaTitle: "Cum vrei să fii prezent online?",
         ctaDesc:
@@ -385,7 +386,7 @@ const CATALOG: Service[] = [
         kicker: "Complete web service",
         subtitle: "An online identity for businesses and professionals",
         tagline: "A website with your signature.",
-        metaTitle: "Professional Presentation Website — design, SEO and performance | Avyron",
+        metaTitle: "Custom business website design and development | AVYRON",
         metaDescription:
           "Custom presentation websites for businesses and professionals, with service pages, portfolio, contact and simple editing. Explore AVYRON’s work.",
         heroTitle: "A bespoke website for your business.",
@@ -486,6 +487,7 @@ const CATALOG: Service[] = [
             q: "Will the site appear in Google?",
             a: "We prepare pages for search and submit the sitemap in Google Search Console. Google decides when to index pages and where they appear in results.",
           },
+          { q: "What drives the cost of a small business website?", a: "A five-page site with an enquiry form needs less setup than one that checks availability, books a slot and handles cancellations. List your languages, who supplies the copy and what should happen after a visitor submits the form." },
         ],
         ctaTitle: "How would you like to present yourself online?",
         ctaDesc:
@@ -604,7 +606,7 @@ const CATALOG: Service[] = [
         tagline: "Prezență socială coerentă, construită de la zero.",
         metaTitle: "Identitate vizuală pentru Instagram, Facebook și TikTok | AVYRON",
         metaDescription:
-          "Construim identitatea ta în social media de la zero: conturi business, bio optimizate, grid vizual coerent, 6–9 postări inițiale și calendar editorial 30 de zile. De la 250€.",
+          "Identitate vizuală pentru Instagram, Facebook și TikTok. Pregătim profilurile firmei, descrierile bio și primele postări într-un stil unitar.",
         heroTitle: "Identitate Social Media",
         heroLead:
           "Conturi profesionale pe Facebook, Instagram și TikTok, unite de aceeași identitate vizuală și pregătite să transforme urmăritorii în clienți.",
@@ -681,6 +683,11 @@ const CATALOG: Service[] = [
             q: "Se leagă de site-ul meu?",
             a: "Da. Conectăm conturile cu website-ul, instalăm pixelurile Meta și TikTok și configurăm link-in-bio, ca traficul social să ajungă direct în paginile care convertesc.",
           },
+          {
+            q: "Cum scriu o descriere bio pentru Instagram?",
+            a: "Spune ce oferi, cui te adresezi și ce poate face cititorul în continuare. De exemplu, pentru un atelier de ceramică: «Cești lucrate manual pentru iubitorii de cafea. Vezi colecția de sezon ↓». Linkul din profil ar trebui să deschidă chiar colecția menționată.",
+          },
+          { q: "Cum verific dacă profilul firmei explică oferta?", a: "Privește profilul pe telefon. Poți recunoaște sigla în cerc, înțelege serviciul din prima propoziție și ajunge la oferta potrivită prin link? Pentru un atelier, o descriere precum „Mobilă la comandă. Trimite dimensiunile pentru o estimare” indică și pasul următor." },
         ],
         ctaTitle: "Pornim identitatea ta socială?",
         ctaDesc: "Îți spunem gratuit ce lipsește acum din prezența ta online și ce ar aduce cel mai repede rezultate.",
@@ -694,7 +701,7 @@ const CATALOG: Service[] = [
         tagline: "A coherent social presence, built from scratch.",
         metaTitle: "Social Media Identity — Facebook, Instagram, TikTok | Avyron",
         metaDescription:
-          "We build your social media identity from scratch: business accounts, optimized bios, a coherent visual grid, 6–9 starter posts and a 30-day editorial calendar. From €250.",
+          "Set up business profiles for Instagram, Facebook and TikTok with a consistent avatar, tailored bios and a visual style for your first posts.",
         heroTitle: "Social Media Identity",
         heroLead:
           "Professional Facebook, Instagram and TikTok accounts, united by one visual identity and ready to turn followers into clients.",
@@ -735,6 +742,8 @@ const CATALOG: Service[] = [
           { q: "I already have accounts. Can you improve them?", a: "Yes. We audit the existing accounts, fix the settings, rewrite the bios and bring the visual identity to the same standard, without losing your current followers." },
           { q: "What if I have no photos?", a: "We can create graphics, edit the photos you already have or use licensed images. We discuss the options during the brief." },
           { q: "Does it connect to my website?", a: "Yes. We link the accounts to your site, install the Meta and TikTok pixels and configure link-in-bio so social traffic lands on pages that convert." },
+          { q: "What should a business Instagram bio say?", a: "Name the product, its audience and one next step. A pottery studio might write: ‘Handmade mugs for coffee lovers. Shop the seasonal collection ↓’. Link straight to that collection so the next step matches the promise." },
+          { q: "What should a business profile tell a first-time visitor?", a: "Check the cropped avatar on a phone, then read the first line and follow the link. A furniture maker could use “Made-to-measure tables. Send your dimensions for a quote” and link directly to the enquiry form." },
         ],
         ctaTitle: "Ready to launch your social identity?",
         ctaDesc: "We'll tell you for free what's missing from your online presence and what would bring results fastest.",
@@ -769,7 +778,7 @@ const CATALOG: Service[] = [
         tagline: "Vinzi online, fără bătăi de cap tehnice.",
         metaTitle: "Creare magazin online Shopify, WooCommerce sau custom | AVYRON",
         metaDescription:
-          "Vinde online cu un catalog de produse, plăți cu cardul și integrări pentru curieri, facturare sau marketplace. Compară Shopify, WooCommerce și dezvoltarea custom.",
+          "Creare magazin online cu plăți, livrare și facturare. Compară Shopify, WooCommerce și dezvoltarea la comandă pentru catalogul și stocul tău.",
         heroTitle: "Magazin Online",
         heroLead:
           "Magazin complet, optimizat pentru vânzări reale — catalog, coș, checkout securizat, plăți online, curieri și facturare, toate într-un singur panou.",
@@ -812,6 +821,7 @@ const CATALOG: Service[] = [
           { q: "Se integrează cu eMAG?", a: "Da. Sincronizăm produsele, stocurile și comenzile cu marketplace-ul eMAG și configurăm livrarea prin Sameday în România, Ungaria și Bulgaria." },
           { q: "Pot administra singur produsele?", a: "Da. Primești un panou complet și instruire live: adaugi produse, modifici prețuri, gestionezi stocuri și vezi comenzile fără ajutor tehnic." },
           { q: "Facturile se emit automat?", a: "Da, dacă proiectul include o integrare de facturare activă și verificată. Fluxul exact și momentul emiterii se stabilesc înainte de lansare." },
+          { q: "Cum aleg între Shopify, WooCommerce și un magazin la comandă?", a: "Testează aceeași comandă pe fiecare variantă. Alege o mărime, aplică reducerea și simulează un retur parțial. Compară costul extensiilor și al mentenanței cu adaptările necesare pentru stoc, curier și facturare. Arată-ne unde intervii manual astăzi." },
         ],
         ctaTitle: "Începem magazinul tău online?",
         ctaDesc: "Analizăm gratuit catalogul și fluxul tău de comenzi și îți spunem exact ce platformă îți convine și de ce.",
@@ -823,9 +833,9 @@ const CATALOG: Service[] = [
         kicker: "eCommerce / Shopify",
         subtitle: "eCommerce · Shopify · WooCommerce · Custom",
         tagline: "Sell online without the technical headaches.",
-        metaTitle: "Online Store — eCommerce & Shopify from €1000 | Avyron",
+        metaTitle: "Ecommerce development for Shopify and WooCommerce | AVYRON",
         metaDescription:
-          "A complete online store: catalog, secure checkout, card payments, courier and marketplace integrations, automated invoicing and per-product SEO. Shopify or custom. From €1000.",
+          "Build an online store with product variants, payments, shipping and stock sync. Compare Shopify, WooCommerce and custom ecommerce development.",
         heroTitle: "Online Store",
         heroLead:
           "A complete store optimized for real sales — catalog, cart, secure checkout, online payments, couriers and invoicing, all in one panel.",
@@ -868,6 +878,7 @@ const CATALOG: Service[] = [
           { q: "Does it integrate with marketplaces?", a: "Yes. We sync products, stock and orders with the eMAG marketplace and configure Sameday delivery across Romania, Hungary and Bulgaria." },
           { q: "Can I manage products myself?", a: "Yes. You get a full admin panel and live training: add products, change prices, manage stock and view orders without technical help." },
           { q: "Are invoices issued automatically?", a: "Yes, when the project includes an active, verified invoicing integration. The exact flow and issue timing are agreed before launch." },
+          { q: "Should I use Shopify, WooCommerce or a custom store?", a: "Walk through a discounted order with two sizes and return just one. Check which system updates stock and issues the refund. Compare recurring fees, extensions and support against the cost of building any missing steps." },
         ],
         ctaTitle: "Ready to start your online store?",
         ctaDesc: "We'll analyse your catalog and order flow for free and tell you exactly which platform fits and why.",
@@ -944,6 +955,7 @@ const CATALOG: Service[] = [
           { q: "Vă ocupați de publicarea în App Store și Google Play?", a: "Da. Configurăm conturile de developer, pregătim materialele de listare, generăm build-urile și gestionăm procesul de review până la aprobare." },
           { q: "Ce se întâmplă după lansare?", a: "Primești un roadmap pe minimum 12 luni, update-uri, monitorizare și suport. Poți alege un pachet de mentenanță sau plăti intervențiile punctual." },
           { q: "Codul îmi aparține?", a: "Da. Primești codul sursă complet și accesele la infrastructură. Nu lucrăm cu platforme închise din care nu poți pleca." },
+          { q: "Când am nevoie de un CRM la comandă?", a: "Dacă două persoane răspund aceleiași cereri sau o ofertă rămâne fără responsabil, începe cu un flux simplu. Înregistrează firma, atribuie un coleg și stabilește următorul termen. Verifică mai întâi dacă poți configura acești pași în aplicația folosită deja." },
         ],
         ctaTitle: "Ai o idee de aplicație?",
         ctaDesc: "Îți facem gratuit o estimare de buget și un plan de primă versiune, după o discuție de 30 de minute.",
@@ -957,7 +969,7 @@ const CATALOG: Service[] = [
         tagline: "From idea to published app.",
         metaTitle: "Web and Mobile Apps — iOS, Android and PWA development | Avyron",
         metaDescription:
-          "Custom mobile and web app development: prototype, UX/UI design, secure backend, App Store and Google Play publishing, push notifications and maintenance. From €1500.",
+          "Custom web and mobile app development for iOS and Android. Scope your prototype, interface, integrations and release with AVYRON.",
         heroTitle: "Web and Mobile Apps",
         heroLead:
           "We build custom apps that solve a real problem in your business — from prototype and UX to publishing on the App Store, Google Play or your own domain.",
@@ -999,6 +1011,7 @@ const CATALOG: Service[] = [
           { q: "Do you handle App Store and Google Play publishing?", a: "Yes. We set up developer accounts, prepare the store listing assets, generate builds and manage the review process through to approval." },
           { q: "What happens after launch?", a: "You get a 12+ month roadmap, updates, monitoring and support. You can pick a care plan or pay per intervention." },
           { q: "Do I own the code?", a: "Yes. You receive the full source code and infrastructure access. We don't work with closed platforms you can't leave." },
+          { q: "When does a custom CRM make sense?", a: "Start with a missed follow-up. Can your current system match the incoming email to an open deal, assign an owner and set a due date? A custom workflow is worth exploring when your team still has to reconcile several systems by hand." },
         ],
         ctaTitle: "Have an app idea?",
         ctaDesc: "We'll prepare a free budget estimate and a v1 plan after a 30-minute conversation.",
@@ -1076,6 +1089,7 @@ const CATALOG: Service[] = [
           { q: "Poate inventa informații?", a: "Îl limităm la sursele aprobate și îl instruim să ceară clarificări sau să transfere cazul unui om când nu are suficiente date. Testăm explicit răspunsurile incerte înainte de lansare." },
           { q: "Ce costuri lunare are?", a: "Implementarea pornește de la 500€. Costul lunar depinde de volumul de conversații și de modelul folosit; îți prezentăm o estimare clară înainte de start, iar tu poți seta un plafon." },
           { q: "Se poate integra cu sistemele mele actuale?", a: "Da. Îl putem conecta la magazinul online, la sistemul de programări, la CRM sau la orice serviciu care expune un API." },
+          { q: "Cum calific automat cererile primite prin e-mail?", a: "Exemplu fictiv. Un mesaj cere o ofertă pentru două magazine. Agentul identifică serviciul, verifică dacă solicitarea există deja în CRM și propune un responsabil. Dacă lipsesc date sau cererea e ambiguă, un coleg decide ce întrebare să trimită. Testăm pe exemple anonimizate." },
         ],
         ctaTitle: "Ce procese ai vrea să preia agenții AI?",
         ctaDesc: "Pornim de la activitățile repetitive din echipa ta și îți propunem o demonstrație controlată, cu reguli și rezultate verificabile.",
@@ -1132,6 +1146,7 @@ const CATALOG: Service[] = [
           { q: "Can they invent information?", a: "We limit agents to approved sources and instruct them to ask for clarification or hand the case to a person when data is insufficient. Uncertain answers are explicitly tested before launch." },
           { q: "What are the monthly costs?", a: "Implementation starts at €500. The monthly cost depends on conversation volume and the model used; we present a clear estimate before starting and you can set a cap." },
           { q: "Can it integrate with my current systems?", a: "Yes. We can connect it to your online store, booking system, CRM or any service that exposes an API." },
+          { q: "Can AI qualify sales leads from my inbox?", a: "Consider a sample request for two online stores. The workflow extracts the service, checks for an open deal and suggests an owner. An unclear request goes to a person for review before any reply. Use anonymised examples to test duplicates and exceptions." },
         ],
         ctaTitle: "Which processes would you like AI agents to handle?",
         ctaDesc: "We start with repetitive work in your team and propose a controlled demo with clear rules and verifiable outcomes.",

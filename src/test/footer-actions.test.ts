@@ -33,7 +33,7 @@ describe("footer next steps", () => {
   ])("does not mistake a slug in %s for a different page", (path, target) => {
     expect(footerAction(path, path.startsWith("/en/") ? "en" : "ro")?.to).toBe(target);
   });
-  it.each(["/blog", "/en/blog", "/gdpr", "/en/privacy", "/termeni", "/en/terms", "/politica-cookies", "/en/cookie-policy", "/profil", "/intern", "/servicii/inexistent", "/en/services/unknown"])("does not invent an offer or a local anchor on %s", path => {
+  it.each(["/blog", "/en/blog", "/cariere", "/en/careers", "/gdpr", "/en/privacy", "/termeni", "/en/terms", "/politica-cookies", "/en/cookie-policy", "/profil", "/intern", "/servicii/inexistent", "/en/services/unknown"])("does not invent an offer or a local anchor on %s", path => {
     expect(footerAction(path, "ro")).toBeNull();
   });
 });

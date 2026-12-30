@@ -272,7 +272,7 @@ collaboratorsRouter.get(pipeline, async (c) => {
       "SELECT status,count(*) AS total FROM leads WHERE product='avy-partner' AND archived_at IS NULL AND deleted_at IS NULL GROUP BY status",
     ).all(),
     c.env.DB.prepare(
-      "SELECT id,name,business,email,message,status,lifecycle_stage,created_at,delivery_status FROM leads WHERE product='avy-partner' AND archived_at IS NULL AND deleted_at IS NULL AND status=? ORDER BY created_at DESC,id LIMIT 25 OFFSET ?",
+      "SELECT id,name,business,email,message,language,status,lifecycle_stage,created_at,delivery_status FROM leads WHERE product='avy-partner' AND archived_at IS NULL AND deleted_at IS NULL AND status=? ORDER BY created_at DESC,id LIMIT 25 OFFSET ?",
     )
       .bind(stage.data, offset)
       .all(),

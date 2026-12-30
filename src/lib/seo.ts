@@ -46,9 +46,15 @@ function upsertMeta(attr: "property" | "name", key: string, value: string) {
  * hreflang alternates, og:locale:alternate and the JSON-LD graph.
  * Called on each SPA navigation before the new page writes its head.
  */
-export function resetManagedHead() {
+export function resetManagedHead(initialPath?: string) {
   graphNodes.clear();
   if (typeof document === "undefined") return;
+  // Keep the matching static head while the first route chunk loads. A subsequent
+  // SPA navigation always clears the old graph, even on routes without SEO effects.
+  if (initialPath) {
+    const canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"][data-seo="1"]');
+    if (canonical?.href === BASE + (initialPath.replace(/\/$/, "") || "/")) return;
+  }
   document.head
     .querySelectorAll(
       'link[data-studio-icon], link[rel="alternate"][hreflang], meta[property="og:locale:alternate"], meta[property^="article:"][data-seo="1"], script[type="application/ld+json"][data-seo="1"]',

@@ -360,8 +360,8 @@ export const translations = {
       built: "Construit cu pasiune în România.",
     },
     seo: {
-      title: "Avyron — Website-uri, aplicații și produse digitale",
-      desc: "Avyron creează experiențe digitale premium — website-uri, aplicații și soluții online construite pentru claritate, performanță și creștere.",
+      title: "AVYRON | Agenție de dezvoltare web și aplicații pentru firme",
+      desc: "AVYRON dezvoltă site-uri de prezentare, magazine online și aplicații pentru firme. Vezi proiectele livrate și discută cu echipa despre proiectul tău.",
     },
     auth: {
       loginCta: "Conectează-te / Înregistrează-te",
@@ -383,7 +383,7 @@ export const translations = {
         ii: "Întreprindere individuală",
         startup: "Start-up",
         public_institution: "Instituție publică",
-        avyron_partner: "Avyron Partner",
+        avyron_partner: "Partener Avyron",
         other: "Altele",
       },
       heroTitle: "Bun venit în comunitatea AVYRON.",
@@ -899,8 +899,8 @@ export const translations = {
       built: "Built with passion in Romania.",
     },
     seo: {
-      title: "Avyron — Websites, apps and digital products",
-      desc: "Avyron creates premium digital experiences — websites, applications and online solutions built for clarity, performance and sustainable growth.",
+      title: "AVYRON | Web and app development agency for businesses",
+      desc: "Explore business websites, online stores and custom apps built by AVYRON. Browse client projects and tell the team what you need to build.",
     },
     auth: {
       loginCta: "Sign in / Sign up",
