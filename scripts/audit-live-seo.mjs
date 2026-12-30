@@ -10,7 +10,6 @@ import { serviceEnquiryHref } from "../src/shared/serviceEnquiries.ts";
 
 const sites = [
   { origin: "https://avyron.ro", sitemap: "/sitemap.xml" },
-  { origin: "https://surveys.avyron.ro", sitemap: "/sitemap.xml" },
 ];
 const growthRoutes = [
   "/servicii/seo-ai-visibility-performance",

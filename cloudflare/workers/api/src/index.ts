@@ -21,7 +21,6 @@ import {provisionAccountPlan} from "./accountProvisioning";
 import { staffAccessRouter, planStaffAssignment, staffAssignmentSchema, type StaffAssignmentInput } from "./staffAccess";
 import { STAFF_OPERATIONAL_EMAIL, staffRequestAllowed, canManageStaffTarget, managedStaff } from "./staffAccessPolicy";
 import { subscriptionOperationsRouter } from "./subscriptionOperations";
-import { serveSurveyHost } from "../../../../src/worker/surveyHost";
 import { privilegedMfaSatisfied } from "./mfaPolicy";
 import {projectChatRouter} from './projectChat';
 import { servicePagesRouter } from "./servicePages";
@@ -80,8 +79,6 @@ const app = new Hono<AppBindings>();
 app.use("*", async (c, next) => {
   const metadata = await studioDiscovery(c.req.raw, c.env);
   if (metadata) return metadata;
-  const surveyResponse = await serveSurveyHost(c.req.raw, c.env.ASSETS);
-  if (surveyResponse) return surveyResponse;
   const mapped = await handleMappedHostname(c.req.raw, c.env.ASSETS);
   if (mapped) return mapped;
   await next();

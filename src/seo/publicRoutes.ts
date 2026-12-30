@@ -35,7 +35,6 @@ export const STANDALONE_PUBLIC_ROUTES = [
 
 /** Public pages whose canonical hostname is intentionally outside avyron.ro. */
 export const DELEGATED_PUBLIC_ROUTES: Readonly<Record<string, string>> = {
-  "/surveys": "https://surveys.avyron.ro/",
 };
 
 /** Every canonical public route that must be prerendered as complete HTML. */

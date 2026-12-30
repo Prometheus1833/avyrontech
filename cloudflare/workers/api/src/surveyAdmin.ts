@@ -29,7 +29,7 @@ surveyAdminRouter.get("/api/surveys/admin/overview", async (c) => {
     const [settings, statuses, templates, recent, briefs] = await Promise.all([
       c.env.DB.prepare("SELECT retention_days,public_enabled,ai_enabled,updated_at FROM survey_settings WHERE id='global'").first(),
       c.env.DB.prepare("SELECT status,COUNT(*) AS total FROM surveys GROUP BY status ORDER BY total DESC").all(),
-      c.env.DB.prepare("SELECT id,title,active,current_version_id,public_visible,updated_at FROM survey_templates ORDER BY active DESC,title").all(),
+      c.env.DB.prepare("SELECT id,title,active,current_version_id,public_visible,updated_at FROM survey_templates WHERE id NOT IN ('seo','feedback','content','onboarding') ORDER BY active DESC,title").all(),
       c.env.DB.prepare(
         `SELECT s.id,s.title,s.status,s.completion,s.lead_id,s.client_id,s.project_id,s.updated_at,
                 (SELECT r.revision FROM survey_responses r WHERE r.survey_id=s.id) AS response_revision,
@@ -63,7 +63,7 @@ surveyAdminRouter.patch("/api/surveys/admin/templates/:id", async (c) => {
   const parsed = templateSchema.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: { code: "invalid_template_settings" } }, 400);
   const result = await c.env.DB.prepare(
-    "UPDATE survey_templates SET active=?,public_visible=?,retired_at=CASE WHEN ?=1 THEN NULL ELSE COALESCE(retired_at,?) END,updated_at=? WHERE id=?",
+    "UPDATE survey_templates SET active=?,public_visible=?,retired_at=CASE WHEN ?=1 THEN NULL ELSE COALESCE(retired_at,?) END,updated_at=? WHERE id=? AND id NOT IN ('seo','feedback','content','onboarding')",
   ).bind(parsed.data.active ? 1 : 0, parsed.data.publicVisible ? 1 : 0, parsed.data.active ? 1 : 0, Date.now(), Date.now(), id).run();
   if (!result.meta.changes) return c.json({ error: { code: "template_not_found" } }, 404);
   return c.json({ ok: true });

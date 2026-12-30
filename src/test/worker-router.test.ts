@@ -265,12 +265,15 @@ describe("worker HTTP statuses", () => {
     expect((await get("/robots.txt")).status).toBe(200);
   });
 
-  it("redirects the legacy main-site Surveys route to its canonical host", () => {
-    expect(decide(new URL("https://avyron.ro/surveys?campaign=site"))).toEqual({
-      kind: "redirect",
-      location: "https://surveys.avyron.ro/?campaign=site",
-      status: 301,
-    });
+  it("serves Surveys and protects private interviews on the main domain", async () => {
+    expect(decide(new URL("https://avyron.ro/surveys?campaign=site"))).toEqual({ kind: "page", robots: null });
+    const token = "a".repeat(64);
+    const page = await get("/s/" + token);
+    expect(page.status).toBe(200);
+    expect(page.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+    expect(page.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(page.headers.get("Referrer-Policy")).toBe("no-referrer");
+    expect(await page.text()).not.toContain(token);
   });
 
   it("caches only content-hashed build assets as immutable", async () => {

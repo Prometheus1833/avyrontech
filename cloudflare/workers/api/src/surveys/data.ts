@@ -34,6 +34,6 @@ export async function createSurvey(env:Env,input:{version:string;title:string;ac
   env.DB.prepare(`INSERT INTO surveys(id,title,version_id,lead_id,client_id,project_id,organization_id,campaign_id,context_json,attribution_json,created_by,created_at,updated_at,expires_at,retention_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(surveyId,input.title,input.version,input.lead||null,input.client||null,input.project||null,input.organization||null,input.campaign||null,JSON.stringify(context),JSON.stringify(input.attribution||{}),input.actor||null,timestamp,timestamp,input.expires===undefined?timestamp+30*86400000:input.expires,timestamp+(settings?.retention_days||365)*86400000),
   env.DB.prepare('INSERT INTO survey_sessions(id,survey_id,token_hash,mode,user_id,expires_at,created_at) VALUES (?,?,?,?,?,?,?)').bind(id(),surveyId,await sha256(token),input.mode||'resume',input.user||null,input.expires===undefined?timestamp+30*86400000:input.expires,timestamp),
   env.DB.prepare('INSERT INTO survey_responses(survey_id,answers_json,updated_at) VALUES (?,?,?)').bind(surveyId,JSON.stringify(context),timestamp),event(env.DB,surveyId,'created'),
- ]);return {id:surveyId,token,url:`https://surveys.avyron.ro/s/${token}`};
+ ]);return {id:surveyId,token,url:`https://avyron.ro/s/${token}`};
 }
 export async function readJson(c:Ctx):Promise<unknown>{return c.req.json().catch(()=>null);}

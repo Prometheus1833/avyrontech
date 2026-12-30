@@ -25,10 +25,6 @@ const ASSET_RE = /\.[a-z0-9]{2,5}$/i;
 export function decide(url: URL): Decision {
   const path = normalizePath(url.pathname);
 
-  if ((url.hostname === "avyron.ro" || url.hostname === "www.avyron.ro") && path === "/surveys") {
-    return { kind: "redirect", location: `https://surveys.avyron.ro/${url.search}`, status: 301 };
-  }
-
   if (path.startsWith("/api/")) return { kind: "api" };
 
   // SearchAction-ul vechi a lăsat în Search Console /?q={search_term_string}.

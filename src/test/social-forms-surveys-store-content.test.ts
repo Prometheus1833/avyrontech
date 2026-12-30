@@ -38,7 +38,7 @@ describe("AVYRON Social Studio forms, surveys and store content", () => {
       readBackTestRequired: true,
     });
     expect(config.conversion.surveys).toMatchObject({
-      publicRoot: "https://surveys.avyron.ro/",
+      publicRoot: "https://avyron.ro/surveys",
       eligibleIntents: ["diagnostic", "brief", "service_selection", "self_assessment"],
     });
     expect(config.conversion.universalDomains).toEqual(expect.objectContaining({

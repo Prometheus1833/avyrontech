@@ -134,7 +134,7 @@ unsafe_social_content_strategy=$(sqlite3 "$audit_database" \
         AND json_extract(profile_json,'$.contentSystem.production.realAssetsFirst')=1
         AND json_extract(profile_json,'$.contentSystem.production.forbidSyntheticUpscaleClaim')=1
         AND json_extract(profile_json,'$.contentSystem.conversion.formUx.minimumTouchTargetPx')=44
-        AND json_extract(profile_json,'$.contentSystem.conversion.survey.publicRoot')='https://surveys.avyron.ro/'
+        AND json_extract(profile_json,'$.contentSystem.conversion.survey.publicRoot')='https://avyron.ro/surveys'
         AND json_extract(profile_json,'$.contentSystem.serviceModules.onlineStore.targetUrl')='https://avyron.ro/servicii/magazin-online'
         AND json_extract(profile_json,'$.contentSystem.shortVideo.singleStaticImageVideoForbidden')=1
     ) AND (

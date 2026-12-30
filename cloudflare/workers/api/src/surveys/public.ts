@@ -16,7 +16,7 @@ surveyPublic.use(`${root}/*`,async(c,next)=>bodyLimit({maxSize:c.req.path===`${r
 surveyPublic.use(`${root}/*`,async(c,next)=>{
  c.header('Cache-Control','private, no-store');c.header('X-Robots-Tag','noindex, nofollow');c.header('Referrer-Policy','no-referrer');
  if(!['GET','HEAD','OPTIONS'].includes(c.req.method)){
-  const origin=c.req.header('origin');if(origin&&!['https://surveys.avyron.ro','https://avyron.ro','https://app.avyron.ro',...c.env.ALLOWED_ORIGINS.split(',')].includes(origin))return error(c,'origin_denied',403);
+  const origin=c.req.header('origin');if(origin&&!['https://avyron.ro','https://app.avyron.ro',...c.env.ALLOWED_ORIGINS.split(',')].includes(origin))return error(c,'origin_denied',403);
   if(!c.req.path.endsWith('/files')&&Number(c.req.header('content-length')||0)>180000)return error(c,'payload_too_large',413);
  }
  const ip=await hashKey(clientIp(c.req.raw));const limit=await checkRateLimit(c.env.DB,[{key:`survey:ip:${ip}`,limit:300,windowSec:3600}],{limiter:c.env.PUBLIC_API_RATE_LIMITER,key:`survey:${ip}`});
@@ -25,7 +25,7 @@ surveyPublic.use(`${root}/*`,async(c,next)=>{
 surveyPublic.get(`${root}/templates`,async c=>{
  const campaignId=c.req.query('campaign');const campaign=campaignId?await c.env.DB.prepare('SELECT template_id FROM survey_campaigns WHERE id=? AND active=1').bind(campaignId).first<{template_id:string}>():null;
  if(campaignId&&!campaign)return error(c,'campaign_unavailable',404);
- const {results}=await c.env.DB.prepare("SELECT t.id,t.title,t.presentation_json,v.schema_json FROM survey_templates t JOIN survey_versions v ON v.id=t.current_version_id WHERE t.active=1 AND t.public_visible=1 ORDER BY CASE WHEN t.id='website' THEN 0 ELSE 1 END,t.title").all<{id:string;title:string;presentation_json:string;schema_json:string}>();
+ const {results}=await c.env.DB.prepare("SELECT t.id,t.title,t.presentation_json,v.schema_json FROM survey_templates t JOIN survey_versions v ON v.id=t.current_version_id WHERE t.active=1 AND t.public_visible=1 AND t.retired_at IS NULL ORDER BY CASE WHEN t.id='website' THEN 0 ELSE 1 END,t.title").all<{id:string;title:string;presentation_json:string;schema_json:string}>();
  if(campaign&&!results.some(r=>r.id===campaign.template_id))return error(c,'campaign_unavailable',404);
  return c.json({data:results.filter(r=>!campaign||r.id===campaign.template_id).map(r=>{const t=JSON.parse(r.schema_json);return {id:r.id,title:r.title,description:t.description,service:t.service,presentation:presentationSchema.parse(JSON.parse(r.presentation_json))};}),campaign:campaign?.template_id});
 });
@@ -35,13 +35,13 @@ surveyPublic.post(`${root}/start`,async c=>{
  // Server-derived token makes a retried start recoverable without storing a plaintext token.
  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(c.env.JWT_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  const token=Array.from(new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(`survey-start:${b.requestKey}`))),v=>v.toString(16).padStart(2,'0')).join('');
- const previous=await c.env.DB.prepare('SELECT survey_id FROM survey_sessions WHERE token_hash=?').bind(await sha256(token)).first<{survey_id:string}>();if(previous)return c.json({id:previous.survey_id,token,url:`https://surveys.avyron.ro/s/${token}`});
+ const previous=await c.env.DB.prepare('SELECT survey_id FROM survey_sessions WHERE token_hash=?').bind(await sha256(token)).first<{survey_id:string}>();if(previous)return c.json({id:previous.survey_id,token,url:`https://avyron.ro/s/${token}`});
  if(!(await c.env.DB.prepare("SELECT public_enabled FROM survey_settings WHERE id='global'").first<{public_enabled:number}>())?.public_enabled)return error(c,'temporarily_unavailable',503);
  const captcha=await verifyTurnstile(c.env.TURNSTILE_SECRET,b.turnstileToken,clientIp(c.req.raw),{expectedAction:'survey-start',allowedHostnames:c.env.TURNSTILE_ALLOWED_HOSTNAMES});if(!captcha.ok)return error(c,'captcha_failed',403);
  const ip=await hashKey(clientIp(c.req.raw));if(!(await checkRateLimit(c.env.DB,[{key:`survey:start:${ip}`,limit:12,windowSec:86400}])).ok)return error(c,'rate_limited',429);
  let template=b.template;
  if(b.campaign){const campaign=await c.env.DB.prepare('SELECT template_id FROM survey_campaigns WHERE id=? AND active=1').bind(b.campaign).first<{template_id:string}>();if(!campaign)return error(c,'campaign_unavailable',404);template=campaign.template_id;}
- const row=await c.env.DB.prepare('SELECT current_version_id,title FROM survey_templates WHERE id=? AND active=1 AND public_visible=1').bind(template).first<{current_version_id:string;title:string}>();if(!row)return error(c,'template_unavailable',404);
+ const row=await c.env.DB.prepare('SELECT current_version_id,title FROM survey_templates WHERE id=? AND active=1 AND public_visible=1 AND retired_at IS NULL').bind(template).first<{current_version_id:string;title:string}>();if(!row)return error(c,'template_unavailable',404);
  const attribution=Object.fromEntries(Object.entries(b.attribution||{}).filter(([k])=>['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].includes(k)));
  return c.json(await createSurvey(c.env,{version:row.current_version_id,title:row.title,token,campaign:b.campaign,attribution}),201);
 });

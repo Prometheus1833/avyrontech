@@ -11,7 +11,6 @@ export function apiBaseForHost(host: string, configured?: string, adminHost = AD
   if (adminHost && host.toLowerCase() === adminHost) return "";
   if (configured) return configured.replace(/\/+$/, "");
   if (
-    host === "surveys.avyron.ro" ||
     host === "avyron.ro" ||
     host === "www.avyron.ro" ||
     host === "app.avyron.ro" ||

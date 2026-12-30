@@ -80,6 +80,7 @@ export default function SurveysTab() {
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-violet-300">Platformă · Smart Surveys</p>
             <h1 className="mt-2 font-display text-2xl font-bold text-white">Surveys</h1>
+            <a href="https://avyron.ro/surveys" target="_blank" rel="noopener noreferrer" className="text-sm text-violet-200 underline">Vezi chestionarele publice</a>
             <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-400">Modele, parcursuri, răspunsuri, briefuri și politici administrate din aceeași zonă, direct din datele D1.</p>
           </div>
           <button type="button" onClick={() => void load()} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/[0.08]">

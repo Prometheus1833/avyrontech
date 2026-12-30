@@ -26,3 +26,18 @@
 .survey-outcome>svg{color:#ae9ef6;flex-shrink:0;margin-top:2px}
 .survey-compare{display:block;font-size:11px;color:#b6acd9;margin-top:20px;text-align:center;text-decoration:underline;text-underline-offset:4px}
 @media(max-width:700px){.survey-service-grid{grid-template-columns:1fr}.survey-service.featured{grid-column:auto}.survey-service strong{font-size:15px}.survey-service em{font-size:13px}.survey-service-features>span{font-size:11px}.survey-service{padding:22px 17px}.survey-start-card{padding:26px 22px}.survey-start-card .survey-fit p,.survey-start-card .survey-outcome p{font-size:13px}}
+
+.survey-app:has(.survey-choice-section){overflow:clip}
+.survey-app a.survey-details-link,.survey-more a{display:inline-flex;align-items:center;gap:5px;color:#c4bcff;text-decoration:underline;text-underline-offset:4px}
+.survey-details-link{font-size:13px;margin-top:12px}
+.survey-more{padding:42px 0 56px;border-top:1px solid var(--line);line-height:1.75;color:var(--muted)}
+.survey-more h2{color:var(--ink);font-size:clamp(20px,3vw,30px);margin-bottom:12px}
+.survey-more p{margin-top:8px;font-size:15px}
+.survey-service-copy{display:flex;flex-direction:column;align-self:stretch}
+.survey-service-discover{margin-top:auto;padding-top:16px}
+.survey-service .survey-service-copy em{font-size:13px;line-height:1.6}
+.survey-service .survey-service-copy strong{font-size:16px;padding-right:24px}
+.survey-service-features>span{font-size:11px}
+.survey-start-card ol{gap:12px;padding:15px 0}
+@media(min-width:701px){.survey-start-card{max-height:calc(100dvh - 50px);overflow:auto;overscroll-behavior:auto;scrollbar-width:thin}}
+@media(max-width:420px){.survey-header .survey-brand{font-size:13px;gap:8px;letter-spacing:1.6px}.survey-header .survey-brand img{width:28px;height:28px}.survey-header{gap:6px}.survey-header .survey-header-contact{font-size:11px;gap:3px}}

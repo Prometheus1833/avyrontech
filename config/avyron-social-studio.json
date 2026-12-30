@@ -384,7 +384,7 @@
       "readBackTestRequired": true
     },
     "surveys": {
-      "publicRoot": "https://surveys.avyron.ro/",
+      "publicRoot": "https://avyron.ro/surveys",
       "eligibleIntents": [
         "diagnostic",
         "brief",

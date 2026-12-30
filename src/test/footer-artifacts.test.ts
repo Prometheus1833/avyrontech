@@ -11,7 +11,7 @@ it("validates every rendered footer destination and local anchor across the publ
     const html = readFileSync(`${built}${path === "/" ? "" : path}/index.html`, "utf8");
     expect(html.match(/<html\b[^>]*>/)?.[0], `${path}: transient visibility must not be prerendered`).not.toMatch(/data-(footer-contact|device-scene)-visible/);
     const markup = html.match(/<footer\b[^>]*class="avy-footer"[\s\S]*?<\/footer>/)?.[0];
-    const standalone = path === "/surveys" || /^\/(?:exemple|examples)\//.test(path);
+    const standalone = /^\/(?:exemple|examples)\//.test(path);
     if (standalone) expect(html, `${path}: missing the dedicated footer`).toMatch(/<footer\b/i);
     if (!standalone) {
       expect(markup, `${path}: missing the shared footer`).toBeDefined();

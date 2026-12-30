@@ -19,7 +19,7 @@ export async function searchReport({ start, end, inspect }, token, fetcher = fet
   let page;
   if (inspect) {
     page = new URL(inspect);
-    if (page.protocol !== "https:" || !["avyron.ro", "surveys.avyron.ro"].includes(page.hostname)
+    if (page.protocol !== "https:" || page.hostname !== "avyron.ro"
       || page.port || page.username || page.password || page.hash || page.search)
       throw Error("Select a canonical HTTPS page of the AVYRON site");
   }

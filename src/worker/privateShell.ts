@@ -33,7 +33,7 @@ function privateShellHtml(html: string, url: URL) {
   result = replaceMeta(result, "name", "robots", NOINDEX);
   result = replaceMeta(result, "property", "og:title", PRIVATE_TITLE);
   result = replaceMeta(result, "property", "og:description", PRIVATE_DESCRIPTION);
-  result = replaceMeta(result, "property", "og:url", `${url.origin}${url.pathname}`);
+  result = replaceMeta(result, "property", "og:url", `${url.origin}${url.pathname.startsWith("/s/") ? "/surveys" : url.pathname}`);
   result = replaceMeta(result, "name", "twitter:title", PRIVATE_TITLE);
   result = replaceMeta(result, "name", "twitter:description", PRIVATE_DESCRIPTION);
   return result;

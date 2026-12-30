@@ -60,10 +60,10 @@ export async function processSurveyEvents(env:Env){
    const b=await env.DB.prepare('SELECT source_json FROM survey_briefs WHERE id=? AND survey_id=?').bind(payload.briefId,survey.id).first<{source_json:string}>();if(!b)throw new Error('brief_unavailable');
    // Stable Message-ID assists downstream deduplication; SMTP cannot promise exactly-once delivery.
    const brief=JSON.parse(b.source_json) as ReturnType<typeof deterministicBrief>;
-   const lines=[`AVYRON Smart Survey · ${survey.title}`,`Completitudine: ${brief.completeness}%`,'',...brief.sections.flatMap(s=>[s.title,...s.answers.map(a=>`${a.label}: ${typeof a.value==='string'?a.value:JSON.stringify(a.value)}`),'']),`Deschide în AVYRON OS: https://app.avyron.ro/intern/surveys?survey=${survey.id}`];
+   const lines=[`AVYRON Smart Survey · ${survey.title}`,`Completitudine: ${brief.completeness}%`,'',...brief.sections.flatMap(s=>[s.title,...s.answers.map(a=>`${a.label}: ${typeof a.value==='string'?a.value:JSON.stringify(a.value)}`),'']),`Deschide în AVYRON OS: https://app.avyron.ro/profil?tab=surveys&survey=${survey.id}`];
    const content=lines.join('\n'),rawBase64=btoa(Array.from(new TextEncoder().encode(content),b=>String.fromCharCode(b)).join('')).match(/.{1,76}/g)!.join('\r\n');
    const {EmailMessage}=await import('cloudflare:email');
-   const raw=`From: AVYRON Development <contact@avyron.ro>\r\nTo: avyrontech@gmail.com\r\nSubject: AVYRON Smart Survey - Brief primit\r\nMessage-ID: <${e.id}@surveys.avyron.ro>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${rawBase64}`;
+   const raw=`From: AVYRON Development <contact@avyron.ro>\r\nTo: avyrontech@gmail.com\r\nSubject: AVYRON Smart Survey - Brief primit\r\nMessage-ID: <${e.id}@avyron.ro>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${rawBase64}`;
    await env.SURVEY_EMAIL.send(new EmailMessage('contact@avyron.ro','avyrontech@gmail.com',raw));
    const t=Date.now();await env.DB.batch([
     env.DB.prepare("UPDATE outbox_events SET status='published',published_at=?,last_error=NULL WHERE id=? AND lease_token=?").bind(t,e.id,lease),

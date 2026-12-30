@@ -9,7 +9,6 @@ import { applicationHostResponse } from "./applicationHost";
  */
 
 import { decide, isKnownSpaRoute, normalizePath } from "./router";
-import { serveSurveyHost } from "./surveyHost";
 import { headersForTransformedBody, injectBlogHtml, mergeBlogLlms, mergeBlogSitemap, type EdgeBlogPost, type EdgeSitemapEntry } from "./blogHtml";
 import { serveCachedAsset } from "./assetCache";
 import { NOINDEX, servePrivateShell } from "./privateShell";
@@ -89,8 +88,6 @@ async function serveLlms(env: Env, request: Request) {
 
 const site = {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const surveyResponse = await serveSurveyHost(request, env.ASSETS);
-    if (surveyResponse) return surveyResponse;
     const url = new URL(request.url);
     if (url.pathname.startsWith("/r/")) {
       return Response.json({error:"registry_moved", guide:"https://avyron.ro/produse/ghid#instalare"}, {
