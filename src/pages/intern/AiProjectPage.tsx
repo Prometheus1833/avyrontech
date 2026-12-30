@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useParams, useSearchParams } from "react-router-dom";
 import {
   Bot, BrainCircuit, CalendarClock, Check, CheckCircle2, CircleDashed,
   BookOpen, Database, Eye, Globe2, Link2, ListChecks,
@@ -8,13 +8,16 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import PageBackLink from "@/components/site/PageBackLink";
+import { socialManagerApi } from "@/lib/socialManagerApi";
+import MetaDeliveryJournal from "@/components/dashboard/MetaDeliveryJournal";
+import MetaConnectionPanel from "@/components/dashboard/MetaConnectionPanel";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  aiProjectsApi, type AiChannelProvider, type AiContentFormat,
+  aiProjectsApi, type AiChannelProvider, type AiProjectChannel, type AiContentFormat,
   type AiContentItem, type AiObjective, type AiProjectDetail,
 } from "@/lib/aiProjectsApi";
 
@@ -22,6 +25,9 @@ const providers: Record<AiChannelProvider, string> = {
   facebook: "Facebook", instagram: "Instagram", tiktok: "TikTok",
   threads: "Threads", linkedin: "LinkedIn", whatsapp: "WhatsApp", messenger: "Messenger",
 };
+const channelConnected = (channel: AiProjectChannel) =>
+  channel.connection_status === "connected" && channel.verified_provider === channel.provider &&
+  channel.verified_connection_status === "active" && Boolean(channel.last_validated_at);
 const objectives: Array<{ value: AiObjective; label: string }> = [
   { value: "sales", label: "Vânzări" }, { value: "promotion", label: "Promovare" },
   { value: "visibility", label: "Vizibilitate" }, { value: "monetization", label: "Monetizare" },
@@ -81,7 +87,41 @@ export default function AiProjectPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [section, setSection] = useState<"content" | "calendar" | "channels" | "settings" | "more">("content");
+  const [params, setParams] = useSearchParams();
+  const sectionParam = params.get("section");
+  const section = sectionParam && ["calendar", "channels", "settings", "more"].includes(sectionParam) ? sectionParam : "content";
+  const setSection = (next: string) => setParams(current => {
+    const updated = new URLSearchParams(current);
+    if (next === "content") updated.delete("section");
+    else updated.set("section", next);
+    return updated;
+  });
+  const oauthHandled = useRef(false);
+  const [metaRevision, setMetaRevision] = useState(0);
+  const [metaNotice, setMetaNotice] = useState("");
+  useEffect(() => {
+    if (slug !== "avyron-web" || oauthHandled.current) return;
+    const code = params.get("code");
+    const state = params.get("state");
+    if (!code && !state && !params.has("error")) return;
+    oauthHandled.current = true;
+    const clean = new URLSearchParams(params);
+    for (const key of Array.from(clean.keys())) {
+      if (["code", "state", "error"].includes(key) || key.startsWith("error_")) clean.delete(key);
+    }
+    clean.set("section", "channels");
+    setParams(clean, { replace: true });
+    const brand = state?.startsWith("threads.") ? "Threads" : "Meta";
+    if (params.has("error") || !code || !state) {
+      setMetaNotice(`Autorizarea ${brand} a fost întreruptă. Poți relua conectarea.`);
+      return;
+    }
+    setMetaNotice(`Se confirmă autorizarea ${brand}…`);
+    void socialManagerApi.completeMeta("aip_avyron_web", code, state)
+      .then(() => setMetaNotice(`Autorizarea ${brand} a fost înregistrată. Verifică mai jos conturile disponibile.`))
+      .catch((e: unknown) => setMetaNotice(`Autorizarea ${brand} nu s-a finalizat. ${e instanceof Error ? e.message : ""}`))
+      .finally(() => setMetaRevision(value => value + 1));
+  }, [params, setParams, slug]);
   const [contentFilter, setContentFilter] = useState<"all" | "pending_approval" | "draft" | "approved">("all");
   const [pendingAction, setPendingAction] = useState<{ item: AiContentItem; status: "approved" | "rejected" } | null>(null);
   const [strategy, setStrategy] = useState({
@@ -142,7 +182,7 @@ export default function AiProjectPage() {
     } finally { setLoading(false); }
   }, [slug]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); }, [load, metaRevision]);
   useEffect(() => {
     void import("@/lib/seo").then(({ setPageMeta }) => setPageMeta({
       title: `${detail?.project.name || "Proiect AI"} — AI AVY Prod`,
@@ -152,7 +192,7 @@ export default function AiProjectPage() {
     }));
   }, [detail?.project.name, slug]);
 
-  const connected = useMemo(() => detail?.channels.filter((channel) => channel.connection_status === "connected").length || 0, [detail]);
+  const connected = useMemo(() => detail?.channels.filter(channelConnected).length || 0, [detail]);
 
   const saveStrategy = async () => {
     if (!detail) return;
@@ -356,7 +396,7 @@ export default function AiProjectPage() {
             </div>
             <div className="flex flex-wrap gap-2">
               <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-600 dark:text-emerald-300">{project.status === "active" ? "Activ" : "În configurare"}</span>
-              <span className={`rounded-full border px-3 py-1 text-xs ${connected ? "border-border bg-background/70" : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"}`}>{connected}/{detail.channels.length} canale conectate</span>
+              <span className={`rounded-full border px-3 py-1 text-xs ${connected ? "border-border bg-background/70" : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"}`}>{connected}/{detail.channels.length} canale verificate în registru</span>
               <span className="rounded-full border border-border bg-background/70 px-3 py-1 text-xs">{roleLabels[permission.role] || permission.role}</span>
             </div>
           </div>
@@ -391,6 +431,7 @@ export default function AiProjectPage() {
           </div>
         </Panel>}
 
+        {section === "calendar" && project.slug === "avyron-web" && <MetaDeliveryJournal key={project.id} projectId={project.id} canManage={permission.canManage} />}
         {section === "calendar" && detail.socialPolicy && <div className="grid gap-5 xl:grid-cols-[.9fr_1.1fr]">
           <Panel title="Ritm editorial AVYRON" description="Ore în fusul Europe/Bucharest. Sistemul creează ciorne și păstrează aprobarea umană." icon={CalendarClock}>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -535,10 +576,15 @@ export default function AiProjectPage() {
           </div>}
 
           {(section === "channels" || section === "more") && <aside className="space-y-5">
-            {section === "channels" && <Panel title="Canale și conturi" description="Starea reflectă conexiuni API reale, nu simulări vizuale." icon={Radio}>
+            {section === "channels" && <Panel title="Canale și conturi" description="Gestionează autorizarea conturilor și verifică destinațiile de publicare." icon={Radio}>
               <div className="space-y-3">
-                {detail.channels.map((channel) => {
-                  const connectedChannel = channel.connection_status === "connected";
+                {project.slug === "avyron-web" && <>
+                  {metaNotice && <p role="status" className="text-sm">{metaNotice}</p>}
+                  <MetaConnectionPanel key={project.id + ":" + metaRevision} projectId={project.id} onChanged={() => void load()} />
+                  <MetaConnectionPanel key={project.id + ":threads:" + metaRevision} provider="threads" projectId={project.id} onChanged={() => void load()} />
+                </>}
+                {detail.channels.filter(channel => project.slug !== "avyron-web" || !["facebook", "instagram", "threads"].includes(channel.provider)).map((channel) => {
+                  const connectedChannel = channelConnected(channel);
                   const verifying = channel.connection_status === "verifying";
                   return <div key={channel.provider} className="rounded-xl border border-border/65 bg-background/55 p-3">
                     <div className="flex items-center justify-between gap-3"><p className="font-medium">{providers[channel.provider]}</p><span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[10px] ${connectedChannel ? "bg-emerald-500/10 text-emerald-600" : verifying ? "bg-amber-500/10 text-amber-600" : "bg-muted text-muted-foreground"}`}>{connectedChannel ? <CheckCircle2 className="size-3" /> : <CircleDashed className="size-3" />}{connectedChannel ? "Conectat" : verifying ? "În verificare" : "Neconectat"}</span></div>

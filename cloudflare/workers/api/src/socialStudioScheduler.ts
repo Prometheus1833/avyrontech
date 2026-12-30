@@ -1,3 +1,4 @@
+import { platformCreativeBrief } from "../../../../src/shared/socialCreativeBrief";
 import type { Env } from "./types";
 import { reserveAiCost } from "./aiCostGuard";
 import { runAiCore } from "./aiCore";
@@ -704,6 +705,7 @@ function parseVariants(
     const item = entry as Record<string, unknown>;
     const channel = String(item.channel || "").toLowerCase();
     if (!allowedChannels.has(channel)) return [];
+    const tagLimit = channel === "threads" ? 1 : 10;
     const hashtags = Array.isArray(item.hashtags)
       ? [
           ...new Set(
@@ -712,8 +714,8 @@ function parseVariants(
               .map((tag) => tag.trim().replace(/^#/, "").slice(0, 60))
               .filter(Boolean),
           ),
-        ].slice(0, 10)
-      : fallback.hashtags.slice(0, 10);
+        ].slice(0, tagLimit)
+      : channel === "threads" ? [] : fallback.hashtags.slice(0, tagLimit);
     const nativeElements = Array.isArray(item.nativeElements)
       ? [
           ...new Set(
@@ -957,6 +959,8 @@ async function generateJobDraft(env: Env, job: JobRow, timestamp: number) {
     const prompt = [
       agent.system_prompt,
       agent.guardrails,
+      platformCreativeBrief(channels, job.format),
+      "Concepe fiecare variantă direct pentru plasament, cu propria formulare și propriul plan vizual. Marchează în toolPlan orice finisare manuală necesară.",
       "Returneaza exclusiv JSON valid cu cheile title, caption, visualDirection, cta, hashtags si variants.",
       "variants este un array; fiecare element are channel, caption, hashtags, cta, mediaBrief, altText, linkUrl, linkStrategy, nativeElements, safeZone, backgroundDirection, storyCaption, toolPlan, assetProvenance, visualQa, conversion, formUx, survey, renderSpec si universalDomain.",
       "toolPlan este o lista de etape cu stage, tool, purpose, input, output si fallback. Nu enumera instrumente fara rol real. assetProvenance declara provenienta fiecarui activ. visualQa consemneaza factualitatea, lizibilitatea mobila, safe-zone, anatomia, mainile, reflexiile, perspectiva, screen_ui, contrastul si verdictul.",
@@ -988,7 +992,7 @@ async function generateJobDraft(env: Env, job: JobRow, timestamp: number) {
         ? "Scrie un articol original, editorial, jurnalistic si uman, cu titlu SEO, introducere, subtitluri, concluzie si CTA discret. Nu publica."
         : "",
       job.format === "post" || job.format === "reel"
-        ? `Fiecare varianta de feed foloseste intre ${policy?.tag_min || 5} si ${policy?.tag_max || 10} hashtaguri relevante, fara umplutura.`
+        ? `Cu excepția Threads, fiecare varianta de feed foloseste intre ${policy?.tag_min || 5} si ${policy?.tag_max || 10} hashtaguri relevante, fara umplutura.`
         : "",
       sources.results.length
         ? `Surse aprobate:\n${sources.results.map((source) => `- ${source.source_label}: ${source.title}; ${source.insight}; ${source.canonical_url || "fara URL"}`).join("\n")}`
@@ -1092,8 +1096,8 @@ async function generateJobDraft(env: Env, job: JobRow, timestamp: number) {
       env.DB.prepare(
         `INSERT INTO ai_content_items
           (id,project_id,generated_by_agent,format,objective,channels_json,title,caption,
-           visual_direction,cta,hashtags_json,status,scheduled_at,expires_at,created_at,updated_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,'draft',?,?,?,?)`,
+           visual_direction,cta,hashtags_json,status,scheduled_at,expires_at,created_at,updated_at,source_metadata_json)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,'draft',?,?,?,?,?)`,
       ).bind(
         contentId,
         job.project_id,
@@ -1114,6 +1118,15 @@ async function generateJobDraft(env: Env, job: JobRow, timestamp: number) {
         ),
         completedAt,
         completedAt,
+        JSON.stringify({
+          variants: variants.filter(variant => channels.includes(variant.channel)).map(variant => ({
+            channel: variant.channel,
+            account: "",
+            placement: variant.channel !== "threads" && (format === "story" || format === "reel") ? format : "feed",
+            caption: variant.caption,
+            altText: variant.altText,
+          })),
+        }),
       ),
       ...variants.map((variant) =>
         env.DB.prepare(

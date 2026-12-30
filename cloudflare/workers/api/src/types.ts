@@ -6,6 +6,14 @@ export type Role = "user" | "staff" | "admin";
 // Wrangler source of truth in worker-configuration.d.ts. Only truly optional
 // integrations are extended here.
 type OptionalIntegrations = {
+  THREADS_APP_ID?: string;
+  THREADS_APP_SECRET?: string;
+  THREADS_ACCOUNT_ID?: string;
+  META_SOCIAL_APP_ID?: string;
+  META_SOCIAL_LOGIN_CONFIG_ID?: string;
+  META_SOCIAL_APP_SECRET?: string;
+  META_SOCIAL_PAGE_ID?: string;
+  META_SOCIAL_INSTAGRAM_ID?: string;
   STUDIO_GELATO_CATALOG_KEY?: string;
   STUDIO_PRINTCOM_STAGING_KEY?: string;
   STUDIO_SIGNING_JWK?: string;
