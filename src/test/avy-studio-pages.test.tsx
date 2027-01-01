@@ -110,8 +110,12 @@ describe("AVY Studio public catalogue", () => {
     fireEvent.change(screen.getByLabelText("Numele dosarului"), { target: { value: "Istoric locuință" } });
     fireEvent.change(screen.getByLabelText(/Echipament și amplasare/), { target: { value: "Centrală" } });
     fireEvent.click(screen.getByRole("button", { name: "Descarcă dosarul pentru tipărire" }));
-    expect(await screen.findByRole("dialog")).toHaveTextContent("Export gratuit cu un cont AVYRON");
+    // ExportDialog is lazy-loaded on the first attempt, including its Radix dependencies.
+    const title = "Export gratuit cu un cont AVYRON";
+    const dialog = await screen.findByRole("dialog", { name: title }, { timeout: 5000 });
+    expect(dialog).toHaveTextContent(title);
+    expect(within(dialog).getByRole("link", { name: "Creează cont" })).toHaveAttribute("href", "/auth?tab=register");
     expect(create).not.toHaveBeenCalled();
     expect(click).not.toHaveBeenCalled();
-  });
+  }, 15000);
 });

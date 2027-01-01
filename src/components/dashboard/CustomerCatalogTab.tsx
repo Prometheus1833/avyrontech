@@ -70,9 +70,9 @@ export function CustomerCatalogTab({
           : item.type === "product" && item.productSlug === entry.key,
       )
     )
-      return toast.info("Elementul este deja în coș.");
+      return toast.info("Elementul este deja în coș.", { position: "top-center" });
     if (cart.items.length >= 20)
-      return toast.error("Coșul poate conține cel mult 20 de elemente.");
+      return toast.error("Coșul poate conține cel mult 20 de elemente.", { position: "top-center" });
     adding.current.add(key);
     setPending([...adding.current]);
     const item: AccountCartItem = {
@@ -95,9 +95,9 @@ export function CustomerCatalogTab({
     cart.replace([...cart.items, item]);
     try {
       await cart.flush();
-      toast.success("Adăugat în coșul contului.");
+      toast.success("Adăugat în coșul contului.", { position: "top-center" });
     } catch {
-      toast.info("Adăugat local; sincronizarea în cont se va relua.");
+      toast.info("Adăugat local; sincronizarea în cont se va relua.", { position: "top-center" });
     } finally {
       adding.current.delete(key);
       setPending([...adding.current]);

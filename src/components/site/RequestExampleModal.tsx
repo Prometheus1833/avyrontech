@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { publicFormRequest } from "@/lib/publicFormRequest";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { X, Loader2, Check, Mail, Phone, Wand2 } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,7 @@ type Props = {
 };
 
 export const RequestExampleModal = ({ open, onClose, source }: Props) => {
+  const reduceMotion = useReducedMotion();
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -129,14 +130,14 @@ export const RequestExampleModal = ({ open, onClose, source }: Props) => {
     <AnimatePresence>
       {open && (
         <Dialog.Portal forceMount><Dialog.Overlay asChild><motion.div
-          initial={{ opacity: 0 }}
+          initial={reduceMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
           className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm grid place-items-center p-4"
         >
           <Dialog.Content asChild aria-describedby="request-example-description" onCloseAutoFocus={(event) => { event.preventDefault(); returnFocus.current?.focus(); }}><motion.div
-            initial={{ scale: 0.92, y: 20, opacity: 0 }}
+            initial={reduceMotion ? false : { scale: 0.92, y: 20, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
             exit={{ scale: 0.92, y: 20, opacity: 0 }}
             transition={{ type: "spring", damping: 22, stiffness: 220 }}
