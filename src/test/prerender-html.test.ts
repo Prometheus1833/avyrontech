@@ -107,6 +107,7 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
     for (const path of ["/unelte/calculator-cost-proiect", "/en/tools/calculator-cost-proiect", "/produse/ghid", "/en/products/faq", ...Object.values(SERVICE_ROUTES.automationAi), "/meniu-digital"]) {
       expect(rows.get(`https://avyron.ro${path}`)?.querySelector("lastmod")?.textContent).toBe("2026-12-27");
     }
+    expect(rows.get("https://avyron.ro/surveys")?.querySelector("lastmod")?.textContent).toBe("2026-12-30");
     for (const path of ["/", "/unelte/generator-favicon", "/en/tools/generator-favicon", "/servicii", "/en/services"]) {
       const row = rows.get(`https://avyron.ro${path}`);
       expect(row).toBeDefined();
@@ -162,6 +163,13 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
         const section = document.querySelector("section[aria-labelledby='service-decision-title']");
         expect(section?.querySelector("h2")?.textContent, path).toBe(guide[lang].title);
         expect(section?.querySelector("a")?.getAttribute("href"), path).toBe(guide[lang].related.path);
+        if (service !== "seo-ai") {
+          expect(Boolean(section?.querySelector('a[href="/surveys#alege"]')), path).toBe(lang === "ro");
+        }
+        if (service === "apps") {
+          const qa = lang === "ro" ? "/blog/qa-website-browsere-dispozitive-2026" : "/en/blog/cross-browser-website-testing-devices-2026";
+          expect(section?.querySelector(`a[href="${qa}"]`), path).not.toBeNull();
+        }
         const resource = guide[lang].resource;
         if (resource) {
           expect(section?.querySelector(`a[href="${resource.path}"]`), path).not.toBeNull();

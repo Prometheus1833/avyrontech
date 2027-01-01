@@ -7,6 +7,7 @@ import Turnstile from '@/components/site/Turnstile';
 import { seedTemplates } from '@/shared/surveys/templates';
 import { hiddenPublicTemplates, seedPresentations, type SurveyPresentation } from '@/shared/surveys/catalog';
 import { surveyRequest, surveyMessage } from '@/lib/surveysApi';
+import { breadcrumbLd, organizationLd, webSiteLd } from '@/lib/structuredData';
 import { setJsonLd, setPageMeta } from '@/lib/seo';
 
 type PublicTemplate = { id: string; title: string; service: string; description: string; presentation?: SurveyPresentation };
@@ -34,11 +35,14 @@ export default function SurveyLanding() {
 
   useEffect(() => {
     setPageMeta({ title: 'Brief de proiect pentru servicii digitale | AVYRON Smart Surveys', description: 'Alege serviciul AVYRON și descrie proiectul prin întrebări adaptate afacerii tale. Salvează brieful și continuă când vrei, prin linkul privat.', path: '/surveys', alternates: {ro: '/surveys'} });
+    setJsonLd('organization', organizationLd);
+    setJsonLd('website', webSiteLd);
+    setJsonLd('breadcrumb', breadcrumbLd([{ name: 'Acasă', path: '/' }, { name: 'Brief de proiect', path: '/surveys' }]));
     setJsonLd('survey-page', {
       '@type': 'WebPage',
       '@id': 'https://avyron.ro/surveys#webpage',
       url: 'https://avyron.ro/surveys',
-      name: 'AVYRON Smart Survey',
+      name: 'Brief de proiect pentru servicii digitale | AVYRON Smart Surveys',
       description: 'Briefuri adaptive pentru proiecte web, aplicații, magazine online, AI și servicii digitale.',
       inLanguage: 'ro-RO',
       isPartOf: { '@id': 'https://avyron.ro/#website' },

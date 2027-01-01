@@ -20,3 +20,13 @@ describe("HTML crawl discovery", () => {
     ], ["/", "/produs"]).orphanPages).toEqual([]);
   });
 });
+
+it("counts distinct canonical sources without fragments, self-links or noindex hubs", () => {
+  const report = discoveryReport([
+    { route: "/", links: ["/a", "/a#form", "/a?utm_source=x", "/b", "/utility"] },
+    { route: "/a", links: ["/a", "/b", "/"] },
+    { route: "/b", links: ["/"] },
+    { route: "/utility", links: ["/a"] },
+  ], ["/", "/a", "/b"]);
+  expect(report.weakPages).toEqual([{ route: "/a", sources: ["/"] }]);
+});

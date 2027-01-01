@@ -392,6 +392,9 @@ for (const route of sitemapSet) {
   if (!llmsRoutes.includes(route)) failures.push(`llms.txt is missing sitemap page ${route}`);
 }
 const discovery = discoveryReport(pages, [...sitemapSet]);
+for (const { route, sources } of discovery.weakPages) {
+  recommendations.push({ route, code: "weak_links", recommendation: `Doar ${sources.length} pagini canonice distincte trimit aici. Verifică legăturile contextuale.` });
+}
 for (const route of discovery.orphanPages) failures.push(`${route}: sitemap page has no HTML link path from the homepage`);
 if (failures.length) {
   throw new Error(`SEO audit failed (${failures.length}):\n${failures.map((item) => `- ${item}`).join("\n")}`);

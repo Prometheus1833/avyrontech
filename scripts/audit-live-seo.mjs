@@ -2,6 +2,7 @@
  * Read-only production crawlability check for every URL in the public sitemaps.
  * This validates served HTTP/HTML, not Google indexing or traffic.
  */
+import { discoveryReport } from "./lib/seo-discovery.mjs";
 import { JSDOM } from "jsdom";
 import { PRODUSE_BASE, TOOL_BASE, produseIndexableRoutePairs } from "../src/features/produse/data/routes.ts";
 import { SERVICE_DECISION_GUIDES } from "../src/data/serviceDecisionGuides.ts";
@@ -35,7 +36,7 @@ const editorialPages = new Map(Object.entries(SERVICE_DECISION_GUIDES).flatMap((
   ]),
 ));
 const errors = [];
-const linkedArticles = new Set();
+const pageGraph = [];
 const requireEditorialDiscovery = process.argv.includes("--require-editorial-discovery");
 const htmlAlternates = new Map();
 const sitemapMetadata = new Map();
@@ -68,8 +69,12 @@ function parseSitemap(xml, sitemapUrl, origin) {
   }
   const locations = [...document.querySelectorAll("url")].map((row) => {
     const location = row.querySelector("loc")?.textContent?.trim() || "";
+    const lastmod = row.querySelector("lastmod")?.textContent?.trim() || "";
+    if (lastmod && (!Number.isFinite(Date.parse(lastmod)) || Date.parse(lastmod) > Date.now())) {
+      errors.push(`${location}: invalid or future lastmod`);
+    }
     sitemapMetadata.set(location, {
-      lastmod: row.querySelector("lastmod")?.textContent?.trim() || "",
+      lastmod,
       alternates: new Map([...row.getElementsByTagNameNS("http://www.w3.org/1999/xhtml", "link")]
         .filter((link) => link.getAttribute("rel") === "alternate")
         .map((link) => [link.getAttribute("hreflang"), link.getAttribute("href")])),
@@ -120,12 +125,13 @@ async function checkPage(location) {
       errors.push(`${location}: expected one H1`);
     }
     if (requireEditorialDiscovery && new URL(location).origin === sites[0].origin) {
-      for (const link of document.querySelectorAll("a[href]")) {
-        const target = new URL(link.getAttribute("href"), location);
-        if (target.origin !== sites[0].origin || !/^\/(?:en\/)?blog\/[^/]+$/.test(target.pathname)) continue;
-        const article = target.origin + target.pathname;
-        if (article !== location) linkedArticles.add(article);
-      }
+      const route = new URL(location).pathname;
+      const links = [...document.querySelectorAll("a[href]")].map(link => link.getAttribute("href"));
+      pageGraph.push({ route, links });
+      if (/^\/(?:en\/)?blog\/[^/]+$/.test(route) && !links.some(href => {
+        const url = new URL(href, location);
+        return url.origin === sites[0].origin && ["/", "/en"].includes(url.pathname) && url.hash === "#cta";
+      })) errors.push(`${location}: article has no HTML link to the contact form`);
     }
     const lang = document.documentElement.lang;
     const alternateLinks = [...document.querySelectorAll('link[rel="alternate"][hreflang]')];
@@ -173,7 +179,18 @@ for (const site of sites) {
     const robotsUrl = `${site.origin}/robots.txt`;
     const robots = await get(robotsUrl);
     if (robots.response.status !== 200) errors.push(`${robotsUrl}: HTTP ${robots.response.status}`);
-    if (!robots.body.includes(`Sitemap: ${sitemapUrl}`)) errors.push(`${robotsUrl}: missing sitemap declaration`);
+    const declarations = [...robots.body.matchAll(/^\s*Sitemap:\s*(\S+)\s*$/gim)];
+    if (declarations.length !== 1 || declarations[0][1] !== sitemapUrl) errors.push(`${robotsUrl}: expected only the canonical sitemap`);
+    if (requireEditorialDiscovery) {
+      const file = site.origin + "/llms.txt";
+      const result = await get(file);
+      if (result.response.status !== 200 || result.response.url !== file) errors.push(`${file}: not served directly`);
+      const listed = [...result.body.matchAll(/\]\((https:\/\/avyron\.ro\/[^)#]*)\)/g)].map(match => match[1]);
+      const unique = new Set(listed);
+      if (listed.length !== unique.size) errors.push(`${file}: duplicate entries`);
+      for (const url of sitemapUrls) if (!unique.has(url)) errors.push(`${file}: missing ${url}`);
+      for (const url of unique) if (!avyronSitemapUrls.has(url)) errors.push(`${file}: unexpected ${url}`);
+    }
   } catch (error) {
     errors.push(`${sitemapUrl}: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -254,17 +271,22 @@ for (const [location, { lang, alternates }] of htmlAlternates) {
   }
   for (const [language, destination] of alternates) {
     const target = htmlAlternates.get(destination);
-    if (language === "x-default" || !target || destination === location) continue;
+    if (!target) {
+      errors.push(`${location}: ${language} alternate is absent from the valid sitemap pages (${destination})`);
+      continue;
+    }
+    if (language === "x-default" || destination === location) continue;
     const reciprocal = target.alternates.get(lang);
     if (reciprocal !== location) errors.push(`${location}: ${language} hreflang ${destination} has no reciprocal ${lang} link`);
   }
 }
 
 if (requireEditorialDiscovery) {
-  for (const location of avyronSitemapUrls) {
-    if (/^\/(?:en\/)?blog\/[^/]+$/.test(new URL(location).pathname) && !linkedArticles.has(location)) {
-      errors.push(`${location}: no incoming HTML article link from another canonical sitemap page`);
-    }
+  const paths = [...avyronSitemapUrls].map(url => new URL(url).pathname);
+  const discovery = discoveryReport(pageGraph, paths, sites[0].origin);
+  for (const route of discovery.orphanPages) errors.push(`${route}: no HTML path from home via canonical pages`);
+  for (const { route, sources } of discovery.weakPages) {
+    console.warn(`${route}: only ${sources.length} distinct referring sitemap pages`);
   }
 }
 

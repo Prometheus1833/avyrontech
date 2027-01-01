@@ -82,3 +82,33 @@ it("does not inherit the homepage image type or claim unknown upload dimensions"
   expect(html).not.toContain('property="og:image:width"');
   expect(html).toContain('aspect-ratio:40/21');
 });
+
+it.each([
+  ["ro", "cutiuta-magica-magazin-online-experienta-cadouri", "/servicii/magazin-online", "/?request=online-store#cta"],
+  ["ro", "benvora-masaj-la-birou-website-prezentare-b2b", "/servicii/website-prezentare-profesional", "/?request=premium-website#cta"],
+  ["ro", "qa-website-browsere-dispozitive-2026", "/servicii/qa-testing-web-mobile", "/#cta"],
+  ["en", "cross-browser-website-testing-devices-2026", "/en/services/web-mobile-qa-testing", "/en#cta"],
+] as const)("serves a localized next step and safe editorial text on %s/%s", async (language, slug, service, contact) => {
+  const { injectBlogHtml } = await import("@/worker/blogHtml");
+  const shell = '<html lang="ro"><head><title>Home</title><meta property="og:site_name" content="Home"></head><body><div id="root"></div></body></html>';
+  const html = injectBlogHtml(shell, {
+    language, slug, alternate_slug: '../bad"path', title: "Budget $&", excerpt: "Example $&", content: "Check $&",
+    category: "test", tags: [], author_name: "Echipa Avyron", published_at: "2026-12-10", updated_at: "2026-12-11",
+  });
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  expect(doc.title).toBe("Budget $& | Avyron");
+  expect(doc.querySelector("article")?.textContent).toContain("Check $&");
+  expect(doc.querySelector('meta[name=description]')?.getAttribute("content")).toBe("Example $&");
+  expect(doc.querySelectorAll('meta[property="og:site_name"]')).toHaveLength(1);
+  expect(doc.querySelector("[hreflang]")).toBeNull();
+  expect(doc.querySelector(`a[href="${service}"]`)).not.toBeNull();
+  expect(doc.querySelector(`a[href="${contact}"]`)).not.toBeNull();
+  const graph = JSON.parse(doc.querySelector("#ld-graph")!.textContent!)["@graph"];
+  expect(graph).toContainEqual(expect.objectContaining({ author: expect.objectContaining({ "@id": "https://avyron.ro/#organization" }) }));
+});
+
+it("keeps a published article discoverable without claiming a future change", () => {
+  const xml = mergeBlogSitemap(sitemap, [{ language: "ro", slug: "date", updated_at: "2999-01-01" }]);
+  expect(xml).toContain("https://avyron.ro/blog/date");
+  expect(xml).not.toContain("2999");
+});

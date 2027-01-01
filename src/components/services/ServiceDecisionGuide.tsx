@@ -1,3 +1,4 @@
+import { qaGuide } from "@/shared/articleNextStep";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { SERVICE_DECISION_GUIDES } from "@/data/serviceDecisionGuides";
@@ -32,6 +33,20 @@ export default function ServiceDecisionGuide({ service, lang }: { service: Servi
           <Link to={resource.path} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4">
             {resource.label}<ArrowRight size={16} aria-hidden />
           </Link>
+        </p>
+      )}
+      {service === "apps" && (
+        <p className="mt-2">
+          <Link to={qaGuide[lang]} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4">
+            {lang === "ro" ? "Ce verificăm înainte de lansare pe mobil și desktop" : "What we test on mobile and desktop before launch"}<ArrowRight size={16} aria-hidden />
+          </Link>
+        </p>
+      )}
+      {lang === "ro" && service !== "seo-ai" && (
+        <p className="mt-2">
+          <a href="/surveys#alege" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4">
+            Alege serviciul și completează brieful de proiect<ArrowRight size={16} aria-hidden />
+          </a>
         </p>
       )}
     </section>

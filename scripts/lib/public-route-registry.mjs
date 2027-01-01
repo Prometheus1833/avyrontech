@@ -7,6 +7,8 @@ import { TOOL_BASE } from "../../src/features/produse/data/routes.ts";
 
 // Dates belong to substantive copy revisions, never the build or every future tool.
 export const editorialDates = new Map(serviceEditorialDates);
+editorialDates.set("/surveys", "2026-12-30");
+for (const path of ["/parteneri", "/en/partners", "/blog", "/en/blog"]) editorialDates.set(path, "2026-12-28");
 for (const key of ["websiteSubscription", "logo3d", "logoStudio", "socialIdentity", "professionalBlog", "automationAi", "qa", "audit"]) {
   for (const path of Object.values(SERVICE_ROUTES[key])) editorialDates.set(path, "2026-12-27");
 }

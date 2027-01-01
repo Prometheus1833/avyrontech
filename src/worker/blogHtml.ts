@@ -1,5 +1,7 @@
+import { articleAuthor, articleNextStep } from "../shared/articleNextStep";
 import { blogPageTitle } from "../shared/blogTitle";
 import { BLOG_SLUGS_EN } from "../data/blogSlugs";
+const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SITE_URL = "https://avyron.ro";
 
 export type EdgeBlogPost = {
@@ -39,7 +41,7 @@ export function mergeBlogLlms(base: string, entries: EdgeSitemapEntry[]) {
   const plain = (value: string) => value.replace(/[()[\]#*<>]/g, " ").replace(/\s+/g, " ").trim();
   for (const entry of entries) {
     if (entry.language !== "ro" && entry.language !== "en") continue;
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.slug)) continue;
+    if (!slugPattern.test(entry.slug)) continue;
     if (!validIsoDate(entry.updated_at)) continue;
     const title = plain(entry.title || "").slice(0, 180);
     const excerpt = plain(entry.excerpt || "").slice(0, 320);
@@ -145,7 +147,7 @@ const removeLink = (html: string, rel: string) => html.replace(
   "",
 );
 
-const insertHead = (html: string, tags: string) => html.replace(/<\/head>/i, `${tags}\n</head>`);
+const insertHead = (html: string, tags: string) => html.replace(/<\/head>/i, () => `${tags}\n</head>`);
 
 /**
  * Turns the SPA shell into a complete article document at the edge. Social
@@ -163,20 +165,20 @@ export function injectBlogHtml(shell: string, post: EdgeBlogPost) {
   const image = absoluteMedia(post.cover_image_url);
   const published = isoDate(post.published_at);
   const modified = isoDate(post.updated_at);
-  const alternateSlug = post.alternate_slug ?? ((BLOG_SLUGS_EN as readonly string[]).includes(post.slug) ? post.slug : null);
-  const alternatePath = alternateSlug
+  const alternateSlug = post.alternate_slug !== undefined ? post.alternate_slug : ((BLOG_SLUGS_EN as readonly string[]).includes(post.slug) ? post.slug : null);
+  const alternatePath = alternateSlug && slugPattern.test(alternateSlug)
     ? `${language === "en" ? "/blog" : "/en/blog"}/${alternateSlug}`
     : null;
 
   const metaKeys = [
     "description", "robots", "og:title", "og:description", "og:url", "og:type", "og:locale",
-    "og:locale:alternate", "og:image", "og:image:secure_url", "og:image:alt", "og:image:width",
+    "og:site_name", "og:locale:alternate", "og:image", "og:image:secure_url", "og:image:alt", "og:image:width",
     "og:image:height", "og:image:type", "twitter:card", "twitter:title", "twitter:description", "twitter:image",
     "twitter:image:alt", "article:published_time", "article:modified_time", "article:section", "article:tag",
   ];
   let html = metaKeys.reduce(removeMeta, shell);
   html = removeLink(removeLink(html, "canonical"), "alternate");
-  html = html.replace(/<title[^>]*>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`);
+  html = html.replace(/<title[^>]*>[\s\S]*?<\/title>/i, () => `<title>${escapeHtml(title)}</title>`);
   html = html.replace(/<html([^>]*)\slang=["'][^"']*["']/i, `<html$1 lang="${language}">`);
   html = html.replace(/<script[^>]*id=["']ld-graph["'][^>]*>[\s\S]*?<\/script>\s*/gi, "");
 
@@ -210,7 +212,7 @@ export function injectBlogHtml(shell: string, post: EdgeBlogPost) {
         inLanguage: language === "en" ? "en" : "ro-RO",
         articleSection: post.category,
         keywords: post.tags.join(", "),
-        author: { "@type": "Person", name: post.author_name || "Echipa Avyron" },
+        author: articleAuthor(post.author_name),
         publisher: { "@id": `${SITE_URL}/#organization` },
         mainEntityOfPage: { "@type": "WebPage", "@id": canonical },
       },
@@ -255,20 +257,25 @@ export function injectBlogHtml(shell: string, post: EdgeBlogPost) {
   const dateLabel = new Intl.DateTimeFormat(language === "en" ? "en-GB" : "ro-RO", {
     day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Bucharest",
   }).format(new Date(published));
+  const { relatedService, enquiry } = articleNextStep(post.slug, language);
   const article = `<main id="edge-blog-article" style="max-width:960px;margin:0 auto;padding:7rem 1.25rem 4rem;font:18px/1.7 system-ui,sans-serif">
     <nav aria-label="Breadcrumb"><a href="${language === "en" ? "/en/blog" : "/blog"}">${language === "en" ? "All insights" : "Toate articolele"}</a></nav>
     <article>
       <header><p>${escapeHtml(post.category)}</p><h1>${escapeHtml(post.title)}</h1><p>${escapeHtml(post.excerpt)}</p><p>${escapeHtml(post.author_name || "Echipa Avyron")} · <time datetime="${published}">${escapeHtml(dateLabel)}</time></p></header>
       <figure><img src="${escapeHtml(image)}" alt="${escapeHtml(post.cover_image_alt || post.title)}" width="1200" height="630" style="width:100%;height:auto;aspect-ratio:40/21;object-fit:cover" /></figure>
       <div>${markdownToHtml(post.content)}</div>
+      ${relatedService ? `<p><a href="${escapeHtml(relatedService.href)}">${escapeHtml(relatedService.label)}</a></p>` : ""}
     </article>
+    <section>
+      <h2>${escapeHtml(enquiry.title)}</h2><p>${escapeHtml(enquiry.detail)}</p>
+      <a href="${escapeHtml(enquiry.href)}">${language === "en" ? "Discuss your project" : "Discută cu echipa"}</a>
+    </section>
   </main>`;
-  return html.replace(/<div\s+id=["']root["']\s*><\/div>/i, `<div id="root">${article}</div>`);
+  return html.replace(/<div\s+id=["']root["']\s*><\/div>/i, () => `<div id="root">${article}</div>`);
 }
 
 /** Adds database-backed canonical articles to the generated static sitemap. */
 export function mergeBlogSitemap(xml: string, entries: EdgeSitemapEntry[]) {
-  const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
   const normalized = new Map<string, EdgeSitemapEntry>();
   for (const entry of entries) {
     if ((entry.language !== "ro" && entry.language !== "en") || !slugPattern.test(entry.slug)) continue;
@@ -293,9 +300,10 @@ export function mergeBlogSitemap(xml: string, entries: EdgeSitemapEntry[]) {
     const alternate = reciprocal
       ? `${SITE_URL}${entry.language === "en" ? "/blog" : "/en/blog"}/${counterpart.slug}`
       : null;
-    const lastmod = validIsoDate(entry.updated_at)!;
+    const modified = validIsoDate(entry.updated_at)!;
+    const lastmod = Date.parse(modified) <= Date.now() ? `\n    <lastmod>${modified}</lastmod>` : "";
     const image = sitemapImage(entry.cover_image_url);
-    additions.push(`  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>${alternate ? `\n    <xhtml:link rel="alternate" hreflang="${entry.language}" href="${loc}"/>\n    <xhtml:link rel="alternate" hreflang="${otherLanguage}" href="${alternate}"/>\n    <xhtml:link rel="alternate" hreflang="x-default" href="${entry.language === "ro" ? loc : alternate}"/>` : ""}${image ? `\n    <image:image><image:loc>${escapeHtml(image)}</image:loc></image:image>` : ""}\n  </url>`);
+    additions.push(`  <url>\n    <loc>${loc}</loc>${lastmod}${alternate ? `\n    <xhtml:link rel="alternate" hreflang="${entry.language}" href="${loc}"/>\n    <xhtml:link rel="alternate" hreflang="${otherLanguage}" href="${alternate}"/>\n    <xhtml:link rel="alternate" hreflang="x-default" href="${entry.language === "ro" ? loc : alternate}"/>` : ""}${image ? `\n    <image:image><image:loc>${escapeHtml(image)}</image:loc></image:image>` : ""}\n  </url>`);
   }
-  return additions.length ? xml.replace(/<\/urlset>\s*$/i, `${additions.join("\n")}\n</urlset>`) : xml;
+  return additions.length ? xml.replace(/<\/urlset>\s*$/i, () => `${additions.join("\n")}\n</urlset>`) : xml;
 }

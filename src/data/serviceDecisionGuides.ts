@@ -90,7 +90,7 @@ export const SERVICE_DECISION_GUIDES: Record<ServiceEnquiryKey, ServiceGuide> = 
   },
   "seo-ai": {
     route: "seoAi",
-    updatedOn: "2026-12-27",
+    updatedOn: "2027-01-01",
     ro: {
       title: "Ce verifici dacă sitemapul a fost citit, iar pagina încă lipsește din Google?",
       steps: [
@@ -114,7 +114,7 @@ export const SERVICE_DECISION_GUIDES: Record<ServiceEnquiryKey, ServiceGuide> = 
   },
   "marketing-ads": {
     route: "digitalMarketing",
-    updatedOn: "2026-12-27",
+    updatedOn: "2027-01-01",
     ro: {
       title: "Ce verifici înainte să plătești pentru primele clicuri din Google Ads?",
       steps: [

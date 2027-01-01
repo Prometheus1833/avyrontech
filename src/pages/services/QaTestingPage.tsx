@@ -1,3 +1,4 @@
+import { qaGuide } from "@/shared/articleNextStep";
 import PortfolioCarousel from "@/components/site/PortfolioCarousel";
 import ServiceContentProvider from "@/components/services/ServiceContentProvider";
 import logo from "@/assets/avyron-logo.jpg";
@@ -515,9 +516,7 @@ const QaTestingPage = () => {
         </section>
 
         <p className="mt-6 text-center">
-          <a className="font-semibold underline underline-offset-4" href={ro
-            ? "/blog/qa-website-browsere-dispozitive-2026"
-            : "/en/blog/cross-browser-website-testing-devices-2026"}>
+          <a className="font-semibold underline underline-offset-4" href={qaGuide[lang]}>
             {ro ? "Cum testăm un website pe browsere și dispozitive" : "How we test a website across browsers and devices"}
           </a>
         </p>
