@@ -148,6 +148,65 @@ test.describe("Webmetry • isolated", () => {
       ).toBeLessThanOrEqual(360);
     }
   });
+  test("Search • verified project prompt, refused redirect and clean callback", async ({
+    page,
+  }) => {
+    const exchanges: unknown[] = [];
+    const requests: unknown[] = [];
+    await page.route("**/v2/history", async (r) => {
+      const response = await r.fetch();
+      const session = await response.json();
+      await r.fulfill({
+        response,
+        json: {
+          ...session,
+          pro: "lifetime",
+          searchProviders: ["google", "bing"],
+        },
+      });
+    });
+    await page.route("**/v2/connect", (r) => {
+      requests.push(r.request().postDataJSON());
+      return r.fulfill({
+        json: { url: "https://invalid.example.invalid/oauth" },
+      });
+    });
+    await page.route("**/v2/authorize", (r) => {
+      exchanges.push({ url: page.url(), payload: r.request().postDataJSON() });
+      return r.fulfill({ json: { provider: "google" } });
+    });
+    await page.goto(url);
+    await page.getByRole("button", { name: "Cont", exact: true }).click();
+    await page.locator("#profile-links").getByText("Cont test").click();
+    const modal = page.getByRole("dialog");
+    await modal
+      .locator("summary")
+      .filter({ hasText: "Google Search Console" })
+      .click();
+    const form = modal
+      .locator("form")
+      .filter({ hasText: "Google Search Console" });
+    await form.locator("select").selectOption("alice");
+    await form.locator("input").fill("https://shop.example.org/");
+    await form.locator("button").click();
+    await expect(modal).toContainText("Conexiunea nu a putut fi verificată");
+    expect(requests).toEqual([
+      {
+        lang: "ro",
+        project: "alice",
+        provider: "google",
+        origin: "https://shop.example.org/",
+      },
+    ]);
+    await page.goto(url + "/projects?code=one-use&state=opaque");
+    await expect(modal).toContainText("Rapoartele mele");
+    expect(exchanges).toEqual([
+      { url: url + "/projects", payload: { code: "one-use", state: "opaque" } },
+    ]);
+    await page.reload();
+    await expect(modal).toContainText("Rapoartele mele");
+    expect(exchanges).toHaveLength(1);
+  });
   test("02 • unavailable, rejected and expired challenge preserves the URL", async ({
     page,
   }) => {

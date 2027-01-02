@@ -480,7 +480,7 @@ test("Webmetry • pilot budget, mandatory change reason and concurrent policy u
     route.fulfill({ json: { daily_limit: 20, max_pages: 3, ai: 1, price: 19900, revision: 1 } }));
   await page.route("**/api/admin/compliance/webmetry/state", route =>
     route.fulfill({ json: {
-      config, transport: false, configured: {}, runs: [], history: [], log: [], sales: [],
+      config, transport: false, configured: {}, activation: {preview:false, stripe:false,email:false,google:false,bing:false, grants:[], pending:2, notices:[]}, runs: [], history: [], log: [], sales: [],
     } }));
   await page.route("**/api/admin/compliance/webmetry/policy", route =>
     route.fulfill({ status: 409, json: { error: { code: "conflict" } } }));
@@ -491,6 +491,10 @@ test("Webmetry • pilot budget, mandatory change reason and concurrent policy u
     const button = section.getByRole("button", {name, exact:true});
     await button.click();
     await expect(button).toHaveAttribute("aria-pressed", "true");
+    if (name === "Furnizori") {
+      await expect(section.getByText("Pregătire pentru test izolat")).toBeVisible();
+      await expect(section.getByText("Mesaje în așteptare · 2")).toBeVisible();
+    }
   }
   await section.getByText("Simulare Lifetime în lei").click();
   const row = section.getByRole("row").filter({hasText:"0,83"});

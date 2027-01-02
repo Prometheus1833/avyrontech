@@ -221,7 +221,7 @@ export function sandbox(sql: DatabaseSync, automatic = true) {
         id: session,
         mode,
         client_reference_id: id,
-        metadata: { order_id: id, user_id: row.user_id },
+        metadata: { order_id: id, user_id: row.user_id, sku: line.sku },
         currency: "ron",
         amount_total: fields["line_items[0][price_data][unit_amount]"],
         payment_status: "paid",

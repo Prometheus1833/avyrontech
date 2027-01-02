@@ -33,12 +33,35 @@ import {
 } from "./commerce";
 import { guestId, notifyReport, type Mailbox } from "./delivery";
 import { checkoutContact, prepareGuest } from "../checkoutGuest";
+import { readiness, testOwner } from "./activation";
+import { beginLink, finishLink, startLink, forgetGrant } from "./search";
+import { scheduleReport } from "./outbox";
 import { admin } from "./settings";
 
 export const pub = "/api/public/compliance/v2",
   account = "/api/compliance/account/v2";
 type Ctx = Context<AppBindings>;
 const day = 86400000;
+function cfgForSearch(
+  cfg: Awaited<ReturnType<typeof policy>>,
+  env: Ctx["env"],
+  provider?: "google" | "bing",
+) {
+  return (
+    (provider === "google"
+      ? !(
+          cfg.stopped?.includes("analytics") &&
+          cfg.stopped.includes("inspection")
+        )
+      : provider === "bing"
+        ? !cfg.stopped?.includes("bing")
+        : true) &&
+    cfg.integrations &&
+    cfg.pro &&
+    !!isolatedTransport(env) &&
+    readiness(env).preview
+  );
+}
 const receipt = z.string().regex(/^[0-9a-f]{64}$/);
 const key = z.object({ id: z.string().uuid() });
 const proof = key.extend({ receipt: receipt.optional() }).strict();
@@ -162,6 +185,10 @@ export type LocalAdapters = {
 export function router(
   local?: LocalAdapters,
   wake?: (c: Context<AppBindings>) => void,
+  native?: {
+    checkout: (c: Ctx, id: string) => Promise<string | undefined>;
+    notify: (c: Ctx) => void;
+  },
 ) {
   const app = new Hono<AppBindings>();
   for (const prefix of [pub, account, "/api/admin/compliance/webmetry"]) {
@@ -241,7 +268,13 @@ export function router(
         : {}),
       unavailablePlans: cfg.unavailablePlans,
       local: !!local,
-      sales: !!local && cfg.sales && settings?.price === 19900,
+      sales:
+        (!!local || (!!native && readiness(c.env).stripe)) &&
+        cfg.sales &&
+        settings?.price === 19900 &&
+        c.env.WEBMETRY_UI !== "read-only",
+      stripeTest: !local && !!native && readiness(c.env).stripe,
+      emailTest: !local && !!native && readiness(c.env).email,
     } satisfies Offer);
   });
   const start = async (c: Ctx, owner: string | null) => {
@@ -361,6 +394,24 @@ export function router(
     remember(c, id, session, false, !!local);
     return c.json({ session });
   });
+  app.post(pub + "/resume", async (c) => {
+    if (!native || !readiness(c.env).stripe) return c.json(fail("offer"), 409);
+    const parsed = proof.safeParse(await body(c));
+    if (!parsed.success) return c.json(fail("invalid"), 400);
+    const { id, receipt: submitted } = parsed.data;
+    const row = await anonymousRun(c, id, submitted);
+    if (!row?.owner?.startsWith("guest-")) return c.json(fail("expired"), 404);
+    c.set("userId", row.owner);
+    return resume(c, row);
+  });
+  async function resume(c: Ctx, r: Run) {
+    if (!native || !r.owner || !readiness(c.env).stripe)
+      return c.json(fail("offer"), 409);
+    const s = await view(c.env.DB, r, r.owner);
+    if (s.payment?.state !== "pending") return c.json(fail("checkout"), 409);
+    const checkout = await native.checkout(c, s.payment.id);
+    return checkout ? c.json({ checkout }) : c.json(fail("checkout"), 409);
+  }
   app.post(pub + "/guest", async (c) => {
     const parsed = proof
       .extend({
@@ -376,7 +427,11 @@ export function router(
       db = c.env.DB,
       cfg = await policy(db);
     if (
-      !local ||
+      (!local &&
+        (!native ||
+          !readiness(c.env).stripe ||
+          !readiness(c.env).email ||
+          email !== c.env.WEBMETRY_TEST_RECIPIENT)) ||
       !cfg.sales ||
       cfg.unavailablePlans?.includes("report") ||
       cfg.revision !== revision ||
@@ -385,7 +440,7 @@ export function router(
         .first())
     )
       return c.json(fail("offer"), 409);
-    const credential = recover(c, id, submitted, false, true);
+    const credential = recover(c, id, submitted, false, !!local);
     if (!credential) return c.json(fail("expired"), 404);
     const owner = await guestId(id, credential),
       hash = await sha256(credential);
@@ -413,9 +468,15 @@ export function router(
         consent: false,
       });
       if (!created) return c.json(fail("conflict"), 409);
+      if (!local) {
+        await scheduleReport(c.env, id, owner, lang, created.order_id);
+        const checkout = await native!.checkout(c, created.order_id);
+        if (!checkout) return c.json(fail("checkout"), 409);
+        return c.json({ checkout });
+      }
       await local.settle(created.order_id);
     }
-    await notifyReport(db, id, owner, lang, local.mailbox);
+    if (local) await notifyReport(db, id, owner, lang, local.mailbox);
     return c.json(await view(db, claimed, owner));
   });
   app.post(pub + "/letter", async (c) => {
@@ -494,8 +555,17 @@ export function router(
       )
       .bind(owner, period)
       .first<{ n: number }>();
+    const permissions = await policy(db);
     return c.json({
       owner,
+      searchProviders:
+        cfgForSearch(permissions, c.env) &&
+        !!access &&
+        (await testOwner(c.env, owner))
+          ? (["google", "bing"] as const).filter(
+              (k) => readiness(c.env)[k] && cfgForSearch(permissions, c.env, k),
+            )
+          : [],
       connections: (
         await db
           .prepare(
@@ -520,6 +590,42 @@ export function router(
       action = c.req.param("action"),
       input = await body(c),
       cfg = await policy(db);
+    if (action === "connect" || action === "authorize") {
+      if (!cfgForSearch(cfg, c.env)) return c.json(fail("connection"), 409);
+      const cookie = "__Host-wm_oauth";
+      const rememberBrowser = (v: string) =>
+        setCookie(c, cookie, v, {
+          secure: true,
+          httpOnly: true,
+          sameSite: "Strict",
+          path: "/",
+          maxAge: v ? 600 : 0,
+        });
+      try {
+        if (action === "connect") {
+          const parsed = startLink.parse(input),
+            proof = randomHex();
+          if (!cfgForSearch(cfg, c.env, parsed.provider))
+            throw Error("connection");
+          const url = await beginLink(c.env, owner, parsed, proof);
+          rememberBrowser(proof);
+          return c.json({ url });
+        }
+        const data = z
+          .object({ state: receipt, code: z.string().min(1).max(4096) })
+          .strict()
+          .parse(input);
+        const browser = receipt.parse(getCookie(c, cookie));
+        rememberBrowser("");
+        return c.json(
+          await finishLink(c.env, owner, data.state, browser, data.code, (p) =>
+            cfgForSearch(cfg, c.env, p),
+          ),
+        );
+      } catch {
+        return c.json(fail("connection"), 409);
+      }
+    }
     if (action === "disconnect") {
       const choice = z
         .object({
@@ -531,9 +637,9 @@ export function router(
         .safeParse(input);
       if (!choice.success || !(await allowed(db, owner, choice.data.project)))
         return c.json(fail("invalid"), 400);
-      await db
+      const revoked = await db
         .prepare(
-          "UPDATE webmetry_connections SET revoked=? WHERE owner=? AND project=? AND origin=? AND provider=? AND revoked IS NULL",
+          "UPDATE webmetry_connections SET revoked=? WHERE owner=? AND project=? AND origin=? AND provider=? AND revoked IS NULL RETURNING handle",
         )
         .bind(
           Date.now(),
@@ -542,7 +648,8 @@ export function router(
           choice.data.origin,
           choice.data.provider,
         )
-        .run();
+        .first<{ handle: string }>();
+      if (revoked) await forgetGrant(c.env, revoked.handle);
       return c.json({ ok: true });
     }
     const request = key.safeParse(input);
@@ -555,6 +662,7 @@ export function router(
     if (!r || !(await allowed(db, owner, r.project)))
       return c.json(fail("missing"), 404);
     const doc = (JSON.parse(r.data) as Snapshot).report;
+    if (action === "resume") return resume(c, r);
     if (action === "read") return c.json(await view(db, r, owner));
     if (action === "revoke") {
       await db
@@ -591,7 +699,10 @@ export function router(
         .safeParse(input);
       if (
         !parsed.success ||
-        !local ||
+        (!local &&
+          (!native ||
+            !readiness(c.env).stripe ||
+            !(await testOwner(c.env, owner)))) ||
         !cfg.sales ||
         cfg.unavailablePlans?.includes(parsed.data.plan) ||
         cfg.revision !== parsed.data.revision ||
@@ -605,6 +716,20 @@ export function router(
         return c.json(fail("offer"), 409);
       const created = await order(db, owner, id, doc, parsed.data);
       if (!created) return c.json(fail("conflict"), 409);
+      if (!local) {
+        if (parsed.data.plan === "report")
+          await scheduleReport(
+            c.env,
+            id,
+            owner,
+            parsed.data.lang,
+            created.order_id,
+          );
+        const checkout = await native!.checkout(c, created.order_id);
+        return checkout
+          ? c.json({ checkout, orderId: created.order_id })
+          : c.json(fail("checkout"), 409);
+      }
       await local.settle(created.order_id);
       if (parsed.data.plan === "report")
         await notifyReport(db, id, owner, parsed.data.lang, local.mailbox);
@@ -623,6 +748,21 @@ export function router(
             : "ro",
           local.mailbox,
         );
+      else if (
+        native &&
+        readiness(c.env).email &&
+        (await testOwner(c.env, owner))
+      ) {
+        await scheduleReport(
+          c.env,
+          id,
+          owner,
+          z.object({ lang: z.literal("en") }).safeParse(input).success
+            ? "en"
+            : "ro",
+        );
+        native.notify(c);
+      }
       return c.json(await view(db, r, owner));
     }
     if (!(await unlocked(db, owner, id))) return c.json(fail("locked"), 403);

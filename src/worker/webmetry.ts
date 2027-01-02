@@ -22,10 +22,10 @@ export function productOperation(path: string, method: string) {
     );
   if (method !== "POST") return false;
   return (
-    /^\/api\/public\/compliance\/v2\/(scan|progress|redeem|guest|exchange|shared)$/.test(
+    /^\/api\/public\/compliance\/v2\/(scan|progress|redeem|guest|resume|exchange|shared)$/.test(
       path,
     ) ||
-    /^\/api\/compliance\/account\/v2\/(scan|read|claim|order|unlock|export|share|brand|disconnect|revoke|monitor|retest|project)$/.test(
+    /^\/api\/compliance\/account\/v2\/(scan|read|claim|order|resume|connect|authorize|unlock|export|share|brand|disconnect|revoke|monitor|retest|project)$/.test(
       path,
     ) ||
     path === "/api/contact/demo"

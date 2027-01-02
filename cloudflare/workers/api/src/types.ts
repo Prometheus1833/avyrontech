@@ -7,6 +7,13 @@ export type Role = "user" | "staff" | "admin";
 // integrations are extended here.
 type OptionalIntegrations = {
   WEBMETRY_STRIPE_TEST?:string;
+  WEBMETRY_EMAIL_TEST?:string;
+  WEBMETRY_TEST_RECIPIENT?:string;
+  WEBMETRY_GOOGLE_CLIENT_ID?:string;
+  WEBMETRY_GOOGLE_CLIENT_SECRET?:string;
+  WEBMETRY_BING_CLIENT_ID?:string;
+  WEBMETRY_BING_CLIENT_SECRET?:string;
+  WEBMETRY_SEARCH_TEST?:string;
   WEBMETRY_EGRESS?:Fetcher;
   WEBMETRY_EGRESS_VERSION?:string;
   WEBMETRY_UI?: string;

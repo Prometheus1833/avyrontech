@@ -1,3 +1,4 @@
+import { verifiedCheckout, type CheckoutContext } from "./webmetry/activation";
 import { annualMarker, annualInvoice, applyAnnualInvoice, reviewCharge, reconcilePeriods } from "./webmetry/commerce";
 import { netopiaBuyer, netopiaConfigured, netopiaStatus, startNetopia, verifyNetopiaIpn, type NetopiaBuyer } from "./netopia";
 import { boundedBody,changeAudit,checkoutAccess,draftSchema,orderPipeline,readInvoiceDraft,readOperations,settingsSchema,stripeCheckoutOpen,version } from "./checkoutOperations";
@@ -161,12 +162,13 @@ export function stripeCheckoutFields(order:OrderRow,items:StoredItem[],customer:
   }
   return fields;
 }
-async function createStripeCheckout(env:Env,order:OrderRow,items:StoredItem[],email:string,save:boolean,appUrl:string,attemptKey:string,returnToCheckout=false){
+async function createStripeCheckout(env:Env,order:OrderRow,items:StoredItem[],email:string,save:boolean,appUrl:string,attemptKey:string,returnToCheckout=false,webmetry?:CheckoutContext){
   const recurring=subscriptionItem(items);const customer=await ensureStripeCustomer(env,order.user_id,email);
   const agreement=await recurringOrderContext(env,order.id);
-  const fields=stripeCheckoutFields(order,items,customer,save,appUrl,returnToCheckout,agreement);
+  const fields=stripeCheckoutFields(order,items,customer,save,appUrl,returnToCheckout,agreement,webmetry);
   const response=await fetch("https://api.stripe.com/v1/checkout/sessions",{method:"POST",headers:stripeHeaders(env,`avyron-checkout-${attemptKey}`),body:stripeForm(fields)});
-  if(!response.ok)throw new Error(`stripe_checkout_${response.status}`);const session=await response.json() as {id:string;url?:string};
+  if(!response.ok)throw new Error(`stripe_checkout_${response.status}`);const session=await response.json() as {id:string;url?:string;livemode?:boolean};
+  if(webmetry&&(session.livemode!==false||!session.id.startsWith("cs_test_")||!session.url||new URL(session.url).origin!=="https://checkout.stripe.com"))throw Error("webmetry_test_checkout_required");
   return {providerId:session.id,url:session.url??null,mode:recurring?"subscription" as const:"payment" as const};
 }
 
@@ -201,10 +203,17 @@ async function expireCheckoutBeforeReplacement(env:Env,provider:Provider,session
   }catch{return false;}
 }
 
-export async function createCheckoutForOrder(c:Context<AppBindings>,input:{orderId:string;provider:Provider;netopiaBilling?:NetopiaBuyer;savePaymentMethod?:boolean;returnToCheckout?:boolean}){
+export async function createWebmetryCheckout(c:Context<AppBindings>,orderId:string){
+  const result=await createCheckoutForOrder(c,{orderId,provider:"stripe",savePaymentMethod:false},true);
+  if(!("url" in result.body)||!result.body.url)return;
+  const url=new URL(result.body.url);
+  if(url.origin==="https://checkout.stripe.com"&&!url.username&&!url.password&&url.pathname.startsWith("/c/pay/cs_test_"))return url.href;
+}
+export async function createCheckoutForOrder(c:Context<AppBindings>,input:{orderId:string;provider:Provider;netopiaBilling?:NetopiaBuyer;savePaymentMethod?:boolean;returnToCheckout?:boolean},webmetryRequest=false){
   const userId=c.get("userId");const order=await getOrder(c.env.DB,input.orderId,userId);
   if(!order)return {status:404 as const,body:{error:{code:"unknown_order"}}};
-  if(orderItems(order).some(i=>i.sku?.startsWith("webmetry-")))return {status:409 as const,body:{error:{code:"webmetry_sales_disabled"}}};
+  const webmetry=webmetryRequest&&input.provider==="stripe"?await verifiedCheckout(c.env,order):undefined;
+  if(!webmetry&&(webmetryRequest||orderItems(order).some(i=>i.sku?.startsWith("webmetry-"))))return {status:409 as const,body:{error:{code:"webmetry_sales_disabled"}}};
   if(isWebsiteSubscription(order.items_json)&&input.provider!=="stripe")return {status:409 as const,body:{error:{code:"website_subscription_provider_required"}}};
   if(!await websiteOrderAuthorized(c.env,order))return {status:409 as const,body:{error:{code:"website_context_and_terms_required"}}};
   if(order.requires_manual_quote||order.total_cents<=0)return {status:409 as const,body:{error:{code:"manual_quote_required"}}};
@@ -284,7 +293,7 @@ export async function createCheckoutForOrder(c:Context<AppBindings>,input:{order
   }
   let checkout:{providerId:string;url:string|null;mode:"payment"|"subscription"};
   const attemptKey=existing?`${order.id}-${existing.created_at}`:order.id;
-  try{checkout=input.provider==="stripe"?await createStripeCheckout(c.env,order,items,profile?.invoice_email || user.email,input.savePaymentMethod===true,appUrl,attemptKey,guest || input.returnToCheckout):await createRevolutCheckout(c.env,order,items,user.email,user.name,appUrl,attemptKey);}catch(error){const code=error instanceof Error?error.message:"provider_error";const safeCode=code==="revolut_plan_unconfigured"?code:"checkout_provider_failed";return {status:(code==="revolut_plan_unconfigured"?409:502) as 409|502,body:{error:{code:safeCode,provider:input.provider}}};}
+  try{checkout=input.provider==="stripe"?await createStripeCheckout(c.env,order,items,profile?.invoice_email || user.email,input.savePaymentMethod===true,appUrl,attemptKey,guest || input.returnToCheckout,webmetry):await createRevolutCheckout(c.env,order,items,user.email,user.name,appUrl,attemptKey);}catch(error){const code=error instanceof Error?error.message:"provider_error";const safeCode=code==="revolut_plan_unconfigured"?code:"checkout_provider_failed";return {status:(code==="revolut_plan_unconfigured"?409:502) as 409|502,body:{error:{code:safeCode,provider:input.provider}}};}
   if(existing?.provider_session_id===checkout.providerId)return {status:409 as const,body:{error:{code:"checkout_expired_at_provider",provider:input.provider}}};
   const timestamp=Date.now();try{await c.env.DB.batch([
     c.env.DB.prepare("INSERT INTO billing_checkout_sessions(id,user_id,order_id,provider,provider_session_id,mode,status,amount_minor,currency,checkout_url,save_payment_method,created_at,updated_at) VALUES (?,?,?,?,?,?,'created',?,?,?,?,?,?)").bind(crypto.randomUUID(),userId,order.id,input.provider,checkout.providerId,checkout.mode,order.total_cents,order.currency,checkout.url,input.savePaymentMethod===false?0:1,timestamp,timestamp),
@@ -909,6 +918,11 @@ billingRouter.post("/api/billing/webhooks/stripe",async(c)=>{
   const orderId=session.client_reference_id||session.metadata?.order_id||"",order=await getOrder(c.env.DB,orderId);
   const localSession=session.id?await c.env.DB.prepare("SELECT id,save_payment_method,status,amount_minor FROM billing_checkout_sessions WHERE provider='stripe' AND provider_session_id=? AND order_id=? AND user_id=? AND (amount_minor=? OR (amount_minor=0 AND EXISTS(SELECT 1 FROM billing_recurring_agreements a WHERE a.order_id=billing_checkout_sessions.order_id))) AND currency=? LIMIT 1").bind(session.id,orderId,order?.user_id??"",order?.total_cents??0,order?.currency??"").first<{id:string;save_payment_method:number;status:string;amount_minor:number}>():null;
   if(!order||!localSession||session.metadata?.user_id!==order.user_id||(session.currency && session.currency.toUpperCase()!==order.currency)||Number(session.amount_total)!==order.total_cents&&!(session.mode==="subscription"&&Number(session.amount_total)===0&&await recurringOrderContext(c.env,orderId))){await setWebhookStatus(c.env,"stripe",event.id,"failed","order_mismatch");return c.json({error:{code:"order_mismatch"}},400);}
+  const webmetryLine=orderItems(order).find(i=>i.sku?.startsWith("webmetry-"));
+  if(webmetryLine&&(session.metadata?.sku!==webmetryLine.sku||session.metadata?.order_id!==order.id||session.client_reference_id!==order.id||session.currency!=="ron"||session.mode!==(webmetryLine.period==="annual"?"subscription":"payment")||(session.mode==="subscription"?!session.subscription:!session.payment_intent)&&session.payment_status==="paid")){
+    await setWebhookStatus(c.env,"stripe",event.id,"failed","webmetry_session_mismatch");
+    return c.json({error:{code:"webmetry_session_mismatch"}},400);
+  }
   if(localSession.status==="paid"&&localSession.amount_minor===0&&session.subscription&&await c.env.DB.prepare("SELECT 1 FROM billing_subscriptions WHERE provider='stripe' AND provider_subscription_id=? AND order_id=? AND user_id=?").bind(session.subscription,orderId,order.user_id).first()){
     await setWebhookStatus(c.env,"stripe",event.id,"processed");return c.json({ok:true,replay:true,charged:false});
   }

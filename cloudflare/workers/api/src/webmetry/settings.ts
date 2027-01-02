@@ -1,3 +1,4 @@
+import { readiness } from "./activation";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AppBindings } from "../types";
@@ -48,7 +49,7 @@ admin.get("/state", async (c) => {
     measures: (
       await db
         .prepare(
-          "SELECT provider,simulated,state,count(*) n,sum(units) units,sum(estimate_minor) estimate,CASE WHEN count(actual_minor)=count(*) THEN sum(actual_minor) END actual FROM webmetry_measurements WHERE created>? GROUP BY provider,state,simulated",
+          "SELECT provider,simulated,state,max(created) AS latest,count(*) n,sum(units) units,sum(estimate_minor) estimate,CASE WHEN count(actual_minor)=count(*) THEN sum(actual_minor) END actual FROM webmetry_measurements WHERE created>? GROUP BY provider,state,simulated",
         )
         .bind(Date.now() - 86400000)
         .all()
@@ -61,14 +62,65 @@ admin.get("/state", async (c) => {
         .all()
     ).results,
     transport: !!isolatedTransport(c.env),
+    stripeMode: /^(sk|rk)_test_/.test(c.env.STRIPE_SECRET_KEY || "")
+      ? "test"
+      : /^(sk|rk)_live_/.test(c.env.STRIPE_SECRET_KEY || "")
+        ? "live"
+        : "unknown",
+    quotas: (
+      await db
+        .prepare(
+          `SELECT substr(vendor_id,10) AS provider,quota_total AS total,quota_used AS used,status FROM financial_provider_quotas
+    WHERE vendor_id IN ('webmetry-lab','webmetry-field','webmetry-render','webmetry-analytics','webmetry-inspection','webmetry-bing')
+    AND hard_stop_before_paid=1 AND status IN ('active','warning','exhausted')`,
+        )
+        .all()
+    ).results,
+    activation: {
+      ...readiness(c.env),
+      grants: (
+        await db
+          .prepare(
+            `SELECT provider,count(*) n FROM webmetry_connections WHERE revoked IS NULL AND expires>? GROUP BY provider`,
+          )
+          .bind(Date.now())
+          .all()
+      ).results,
+      notices: (
+        await db
+          .prepare(
+            "SELECT state,count(*) n FROM webmetry_deliveries GROUP BY state",
+          )
+          .all()
+      ).results,
+      pending:
+        (
+          await db
+            .prepare(
+              "SELECT count(*) n FROM webmetry_notice_jobs j LEFT JOIN webmetry_deliveries d ON d.run=j.run WHERE d.run IS NULL AND j.created>?",
+            )
+            .bind(Date.now() - 86400000)
+            .first<{ n: number }>()
+        )?.n || 0,
+    },
     configured: {
+      Google:
+        !!c.env.WEBMETRY_GOOGLE_CLIENT_ID &&
+        !!c.env.WEBMETRY_GOOGLE_CLIENT_SECRET,
+      Bing:
+        !!c.env.WEBMETRY_BING_CLIENT_ID && !!c.env.WEBMETRY_BING_CLIENT_SECRET,
+      Email:
+        !!c.env.SMTP_FROM && !!c.env.TRANSACTIONAL_EMAIL && !c.env.SMTP_PASS,
+      Oblio: !!c.env.OBLIO_CLIENT_ID && !!c.env.OBLIO_CLIENT_SECRET,
+      Browser: !!isolatedTransport(c.env),
+      CrUX: !!isolatedTransport(c.env),
       PSI: !!c.env.PAGESPEED_API_KEY,
       Stripe: !!c.env.STRIPE_SECRET_KEY,
       AI: !!c.env.AI,
       Turnstile:
-        c.env.TURNSTILE_ALLOWED_HOSTNAMES.split(",").includes(
-          "webmetry.avyron.ro",
-        ) && !!c.env.TURNSTILE_SECRET,
+        (c.env.TURNSTILE_ALLOWED_HOSTNAMES || "")
+          .split(",")
+          .includes("webmetry.avyron.ro") && !!c.env.TURNSTILE_SECRET,
     },
   });
 });

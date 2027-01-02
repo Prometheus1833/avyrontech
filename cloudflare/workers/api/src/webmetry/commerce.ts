@@ -34,9 +34,11 @@ export async function property(
     (await allowed(db, owner, project)) &&
     !!(await db
       .prepare(
-        "SELECT 1 FROM webmetry_properties WHERE owner=? AND project=? AND origin=? AND expires>?",
+        `SELECT 1 FROM webmetry_properties p WHERE owner=? AND project=? AND origin=? AND expires>?
+ AND (NOT EXISTS (SELECT 1 FROM webmetry_connections c WHERE c.owner=p.owner AND c.project=p.project AND c.origin=p.origin)
+ OR EXISTS (SELECT 1 FROM webmetry_connections c WHERE c.owner=p.owner AND c.project=p.project AND c.origin=p.origin AND c.revoked IS NULL AND c.expires>?))`,
       )
-      .bind(owner, project, new URL(url).origin, Date.now())
+      .bind(owner, project, new URL(url).origin, Date.now(), Date.now())
       .first())
   );
 }

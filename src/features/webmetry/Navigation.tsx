@@ -175,7 +175,15 @@ export function ProfileMenu({
   );
 }
 
-export function Delivery({ t }: { t: Text }) {
+export function Delivery({
+  t,
+  test,
+  email,
+}: {
+  t: Text;
+  test?: boolean;
+  email?: boolean;
+}) {
   return (
     <section id="delivery" className="delivery below">
       <div>
@@ -229,10 +237,20 @@ export function Delivery({ t }: { t: Text }) {
           })}
         </div>
         <p className="pilot">
-          {t(
-            "Versiune de test. Plata și emailul sunt simulate local.",
-            "Test version. Payment and email are simulated locally.",
-          )}
+          {test
+            ? email
+              ? t(
+                  "Stripe în modul de test. Email limitat la destinatarul autorizat.",
+                  "Stripe in test mode. Email restricted to the approved recipient.",
+                )
+              : t(
+                  "Stripe în modul de test. Email dezactivat.",
+                  "Stripe in test mode. Email disabled.",
+                )
+            : t(
+                "Versiune de test. Plata și emailul sunt simulate local.",
+                "Test version. Payment and email are simulated locally.",
+              )}
         </p>
       </div>
       <div className="folio" aria-hidden="true">

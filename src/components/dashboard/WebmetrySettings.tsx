@@ -44,7 +44,15 @@ type Snapshot = {
   }[];
   sales: { sku: string; n: number; total: number }[];
   renewals?: { n: number; total: number };
+  stripeMode?: "test" | "live" | "unknown";
+  quotas?: {
+    provider: string;
+    total: number | null;
+    used: number;
+    status: string;
+  }[];
   measures?: {
+    latest?: number;
     provider: string;
     state: string;
     n: number;
@@ -60,6 +68,16 @@ type Snapshot = {
     amount: number;
     created: number;
   }[];
+  activation?: {
+    preview: boolean;
+    stripe: boolean;
+    email: boolean;
+    google: boolean;
+    bing: boolean;
+    grants: { provider: string; n: number }[];
+    notices: { state: string; n: number }[];
+    pending: number;
+  };
   transport: boolean;
   configured: Record<string, boolean>;
 };
@@ -78,7 +96,7 @@ const labels = [
 const names = {
   engine: "Motor",
   anonymous: "Scanări anonime",
-  sales: "Comenzi simulate",
+  sales: "Comenzi de test",
   pro: "Activări Pro",
   extended: "Eșantion extins",
   sharing: "Distribuire privată",
@@ -360,6 +378,15 @@ export function WebmetrySettings() {
       {tab === 3 && (
         <>
           <p>Rezumat gratuit · 0 RON</p>
+          <p>
+            Cheie Stripe ·{" "}
+            {data.stripeMode === "test"
+              ? "test"
+              : data.stripeMode === "live"
+                ? "live"
+                : "necunoscută"}{" "}
+            · Vânzările Webmetry în producție sunt oprite.
+          </p>
           {(Object.keys(plans) as Plan[]).map((p) => (
             <p key={p}>
               <label>
@@ -375,7 +402,7 @@ export function WebmetrySettings() {
                     })
                   }
                 />{" "}
-                Oferă în simulare
+                Oferă în test
               </label>{" "}
               · {plans[p].sku} · {price(p, "ro")} ·{" "}
               {p === "report" ? "Un document" : "Pro"} · cod fiscal nevalidat
@@ -418,6 +445,40 @@ export function WebmetrySettings() {
           )}
         </fieldset>
       )}
+      {tab === 4 && data.activation && (
+        <fieldset>
+          <legend>Pregătire pentru test izolat</legend>
+          <p>
+            {data.activation.preview
+              ? "Mediu de test cu destinatar restricționat"
+              : "Mediul de test nu este autorizat"}
+            . Prezența configurației nu confirmă conectarea sau livrarea.
+          </p>
+          {(["google", "bing", "stripe", "email"] as const).map((k) => (
+            <p key={k}>
+              {
+                {
+                  google: "Google Search Console",
+                  bing: "Bing Webmaster Tools",
+                  stripe: "Stripe Checkout",
+                  email: "Email tranzacțional",
+                }[k]
+              }{" "}
+              · {data.activation![k] ? "configurat pentru test" : "blocat"}
+              {(k === "google" || k === "bing") &&
+                " · autorizări locale neexpirate " +
+                  (data.activation!.grants.find((g) => g.provider === k)?.n ||
+                    0)}
+            </p>
+          ))}
+          <p>Mesaje în așteptare · {data.activation.pending}</p>
+          {data.activation.notices.map((row) => (
+            <p key={row.state}>
+              {row.state} · {row.n}
+            </p>
+          ))}
+        </fieldset>
+      )}
       {tab === 4 &&
         [
           "PSI",
@@ -428,18 +489,89 @@ export function WebmetrySettings() {
           "Google",
           "Bing",
           "Stripe",
+          "Email",
           "Oblio",
           "AI",
           "Turnstile",
-        ].map((k) => (
-          <p key={k}>
-            {k} ·{" "}
-            {data.configured[k]
-              ? "cheie sau binding prezent, neverificat"
-              : "indisponibil în Webmetry"}{" "}
-            · {k === "AI" ? "reguli deterministe" : "fără apel de test"}
-          </p>
-        ))}
+        ].map((k) => {
+          const sources: Record<string, string[]> = {
+            PSI: ["lab"],
+            CrUX: ["field"],
+            Browser: ["render"],
+            Google: ["inspection", "analytics"],
+            Bing: ["bing"],
+          };
+          const ids = sources[k] || [];
+          const measured = (data.measures || []).filter(
+            (m) => !m.simulated && ids.includes(m.provider),
+          );
+          const latest = Math.max(
+            0,
+            ...measured
+              .filter((m) => m.state === "ready")
+              .map((m) => m.latest || 0),
+          );
+          const quotas = (data.quotas || []).filter((q) =>
+            ids.includes(q.provider),
+          );
+          const blocked = measured
+            .filter((m) => m.state === "blocked")
+            .reduce((n, m) => n + m.n, 0);
+          const reviews = measured
+            .filter((m) => m.state === "review")
+            .reduce((n, m) => n + m.n, 0);
+          const fallback: Record<string, string> = {
+            PSI: "verificări HTML",
+            CrUX: "date la nivel de origine, dacă există",
+            Browser: "HTML inițial",
+            Google: "verificări publice",
+            Bing: "verificări publice",
+            Stripe: "comenzi noi oprite",
+            Email: "acces direct la raportul autorizat",
+            Oblio: "document în așteptare",
+            AI: "reguli deterministe",
+            Turnstile: "scanări noi oprite",
+          };
+          return (
+            <div
+              key={k}
+              className="my-3 rounded-xl border border-white/15 p-3 text-sm"
+            >
+              <strong>{k}</strong> ·{" "}
+              {data.configured[k]
+                ? "cheie sau binding prezent"
+                : "configurație indisponibilă"}{" "}
+              ·{" "}
+              {latest
+                ? "ultimul rezultat extern în 24 h · " + stamp(latest)
+                : "neverificat în ultimele 24 h"}
+              <p>
+                Cotă locală ·{" "}
+                {quotas.length
+                  ? quotas
+                      .map(
+                        (q) =>
+                          q.provider +
+                          " " +
+                          q.used +
+                          "/" +
+                          (q.total ?? "—") +
+                          " (" +
+                          q.status +
+                          ")",
+                      )
+                      .join(", ")
+                  : "necunoscută"}
+              </p>
+              <p>
+                {measured.length
+                  ? "De verificat · " + reviews + " · Blocate · " + blocked
+                  : "Fără telemetrie de măsurare"}{" "}
+                · La indisponibilitate · {fallback[k] || "verificare manuală"}
+              </p>
+            </div>
+          );
+        })}
       {tab === 5 && (
         <>
           <p>Măsurători în ultimele 24 de ore</p>

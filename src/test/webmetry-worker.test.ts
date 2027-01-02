@@ -151,7 +151,26 @@ it("11/17/19 • Worker entrypoint requires the native live session, admin role 
       error: { code: "mfa_required" },
     });
     sql.exec("UPDATE sessions SET mfa_verified_at=1");
-    expect((await request(admin)).status).toBe(200);
+    const adminState = await request(admin);
+    expect(adminState.status).toBe(200);
+    expect(await adminState.json()).toMatchObject({
+      activation: {
+        preview: false,
+        google: false,
+        bing: false,
+        stripe: false,
+        email: false,
+      },
+      quotas: [],
+    });
+    Object.assign(env, { APP_ENV: "preview", WEBMETRY_INDEX: "true" });
+    expect((await request(history)).status).toBe(404);
+    Object.assign(env, { WEBMETRY_TEST_RECIPIENT: "alice@example.test" });
+    expect((await request(history)).status).toBe(200);
+    expect(
+      await (await request(origin + "/robots.txt", false)).text(),
+    ).toBe("User-agent: *\nDisallow: /");
+    Object.assign(env, { APP_ENV: "production", WEBMETRY_INDEX: "false" });
     expect(
       (await request(origin + "/api/admin/compliance/webmetry/state")).status,
     ).toBe(403);

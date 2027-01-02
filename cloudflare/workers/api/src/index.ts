@@ -1,4 +1,7 @@
 import { socialPlanRates } from "./maintenance";
+import { readiness as webmetryReadiness } from "./webmetry/activation";
+import { drainNotices } from "./webmetry/outbox";
+import { createWebmetryCheckout } from "./billing";
 import {router as webmetryRouter} from "./webmetry/router";
 import {isolatedTransport,drain} from "./webmetry/jobs";
 import {productResponse,productMutation,webmetryAuth,legacyTarget} from "../../../../src/worker/webmetry";
@@ -82,7 +85,7 @@ const app = new Hono<AppBindings>();
 app.use("*", async (c, next) => {
   const active=c.env.WEBMETRY_UI==="true"&&c.env.APP_ENV==="production";
   const archive=c.env.WEBMETRY_UI==="read-only"&&c.env.APP_ENV==="production";
-  const product=await productResponse(c.req.raw,c.env.ASSETS,active||archive,true,active&&c.env.WEBMETRY_INDEX==="true",archive);
+  const product=await productResponse(c.req.raw,c.env.ASSETS,active||archive||(c.env.APP_ENV==="preview"&&webmetryReadiness(c.env).preview),true,active&&c.env.WEBMETRY_INDEX==="true",archive);
   if(product)return product;
   const target=legacyTarget(new URL(c.req.url),active&&c.env.WEBMETRY_REDIRECT==="true");
   if(target&&["GET","HEAD"].includes(c.req.method))return c.redirect(target,301);
@@ -1894,7 +1897,7 @@ app.use("/api/compliance/account/*", requireAuth);
 app.use("/api/admin/compliance/*", requireAuth, requireSuperAdmin, requirePrivilegedMfa);
 app.route("/", webmetryRouter(undefined,c=>{
   c.executionCtx.waitUntil(enqueueAsyncJobs(c.env,["webmetry_drain"]).catch(()=>console.error("webmetry_deferred")));
-}));
+},{checkout:createWebmetryCheckout,notify:c=>c.executionCtx.waitUntil(drainNotices(c.env,deliverMail).catch(()=>console.error("webmetry_mail_deferred")))}));
 app.route("/", complianceRouter);
 app.route("/", servicePagesRouter);
 app.use("/api/admin/example-carousels*", requireAuth);
@@ -1981,6 +1984,10 @@ app.route("/", produseAdminRouter);
 app.route("/", physicalRouter);
 app.route("/", productionPartner);
 app.route("/", productSalesRouter);
+app.use("/api/billing/webhooks/stripe",async(c,next)=>{
+  await next();
+  if(c.res.ok&&c.env.WEBMETRY_EMAIL_TEST==="true")c.executionCtx.waitUntil(drainNotices(c.env,deliverMail).catch(()=>console.error("webmetry_mail_deferred")));
+});
 app.route("/", billingRouter);
 app.route("/", websiteSubscriptionsRouter);
 // Importul administrativ are propria gardă constant-time X-Seed-Token.
@@ -2157,6 +2164,7 @@ export default {
       ctx.waitUntil((async()=>{if(await nativeBillingDue(env))await enqueueAsyncJobs(env,["billing_reconcile"]);})().catch(()=>console.error(JSON.stringify({event:"billing_schedule_unavailable",code:"reconciliation_unavailable"}))));
       ctx.waitUntil(maintainMalwareScans(env).catch(() => console.error(JSON.stringify({event:"antivirus_poll_failed",code:"maintenance_unavailable"}))));
       ctx.waitUntil(enqueueScheduledDrains(env));
+      ctx.waitUntil(drainNotices(env,deliverMail).catch(()=>console.error("webmetry_mail_deferred")));
       const probe=isolatedTransport(env);
       if(probe)ctx.waitUntil(drain(env.DB,probe).catch(()=>console.error("webmetry_deferred")));
       ctx.waitUntil((async()=>{

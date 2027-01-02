@@ -35,6 +35,26 @@ Bază `3b44f82da57adb3b662ce303835cfa67b0bddeec`. Sursa testelor este în [Vites
 | 27 | React afișează text inert, protecție CSV, descărcare PDF A4 locală și tipărire | Fără serviciu PDF extern. Verificarea manuală a fiecărei combinații de conținut rămâne deschisă |
 | 28 | Oprire comenzi noi, păstrare documente, politică și host dezactivabile separat | Mod read-only verificat la rutare. Testul real de revenire rămâne înainte de ofertare |
 
+## Integrări pentru preview
+
+[Scenariile de activare](../../src/test/webmetry-activation.test.ts) folosesc schema completă SQLite, routerul Hono, handlerul Stripe nativ, criptarea AVYRON și deliverMail. Dincolo de aceste limite, HTTP, KV, identitatea, ceasul și expeditorul sunt simulate. Nu s-au colectat date de la terți. [Pașii externi și revenirea](OPERATIONS.md) cer verificări separate.
+
+| Domeniu | Control local | Dovada necesară pentru etapa următoare |
+| --- | --- | --- |
+| Google | Proiect și browser, stare nereutilizabilă, refuzul unui scope mai larg, verificarea proprietății, Search Analytics, Inspection și deconectare | Client de test, consimțământ, URL-prefix HTTPS și răspunsuri pentru pagina respectivă |
+| Bing | GetUserSites, respingerea unei proprietăți neverificate, GetPageStats și reînnoire incertă fără repetarea apelului | Aplicație și proprietate Bing verificate, flux OAuth complet prin portal |
+| Stripe | Trei SKU-uri și oaspete, refuz în producție, sesiune reluată, sumă și metadate, refuzul evenimentului cu SKU greșit, fără acces acordat din redirect | Identitatea contului de test, webhook semnat de Stripe, retur din Checkout, reînnoire și rambursare în sandbox |
+| Email | Acces plătit sau credit, corp text și HTML, destinatar permis, două preluări concurente și acceptare incertă fără retrimitere | Permisiune de expediere, domeniu și binding confirmate, primire în inbox și valorificare din alt browser |
+| Panou și browser | Confidențialitatea callbackului, refuzul unei redirecționări străine, afișarea stărilor și contoarelor, indexare oprită în preview | Host și auth izolate, Turnstile, roluri și permisiuni de proiect reale |
+| Colectare și monitorizare | Limitarea eșantionului, oprire la ultima conexiune revocată, Cost Guard și contractul de transport | Binding cu validarea IP la conectare, bugete aprobate, cron și coadă în mediu izolat |
+
+### Verificare locală după integrarea adaptoarelor
+
+- 70 de teste trecute în 9 suite Webmetry, Compliance și Billing. Comanda a fost `npm test -- src/test/webmetry src/test/compliance src/test/billing --maxWorkers=1 --testTimeout=60000 --hookTimeout=60000` după build.
+- Chromium pe buildul Worker a trecut 8 scenarii Webmetry și scenariul AVYRON OS cu stări simulate. Include 360, 390, 768, 1366 și 1920 px, ambele limbi, verificarea axe, raport A4, acces prin link, revocare, callback OAuth și conflict de revizie.
+- Tipuri aplicație și Worker, Pages cu build static, Worker standalone, API și email dry-run, patch separat, audit SEO, controlul secretelor și audit D1 local cu 345 de tabele. Ultimele detalii ale panoului au fost verificate local pe Worker. Lint fără erori, cu patru avertismente React Refresh din componentele existente de logo. Inventarul ASVS global are în continuare 7 FAIL și 278 NOT_VERIFIED.
+- Fără migrare remote, email, plată sau conectare de proprietăți reale. Rezultatele CI pentru commitul curent se urmăresc în [PR #274](https://github.com/Prometheus1833/avyrontech/pull/274).
+
 ## Capturi și măsurători
 
 [Raport client cu date sintetice](client-ro.jpg) · [AVYRON OS cu valori ipotetice de cost](admin-ro.jpg). [Testul panoului](../../e2e/leads-services-config.spec.ts) înlocuiește răspunsurile de rețea local, parcurge secțiunile, verifică marja și simulează conflictul 409. Testul Worker separat verifică rolul și MFA.

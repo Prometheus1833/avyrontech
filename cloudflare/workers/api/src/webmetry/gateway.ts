@@ -1,3 +1,4 @@
+import { searchWithGrant } from "./search";
 import { z } from "zod";
 import type { Env } from "../types";
 import { reserveAiCost } from "../aiCostGuard";
@@ -46,6 +47,8 @@ export function isolatedTransport(env: Env): Probe | undefined {
   }
   return {
     search: async (source, url, handle, signal) => {
+      if (handle.startsWith("vault_"))
+        return searchWithGrant(env, source, url, handle, signal);
       const input = searchRequest(source, url, Date.now());
       return searchResult(
         input,
@@ -261,7 +264,11 @@ export function guarded(
             () => probe.search!(source, url, grant.handle, s),
             grant.handle,
           );
-          return (await get())?.handle === grant.handle ? value : undefined;
+          return (await get())?.handle === grant.handle &&
+            (await property(db, row.owner, row.project, url)) &&
+            (await pro(db, row.owner))
+            ? value
+            : undefined;
         }
       : undefined,
     resolve: (...args) => probe.resolve(...args),

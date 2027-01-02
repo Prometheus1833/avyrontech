@@ -47,6 +47,17 @@ import { download } from "./export";
 import { record } from "./events";
 import { Relief } from "./Relief";
 
+function stripePreview(checkout: string) {
+  const url = new URL(checkout);
+  if (
+    url.origin !== "https://checkout.stripe.com" ||
+    url.username ||
+    url.password ||
+    !url.pathname.startsWith("/c/pay/cs_test_")
+  )
+    throw Error("checkout");
+  location.assign(url.href);
+}
 const planList = Object.keys(plans) as Plan[];
 
 const path = (lang: Lang, suffix: string) =>
@@ -148,6 +159,14 @@ export function Product({ initial }: { initial: Lang }) {
     brand: t(
       "Folosește un nume simplu de 2–80 de caractere.",
       "Use a plain name of 2–80 characters.",
+    ),
+    checkout: t(
+      "Checkoutul de test nu a putut fi confirmat. Verifică starea comenzii înainte de a continua.",
+      "Test checkout could not be confirmed. Check your order before continuing.",
+    ),
+    connection: t(
+      "Conexiunea nu a putut fi verificată. Verifică proprietatea și permisiunea de citire.",
+      "Connection could not be verified. Check property ownership and read access.",
     ),
     copied: t("Instrucțiunile au fost copiate.", "Instructions copied."),
     missing: t(
@@ -321,6 +340,9 @@ export function Product({ initial }: { initial: Lang }) {
       ? new URLSearchParams(location.hash.slice(1)).get("access")
       : null;
     if (token) history.replaceState(null, "", location.pathname);
+    const query = new URLSearchParams(location.search);
+    let callback = route === "/projects" && query.has("state");
+    if (callback) history.replaceState(null, "", location.pathname);
     const exchange = token
       ? publicCall<{ session: string }>("redeem", { id, access: token }).then(
           (r) => save(id, r.session),
@@ -338,12 +360,21 @@ export function Product({ initial }: { initial: Lang }) {
           (!cfg.local && (await cfAuth.refresh()))
         ) {
           if (!active || document.hidden) return;
+          if (callback) {
+            callback = false;
+            if (!query.get("code")) throw Error("connection");
+            await own("authorize", {
+              state: query.get("state"),
+              code: query.get("code"),
+            });
+          }
           const info = await own<Account>("history");
           if (!active || document.hidden) return;
           who.current = info.owner;
           account(info);
           signed = true;
         }
+        if (callback && !signed) throw Error("connection");
         if (route.startsWith("/legacy/")) {
           if (!signed) throw Error("expired");
           const snapshot = await cfAuth.request<{
@@ -379,13 +410,18 @@ export function Product({ initial }: { initial: Lang }) {
     const poll = async () => {
       if (cancelled || document.hidden || attempt >= 5) return;
       try {
-        const value = await own<Status>("read", { id: status.id });
+        const value = status.guest
+          ? await publicCall<Status>("progress", {
+              id: status.id,
+              receipt: read(status.id)?.value,
+            })
+          : await own<Status>("read", { id: status.id });
         if (cancelled || document.hidden) return;
         if (value.payment?.state !== "pending") {
           if (value.payment?.state === "confirmed")
             record("payment_confirmed", value.payment.id);
           show(value);
-          await session();
+          if (!value.guest) await session();
           return;
         }
       } catch {
@@ -398,7 +434,7 @@ export function Product({ initial }: { initial: Lang }) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [status?.payment?.state, status?.id, shared, session]);
+  }, [status?.payment?.state, status?.guest, status?.id, shared, session]);
   useEffect(() => {
     if (!["queued", "running"].includes(status?.state) || shared) return;
     let delay = 750,
@@ -667,9 +703,103 @@ export function Product({ initial }: { initial: Lang }) {
           {t("Arhivă • rapoarte și exporturi", "Archive • reports and exports")}
         </p>
       )}
+      {pro && (
+        <details className="controls">
+          <summary>
+            {t(
+              "Google Search Console și Bing Webmaster Tools",
+              "Google Search Console and Bing Webmaster Tools",
+            )}
+          </summary>
+          <p>
+            {t(
+              "Alege proiectul și adresa exactă a proprietății HTTPS. Permisiunea este doar pentru citire. Conectarea nu trimite pagini la indexare.",
+              "Select a project and the exact HTTPS property. The permission is read-only. Connecting does not submit pages for indexing.",
+            )}
+          </p>
+          {(["google", "bing"] as const).map((provider) => {
+            const label =
+              provider === "google"
+                ? "Google Search Console"
+                : "Bing Webmaster Tools";
+            if (!acct.searchProviders?.includes(provider))
+              return (
+                <p key={provider}>
+                  {label} ·{" "}
+                  {t("conectarea este indisponibilă", "connection unavailable")}
+                </p>
+              );
+            return (
+              <form
+                className="guest"
+                key={provider}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const values = new FormData(e.currentTarget);
+                  void act(async () => {
+                    const { url } = await own<{ url: string }>("connect", {
+                      project: values.get("project"),
+                      origin: values.get("origin"),
+                      provider,
+                      lang,
+                    });
+                    const target = new URL(url);
+                    const remote =
+                      provider === "google"
+                        ? "https://accounts.google.com/o/oauth2/v2/auth"
+                        : "https://www.bing.com/webmasters/oauth/authorize";
+                    if (
+                      target.origin + target.pathname !== remote ||
+                      target.username ||
+                      target.password
+                    )
+                      throw Error("connection");
+                    location.assign(target.href);
+                  });
+                }}
+              >
+                <strong>{label}</strong>
+                <label>
+                  {t("Proiect", "Project")}
+                  <select name="project" required defaultValue={project}>
+                    <option value="">
+                      {t("Alege proiectul", "Choose project")}
+                    </option>
+                    {acct.projects.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t("Proprietate verificată", "Verified property")}
+                  <input
+                    type="url"
+                    name="origin"
+                    placeholder="https://example.org/"
+                    maxLength={512}
+                    required
+                  />
+                </label>
+                <button disabled={busy}>
+                  {t("Autorizează citirea", "Authorize read access")}
+                </button>
+              </form>
+            );
+          })}
+          <p>
+            {t(
+              "Oprirea citirii elimină accesul local. Poți retrage separat permisiunea din contul furnizorului.",
+              "Disconnecting removes local access. You can also revoke consent in your provider account.",
+            )}
+          </p>
+        </details>
+      )}
       {acct.connections?.map((c) => (
         <p key={[c.origin, c.project, c.provider].join("|")}>
-          {c.provider} · {c.origin} · {date(c.expires)}{" "}
+          {acct.projects.find((p) => p.id === c.project)?.name} · {c.provider} ·{" "}
+          {c.origin} · {date(c.expires)}{" "}
           <button
             disabled={busy}
             onClick={() =>
@@ -1066,13 +1196,31 @@ export function Product({ initial }: { initial: Lang }) {
         <button
           onClick={() =>
             act(async () => {
-              await load(status.id, true);
-              await session();
+              await load(status.id, !status.guest);
+              if (!status.guest) await session();
             })
           }
         >
           {t("Actualizează", "Refresh")}
         </button>
+        {offer?.stripeTest && offer.sales && (
+          <button
+            disabled={busy}
+            onClick={() =>
+              act(async () => {
+                const id = status.id;
+                const v = await publicCall<{ checkout: string }>(
+                  "resume",
+                  status.guest ? { id, receipt: read(id)?.value } : { id },
+                  !status.guest,
+                );
+                stripePreview(v.checkout);
+              })
+            }
+          >
+            {t("Reia checkoutul Stripe de test", "Resume Stripe test checkout")}
+          </button>
+        )}
       </p>
     ) : (
       doc &&
@@ -1102,7 +1250,7 @@ export function Product({ initial }: { initial: Lang }) {
                   </button>
                 )}
               </div>
-              {local &&
+              {(local || (offer?.stripeTest && offer.emailTest)) &&
                 offer.sales &&
                 !offer.unavailablePlans?.includes("report") && (
                   <details className="guest">
@@ -1119,7 +1267,9 @@ export function Product({ initial }: { initial: Lang }) {
                         void act(async () => {
                           const id = status.id,
                             version = epoch.current;
-                          const value = await publicCall<Status>("guest", {
+                          const value = await publicCall<
+                            Status | { checkout: string }
+                          >("guest", {
                             id,
                             receipt: read(id)?.value,
                             lang,
@@ -1127,16 +1277,24 @@ export function Product({ initial }: { initial: Lang }) {
                             name: values.get("name"),
                             email: values.get("email"),
                           });
-                          if (version === epoch.current && !document.hidden)
-                            show(value);
+                          if (version === epoch.current && !document.hidden) {
+                            if ("checkout" in value)
+                              stripePreview(value.checkout);
+                            else show(value);
+                          }
                         });
                       }}
                     >
                       <p>
-                        {t(
-                          "Folosește date de test. Plata și emailul sunt simulate. După confirmare poți descărca PDF-ul. Linkul privat din email este valabil 24 de ore, pentru o singură utilizare.",
-                          "Use test details. Payment and email are simulated. Download the PDF after confirmation. The private email link works once within 24 hours.",
-                        )}
+                        {!local
+                          ? t(
+                              "Doar pentru destinatarul autorizat de test. Folosește date fictive de plată în Stripe.",
+                              "For the approved test recipient only. Use Stripe test payment details.",
+                            )
+                          : t(
+                              "Folosește date de test. Plata și emailul sunt simulate. După confirmare poți descărca PDF-ul. Linkul privat din email este valabil 24 de ore, pentru o singură utilizare.",
+                              "Use test details. Payment and email are simulated. Download the PDF after confirmation. The private email link works once within 24 hours.",
+                            )}
                       </p>
                       <label>
                         {t("Nume", "Name")}
@@ -1161,10 +1319,15 @@ export function Product({ initial }: { initial: Lang }) {
                         />
                       </label>
                       <button disabled={busy}>
-                        {t(
-                          "Simulează plata fără cont",
-                          "Simulate guest payment",
-                        )}
+                        {!local
+                          ? t(
+                              "Continuă în Stripe Test",
+                              "Continue to Stripe Test",
+                            )
+                          : t(
+                              "Simulează plata fără cont",
+                              "Simulate guest payment",
+                            )}
                       </button>
                     </form>
                   </details>
@@ -1563,7 +1726,11 @@ export function Product({ initial }: { initial: Lang }) {
         )}
         {!client && (
           <>
-            <Delivery t={t} />
+            <Delivery
+              t={t}
+              test={!!offer?.stripeTest}
+              email={!!offer?.emailTest}
+            />
             <section className="below" id="pricing">
               <small>{t("Tarife și acces", "Pricing and access")}</small>
               <h2>
@@ -1681,7 +1848,9 @@ export function Product({ initial }: { initial: Lang }) {
               : panel === "history"
                 ? t("Cont", "Account")
                 : panel === "buy"
-                  ? t("Comandă simulată", "Simulated order")
+                  ? local
+                    ? t("Comandă simulată", "Simulated order")
+                    : t("Comandă de test", "Test order")
                   : modules[panel][ro ? 0 : 1]
           }
         >
@@ -1698,7 +1867,14 @@ export function Product({ initial }: { initial: Lang }) {
               <h2>
                 {plans[plan][lang]} · {price(plan, lang)}
               </h2>
-              <p>{sample}</p>
+              <p>
+                {local
+                  ? sample
+                  : t(
+                      "Stripe în modul de test. Folosește numai date de test.",
+                      "Stripe test mode. Use test data only.",
+                    )}
+              </p>
               {plan === "annual" && (
                 <label>
                   <input
@@ -1714,17 +1890,28 @@ export function Product({ initial }: { initial: Lang }) {
               )}
               <button
                 className="primary"
-                disabled={busy || !local || (plan === "annual" && !consent)}
+                disabled={
+                  busy ||
+                  (!local && !offer?.stripeTest) ||
+                  (plan === "annual" && !consent)
+                }
                 onClick={() =>
                   act(async () => {
                     record("checkout_started");
-                    const paid = await own<{ orderId: string }>("order", {
+                    const paid = await own<{
+                      orderId: string;
+                      checkout?: string;
+                    }>("order", {
                       id: status.id,
                       revision: offer.revision,
                       plan,
                       consent,
                       lang,
                     });
+                    if (paid.checkout) {
+                      stripePreview(paid.checkout);
+                      return;
+                    }
                     await session();
                     await load(status.id, true);
                     if (local && paid.orderId)
@@ -1733,7 +1920,9 @@ export function Product({ initial }: { initial: Lang }) {
                   })
                 }
               >
-                {t("Simulează plata", "Simulate payment")}
+                {local
+                  ? t("Simulează plata", "Simulate payment")
+                  : t("Continuă în Stripe Test", "Continue to Stripe Test")}
               </button>
             </>
           ) : (

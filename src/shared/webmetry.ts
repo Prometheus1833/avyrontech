@@ -202,6 +202,7 @@ export type Account = {
     revision: number;
     url: string;
   }[];
+  searchProviders?: ("google" | "bing")[];
   connections?: {
     project: string;
     origin: string;
@@ -215,6 +216,8 @@ export type Offer = Pick<
   "revision" | "monthly" | "copy" | "sample" | (typeof switches)[number]
 > & {
   archive?: boolean;
+  stripeTest?: boolean;
+  emailTest?: boolean;
   maxPages: number;
   local: boolean;
   unavailablePlans?: Plan[];
