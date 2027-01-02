@@ -113,6 +113,7 @@ function stripe() {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: string, init: RequestInit) => {
+      expect(init.redirect).toBe("manual");
       if (input === "https://api.stripe.com/v1/account")
         return Response.json({
           id: s.env.STRIPE_ACCOUNT_ID,
@@ -311,7 +312,7 @@ it.each(["google", "bing"] as const)(
     const access = token(),
       refresh = token();
     const http = vi.fn(async (endpoint: string, init: RequestInit) => {
-      expect(init.redirect).toBe("error");
+      expect(init.redirect).toBe("manual");
       if (endpoint.endsWith("/token"))
         return Response.json({
           scope,

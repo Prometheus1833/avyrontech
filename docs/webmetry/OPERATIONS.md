@@ -23,6 +23,19 @@
 - Intenția de livrare apare pentru raportul individual sau la consumul unui credit Pro. După webhookul nativ, deblocare sau recuperarea periodică, se cer comanda achitată, încasarea nerambursată, dreptul și destinatarul eligibil. Un singur proces rezervă mesajul. După 24 h se oprește preluarea automată. Starea accepted consemnează acceptarea de transport. Verifică separat căsuța de destinație. Pentru processing sau review oprește expedierea și reconciliază cu furnizorul înainte de orice altă acțiune.
 - Revenirea oprește vânzările și expeditorul, păstrează registrul și arhiva și permite folosirea accesului deja emis până la expirare. Nu reexpedia în bloc.
 
+## Verificarea mediului de test din 2 ianuarie 2027
+
+`npm run test:webmetry:runtime` folosește workerd, migrațiile complete pe D1 local, KV local și un binding local de email restricționat la o adresă sintetică. Miniflare înlocuiește întregul transport HTTP extern. Scriptul nu citește chei de la furnizori și nu poate confirma acordul OAuth, o tranzacție Stripe ori primirea în inbox.
+
+| Control extern în citire | Rezultat | Ce permite continuarea |
+| --- | --- | --- |
+| `avyrontech-preview` | Rădăcina a răspuns cu 200. `/api/public/compliance/v2/offer` a răspuns cu 404. Adresa workers.dev este exclusă de filtrul de host al produsului. | Verifică o origine izolată cu TLS și auth separate. Nu relaxa lista de origini și nu folosi sesiuni din producție. |
+| Secrete Worker preview | Inventarul numelor a fost accesibil. Au lipsit perechile OAuth Webmetry, secretele Stripe de test și destinatarul dedicat. | Folosește numai secrete de test în mediul aprobat și verifică cele patru stări în OS. |
+| D1 preview | Configurația indică o bază distinctă. Citirea numărului de tabele Webmetry a fost refuzată cu 7403. Schema remote rămâne necunoscută. | După restabilirea accesului de citire la baza AVYRON de test, verifică migrările 0138–0141 și integritatea înainte de orice aplicare. |
+| Google și Bing | Nu s-a confirmat un client Webmetry cu grant pentru o proprietate de test. Sesiunea Bing vizibilă indica site-ul principal. | Confirmă aplicația și proprietatea de test la fiecare furnizor. Verifică scopul de citire și revocarea. |
+| Stripe | Dashboardul de test a cerut autentificare. Nu există o identitate de sandbox verificată. | Confirmă identitatea și webhookul de test înainte de Checkout. |
+| Email | Bindingul este declarat în configurație. Interogarea separată privind expeditorul a primit eroarea de autorizare 10000. | Restabilește accesul la domeniul de ieșire în contul AVYRON și confirmă adresa de test. |
+
 ## Pregătirea unui test extern după aprobare
 
 **Stare inițială**. Lipsesc confirmarea mediului AVYRON izolat, credențialele lui, serviciul de transport atestat și dovada livrării în inbox. Niciun comutator din acest document nu a fost aplicat. Nu reutiliza conturi, cookie-uri, baze, chei, webhooks sau destinatari de producție. Urmează [ordinea de activare](README.md#activare-ulterioară-cu-aprobare-explicită).

@@ -90,7 +90,7 @@ async function setWebhookStatus(env:Env,provider:Provider,eventId:string,status:
 async function ensureStripeCustomer(env:Env,userId:string,email:string){
   const existing=await env.DB.prepare("SELECT provider_customer_id FROM billing_customers WHERE user_id=? AND provider='stripe'").bind(userId).first<{provider_customer_id:string}>();
   if(existing)return existing.provider_customer_id;
-  const response=await fetch("https://api.stripe.com/v1/customers",{method:"POST",headers:stripeHeaders(env,`avyron-customer-${userId}`),body:stripeForm({email,"metadata[user_id]":userId})});
+  const response=await fetch("https://api.stripe.com/v1/customers",{method:"POST",redirect:"manual",signal:AbortSignal.timeout(6000),headers:stripeHeaders(env,`avyron-customer-${userId}`),body:stripeForm({email,"metadata[user_id]":userId})});
   if(!response.ok)throw new Error(`stripe_customer_${response.status}`);
   const customer=await response.json() as {id:string};const timestamp=Date.now();
   await env.DB.prepare("INSERT OR IGNORE INTO billing_customers(id,user_id,provider,provider_customer_id,email,created_at,updated_at) VALUES (?,?,'stripe',?,?,?,?)").bind(crypto.randomUUID(),userId,customer.id,email,timestamp,timestamp).run();
@@ -166,7 +166,7 @@ async function createStripeCheckout(env:Env,order:OrderRow,items:StoredItem[],em
   const recurring=subscriptionItem(items);const customer=await ensureStripeCustomer(env,order.user_id,email);
   const agreement=await recurringOrderContext(env,order.id);
   const fields=stripeCheckoutFields(order,items,customer,save,appUrl,returnToCheckout,agreement,webmetry);
-  const response=await fetch("https://api.stripe.com/v1/checkout/sessions",{method:"POST",headers:stripeHeaders(env,`avyron-checkout-${attemptKey}`),body:stripeForm(fields)});
+  const response=await fetch("https://api.stripe.com/v1/checkout/sessions",{method:"POST",redirect:"manual",signal:AbortSignal.timeout(10000),headers:stripeHeaders(env,`avyron-checkout-${attemptKey}`),body:stripeForm(fields)});
   if(!response.ok)throw new Error(`stripe_checkout_${response.status}`);const session=await response.json() as {id:string;url?:string;livemode?:boolean};
   if(webmetry&&(session.livemode!==false||!session.id.startsWith("cs_test_")||!session.url||new URL(session.url).origin!=="https://checkout.stripe.com"))throw Error("webmetry_test_checkout_required");
   return {providerId:session.id,url:session.url??null,mode:recurring?"subscription" as const:"payment" as const};
@@ -1342,7 +1342,7 @@ export async function runBillingReconciliation(env:Env){
     const identity=await checkStripeAccount(env);
     if(identity.ok && env.APP_ENV==="preview" && env.WEBMETRY_STRIPE_TEST==="true" && /^sk_test_/.test(env.STRIPE_SECRET_KEY||"")){
       await reconcilePeriods(env.DB,async sub=>{
-        const res=await fetch("https://api.stripe.com/v1/invoices?status=paid&limit=5&subscription="+encodeURIComponent(sub),{headers:stripeHeaders(env),signal:AbortSignal.timeout(6000),redirect:"error"});
+        const res=await fetch("https://api.stripe.com/v1/invoices?status=paid&limit=5&subscription="+encodeURIComponent(sub),{headers:stripeHeaders(env),signal:AbortSignal.timeout(6000),redirect:"manual"});
         if(!res.ok)return [];
         const invoices=await res.json() as {data?:{livemode:boolean}[]};
         return invoices.data?.filter(i=>i.livemode===false)??[];

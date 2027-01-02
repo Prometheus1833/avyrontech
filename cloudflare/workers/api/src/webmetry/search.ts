@@ -114,7 +114,8 @@ async function request(url: string, init: RequestInit, limit = 128000) {
   const response = await fetch(url, {
     ...init,
     credentials: "omit",
-    redirect: "error",
+    // The project compatibility date supports manual redirects. Reject every 3xx below.
+    redirect: "manual",
     signal: init.signal || AbortSignal.timeout(6000),
   });
   if (

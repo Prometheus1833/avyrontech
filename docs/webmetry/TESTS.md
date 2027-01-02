@@ -48,6 +48,12 @@ Bază `3b44f82da57adb3b662ce303835cfa67b0bddeec`. Sursa testelor este în [Vites
 | Panou și browser | Confidențialitatea callbackului, refuzul unei redirecționări străine, afișarea stărilor și contoarelor, indexare oprită în preview | Host și auth izolate, Turnstile, roluri și permisiuni de proiect reale |
 | Colectare și monitorizare | Limitarea eșantionului, oprire la ultima conexiune revocată, Cost Guard și contractul de transport | Binding cu validarea IP la conectare, bugete aprobate, cron și coadă în mediu izolat |
 
+### Test de integrare în Workers
+
+Rulează `npm run test:webmetry:runtime` din rădăcină după instalarea dependențelor. [Scenariul nativ](../../scripts/test-webmetry-runtime.mjs) face parte și din `test:providers:runtime` în CI. Testează tranzacțiile și migrațiile în D1 local, criptarea în KV, o confirmare Stripe semnată cu secret efemer și repetată, consumul unui credit, două procesări ale aceleiași notificări și acceptarea unică de bindingul Email local. Pentru Google și Bing verifică redirecționări refuzate, autorizare, reutilizare refuzată, citire, deconectare și ștergerea grantului. Identitatea este sintetică. Traficul spre furnizori este interceptat în Miniflare.
+
+Cu data de compatibilitate a proiectului, 2026-10-09, am reprodus refuzul opțiunii de redirect `error` și urmărirea implicită a unui 307 la Checkout. Cererile folosesc `manual` și refuză statusurile 3xx. [Comportamentul Request în Workers](https://developers.cloudflare.com/workers/runtime-apis/request/) explică diferența față de un test cu fetch înlocuit în Node. [Verificările remote și limitele de acces](OPERATIONS.md) sunt consemnate separat.
+
 ### Verificare locală după integrarea adaptoarelor
 
 - 70 de teste trecute în 9 suite Webmetry, Compliance și Billing. Comanda a fost `npm test -- src/test/webmetry src/test/compliance src/test/billing --maxWorkers=1 --testTimeout=60000 --hookTimeout=60000` după build.
