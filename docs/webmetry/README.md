@@ -16,19 +16,30 @@ Cu Node 24, rulează `npm ci`, `npm run install:api`, `npm run build` și `npm r
 
 Preview-ul ascultă exclusiv pe loopback. Este o demonstrație pentru o singură persoană, cu identitate injectată pentru test. Procesează HTML generat local, răspunsuri PSI simulate și evenimente semnate cu chei temporare, pe SQLite în memorie cu toate migrările. Oprirea procesului elimină baza de test. Fără date private sau autentificări reale aici. Ecranele din produs marchează datele de test. Exemplul editorial din pagină nu pornește un job.
 
+### Raport cu acces individual
+
+Pentru o comandă fără cont, deschide un rezumat eligibil și alege „Continuă fără cont”. Folosește Alex Test și alex@example.test. După plata simulată, verifică butoanele pentru PDF, CSV și email. Deschide linkul din mesaj într-o fereastră privată în termen de 24 de ore. Reîncărcarea în aceeași filă folosește sesiunea obținută. Linkul nu se poate valorifica din nou. Pentru contul de test, deschide Cont → Rapoartele mele. La Pro, emailul se generează la deblocarea cu un credit. Nu expediază mesaje în exterior.
+
+### Ghiduri și identitate
+
+Cele șapte subiecte deschid explicații bilingve independente de scanare și de starea raportului. Fiecare explicație indică sursa și pagina permanentă. Pagina principală și ghidurile au canonical propriu, alternative reciproce, date structurate și imagini de distribuire localizate. Sitemapul Webmetry cuprinde 16 URL-uri. Indexarea rămâne oprită. Pagini și capturi pentru examinare într-un [exemplu de ghid](guide-ro.jpg), [meniul mobil](menu-ro.jpg), [livrarea raportului](delivery-ro.jpg) și [subsol](footer-ro.jpg).
+
+Marca W folosește geometrie vectorială în Brand.tsx, cu animație dezactivabilă prin preferința de mișcare redusă. Pentru fișiere transparente 3840 × 3360 și 7680 × 6720, setează WEBMETRY_BRAND_DIR la un director local în afara public/ și rulează node scripts/build-webmetry.mjs după build. Interfața folosește SVG. Modulul PDF se încarcă la cerere.
+
 ## Suprafețe și comenzi
 
 | Loc | Control și efect |
 | --- | --- |
 | `src/shared/webmetry.ts` și `webmetryRules.ts` | Host, limbi, rute, SKU, bani, reguli, severități, comparație și export. 25 lei pentru o versiune, 99 lei/an cu acord explicit, 199 lei Lifetime. Același Pro cu durate diferite. |
-| `src/features/webmetry/`, `scripts/build-webmetry.mjs` | Prerandare RO și EN, formular fără cont, explicații, demonstrație, rezumat, raport, dovezi, print și CSV. Numele organizației este salvat pe raport. Copia delegată păstrează numele ales la emitere. |
-| `webmetry.avyron.ro` | Doar /, /en, resursele /_wm, robots.txt, sitemap.xml, rutele private /report/:id, /legacy/:id, /projects, /share/:id și variantele /en. API strict pe aceeași origine. Identificatorul din link nu oferă acces. Codul pentru client se comunică separat și se schimbă o singură dată. Revocarea se verifică inclusiv la export. |
+| `src/features/webmetry/`, `scripts/build-webmetry.mjs` | Prerandare RO și EN, formular fără cont, explicații, demonstrație, rezumat, raport, dovezi, descărcare PDF A4, print și CSV. Numele organizației este salvat pe raport. Copia delegată păstrează numele ales la emitere. |
+| `webmetry.avyron.ro` | Doar /, /en, cele 14 ghiduri în /ghiduri/ și /en/guides/, resursele /_wm, robots.txt, sitemap.xml, rutele private /report/:id, /legacy/:id, /projects, /share/:id și variantele /en. API strict pe aceeași origine. Identificatorul din link nu oferă acces. Codul pentru client se comunică separat și se schimbă o singură dată. Revocarea se verifică inclusiv la export. |
 | `avyron.ro`, `www`, `app`, `api`, hosturi demonstrative | Vechiul audit și comenzile rămân pe traseele native. Prima revendicare se face pe originea care păstrează dovada în sessionStorage. Un raport revendicat se citește prin API-ul de cont existent. Cookie-ul de reîmprospătare rămâne pe hostul API. Sunt permise din Webmetry exclusiv refresh și logout prin POST la api.avyron.ro, după activare. |
 | `/intern/servicii?service=audit` | Panoul Webmetry în ComplianceSettings, cu autentificare, rol platformă și politica MFA nativă. Prezentare, Pipeline, Reguli, Pachete și abonamente, Furnizori, Costuri și limite, Rapoarte și suport, Conținut și distribuție, Istoric. Prețul istoric și întrerupătorul de urgență rămân în panoul vechi. |
 | Comutatoare D1 | Motor, scanări anonime, comenzi simulate, activări Pro, eșantion extins, distribuire privată, măsurători externe și monitorizare. Toate pornesc oprite. Plafonul pe cont, eșantionul și paralelismul au maxime de 4, 25 și 3. Editare cu motiv și revizie. Conflictul dă 409. Restaurarea creează revizie. |
 | Cont și administrare | Istoric de cont, proiecte permise de ACL, acces în Comenzi, retestare, comparație și monitorizare săptămânală pentru proprietăți confirmate. Ultimele 100 de execuții și 200 de poziții de jurnal sunt o fereastră operațională. Pauză, reluare, anulare, retry și revocare limitate de stare. |
 | Worker API | `/api/public/compliance/v2`, `/api/compliance/account/v2`, `/api/admin/compliance/webmetry`. Contracte în `cloudflare/workers/api/src/webmetry`. Motorul lucrează cu etape D1, rezervare exclusivă cu expirare și reluare în cronul existent. Nu creează coadă sau cron separat. |
 | `0138_webmetry.sql` | Tabele noi pentru configurații, execuții, jurnal, legături comerciale, perioade, consum, delegări și proprietăți. Fără conversie pe bază de sumă și fără rescrierea rapoartelor anterioare. Dovada anonimă expiră la 24 h. Curățare periodică a rapoartelor anonime expirate. |
+| `0140_webmetry_delivery.sql` | Registru de livrare, expirare și invalidare la rambursarea raportului. Stochează doar amprentele linkului și sesiunii. Adresa rămâne în profilul nativ. |
 | `0139_webmetry_operations.sql` | Rezervări per operațiune, rezultate private cu expirare, conexiuni revocabile prin referință opacă și incidente comerciale. Fără secret OAuth în D1. |
 
 [Contractele de operare și revenire](OPERATIONS.md) descriu arhiva, accesul la date, autorizarea, cotele și operațiunile care rămân blocate.
@@ -50,7 +61,7 @@ Pilotul este de 4 rapoarte pe lună calendaristică UTC per cont, împărțite �
 
 Acest PR nu aplică niciun pas de mai jos. Începe cu o bază izolată și utilizatori sintetici. Orice publicare, inclusiv Worker, domeniu, DNS, widget, conexiune, cheie, migrare remote, serviciu plătit sau emitere, se aprobă distinct. Folosește fluxul GitHub și release-ul documentat al Workerului `avyrontech` din rădăcină.
 
-1. Salvează și verifică o copie recuperabilă. Confirmă că 0138 și 0139 sunt încă libere înainte de integrare și rulează numai migrările aditive pe baza aprobată. Verifică integritatea, FK și că prima politică este oprită. Pentru revenire păstrează tabelele.
+1. Salvează și verifică o copie recuperabilă. Confirmă că 0138, 0139 și 0140 sunt încă libere înainte de integrare și rulează numai migrările aditive pe baza aprobată. Verifică integritatea, FK și că prima politică este oprită. Pentru revenire păstrează tabelele.
 2. Verifică `git apply --check docs/webmetry/activation.patch`. [Patchul separat](activation.patch) propune un singur custom domain în configurația principală, cu toate comutatoarele false și run_worker_first păstrat. Nu îl aplica automat. După aprobare verifică TLS, hostul exact, ASSETS și lipsa fallback-ului pe rute străine. La revenire păstrează interfața actuală AVYRON.
 3. Nu adăuga subdomeniul la lista globală de origini. Verifică excepția restrânsă de refresh/logout. Include hostname-ul exact în widgetul aprobat și în TURNSTILE_ALLOWED_HOSTNAMES. Verifică VITE_TURNSTILE_SITE_KEY, TURNSTILE_SECRET, compliance-scan și contact-demo. Dezactivarea motorului oprește admiterea.
 4. Numai într-un mediu aprobat și izolat, verifică WEBMETRY_UI, autentificare, doi utilizatori, roluri, MFA, preflight, expirare, revenirea din login, revendicarea veche și exporturile. Verifică serviciul extern din spatele adaptorului cu rezoluție verificată, IP fixat la conectare, TLS pentru numele original, fără proxy liber sau cookie-uri, validare la fiecare redirect și limitare de volum. Verifică-l împotriva testelor probe.ts înainte de conectare. Fără binding și versiune compatibilă, isolatedTransport oprește admiterea.

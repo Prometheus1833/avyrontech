@@ -4,8 +4,8 @@ export const heading = {
   en: "What should you fix on your website first?",
 };
 export const intro = {
-  ro: "Introdu o pagină. Vezi ce îi poate încurca pe vizitatori și cum poți verifica soluția.",
-  en: "Enter a page to see what might get in your visitors’ way and how to check your fix.",
+  ro: "Audit SEO, performanță și accesibilitate. Descoperă ce îi încurcă pe vizitatori și primește recomandări concrete pentru fiecare pagină.",
+  en: "Check SEO, performance and accessibility. Find out what gets in your visitors’ way and get practical fixes for each page.",
 };
 export const examples: Record<Module, Record<Lang, string>> = {
   speed: {

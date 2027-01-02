@@ -53,7 +53,11 @@ createServer(async (req, res) => {
     if (url.origin !== "https://webmetry.avyron.ro") throw Error("origin");
     let response;
     if (
-      productOperation(url.pathname, req.method) &&
+      (productOperation(url.pathname, req.method) ||
+        (req.method === "POST" &&
+          /^\/api\/(?:public\/compliance|compliance\/account)\/v2\/letter$/.test(
+            url.pathname,
+          ))) &&
       url.pathname !== "/api/contact/demo"
     ) {
       let body = "";

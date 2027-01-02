@@ -44,12 +44,12 @@ test.describe("Webmetry • isolated", () => {
           await page.evaluate(() => document.documentElement.scrollWidth),
         ).toBeLessThanOrEqual(width);
       }
-      const trigger = page.getByRole("button", { name: "PageSpeed Insights" });
+      await expect(page.locator(".chips button")).toHaveCount(7);
+      await expect(page.getByText("PageSpeed Insights")).toHaveCount(0);
+      const trigger = page.getByRole("button", { name: "Core Web Vitals" });
       await trigger.focus();
       await page.keyboard.press("Enter");
-      await expect(page.getByRole("dialog")).toContainText(
-        lang === "ro" ? "4,1" : "4.1",
-      );
+      await expect(page.getByRole("dialog")).toContainText("200 ms");
       await page.keyboard.press("Escape");
       await expect(trigger).toBeFocused();
       expect(await page.locator("dialog").count()).toBe(0);
@@ -73,6 +73,80 @@ test.describe("Webmetry • isolated", () => {
       expect(failures).toEqual([]);
     }
     expect(scans).toHaveLength(0);
+  });
+  test("Delivery • guest confirmation, portable PDF and email in a separate browser", async ({
+    page,
+    browser,
+  }) => {
+    await page.goto(url + "/en");
+    await page.fill("#url", "shop.example.org/product");
+    await page.locator(".entry button").click();
+    await expect(
+      page.getByRole("button", { name: "Summary PDF" }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "PDF · A4" })).toHaveCount(0);
+    await page.locator(".guest summary").click();
+    await page.locator(".guest input[name=name]").fill("Alex Test");
+    await page.locator(".guest input[name=email]").fill("alex@example.test");
+    await page.getByText("Simulate guest payment").click();
+    await page.getByText("Preview simulated email").click();
+    const path = await page.locator(".mailPreview a").getAttribute("href");
+    expect(path).toContain("#access=");
+    const recipient = await browser.newPage();
+    try {
+      await recipient.goto(url + path);
+      const button = recipient.getByRole("button", { name: "PDF · A4" });
+      await expect(button).toBeVisible();
+      expect(recipient.url()).not.toContain("#access");
+      await recipient.reload();
+      const file = recipient.waitForEvent("download");
+      await button.click();
+      const bytes = readFileSync((await (await file).path())!);
+      expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
+      expect(bytes.length).toBeGreaterThan(5000);
+      expect(await recipient.locator("body").innerText()).not.toContain(
+        "Retest and compare",
+      );
+    } finally {
+      await recipient.close();
+    }
+  });
+  test("Guides • localized markup, mobile account menu and keyboard dismissal", async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto(url);
+    const account = page.getByRole("button", { name: "Cont", exact: true });
+    await account.press("ArrowDown");
+    await expect(page.locator("#profile-links")).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(360);
+    await page.keyboard.press("Escape");
+    await expect(account).toBeFocused();
+    for (const lang of ["ro", "en"]) {
+      await page.goto(url + (lang === "ro" ? "/" : "/en"));
+      const links = await page
+        .locator("#guides a")
+        .evaluateAll((els) => els.map((el) => el.getAttribute("href")!));
+      expect(links).toHaveLength(7);
+      for (const path of links) {
+        const res = await request.get(url + path);
+        const html = await res.text();
+        expect(res.headers()["x-robots-tag"]).toContain("noindex");
+        expect(html).toContain(
+          'rel="canonical" href="https://webmetry.avyron.ro' + path + '"',
+        );
+        expect(html).toContain('"@type":"Article"');
+        expect(html.match(/<h1>/g)).toHaveLength(1);
+        expect(html.match(/hreflang=/g)).toHaveLength(3);
+      }
+      await page.goto(url + links[0]);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(360);
+    }
   });
   test("02 • unavailable, rejected and expired challenge preserves the URL", async ({
     page,
@@ -144,6 +218,7 @@ test.describe("Webmetry • isolated", () => {
       page.getByText("Comparison with previous report"),
     ).toBeVisible();
     await page.getByText("Account", { exact: true }).click();
+    await page.getByRole("button", { name: "My reports" }).click();
     await expect(page.getByRole("dialog")).toContainText(id!.slice(0, 8));
   });
   test("18/19 • claim on original origin, read from product as the owner only", async ({

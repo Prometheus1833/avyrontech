@@ -27,7 +27,6 @@ import {
   plans,
   price,
   compare,
-  type Module,
   type Account,
   type Status,
   type Offer,
@@ -39,40 +38,28 @@ import {
 import { rules, rank } from "@/shared/webmetryRules";
 import { publicCall, own, read, save, secret, loopback } from "./transport";
 import { heading, intro, demo, examples, statusText } from "./content";
-import { Report, Explain, Drawer } from "./Report";
+import { Logo } from "./Brand";
+import { ProfileMenu, Delivery, Footer, Questions } from "./Navigation";
+import { Lesson, Library } from "./Guides";
+import { topics, type Topic } from "@/shared/webmetryGuides";
+import { Report, Drawer } from "./Report";
 import { download } from "./export";
 import { record } from "./events";
 import { Relief } from "./Relief";
 
 const planList = Object.keys(plans) as Plan[];
-const moduleList = Object.keys(modules) as Module[];
+
 const path = (lang: Lang, suffix: string) =>
   suffix ? (lang === "en" ? "/en" : "") + suffix : wm.paths[lang];
 const current = () =>
   location.pathname.replace(/^\/en(?=\/|$)/, "").replace(/^\/$/, "");
-function Logo() {
-  return (
-    <span className="logo">
-      <svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true">
-        <path
-          d="M2 5l9 23L24 4M16 4l10 24L38 4"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="4"
-          strokeLinejoin="round"
-        />
-      </svg>
-      Webmetry <small>by AVYRON</small>
-    </span>
-  );
-}
 export function Product({ initial }: { initial: Lang }) {
   const [lang, setLang] = useState(initial),
     ro = lang === "ro",
     t = (a: string, b: string) => (ro ? a : b);
-  const [panel, setPanel] = useState<
-    Module | "demo" | "history" | "buy" | null
-  >(null);
+  const [panel, setPanel] = useState<Topic | "demo" | "history" | "buy" | null>(
+    null,
+  );
   const [urls, setUrls] = useState([""]),
     [goal, choose] = useState<Goal>("auto"),
     [desktop, desk] = useState(false),
@@ -111,7 +98,7 @@ export function Product({ initial }: { initial: Lang }) {
     pending = useRef("");
   const doc = status?.report,
     local = offer?.local,
-    pro = acct?.pro;
+    pro = status?.guest ? null : acct?.pro;
   const date = (n: number) => new Date(n).toLocaleDateString(lang);
   const errors: Record<string, string> = {
     invalid: t(
@@ -198,6 +185,7 @@ export function Product({ initial }: { initial: Lang }) {
   }
   const clear = useCallback(() => {
     epoch.current++;
+    mail(undefined);
     original(undefined);
     result(undefined);
     before(undefined);
@@ -244,14 +232,18 @@ export function Product({ initial }: { initial: Lang }) {
   const load = useCallback(async (id: string, signed: boolean) => {
     const version = ++epoch.current;
     const receipt = read(id);
-    if (signed && receipt) {
+    if (!signed && !receipt) throw Error("expired");
+    const anonymous = receipt
+      ? await publicCall<Status>("progress", { id, receipt: receipt.value })
+      : undefined;
+    if (signed && receipt && !anonymous?.guest) {
       await own("claim", { id, receipt: receipt.value });
       save(id);
     }
-    if (!signed && !receipt) throw Error("expired");
-    const s = signed
-      ? await own<Status>("read", { id })
-      : await publicCall<Status>("progress", { id, receipt: receipt?.value });
+    const s =
+      anonymous && (!signed || anonymous.guest)
+        ? anonymous
+        : await own<Status>("read", { id });
     if (version !== epoch.current) return;
     show(s);
     name(s.brand || "");
@@ -261,6 +253,7 @@ export function Product({ initial }: { initial: Lang }) {
     }
   }, []);
   function go(id: string) {
+    mail(undefined);
     setPanel(null);
     target("");
     link(undefined);
@@ -324,8 +317,18 @@ export function Product({ initial }: { initial: Lang }) {
       };
     }
     if (route.startsWith("/report/")) sid.current = id;
+    const token = route.startsWith("/report/")
+      ? new URLSearchParams(location.hash.slice(1)).get("access")
+      : null;
+    if (token) history.replaceState(null, "", location.pathname);
+    const exchange = token
+      ? publicCall<{ session: string }>("redeem", { id, access: token }).then(
+          (r) => save(id, r.session),
+        )
+      : undefined;
     async function sync() {
       try {
+        await exchange;
         const cfg = await publicCall<Offer>("offer");
         if (!active || document.hidden) return;
         configure(cfg);
@@ -422,6 +425,10 @@ export function Product({ initial }: { initial: Lang }) {
   }, [status?.state, status?.id, shared, load]);
   function language() {
     const next = ro ? "en" : "ro";
+    if (!current() && !urls.some(Boolean) && !panel) {
+      location.assign(wm.paths[next] + location.hash);
+      return;
+    }
     setLang(next);
     setToken("");
     reset((x) => x + 1);
@@ -499,22 +506,86 @@ export function Product({ initial }: { initial: Lang }) {
   ) : (
     <a href={wm.account + "/auth"} target="_blank" rel="noreferrer">
       <UserRound />
-      {t("Cont", "Account")}
+      {t("Autentificare sau cont nou", "Sign in or create account")}
     </a>
   );
   async function exportFile(format: "pdf" | "csv") {
+    const id = sid.current,
+      version = epoch.current;
     const fresh = shared
       ? await readShared(shared)
-      : (await own<Status>("export", { id: sid.current })).report;
-    if (!fresh?.full) throw Error("expired");
-    if (format === "csv") download({ doc: fresh, lang, t });
-    else {
-      document
-        .querySelectorAll<HTMLDetailsElement>(".report details")
-        .forEach((d) => (d.open = true));
-      window.print();
+      : !acct || status?.guest
+        ? (
+            await publicCall<Status>("progress", {
+              id,
+              receipt: read(id)?.value,
+            })
+          ).report
+        : (await own<Status>(doc?.full ? "export" : "read", { id })).report;
+    if (
+      !fresh ||
+      fresh.full !== doc?.full ||
+      version !== epoch.current ||
+      document.hidden
+    )
+      throw Error("expired");
+    if (format === "csv") {
+      if (!fresh.full) throw Error("expired");
+      download({ doc: fresh, lang, t });
+    } else {
+      const { exportPdf } = await import("./Pdf");
+      if (version !== epoch.current || document.hidden) throw Error("expired");
+      await exportPdf(
+        fresh,
+        lang,
+        t,
+        shared || client
+          ? brand || t("Raport pentru client", "Client report")
+          : undefined,
+      );
     }
   }
+  const [letter, mail] = useState<{
+    subject: string;
+    text: string;
+    path: string;
+  }>();
+  const simulated = local && status?.simulatedMail && !client && (
+    <div className="controls">
+      <button
+        disabled={busy}
+        onClick={() =>
+          act(async () => {
+            if (letter) {
+              mail(undefined);
+              return;
+            }
+            const id = sid.current,
+              version = epoch.current;
+            const value = await publicCall<NonNullable<typeof letter>>(
+              "letter",
+              status.guest ? { id, receipt: read(id)?.value } : { id },
+              !status.guest,
+            );
+            if (version === epoch.current && !document.hidden) mail(value);
+          })
+        }
+      >
+        {letter
+          ? t("Închide emailul", "Close email")
+          : t("Vezi emailul simulat", "Preview simulated email")}
+      </button>
+      {letter && (
+        <article className="mailPreview">
+          <h3>{letter.subject}</h3>
+          <p>{letter.text.split("\n\n").slice(1, -1).join(" ")}</p>
+          <a href={letter.path} rel="noreferrer">
+            {t("Deschide raportul", "Open report")}
+          </a>
+        </article>
+      )}
+    </div>
+  );
   const exports = (
     <div className="row controls">
       {["pdf", "csv"].map((k) => (
@@ -581,6 +652,13 @@ export function Product({ initial }: { initial: Lang }) {
     "Simulare locală · date sintetice · fără plăți",
     "Local simulation · synthetic data · no charges",
   );
+  async function logout() {
+    clear();
+    sid.current = "";
+    save("signed");
+    history.replaceState(null, "", wm.paths[lang]);
+    if (!local) await cfAuth.logout();
+  }
   const historyPanel = acct && (
     <>
       <h2>{t("Rapoartele mele", "My reports")}</h2>
@@ -674,17 +752,7 @@ export function Product({ initial }: { initial: Lang }) {
             </button>
           </p>
         ))}
-      <button
-        onClick={() =>
-          act(async () => {
-            clear();
-            sid.current = "";
-            save("signed");
-            history.replaceState(null, "", wm.paths[lang]);
-            if (!local) await cfAuth.logout();
-          })
-        }
-      >
+      <button onClick={() => act(logout)}>
         {t("Ieși din cont", "Sign out")}
       </button>
     </>
@@ -692,6 +760,7 @@ export function Product({ initial }: { initial: Lang }) {
   const reportActions = doc?.full && (
     <>
       {exports}
+      {simulated}
       <div className="row controls">
         <button
           onClick={() =>
@@ -837,7 +906,7 @@ export function Product({ initial }: { initial: Lang }) {
           )}
         </div>
       )}
-      {!offer?.archive && !client && (
+      {!offer?.archive && !client && !status.guest && (
         <details className="controls">
           <summary>{t("Retestează și compară", "Retest and compare")}</summary>
           <p>
@@ -1024,20 +1093,89 @@ export function Product({ initial }: { initial: Lang }) {
             )}
           </p>
           {!acct ? (
-            <div className="row">
-              {login}
-              {!local && (
-                <button onClick={() => act(access)}>
-                  {t("Am revenit după autentificare", "I’ve signed in")}
-                </button>
-              )}
-            </div>
+            <>
+              <div className="row">
+                {login}
+                {!local && (
+                  <button onClick={() => act(access)}>
+                    {t("Am revenit după autentificare", "I’ve signed in")}
+                  </button>
+                )}
+              </div>
+              {local &&
+                offer.sales &&
+                !offer.unavailablePlans?.includes("report") && (
+                  <details className="guest">
+                    <summary>
+                      {t(
+                        "Continuă fără cont · 25 lei",
+                        "Continue without an account · RON 25",
+                      )}
+                    </summary>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const values = new FormData(e.currentTarget);
+                        void act(async () => {
+                          const id = status.id,
+                            version = epoch.current;
+                          const value = await publicCall<Status>("guest", {
+                            id,
+                            receipt: read(id)?.value,
+                            lang,
+                            revision: offer.revision,
+                            name: values.get("name"),
+                            email: values.get("email"),
+                          });
+                          if (version === epoch.current && !document.hidden)
+                            show(value);
+                        });
+                      }}
+                    >
+                      <p>
+                        {t(
+                          "Folosește date de test. Plata și emailul sunt simulate. După confirmare poți descărca PDF-ul. Linkul privat din email este valabil 24 de ore, pentru o singură utilizare.",
+                          "Use test details. Payment and email are simulated. Download the PDF after confirmation. The private email link works once within 24 hours.",
+                        )}
+                      </p>
+                      <label>
+                        {t("Nume", "Name")}
+                        <input
+                          name="name"
+                          autoComplete="off"
+                          placeholder="Alex Test"
+                          minLength={2}
+                          maxLength={160}
+                          required
+                        />
+                      </label>
+                      <label>
+                        Email
+                        <input
+                          name="email"
+                          type="email"
+                          autoComplete="off"
+                          placeholder="alex@example.test"
+                          maxLength={254}
+                          required
+                        />
+                      </label>
+                      <button disabled={busy}>
+                        {t(
+                          "Simulează plata fără cont",
+                          "Simulate guest payment",
+                        )}
+                      </button>
+                    </form>
+                  </details>
+                )}
+            </>
           ) : pro && !offer?.archive ? (
             <button
               disabled={busy}
               onClick={() =>
                 act(async () => {
-                  show(await own("unlock", { id: status.id }));
+                  show(await own("unlock", { id: status.id, lang }));
                   await session();
                 })
               }
@@ -1082,18 +1220,22 @@ export function Product({ initial }: { initial: Lang }) {
                 {t("Exemplu de raport", "Sample report")}
               </button>
               <a href="#agency">{t("Pentru agenții", "For agencies")}</a>
+              <a href="#guides">{t("Ghiduri", "Guides")}</a>
               <a href="#pricing">{t("Tarife", "Pricing")}</a>
             </nav>
             <div className="row">
               {languageButton}
-              {acct ? (
-                <button onClick={() => setPanel("history")}>
-                  <UserRound />
-                  {t("Cont", "Account")}
-                </button>
-              ) : (
-                login
-              )}
+              <ProfileMenu
+                t={t}
+                acct={acct}
+                local={local}
+                login={login}
+                history={(projects) => {
+                  select(projects ? acct?.projects[0]?.id || "" : "");
+                  setPanel("history");
+                }}
+                logout={() => void act(logout)}
+              />
             </div>
           </header>
           <main>
@@ -1313,26 +1455,18 @@ export function Product({ initial }: { initial: Lang }) {
                   {!status && !panel && message}
                 </form>
                 <div className="row chips">
-                  {moduleList
-                    .filter(
-                      (k) =>
-                        k !== "shop" ||
-                        !doc ||
-                        goal === "sales" ||
-                        doc.pages.some((p) => p.kind === "sales"),
-                    )
-                    .map((k) => (
-                      <button
-                        key={k}
-                        onClick={() => {
-                          record("explainer_opened");
-                          setPanel(k);
-                        }}
-                      >
-                        {modules[k][ro ? 0 : 1]}
-                        <ArrowUpRight />
-                      </button>
-                    ))}
+                  {topics.map((k) => (
+                    <button
+                      key={k}
+                      onClick={() => {
+                        record("explainer_opened");
+                        setPanel(k);
+                      }}
+                    >
+                      {modules[k][ro ? 0 : 1]}
+                      <ArrowUpRight />
+                    </button>
+                  ))}
                 </div>
                 <button
                   className="mobileSample"
@@ -1397,6 +1531,17 @@ export function Product({ initial }: { initial: Lang }) {
                 )}
               </p>
             )}
+            {doc &&
+              !doc.full &&
+              ["ready", "partial"].includes(status.state) && (
+                <button
+                  className="controls"
+                  disabled={busy}
+                  onClick={() => act(() => exportFile("pdf"))}
+                >
+                  {t("Rezumat PDF", "Summary PDF")}
+                </button>
+              )}
             {purchase}
             {reportActions}
             {!client && !local && doc && rank(doc.checks).length > 0 && (
@@ -1418,8 +1563,15 @@ export function Product({ initial }: { initial: Lang }) {
         )}
         {!client && (
           <>
+            <Delivery t={t} />
             <section className="below" id="pricing">
-              <h2>{t("Alege cât de departe mergi", "Choose how far to go")}</h2>
+              <small>{t("Tarife și acces", "Pricing and access")}</small>
+              <h2>
+                {t(
+                  "De la rezumat gratuit la Webmetry Pro",
+                  "From a free summary to Webmetry Pro",
+                )}
+              </h2>
               <div className="plans">
                 <article>
                   <small>01</small>
@@ -1431,6 +1583,10 @@ export function Product({ initial }: { initial: Lang }) {
                       "Up to three priorities and a first step.",
                     )}
                   </p>
+                  <a href="#audit-scan">
+                    {t("Verifică o pagină", "Check a page")}
+                    <ArrowRight />
+                  </a>
                 </article>
                 {planList.map((k, i) => (
                   <article key={k}>
@@ -1453,6 +1609,12 @@ export function Product({ initial }: { initial: Lang }) {
                               "Pro without expiration or renewal.",
                             )}
                     </p>
+                    <a href={k === "report" ? "#delivery" : "#agency"}>
+                      {k === "report"
+                        ? t("Cum îl primesc", "Delivery options")
+                        : t("Funcții Pro", "Pro features")}
+                      <ArrowRight />
+                    </a>
                   </article>
                 ))}
               </div>
@@ -1464,6 +1626,7 @@ export function Product({ initial }: { initial: Lang }) {
               </p>
             </section>
             <section id="agency">
+              <small>Webmetry Pro</small>
               <h2>{t("Pentru agenții", "For agencies")}</h2>
               <p>
                 {t(
@@ -1478,26 +1641,36 @@ export function Product({ initial }: { initial: Lang }) {
                   "new reports per account month. Retests are metered separately. Limits and retention are under review.",
                 )}
               </p>
+              <div className="agencyMap">
+                {[
+                  t("Proiecte separate", "Separate projects"),
+                  t("Comparații între versiuni", "Version comparisons"),
+                  t(
+                    "Raport cu identitatea clientului",
+                    "Client-branded report",
+                  ),
+                  t("Monitorizare săptămânală", "Weekly monitoring"),
+                ].map((x, i) => (
+                  <div key={x}>
+                    <small>0{i + 1}</small>
+                    {x}
+                  </div>
+                ))}
+              </div>
               <details>
                 <summary>{t("Exemplu de traseu", "Sample journey")}</summary>
-                <p>{examples.journey[lang]}</p>
+                <p>{offer?.copy.example?.[lang] || examples.journey[lang]}</p>
                 <button onClick={() => setPanel("demo")}>
                   {t("Vezi raportul", "View report")}
                 </button>
               </details>
             </section>
-            <footer className="row">
-              <a href={wm.account}>AVYRON ↗</a>
-              <a href={wm.account + t("/gdpr", "/en/privacy")}>
-                {t("Confidențialitate", "Privacy")}
-              </a>
-              <a href={wm.account + t("/termeni", "/en/terms")}>
-                {t("Termeni", "Terms")}
-              </a>
-            </footer>
+            <Library lang={lang} />
+            <Questions t={t} />
           </>
         )}
       </div>
+      {!client && <Footer lang={lang} t={t} example={() => setPanel("demo")} />}
       {panel && (
         <Drawer
           t={t}
@@ -1515,7 +1688,7 @@ export function Product({ initial }: { initial: Lang }) {
           {message}
           {panel === "demo" ? (
             <>
-              <p>{examples.journey[lang]}</p>
+              <p>{offer?.copy.example?.[lang] || examples.journey[lang]}</p>
               <Report doc={demo} lang={lang} t={t} />
             </>
           ) : panel === "history" ? (
@@ -1564,13 +1737,7 @@ export function Product({ initial }: { initial: Lang }) {
               </button>
             </>
           ) : (
-            <Explain
-              module={panel}
-              t={t}
-              lang={lang}
-              doc={doc}
-              copy={offer?.copy.example?.[lang]}
-            />
+            <Lesson topic={panel} lang={lang} />
           )}
         </Drawer>
       )}

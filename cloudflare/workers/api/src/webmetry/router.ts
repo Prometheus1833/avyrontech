@@ -31,6 +31,8 @@ import {
   useCredit,
   unlocked,
 } from "./commerce";
+import { guestId, notifyReport, type Mailbox } from "./delivery";
+import { checkoutContact, prepareGuest } from "../checkoutGuest";
 import { admin } from "./settings";
 
 export const pub = "/api/public/compliance/v2",
@@ -125,6 +127,15 @@ async function view(db: D1Database, r: Run, owner?: string): Promise<Status> {
     };
   if (owner)
     Object.assign(s, {
+      guest: owner.startsWith("guest-"),
+      simulatedMail:
+        !!s.report?.full &&
+        !!(await db
+          .prepare(
+            "SELECT 1 FROM webmetry_deliveries WHERE run=? AND owner=? AND state='simulated' AND expires>?",
+          )
+          .bind(r.id, owner, Date.now())
+          .first()),
       payment: await db
         .prepare(
           `SELECT w.sku,w.order_id AS id,CASE WHEN cr.refunded_at IS NOT NULL THEN 'refunded' WHEN o.status='paid' AND cr.order_id IS NOT NULL AND (w.sku!='webmetry-annual-v1' OR EXISTS(SELECT 1 FROM webmetry_periods p WHERE p.order_id=w.order_id)) THEN 'confirmed' WHEN EXISTS(SELECT 1 FROM billing_checkout_sessions b WHERE b.order_id=o.id AND b.status IN ('expired','failed')) AND NOT EXISTS(SELECT 1 FROM billing_checkout_sessions b WHERE b.order_id=o.id AND b.status IN ('created','pending','paid')) THEN 'expired' ELSE 'pending' END AS state FROM webmetry_orders w JOIN commerce_orders o ON o.id=w.order_id LEFT JOIN checkout_receipts cr ON cr.order_id=w.order_id WHERE w.owner=? AND w.run=? ORDER BY w.created DESC,w.rowid DESC LIMIT 1`,
@@ -142,6 +153,7 @@ async function view(db: D1Database, r: Run, owner?: string): Promise<Status> {
 }
 // Only the loopback test harness injects providers. No test header, parameter or worker binding selects it.
 export type LocalAdapters = {
+  mailbox: Mailbox;
   probe: Probe;
   challenge: (token: string) => Promise<boolean>;
   wake: () => void;
@@ -298,24 +310,133 @@ export function router(
   };
   app.post(pub + "/scan", (c) => start(c, null));
   app.post(account + "/scan", (c) => start(c, c.get("userId")));
+  async function anonymousRun(c: Ctx, id: string, submitted?: string) {
+    const credential = recover(c, id, submitted, false, !!local);
+    if (!credential) return;
+    const hash = await sha256(credential);
+    return c.env.DB.prepare(
+      `SELECT * FROM webmetry_runs r WHERE r.id=? AND (
+      (r.receipt_hash=? AND r.created>? AND (r.owner IS NULL OR r.owner=?))
+      OR EXISTS(SELECT 1 FROM webmetry_deliveries d WHERE d.run=r.id AND d.owner=r.owner AND d.session_hash=? AND d.expires>? AND d.state IN ('accepted','simulated'))
+    )`,
+    )
+      .bind(
+        id,
+        hash,
+        Date.now() - day,
+        await guestId(id, credential),
+        hash,
+        Date.now(),
+      )
+      .first<Run>();
+  }
+  app.post(pub + "/redeem", async (c) => {
+    const parsed = key
+      .extend({ access: receipt })
+      .strict()
+      .safeParse(await body(c));
+    if (!parsed.success) return c.json(fail("invalid"), 400);
+    const { id, access } = parsed.data,
+      db = c.env.DB;
+    const hash = await sha256(access);
+    const row = await db
+      .prepare(
+        "SELECT owner FROM webmetry_deliveries WHERE run=? AND access_hash=? AND expires>? AND state IN ('accepted','simulated')",
+      )
+      .bind(id, hash, Date.now())
+      .first<{ owner: string }>();
+    if (
+      !row?.owner.startsWith("guest-") ||
+      !(await unlocked(db, row.owner, id))
+    )
+      return c.json(fail("expired"), 404);
+    const session = randomHex();
+    const changed = await db
+      .prepare(
+        "UPDATE webmetry_deliveries SET session_hash=?,access_hash=NULL WHERE run=? AND access_hash=? AND expires>? RETURNING run",
+      )
+      .bind(await sha256(session), id, hash, Date.now())
+      .first();
+    if (!changed) return c.json(fail("expired"), 404);
+    remember(c, id, session, false, !!local);
+    return c.json({ session });
+  });
+  app.post(pub + "/guest", async (c) => {
+    const parsed = proof
+      .extend({
+        name: checkoutContact.shape.name,
+        email: checkoutContact.shape.email,
+        lang: z.enum(["ro", "en"]),
+        revision: z.number().int(),
+      })
+      .strict()
+      .safeParse(await body(c));
+    if (!parsed.success) return c.json(fail("invalid"), 400);
+    const { id, receipt: submitted, revision, lang, name, email } = parsed.data,
+      db = c.env.DB,
+      cfg = await policy(db);
+    if (
+      !local ||
+      !cfg.sales ||
+      cfg.unavailablePlans?.includes("report") ||
+      cfg.revision !== revision ||
+      !(await db
+        .prepare("SELECT 1 FROM compliance_settings WHERE id=1 AND price=19900")
+        .first())
+    )
+      return c.json(fail("offer"), 409);
+    const credential = recover(c, id, submitted, false, true);
+    if (!credential) return c.json(fail("expired"), 404);
+    const owner = await guestId(id, credential),
+      hash = await sha256(credential);
+    const row = await anonymousRun(c, id, credential);
+    if (!row || (row.owner && row.owner !== owner) || row.project)
+      return c.json(fail("expired"), 404);
+    const doc = (JSON.parse(row.data) as Snapshot).report;
+    if (!doc?.eligible || !["ready", "partial"].includes(row.state))
+      return c.json(fail("locked"), 403);
+    c.set("userId", owner);
+    if (!(await prepareGuest(c, { name, email })))
+      return c.json(fail("conflict"), 409);
+    const claimed = await db
+      .prepare(
+        "UPDATE webmetry_runs SET owner=? WHERE id=? AND receipt_hash=? AND created>? AND (owner IS NULL OR owner=?) RETURNING *",
+      )
+      .bind(owner, id, hash, Date.now() - day, owner)
+      .first<Run>();
+    if (!claimed) return c.json(fail("expired"), 404);
+    if (!(await unlocked(db, owner, id))) {
+      const created = await order(db, owner, id, doc, {
+        plan: "report",
+        revision,
+        lang,
+        consent: false,
+      });
+      if (!created) return c.json(fail("conflict"), 409);
+      await local.settle(created.order_id);
+    }
+    await notifyReport(db, id, owner, lang, local.mailbox);
+    return c.json(await view(db, claimed, owner));
+  });
+  app.post(pub + "/letter", async (c) => {
+    const parsed = proof.safeParse(await body(c));
+    if (!parsed.success || !local) return c.json(fail("invalid"), 400);
+    const row = await anonymousRun(c, parsed.data.id, parsed.data.receipt);
+    const letter = row?.owner && local.mailbox.get(row.id);
+    if (
+      !letter ||
+      !row?.owner ||
+      !(await unlocked(c.env.DB, row.owner, row.id))
+    )
+      return c.json(fail("expired"), 404);
+    return c.json(letter);
+  });
   app.post(pub + "/progress", async (c) => {
     const parsed = proof.safeParse(await body(c));
     if (!parsed.success) return c.json(fail("invalid"), 400);
-    const credential = recover(
-      c,
-      parsed.data.id,
-      parsed.data.receipt,
-      false,
-      !!local,
-    );
-    if (!credential) return c.json(fail("expired"), 404);
-    const row = await c.env.DB.prepare(
-      "SELECT * FROM webmetry_runs WHERE id=? AND receipt_hash=? AND owner IS NULL AND created>?",
-    )
-      .bind(parsed.data.id, await sha256(credential), Date.now() - day)
-      .first<Run>();
+    const row = await anonymousRun(c, parsed.data.id, parsed.data.receipt);
     return row
-      ? c.json(await view(c.env.DB, row))
+      ? c.json(await view(c.env.DB, row, row.owner || undefined))
       : c.json(fail("expired"), 404);
   });
   app.post(account + "/claim", async (c) => {
@@ -485,14 +606,28 @@ export function router(
       const created = await order(db, owner, id, doc, parsed.data);
       if (!created) return c.json(fail("conflict"), 409);
       await local.settle(created.order_id);
+      if (parsed.data.plan === "report")
+        await notifyReport(db, id, owner, parsed.data.lang, local.mailbox);
       return c.json({ orderId: created.order_id });
     }
     if (action === "unlock" && cfg.pro) {
       if (!(await useCredit(db, owner, id, cfg.monthly, cfg.revision)))
         return limited(c);
+      if (local)
+        await notifyReport(
+          db,
+          id,
+          owner,
+          z.object({ lang: z.literal("en") }).safeParse(input).success
+            ? "en"
+            : "ro",
+          local.mailbox,
+        );
       return c.json(await view(db, r, owner));
     }
     if (!(await unlocked(db, owner, id))) return c.json(fail("locked"), 403);
+    if (action === "letter" && local && local.mailbox.has(id))
+      return c.json(local.mailbox.get(id)!);
     if (action === "export") return c.json(await view(db, r, owner));
     const rule = z.object({ rule: z.string().max(40) }).safeParse(input);
     if (

@@ -39,7 +39,7 @@ export function price(p: Plan, l: Lang) {
     : "RON " + n + (p === "annual" ? "/year" : p === "lifetime" ? " once" : "");
 }
 export const modules = {
-  speed: ["PageSpeed Insights", "PageSpeed Insights"],
+  speed: ["Performanță în laborator", "Lab performance"],
   field: ["Core Web Vitals", "Core Web Vitals"],
   seo: ["SEO și indexare", "SEO & indexing"],
   ai: ["Bing și AI", "Bing & AI"],
@@ -165,6 +165,8 @@ export type DocumentView = {
   overrides?: Policy["rules"];
 };
 export type Status = {
+  guest?: boolean;
+  simulatedMail?: boolean;
   id: string;
   state: string;
   stage: number;

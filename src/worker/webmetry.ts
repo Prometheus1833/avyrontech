@@ -1,3 +1,4 @@
+import { topics, guidePath, routeTopic } from "../shared/webmetryGuides";
 import { wm, origin } from "../shared/webmetry";
 export const privateHeaders = {
   "Cache-Control": "private, no-store",
@@ -21,7 +22,7 @@ export function productOperation(path: string, method: string) {
     );
   if (method !== "POST") return false;
   return (
-    /^\/api\/public\/compliance\/v2\/(scan|progress|exchange|shared)$/.test(
+    /^\/api\/public\/compliance\/v2\/(scan|progress|redeem|guest|exchange|shared)$/.test(
       path,
     ) ||
     /^\/api\/compliance\/account\/v2\/(scan|read|claim|order|unlock|export|share|brand|disconnect|revoke|monitor|retest|project)$/.test(
@@ -65,7 +66,7 @@ export async function productResponse(
   enabled: boolean,
   api = false,
   index = false,
-  archive=false,
+  archive = false,
 ): Promise<Response | null> {
   const url = new URL(request.url),
     path = url.pathname,
@@ -82,11 +83,25 @@ export async function productResponse(
     return null;
   }
   if (!enabled || url.origin !== origin) return refused();
-  if(archive){
-    index=false
-    if(path==="/"||path==="/en")return new Response(null,{status:302,headers:{...privateHeaders,Location:origin+(path==="/"?"":"/en")+"/projects"}})
-    if(path.startsWith("/api/")&&!/\/(?:read|history|offer|claim|progress|export|revoke|disconnect)$/.test(path)&&!new RegExp("^/api/compliance/account/"+id+"$").test(path))return refused(403)
-    if(path.includes("/share/"))return refused()
+  if (archive) {
+    index = false;
+    if (path === "/" || path === "/en")
+      return new Response(null, {
+        status: 302,
+        headers: {
+          ...privateHeaders,
+          Location: origin + (path === "/" ? "" : "/en") + "/projects",
+        },
+      });
+    if (
+      path.startsWith("/api/") &&
+      !/\/(?:read|history|offer|claim|progress|redeem|export|revoke|disconnect)$/.test(
+        path,
+      ) &&
+      !new RegExp("^/api/compliance/account/" + id + "$").test(path)
+    )
+      return refused(403);
+    if (path.includes("/share/")) return refused();
   }
   if (path.startsWith("/api/")) {
     if (
@@ -105,7 +120,8 @@ export async function productResponse(
       status: 301,
       headers: { ...privateHeaders, Location: origin + "/en" },
     });
-  const isPublic = path === "/" || path === "/en";
+  const topic = routeTopic(path);
+  const isPublic = path === "/" || path === "/en" || !!topic;
   const privatePath = new RegExp(
     "^/(?:en/)?(?:(?:report|legacy)/" + id + "|projects|share/" + id + ")$",
   ).test(path);
@@ -117,7 +133,7 @@ export async function productResponse(
   if (path === "/robots.txt")
     return reply(
       index
-        ? "User-agent: *\nAllow: /$\nAllow: /en$\nAllow: /_wm/\nDisallow: /\nSitemap: " +
+        ? "User-agent: *\nAllow: /$\nAllow: /en$\nAllow: /ghiduri/\nAllow: /en/guides/\nAllow: /_wm/\nDisallow: /\nSitemap: " +
             origin +
             "/sitemap.xml"
         : "User-agent: *\nDisallow: /",
@@ -126,17 +142,25 @@ export async function productResponse(
   if (path === "/sitemap.xml")
     return reply(
       '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-        ["/", "/en"]
+        [
+          "/",
+          "/en",
+          ...topics.flatMap((k) => [guidePath("ro", k), guidePath("en", k)]),
+        ]
           .map((p) => "<url><loc>" + origin + p + "</loc></url>")
           .join("") +
         "</urlset>",
       "application/xml",
     );
-  const asset = /^\/_wm\/(?:app-[\w-]+\.(?:js|css)|card\.svg)$/.test(path);
+  const asset =
+    /^\/_wm\/(?:app-[\w-]+\.(?:js|css)|card-(?:ro|en)\.png|w\.svg)$/.test(path);
   if (!asset && !isPublic && !privatePath) return refused();
   const locale = path.startsWith("/en") ? "en" : "ro";
   const response = await assets.fetch(
-    new Request(origin + (asset ? path : "/_wm/" + locale + ".wm")),
+    new Request(
+      origin +
+        (asset ? path : "/_wm/" + locale + (topic ? "-" + topic : "") + ".wm"),
+    ),
   );
   if (
     !response.ok ||
@@ -150,7 +174,9 @@ export async function productResponse(
         ? "text/javascript"
         : path.endsWith("css")
           ? "text/css"
-          : "image/svg+xml"
+          : path.endsWith(".png")
+            ? "image/png"
+            : "image/svg+xml"
       : "text/html; charset=utf-8",
   );
   if (asset && path.includes("app-"))
@@ -164,6 +190,7 @@ export async function productResponse(
   let html = await response.text();
   if (privatePath && path.includes("/share/"))
     html = html
+      .replace(/<link rel="icon"[^>]+>/, "")
       .replace(/<title>.*?<\/title>/, "<title>Report</title>")
       .replace(
         /<div id="root">[\s\S]*?<\/div><script type="module"/,

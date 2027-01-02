@@ -273,6 +273,7 @@ export function sandbox(sql: DatabaseSync, automatic = true) {
   app.route(
     "/",
     router({
+      mailbox: new Map(),
       probe,
       challenge: async (token) => {
         if (token.length !== 64 || tokens.has(token)) return false;

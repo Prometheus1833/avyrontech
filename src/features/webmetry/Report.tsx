@@ -4,13 +4,12 @@ import {
   modules,
   type Lang,
   type DocumentView,
-  type Module,
   type Check,
 } from "@/shared/webmetry";
 import { rules, rank } from "@/shared/webmetryRules";
 import { loopback } from "./transport";
 import { record } from "./events";
-import { examples, statusText, type Text } from "./content";
+import { statusText, type Text } from "./content";
 
 export function Drawer({
   title,
@@ -105,103 +104,6 @@ export function Evidence({
         </p>
       </details>
     </article>
-  );
-}
-export function Explain({
-  module,
-  doc,
-  lang,
-  t,
-  copy,
-}: {
-  module: Module;
-  doc?: DocumentView;
-  lang: Lang;
-  t: Text;
-  copy?: string;
-}) {
-  const group = Object.entries(rules).filter(([, v]) => v.module === module);
-  const results =
-    doc?.checks.filter((c) => rules[c.rule].module === module) || [];
-  return (
-    <>
-      <small>
-        {doc
-          ? t("Măsurători disponibile", "Available observations")
-          : t("Exemplu demonstrativ", "Illustrative example")}
-      </small>
-      {!doc ? (
-        <>
-          <h2>{(module === "speed" && copy) || examples[module][lang]}</h2>
-          <p>{group[0][1].fix[lang]}</p>
-        </>
-      ) : (
-        <>
-          <p>
-            {new Date(doc.at).toLocaleString(lang)} · {doc.pages.length} URL
-          </p>
-          {results.map((c, i) => (
-            <Evidence key={i} checks={[c]} doc={doc} lang={lang} t={t} />
-          ))}
-          {!results.length && (
-            <p>
-              {doc.full
-                ? t(
-                    "Nu avem dovezi suficiente. Verifică sursa și reia măsurarea.",
-                    "Insufficient evidence. Check the source and retry.",
-                  )
-                : t(
-                    "Rezumatul nu include alte dovezi pentru acest modul.",
-                    "No further evidence for this module in the summary.",
-                  )}
-            </p>
-          )}
-        </>
-      )}
-      <h3>{t("Cum verificăm", "How we check")}</h3>
-      <p>
-        {[...new Set(group.map(([, v]) => v.method))].join(" · ")}.{" "}
-        {group.map(([, v]) => v[lang]).join(" · ")}.
-      </p>
-      <p>
-        {
-          {
-            speed: t(
-              "Testul simulat nu descrie toți vizitatorii.",
-              "Lab tests cannot represent every visitor.",
-            ),
-            field: t(
-              "Fereastra CrUX rămâne istorică. TBT nu măsoară INP.",
-              "The CrUX period is historical. TBT does not measure INP.",
-            ),
-            access: t(
-              "Verificările automate nu certifică accesibilitatea.",
-              "Automated checks cannot certify accessibility.",
-            ),
-            quality: t(
-              "Hartă orientativă, fără certificare ISO.",
-              "Guidance only, without ISO certification.",
-            ),
-            seo: t(
-              "Accesul tehnic nu confirmă indexarea.",
-              "Technical access cannot confirm indexing.",
-            ),
-            ai: t(
-              "Citările, poziția și traficul sunt indicatori diferiți.",
-              "Citations, ranking and traffic are separate signals.",
-            ),
-            journey: t(
-              "Verificăm legături publice, fără a trimite formulare.",
-              "We inspect public links without submitting forms.",
-            ),
-            shop: t(
-              "Coșul și plata se verifică manual.",
-              "Check cart and checkout manually.",
-            ),
-          }[module]
-        }
-      </p>
-    </>
   );
 }
 export function Report({ doc, lang, t, client }: { client?: string } & Props) {
@@ -320,7 +222,7 @@ export function Report({ doc, lang, t, client }: { client?: string } & Props) {
               {p.deep && (
                 <>
                   <h3>
-                    PSI · Lighthouse ·{" "}
+                    Lighthouse ·{" "}
                     {device === "mobile" ? t("Mobil", "Mobile") : "Desktop"}
                   </h3>
                   {lab ? (
@@ -509,8 +411,8 @@ export function Report({ doc, lang, t, client }: { client?: string } & Props) {
                   "Functional suitability • journey and HTTP responses. Verify internal requirements.",
                 ),
                 t(
-                  "Eficiența performanței • PSI și CrUX când sunt disponibile.",
-                  "Performance efficiency • PSI and CrUX when available.",
+                  "Eficiența performanței • Lighthouse și CrUX când sunt disponibile.",
+                  "Performance efficiency • Lighthouse and CrUX when available.",
                 ),
                 t(
                   "Compatibilitate • dependențe HTML. Testează interoperabilitatea intern.",

@@ -1041,3 +1041,170 @@ it("Cost Guard • enforce one free unit through the native atomic usage ledger"
       .get()?.n,
   ).toBe(1);
 });
+
+it("Guest delivery • proof, single order, one-use redemption, separate identity and refund", async () => {
+  const proof = await run(undefined, true);
+  const { id } = proof;
+  const data = {
+    ...proof,
+    lang: "en",
+    name: "Guest Test",
+    email: "alice@example.test",
+    revision: 1,
+  };
+  expect((await s.request(pub + "/letter", proof)).status).toBe(404);
+  expect(
+    (await s.request(pub + "/guest", { ...data, receipt: token() })).status,
+  ).toBe(404);
+  expect(
+    (await s.request(pub + "/guest", { ...data, plan: "annual" })).status,
+  ).toBe(400);
+  expect(count("webmetry_deliveries")).toBe(0);
+  const paid = await s.request(pub + "/guest", data);
+  expect(paid.status).toBe(200);
+  const value = (await paid.json()) as Status;
+  expect(value).toMatchObject({
+    guest: true,
+    simulatedMail: true,
+    report: { full: true },
+    payment: { state: "confirmed" },
+  });
+  expect(JSON.stringify(value)).not.toContain(data.email);
+  expect((await s.request(account + "/claim", proof)).status).toBe(404);
+  expect((await s.request(account + "/read", { id })).status).toBe(404);
+  expect((await s.request(pub + "/guest", data)).status).toBe(200);
+  expect(
+    (await s.request(pub + "/guest", { ...data, email: "bob@example.test" }))
+      .status,
+  ).toBe(409);
+  expect(count("webmetry_orders")).toBe(1);
+  expect(count("webmetry_deliveries")).toBe(1);
+  const { path, text } = (await (
+    await s.request(pub + "/letter", proof)
+  ).json()) as { path: string; text: string };
+  expect(path).toContain("/en/report/" + id + "#access=");
+  expect(text).not.toContain(base);
+  const access = path.split("=")[1];
+  expect(
+    JSON.stringify(sql.prepare("SELECT * FROM webmetry_deliveries").get()),
+  ).not.toContain(access);
+  const redeemed = await s.request(pub + "/redeem", { id, access });
+  expect(redeemed.status).toBe(200);
+  expect(redeemed.headers.get("set-cookie")).toContain("HttpOnly");
+  expect((await s.request(pub + "/redeem", { id, access })).status).toBe(404);
+  const { session: receipt } = (await redeemed.json()) as { session: string };
+  const readGuest = async () =>
+    (await (
+      await s.request(pub + "/progress", { id, receipt })
+    ).json()) as Status;
+  expect((await readGuest()).report?.full).toBe(true);
+  await s.event(
+    "charge.refunded",
+    {
+      payment_intent: "pi_" + value.payment!.id,
+      currency: "ron",
+      amount: 2500,
+      refunded: true,
+      amount_refunded: 2500,
+    },
+    "guest-refund",
+  );
+  expect((await s.request(pub + "/progress", { id, receipt })).status).toBe(
+    404,
+  );
+  expect(count("webmetry_deliveries")).toBe(0);
+  expect((await s.request(pub + "/letter", proof)).status).toBe(404);
+  expect((await s.request(pub + "/guest", data)).status).toBe(200);
+  expect((await s.request(pub + "/progress", { id, receipt })).status).toBe(
+    404,
+  );
+  const next = (await (await s.request(pub + "/letter", proof)).json()) as {
+    path: string;
+  };
+  expect(next.path).not.toBe(path);
+  sql.exec("UPDATE webmetry_deliveries SET expires=0");
+  expect(
+    (await s.request(pub + "/redeem", { id, access: next.path.split("=")[1] }))
+      .status,
+  ).toBe(404);
+  expect((await s.request(pub + "/progress", { id, receipt })).status).toBe(
+    404,
+  );
+});
+it("Account delivery • only the confirmed owner receives a link without a bearer secret", async () => {
+  const { id } = await run();
+  expect((await s.request(account + "/letter", { id })).status).toBe(403);
+  await buy(id);
+  const msg = await (await s.request(account + "/letter", { id })).json();
+  expect(msg).toMatchObject({ path: "/report/" + id });
+  expect((await s.request(pub + "/progress", { id })).status).toBe(404);
+});
+
+it("Delivery transport • deny early access, avoid retries after uncertain acceptance", async () => {
+  const { notifyReport } =
+    await import("../../cloudflare/workers/api/src/webmetry/delivery");
+  const { id } = await run();
+  const send = vi.fn(async (_notice: { to: string; text: string }) => {
+    throw Error("transport_timeout");
+  });
+  await notifyReport(s.DB, id, "alice", "ro", send);
+  expect(send).not.toHaveBeenCalled();
+  sql.exec("UPDATE users SET email_verified=0 WHERE id='alice'");
+  await buy(id);
+  expect(count("webmetry_deliveries")).toBe(0);
+  sql.exec("UPDATE users SET email_verified=1 WHERE id='alice'");
+  await expect(notifyReport(s.DB, id, "alice", "en", send)).rejects.toThrow(
+    "transport_timeout",
+  );
+  await notifyReport(s.DB, id, "alice", "en", send);
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0][0]).toMatchObject({
+    to: "alice@example.test",
+    text: expect.stringContaining(origin + "/en/report/" + id),
+  });
+  expect(
+    sql.prepare("SELECT state FROM webmetry_deliveries").get()?.state,
+  ).toBe("review");
+});
+it("SEO • sitemap contains precisely both home pages and the fourteen guides, private routes always excluded", async () => {
+  const { topics, guidePath } = await import("../shared/webmetryGuides");
+  const root = existsSync("dist/client/_wm") ? "dist/client" : "dist";
+  const assets = {
+    fetch: async (r: Request) =>
+      new Response(readFileSync(root + new URL(r.url).pathname)),
+  };
+  const fetchPage = async (path: string, index = true) =>
+    (await productResponse(
+      new Request(origin + path),
+      assets,
+      true,
+      false,
+      index,
+    ))!;
+  const sitemap = await (await fetchPage("/sitemap.xml")).text();
+  const paths = [
+    "/",
+    "/en",
+    ...topics.flatMap((k) => [guidePath("ro", k), guidePath("en", k)]),
+  ];
+  expect(new Set(paths).size).toBe(16);
+  expect(sitemap.match(/<loc>/g)).toHaveLength(16);
+  for (const path of paths) {
+    expect(sitemap).toContain("<loc>" + origin + path + "</loc>");
+    const page = await fetchPage(path);
+    expect(page.headers.get("x-robots-tag")).toBe("index, follow");
+    expect(await page.text()).toContain('name="robots" content="index,follow"');
+  }
+  expect((await fetchPage("/en/guides/not-a-topic")).status).toBe(404);
+  expect(
+    (await fetchPage(paths[2] + "?ref=test")).headers.get("x-robots-tag"),
+  ).toContain("noindex");
+  expect(
+    (await fetchPage("/report/" + crypto.randomUUID())).headers.get(
+      "x-robots-tag",
+    ),
+  ).toContain("noindex");
+  expect(await (await fetchPage("/robots.txt", false)).text()).toContain(
+    "Disallow: /",
+  );
+});

@@ -32,7 +32,7 @@ Bază `3b44f82da57adb3b662ce303835cfa67b0bddeec`. Sursa testelor este în [Vites
 | 24 | O singură încasare în registrul sintetic și document fiscal pending, acces valid | Oblio indisponibil. Fără emitere, transmitere sau dovadă de retry extern |
 | 25 | Revizia veche este refuzată și comanda salvată păstrează suma | Parțial. SKU și prețuri fixe în cod, fără editor complet de prețuri noi în OS |
 | 26 | Fără lead implicit, formular cu cerere explicită și deduplicare în handlerul nativ | Niciun email sau raport trimis |
-| 27 | React afișează text inert, protecție CSV, print A4 din browser | Fără serviciu PDF extern. Verificarea manuală a fiecărei combinații de conținut rămâne deschisă |
+| 27 | React afișează text inert, protecție CSV, descărcare PDF A4 locală și tipărire | Fără serviciu PDF extern. Verificarea manuală a fiecărei combinații de conținut rămâne deschisă |
 | 28 | Oprire comenzi noi, păstrare documente, politică și host dezactivabile separat | Mod read-only verificat la rutare. Testul real de revenire rămâne înainte de ofertare |
 
 ## Capturi și măsurători
@@ -47,7 +47,7 @@ Bază `3b44f82da57adb3b662ce303835cfa67b0bddeec`. Sursa testelor este în [Vites
 | 1366 | [RO](webmetry-ro-1366.jpg) | [EN](webmetry-en-1366.jpg) | [RO](old-ro-1366.jpg) · [EN](old-en-1366.jpg) |
 | 1920 | [RO](webmetry-ro-1920.jpg) | [EN](webmetry-en-1920.jpg) | — |
 
-Chromium local, trei contexte noi per combinație, același calculator, mișcare redusă, trafic extern blocat, înălțime 740 px pe mobil și 768 px pe desktop. LCP median citit prin PerformanceObserver. Serverul Vite a livrat auditul vechi și simulatorul loopback a livrat produsul. Diferența de server și variația încărcării locale limitează comparația. CLS maxim observat a fost 0 înainte și 0,00225 după. Fără date CrUX reale și fără extrapolare la utilizatori.
+Măsurători anterioare adăugării ghidurilor. Chromium local, trei contexte noi per combinație, același calculator, mișcare redusă, trafic extern blocat, înălțime 740 px pe mobil și 768 px pe desktop. LCP median citit prin PerformanceObserver. Serverul Vite a livrat auditul vechi și simulatorul loopback a livrat produsul. Diferența de server și variația încărcării locale limitează comparația. CLS maxim observat a fost 0 înainte și 0,00225 după. Fără date CrUX reale și fără extrapolare la utilizatori.
 
 | Lățime și limbă | Înainte, ms | Webmetry, ms |
 | --- | ---: | ---: |
@@ -61,7 +61,7 @@ Chromium local, trei contexte noi per combinație, același calculator, mișcare
 
 | Arie | Implementat și testat local | Simulat, indisponibil sau neactivat |
 | --- | --- | --- |
-| Flux comercial P0 | Scanare, explicații, rezumat, comandă, drept verificat, raport, retestare, istoric, PDF prin print și CSV. Control pe SKU, revizie, proprietar, preț și consimțământ. Revenire RO/EN în formularul Stripe nativ, stare în așteptare și reverificare limitată | Semnături și sesiuni sintetice. Nicio cerere reală de checkout pentru SKU-urile noi. Prețurile sunt fixe în cod. Validarea nominală Stripe, catalog, taxe și Oblio necesită mediu autorizat |
+| Flux comercial P0 | Scanare, explicații, rezumat, comandă, drept verificat, raport, retestare, istoric, PDF descărcabil și CSV. Control pe SKU, revizie, proprietar, preț și consimțământ. Revenire RO/EN în formularul Stripe nativ, stare în așteptare și reverificare limitată | Semnături și sesiuni sintetice. Nicio cerere reală de checkout pentru SKU-urile noi. Prețurile sunt fixe în cod. Validarea nominală Stripe, catalog, taxe și Oblio necesită mediu autorizat |
 | Facturare | Plată unică, licență fără scadență, abonament cu perioadă achitată, reconciliere pentru perioadă lipsă pe comandă deja încasată. Reîncercarea după refund integral păstrează vechea comandă. Evidență separată de dispute și refund parțial | Intervenție necesară pentru dispute, eveniment de reînnoire lipsă fără comandă și schimbarea Anual → Lifetime. Anularea și metoda de plată depind de portalul nativ. Nicio emitere fiscală reală |
 | Colectare și analiză | Analiză inertă, sitemapuri imbricate, adâncime și legături observate, entități JSON-LD, diferență de text HTML/DOM, indicii comerciale, dependențe și semnale pentru căutare. Verificări WCAG și hartă orientativă ISO | Eșantionul nu demonstrează că o pagină este orfană, indexată sau citată. Fără verdict juridic, certificare, test live cu browser extern sau trimitere de formulare |
 | Cost și administrare | Nouă file OS, oprire per ofertă și sursă, reguli, revizii, jurnal, incidente comerciale, reînnoiri, rezervare nativă AVY Cost Guard, cache privat și blocarea repetării unui apel incert | Ipoteze de marjă locale. Costurile reale ale randării, stocării și furnizorilor nu sunt cunoscute. Transportul privat depinde de binding, de verificarea serviciului și de cote autorizate |
@@ -70,7 +70,16 @@ Chromium local, trei contexte noi per combinație, același calculator, mișcare
 | Surse P1 | Contracte URL Inspection, Search Analytics, GetPageStats și portal Bing. Revocare în cont. Rezultatele private sunt excluse din rezumat și din raportul delegat | Serviciul OAuth și autorizarea proprietăților reale sunt neconectate. [Pași și limite](OPERATIONS.md) |
 | P2 | Amânat conform mandatului | Widget, API extern, importuri avansate, backlinkuri, cuvinte-cheie și concurență |
 
-## Verificări
+## Verificările reviziei pentru examinare
+
+- P0 include acces individual fără cont cu dovada inițială, registrul nativ și plata simulată, plus mesaj tranzacțional simulat pentru cont și oaspete. Teste pentru destinatar, cont neconfirmat, confirmare, idempotență, rezultat incert, cod de unică folosință, expirare, rambursare și recumpărare. Un rezultat incert nu provoacă încă o trimitere. Expedierea externă și livrarea în inbox nu au fost activate.
+- Șapte ghiduri în două limbi. Testul verifică toate cele 16 destinații din sitemap, comutatorul de indexare, excluderea rutelor private, metadatele localizate și accesul cu tastatura. Butoanele tematice deschid ghiduri și nu pornesc o scanare. Pagina exemplu rămâne separată.
+- 62 de teste distincte din cele opt suite Webmetry, Compliance și Billing au trecut local în execuții succesive. Prima execuție a fost întreruptă la crearea bazei temporare Compliance din lipsă de spațiu. Reluarea acestei suite a trecut împreună cu Webmetry. Versiunea finală a webmetry.test.ts a trecut toate cele 30 de verificări.
+- Șapte scenarii Chromium trecute pe buildul Worker. Vizualizare în fereastră separată a raportului plătit fără cont și descărcare directă. Exemplul shop.example.org/product a produs un PDF A4 de o pagină pentru rezumat și trei pagini pentru raport. Ambele documente conțin marcajul de simulare și text în limba română.
+- Tipuri, lint cu patru avertismente React Refresh preexistente, audit D1 local cu 342 tabele, control de secrete, patch de activare, build static prin Pages, Worker independent și API dry-run reușite. Ambele builduri includ 14 ghiduri și cele două pagini de intrare. Auditul SEO pe site-ul principal a raportat 137 de pagini indexabile, 199 publice noindex și 37 URL-uri strategice.
+- [Meniu pe mobil](menu-ro.jpg) · [Ghid](guide-ro.jpg) · [Acces și export](delivery-ro.jpg) · [Subsol](footer-ro.jpg). Cele zece capturi ale paginii de intrare au fost regenerate în ambele limbi. Pentru condițiile de activare, vezi [operare](OPERATIONS.md).
+
+## Verificări anterioare versiunii cu ghiduri și livrare
 
 Pe primul commit, Verify AVYRON a trecut inclusiv browserul. Auditul dependențelor și două semnalări CodeQL au necesitat remedieri. Revizia a doua actualizează ambii arbori de dependențe, tratează punctele din expresia de test ca literale și păstrează în sessionStorage doar un termen numeric. Politica de siguranță a repository-ului și workflow-urile au rămas neschimbate.
 
