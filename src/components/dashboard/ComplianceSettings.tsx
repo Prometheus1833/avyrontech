@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import {WebmetrySettings} from "./WebmetrySettings";
 import { cfAuth } from "@/lib/cfAuth";
 type Settings = {
   daily_limit: number;
@@ -50,7 +51,7 @@ export default function ComplianceSettings() {
     }
   }
   return (
-    <section className="space-y-3 rounded-xl border border-white/15 p-4">
+    <><WebmetrySettings/><section className="space-y-3 rounded-xl border border-white/15 p-4">
       <h2 className="text-xl font-semibold">Motor de audit conformitate</h2>
       <p className="text-sm text-slate-300">
         Scanare mobilă PageSpeed Insights, validare HTML și sinteză AVY. Tariful
@@ -109,6 +110,6 @@ export default function ComplianceSettings() {
         Reîncarcă versiunea
       </button>
       <p role="status">{msg}</p>
-    </section>
+    </section></>
   );
 }

@@ -1,0 +1,526 @@
+import { Hono, type Context } from "hono";
+import { z } from "zod";
+import type { AppBindings } from "../types";
+import {
+  wm,
+  goals,
+  type Status,
+  type Offer,
+} from "../../../../../src/shared/webmetry";
+import { preview } from "../../../../../src/shared/webmetryRules";
+import { readJsonBodyUpTo } from "../requestBody";
+import { checkRateLimit, hashKey, verifyTurnstile } from "../antispam";
+import { sha256, randomHex } from "../security";
+import { normalize, resolve, type Probe } from "./probe";
+import {
+  policy,
+  reserve,
+  retry,
+  isolatedTransport,
+  type Run,
+  type Snapshot,
+} from "./jobs";
+import {
+  allowed,
+  month,
+  pro,
+  property,
+  membership,
+  order,
+  useCredit,
+  unlocked,
+} from "./commerce";
+import { admin } from "./settings";
+
+export const pub = "/api/public/compliance/v2",
+  account = "/api/compliance/account/v2";
+type Ctx = Context<AppBindings>;
+const day = 86400000;
+const receipt = z.string().regex(/^[0-9a-f]{64}$/);
+const key = z.object({ id: z.string().uuid() });
+const proof = key.extend({ receipt }).strict();
+const scan = z
+  .object({
+    urls: z.array(z.string().max(1024)).min(1).max(3),
+    goal: z.enum(goals),
+    desktop: z.boolean(),
+    extended: z.boolean(),
+    token: z.string().min(1).max(2048),
+    company_url: z.literal(""),
+    receipt,
+    project: z.string().max(128).optional(),
+  })
+  .strict();
+const fail = (code: string) => ({ error: { code } });
+export async function body(c: Ctx) {
+  const result = await readJsonBodyUpTo(c.req.raw, 8192);
+  return result.ok ? result.value : null;
+}
+function limited(c: Ctx, seconds = 60) {
+  c.header("Retry-After", String(seconds));
+  return c.json(fail("quota"), 429);
+}
+async function view(db: D1Database, r: Run, owner?: string): Promise<Status> {
+  const s: Status = {
+    id: r.id,
+    state: r.state,
+    stage: r.stage,
+    reason: r.reason ?? undefined,
+  };
+  const data = JSON.parse(r.data) as Snapshot;
+  if (data.report && ["ready", "partial"].includes(r.state)) {
+    s.report =
+      owner && (await unlocked(db, owner, r.id))
+        ? data.report
+        : preview(data.report);
+  } else if (data.pages)
+    s.report = {
+      pages: data.pages.map(({ url, status, deep, reason }) => ({
+        url,
+        status,
+        deep,
+        reason,
+      })),
+      checks: [],
+      extra: 0,
+      eligible: false,
+      at: r.updated,
+      version: 1,
+      goal: "auto",
+      revision: r.revision,
+      full: false,
+    };
+  if (owner)
+    Object.assign(s, {
+      project: r.project,
+      brand: r.brand,
+      monitor_at: r.monitor_at,
+      previous: r.previous,
+      scope: r.scope,
+      alert: r.alert,
+    });
+  return s;
+}
+// Only the loopback test harness injects providers. No test header, parameter or worker binding selects it.
+export type LocalAdapters = {
+  probe: Probe;
+  challenge: (token: string) => Promise<boolean>;
+  wake: () => void;
+  settle: (id: string) => Promise<void>;
+};
+export function router(local?: LocalAdapters) {
+  const app = new Hono<AppBindings>();
+  for (const prefix of [pub, account, "/api/admin/compliance/webmetry"]) {
+    app.use(prefix + "/*", async (c, next) => {
+      const path = c.req.path.split("/").pop()!;
+      if (
+        c.req.method === "POST" &&
+        !/^application\/json(?:;|$)/i.test(c.req.header("content-type") || "")
+      )
+        return c.json(fail("json"), 415);
+      const ip = c.req.header("cf-connecting-ip") || "unknown";
+      const who = await hashKey(c.get("userId") || ip);
+      const rate = await checkRateLimit(
+        c.env.DB,
+        [
+          {
+            key: "wm-" + path + ":" + who,
+            limit:
+              path === "scan"
+                ? 8
+                : ["progress", "read", "history", "offer"].includes(path)
+                  ? 360
+                  : 30,
+            windowSec: 3600,
+          },
+        ],
+        c.env.PUBLIC_API_RATE_LIMITER
+          ? { limiter: c.env.PUBLIC_API_RATE_LIMITER, key: "wm:" + who }
+          : undefined,
+      );
+      if (!rate.ok) return limited(c, rate.retryAfter);
+      await next();
+    });
+  }
+  app.route("/api/admin/compliance/webmetry", admin);
+  app.get(pub + "/offer", async (c) => {
+    const cfg = await policy(c.env.DB);
+    const settings = await c.env.DB.prepare(
+      "SELECT max_pages,price FROM compliance_settings",
+    ).first<{ max_pages: number; price: number }>();
+    const {
+      revision,
+      monthly,
+      copy,
+      sample,
+      anonymous,
+      extended,
+      sharing,
+      monitoring,
+      pro,
+      integrations,
+    } = cfg;
+    const engine = cfg.engine && !!(local?.probe || isolatedTransport(c.env));
+    return c.json({
+      revision,
+      monthly,
+      copy,
+      sample,
+      anonymous,
+      extended,
+      sharing,
+      monitoring,
+      pro,
+      integrations,
+      engine,
+      maxPages: settings?.max_pages || 1,
+      local: !!local,
+      sales: !!local && cfg.sales && !!settings?.price,
+    } satisfies Offer);
+  });
+  const start = async (c: Ctx, owner: string | null) => {
+    const db = c.env.DB,
+      cfg = await policy(db),
+      parsed = scan.safeParse(await body(c));
+    if (!parsed.success) return c.json(fail("invalid"), 400);
+    const d = parsed.data,
+      project = d.project || null;
+    let urls: string[];
+    try {
+      const first = normalize(d.urls[0]);
+      urls = [
+        ...new Set([first, ...d.urls.slice(1).map((u) => normalize(u, first))]),
+      ];
+    } catch {
+      return c.json(fail("url"), 400);
+    }
+    const probe = local?.probe || isolatedTransport(c.env);
+    if (!cfg.engine || !probe || (!owner && !cfg.anonymous))
+      return c.json(fail("offline"), 503);
+    if (
+      (project && (!owner || !(await allowed(db, owner, project)))) ||
+      (d.extended &&
+        (!cfg.extended ||
+          !owner ||
+          !(await pro(db, owner)) ||
+          !(await property(db, owner, project, urls[0]))))
+    )
+      return c.json(fail("property"), 403);
+    const valid = local
+      ? await local.challenge(d.token)
+      : c.env.TURNSTILE_SECRET &&
+        c.env.TURNSTILE_ALLOWED_HOSTNAMES.split(",").includes(wm.host) &&
+        (
+          await verifyTurnstile(
+            c.env.TURNSTILE_SECRET,
+            d.token,
+            c.req.header("cf-connecting-ip") || "",
+            {
+              expectedAction: "compliance-scan",
+              allowedHostnames: wm.host,
+              signal: AbortSignal.timeout(6000),
+            },
+          )
+        ).ok;
+    if (!valid) return c.json(fail("challenge"), 403);
+    try {
+      await resolve(probe, urls[0], AbortSignal.timeout(4000));
+    } catch {
+      return c.json(fail("destination"), 400);
+    }
+    const id = await reserve(
+      db,
+      cfg,
+      { urls, goal: d.goal, extended: d.extended, desktop: d.desktop },
+      await sha256(d.receipt),
+      owner,
+      project,
+    );
+    if (!id) return limited(c);
+    local?.wake();
+    return c.json({ id }, 201);
+  };
+  app.post(pub + "/scan", (c) => start(c, null));
+  app.post(account + "/scan", (c) => start(c, c.get("userId")));
+  app.post(pub + "/progress", async (c) => {
+    const parsed = proof.safeParse(await body(c));
+    if (!parsed.success) return c.json(fail("invalid"), 400);
+    const row = await c.env.DB.prepare(
+      "SELECT * FROM webmetry_runs WHERE id=? AND receipt_hash=? AND owner IS NULL AND created>?",
+    )
+      .bind(parsed.data.id, await sha256(parsed.data.receipt), Date.now() - day)
+      .first<Run>();
+    return row
+      ? c.json(await view(c.env.DB, row))
+      : c.json(fail("expired"), 404);
+  });
+  app.post(account + "/claim", async (c) => {
+    const parsed = proof.safeParse(await body(c));
+    if (!parsed.success) return c.json(fail("invalid"), 400);
+    const owner = c.get("userId");
+    const row = await c.env.DB.prepare(
+      "UPDATE webmetry_runs SET owner=? WHERE id=? AND receipt_hash=? AND created>? AND (owner IS NULL OR owner=?) RETURNING id",
+    )
+      .bind(
+        owner,
+        parsed.data.id,
+        await sha256(parsed.data.receipt),
+        Date.now() - day,
+        owner,
+      )
+      .first();
+    return row ? c.json(row) : c.json(fail("expired"), 404);
+  });
+  app.get(account + "/history", async (c) => {
+    const db = c.env.DB,
+      owner = c.get("userId"),
+      access = await pro(db, owner),
+      { period, reset } = month();
+    const projects = (
+      await db
+        .prepare(
+          "SELECT p.id,p.name FROM projects p WHERE " +
+            membership +
+            " LIMIT 200",
+        )
+        .bind(owner, owner)
+        .all<{ id: string; name: string }>()
+    ).results;
+    const reports = (
+      await db
+        .prepare(
+          "SELECT id,state,created,project,alert FROM webmetry_runs WHERE owner=? AND (project IS NULL OR project IN (SELECT value FROM json_each(?))) ORDER BY created DESC LIMIT 100",
+        )
+        .bind(owner, JSON.stringify(projects.map((p) => p.id)))
+        .all()
+    ).results;
+    const used = await db
+      .prepare(
+        "SELECT coalesce(sum(units),0) AS n FROM webmetry_usage WHERE owner=? AND period=?",
+      )
+      .bind(owner, period)
+      .first<{ n: number }>();
+    return c.json({
+      owner,
+      reports,
+      projects,
+      used: used?.n,
+      reset,
+      pro: access?.plan ?? null,
+      until: access?.until ?? null,
+      cancel: access?.cancel,
+      started: access?.started,
+    });
+  });
+  app.post(account + "/:action", async (c) => {
+    const owner = c.get("userId"),
+      db = c.env.DB,
+      action = c.req.param("action"),
+      input = await body(c),
+      cfg = await policy(db);
+    const request = key.safeParse(input);
+    if (!request.success) return c.json(fail("invalid"), 400);
+    const { id } = request.data;
+    const r = await db
+      .prepare("SELECT * FROM webmetry_runs WHERE id=? AND owner=?")
+      .bind(id, owner)
+      .first<Run>();
+    if (!r || !(await allowed(db, owner, r.project)))
+      return c.json(fail("missing"), 404);
+    const doc = (JSON.parse(r.data) as Snapshot).report;
+    if (action === "read") return c.json(await view(db, r, owner));
+    if (action === "revoke") {
+      await db
+        .prepare(
+          "UPDATE webmetry_grants SET revoked=? WHERE run=? AND revoked IS NULL",
+        )
+        .bind(Date.now(), id)
+        .run();
+      return c.json({ ok: true });
+    }
+    if (
+      action === "monitor" &&
+      z.object({ rule: z.literal("") }).safeParse(input).success
+    ) {
+      await db
+        .prepare(
+          "UPDATE webmetry_runs SET monitor_at=NULL,monitor_rule=NULL WHERE id=? AND owner=?",
+        )
+        .bind(id, owner)
+        .run();
+      return c.json({ ok: true });
+    }
+    if (!doc || !["ready", "partial"].includes(r.state))
+      return c.json(fail("pending"), 409);
+    if (action === "order") {
+      const parsed = key
+        .extend({
+          plan: z.enum(["report", "annual", "lifetime"]),
+          revision: z.number().int(),
+          consent: z.boolean(),
+          lang: z.enum(["ro", "en"]),
+        })
+        .strict()
+        .safeParse(input);
+      if (
+        !parsed.success ||
+        !local ||
+        !cfg.sales ||
+        cfg.revision !== parsed.data.revision ||
+        (parsed.data.plan !== "report" && !cfg.pro) ||
+        !(await db
+          .prepare("SELECT 1 FROM compliance_settings WHERE price>0")
+          .first())
+      )
+        return c.json(fail("offer"), 409);
+      const created = await order(db, owner, id, doc, parsed.data);
+      if (!created) return c.json(fail("conflict"), 409);
+      await local.settle(created.order_id);
+      return c.json({ orderId: created.order_id });
+    }
+    if (action === "unlock" && cfg.pro) {
+      if (!(await useCredit(db, owner, id, cfg.monthly, cfg.revision)))
+        return limited(c);
+      return c.json(await view(db, r, owner));
+    }
+    if (!(await unlocked(db, owner, id))) return c.json(fail("locked"), 403);
+    if (action === "export") return c.json(await view(db, r, owner));
+    const rule = z.object({ rule: z.string().max(40) }).safeParse(input);
+    if (
+      action === "retest" &&
+      rule.success &&
+      !r.previous &&
+      doc.checks.some((x) => x.rule === rule.data.rule)
+    ) {
+      const probe = local?.probe || isolatedTransport(c.env);
+      const next = probe && (await retry(db, cfg, r, rule.data.rule, probe));
+      if (!next) return limited(c);
+      local?.wake();
+      return c.json({ id: next }, 201);
+    }
+    if (!(await pro(db, owner))) return c.json(fail("pro"), 403);
+    if (
+      action === "monitor" &&
+      cfg.pro &&
+      cfg.monitoring &&
+      rule.success &&
+      doc.checks.some((x) => x.rule === rule.data.rule) &&
+      (await property(db, owner, r.project, doc.pages[0].url))
+    ) {
+      await db
+        .prepare(
+          "UPDATE webmetry_runs SET monitor_rule=?,monitor_at=? WHERE id=? AND owner=?",
+        )
+        .bind(rule.data.rule, Date.now() + 7 * day, id, owner)
+        .run();
+      return c.json({ ok: true });
+    }
+    if (
+      action === "project" &&
+      !r.project &&
+      !(await db
+        .prepare("SELECT 1 FROM webmetry_runs WHERE previous=?")
+        .bind(id)
+        .first()) &&
+      !(await db
+        .prepare("SELECT 1 FROM webmetry_grants WHERE run=?")
+        .bind(id)
+        .first())
+    ) {
+      const selection = key
+        .extend({ project: z.string().min(1).max(128) })
+        .strict()
+        .safeParse(input);
+      if (
+        selection.success &&
+        (await allowed(db, owner, selection.data.project))
+      ) {
+        const changed = await db
+          .prepare(
+            "UPDATE webmetry_runs SET project=? WHERE id=? AND owner=? AND project IS NULL AND previous IS NULL RETURNING id",
+          )
+          .bind(selection.data.project, id, owner)
+          .first();
+        if (changed) return c.json({ ok: true });
+      }
+    }
+    if (action === "share" && cfg.sharing) {
+      const brand = key
+        .extend({
+          brand: z
+            .string()
+            .trim()
+            .min(2)
+            .max(80)
+            .regex(/^[\p{L}\p{N} &.'-]+$/u),
+        })
+        .strict()
+        .safeParse(input);
+      if (!brand.success) return c.json(fail("brand"), 400);
+      const code = randomHex(),
+        grant = crypto.randomUUID(),
+        expires = Date.now() + day;
+      await db.batch([
+        db
+          .prepare(
+            "UPDATE webmetry_grants SET revoked=? WHERE run=? AND revoked IS NULL",
+          )
+          .bind(Date.now(), id),
+        db
+          .prepare(
+            "INSERT INTO webmetry_grants(id,run,code_hash,expires,brand) VALUES(?,?,?,?,?)",
+          )
+          .bind(grant, id, await sha256(code), expires, brand.data.brand),
+        db
+          .prepare("UPDATE webmetry_runs SET brand=? WHERE id=?")
+          .bind(brand.data.brand, id),
+      ]);
+      return c.json({ grant, code, expires });
+    }
+    return c.json(fail("unavailable"), 409);
+  });
+  app.post(pub + "/exchange", async (c) => {
+    const schema = key
+      .extend({ code: receipt })
+      .strict()
+      .safeParse(await body(c));
+    if (!schema.success || !(await policy(c.env.DB)).sharing)
+      return c.json(fail("invalid"), 400);
+    const session = randomHex();
+    const row = await c.env.DB.prepare(
+      "UPDATE webmetry_grants SET session_hash=?,code_hash=NULL WHERE id=? AND code_hash=? AND revoked IS NULL AND expires>? RETURNING id",
+    )
+      .bind(
+        await sha256(session),
+        schema.data.id,
+        await sha256(schema.data.code),
+        Date.now(),
+      )
+      .first();
+    return row ? c.json({ session }) : c.json(fail("expired"), 404);
+  });
+  app.post(pub + "/shared", async (c) => {
+    const input = key
+        .extend({ session: receipt })
+        .strict()
+        .safeParse(await body(c)),
+      db = c.env.DB;
+    if (!input.success || !(await policy(db)).sharing)
+      return c.json(fail("expired"), 404);
+    const r = await db
+      .prepare(
+        "SELECT r.*,g.brand AS client FROM webmetry_runs r JOIN webmetry_grants g ON g.run=r.id WHERE g.id=? AND g.session_hash=? AND g.revoked IS NULL AND g.expires>?",
+      )
+      .bind(input.data.id, await sha256(input.data.session), Date.now())
+      .first<Run & { client: string }>();
+    if (
+      !r?.owner ||
+      !(await allowed(db, r.owner, r.project)) ||
+      !(await pro(db, r.owner)) ||
+      !(await unlocked(db, r.owner, r.id))
+    )
+      return c.json(fail("expired"), 404);
+    return c.json({ report: JSON.parse(r.data).report, brand: r.client });
+  });
+  return app;
+}

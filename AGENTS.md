@@ -61,3 +61,7 @@ These rules apply to all work in this repository.
 - An access denial, approval requirement, or unavailable local Mac is a blocker for that route. Record the cause and exact next action once. Resume that route only after a relevant new event; do not consume the turn with repeated connector discovery, refreshes, or identical reads.
 - Preserve successful checks for the same commit. Repeat tests or builds only after relevant source changes, a specific failure, or new evidence that invalidates the previous result. Documentation-only instruction changes need review of their content and diff; do not rerun the application suite solely for these instructions.
 - Resume a development task from its original specification, current PR, and implementation tracker. Load the references needed for the active implementation unit; retain the full requested development scope and continue independent work when one external dependency is blocked. Do not route a development conversation to a marketing workflow merely because of its title.
+
+## Webmetry
+
+Read docs/webmetry/README.md before work on the audit. Keep the Webmetry host isolated, previews offline from production accounts and checkout, legacy receipts redeemable on their original origin, and commercial access independent of new sales. Never enable external probes without connection-time address enforcement, or infer a license from an amount. Test with synthetic data, including two owners, replay, revocation, RO/EN and private exports. Update the implementation matrix with evidence and release gates.

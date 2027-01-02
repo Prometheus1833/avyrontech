@@ -31,6 +31,7 @@ export default function AuditContact({
     company_url: "",
   });
   const pending = useRef(false);
+  const requestId = useRef("");
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (step === 1) {
@@ -50,12 +51,16 @@ export default function AuditContact({
         new: "Website nou",
       }[values.intent];
       data.set("business", new URL(url).hostname);
-      data.set("website", url);
+      if(location.hostname==="webmetry.avyron.ro"){
+        requestId.current ||= crypto.randomUUID();
+        data.set("request_id",requestId.current);
+        data.set("consent","yes");
+      } else data.set("website", url);
       data.set("lang", lang);
       data.set("product", "compliance-audit");
       data.set("turnstileToken", token);
       data.set("description", (intent || "Audit") + " · " + url);
-      data.set(
+      if(!requestId.current)data.set(
         "config",
         JSON.stringify({ auditId: id, intent: values.intent, url }),
       );
@@ -154,6 +159,7 @@ export default function AuditContact({
                   </option>
                 </select>
               </label>
+              {typeof window!=="undefined"&&location.hostname==="webmetry.avyron.ro"&&<label><input required type="checkbox"/> {ro?"Sunt de acord să trimit datele de contact și URL-ul către AVYRON.":"I agree to send my contact details and URL to AVYRON."}</label>}
               <Turnstile
                 action="contact-demo"
                 onToken={setToken}

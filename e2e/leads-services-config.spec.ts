@@ -467,3 +467,43 @@ test("registrul include câmpuri reale și configurări distincte pentru fiecare
     expect(Object.keys(item.values).length).toBeGreaterThan(5);
   }
 });
+
+test("Webmetry • pilot budget, mandatory change reason and concurrent policy update", async ({ page }, info) => {
+  await setup(page);
+  await page.setViewportSize({ width: 1440, height: 960 });
+  const config = {
+    revision: 1, engine: false, anonymous: false, sales: false, pro: false,
+    sharing: false, monitoring: false, integrations: false, extended: false,
+    monthly: 4, sample: 25, parallel: 2, disabled: [], rules: {}, copy: {},
+  };
+  await page.route("**/api/admin/compliance/settings", route =>
+    route.fulfill({ json: { daily_limit: 20, max_pages: 3, ai: 1, price: 19900, revision: 1 } }));
+  await page.route("**/api/admin/compliance/webmetry/state", route =>
+    route.fulfill({ json: {
+      config, transport: false, configured: {}, runs: [], history: [], log: [], sales: [],
+    } }));
+  await page.route("**/api/admin/compliance/webmetry/policy", route =>
+    route.fulfill({ status: 409, json: { error: { code: "conflict" } } }));
+  await page.goto("/intern/servicii?service=audit");
+  const section = page.locator("section").filter({has: page.getByRole("heading", { name: "Webmetry · v1" })}).last();
+  await expect(section).toBeVisible({timeout: 20000});
+  for (const name of ["Pipeline", "Reguli", "Pachete și abonamente", "Furnizori", "Rapoarte și suport", "Conținut și distribuție", "Istoric", "Costuri și limite"]) {
+    const button = section.getByRole("button", {name, exact:true});
+    await button.click();
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+  }
+  await section.getByText("Simulare Lifetime în lei").click();
+  const row = section.getByRole("row").filter({hasText:"0,83"});
+  await expect(row).toContainText("necunoscută");
+  const costs = section.getByPlaceholder("necunoscut");
+  await expect(costs).toHaveCount(8);
+  for (let i=0;i<8;i++) await costs.nth(i).fill(i===7?"2":"0.1");
+  await expect(row).toContainText("29,00");
+  await section.screenshot({path:info.outputPath("admin.jpg"),quality:90});
+  await section.getByLabel("Scanări anonime").check();
+  const save = section.getByRole("button", {name:"Salvează revizia"});
+  await expect(save).toBeDisabled();
+  await section.getByPlaceholder("Motiv obligatoriu").fill("Test concurență");
+  await save.click();
+  await expect(section.getByRole("status")).toContainText("Conflict 409");
+});

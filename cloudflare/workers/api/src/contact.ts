@@ -61,7 +61,9 @@ contactRouter.post("/api/contact/demo", async (c) => {
   const logoDesign = product === "studio-quote-logo-design";
   // Older partner pages omit request_id. New submissions can be retried
   // after a lost response without creating a second proposal or notification.
-  const stableRequest = logoDesign || printService !== null || (partnership && form.has("request_id"));
+  const webmetry=new URL(c.req.url).hostname==="webmetry.avyron.ro";
+  if(webmetry&&(product!=="compliance-audit"||form.get("consent")!=="yes"||!c.env.TURNSTILE_SECRET||!c.env.TURNSTILE_ALLOWED_HOSTNAMES.split(",").includes("webmetry.avyron.ro")))return c.json({error:"unavailable"},403);
+  const stableRequest = webmetry || logoDesign || printService !== null || (partnership && form.has("request_id"));
   const requestTitle = enquiry?.ro.title ?? (logoDesign ? "Solicitare logo profesional AVYRON" : product === "compliance-audit" ? "Solicitare după auditul de conformitate" : partnership ? "Propunere de parteneriat AVY Partner" : printService !== null ? "Cerere de tipar AVY Studio" : studioQuote ? "Cerere de ofertă AVY Studio" : "Cerere exemplu gratuit");
   let configJson = clean(form.get("config"), 4000);
   const estimateRon = Number.parseInt(clean(form.get("estimate"), 12), 10);
@@ -93,7 +95,7 @@ contactRouter.post("/api/contact/demo", async (c) => {
     c.env.TURNSTILE_SECRET,
     clean(form.get("cf-turnstile-response") || form.get("turnstileToken"), 4000),
     ip,
-    { expectedAction: "contact-demo", allowedHostnames: c.env.TURNSTILE_ALLOWED_HOSTNAMES },
+    { expectedAction: "contact-demo", allowedHostnames: webmetry?"webmetry.avyron.ro":c.env.TURNSTILE_ALLOWED_HOSTNAMES },
   );
   if (!turnstile.ok) {
     console.warn("turnstile rejected:", turnstile.reason);

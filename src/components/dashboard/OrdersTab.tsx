@@ -6,7 +6,8 @@ import { cfAuth } from "@/lib/cfAuth";
 import { billingApi, type BillingAccount } from "@/lib/billingApi";
 import { safePaymentRedirect } from "@/lib/clientCommerce";
 
-type OrderLine = { sku: string; type?: string; name: string; description?: string | null; period?: string | null; quantity: number; unitPriceCents?: number; lineTotalCents?: number | null };
+import {origin as productOrigin,plans} from "@/shared/webmetry";
+type OrderLine = { id?:string; sku: string; type?: string; name: string; description?: string | null; period?: string | null; quantity: number; unitPriceCents?: number; lineTotalCents?: number | null };
 type Order = { id: string; items_json: string; total_cents: number; currency: string; status: string; requires_manual_quote: number; created_at: number };
 const money = (minor: number, currency: string) => new Intl.NumberFormat("ro-RO", {style: "currency", currency}).format(minor/100);
 const labels: Record<string,string> = {requested:"Înregistrată",quoted:"Ofertată",accepted:"În așteptarea confirmării",paid:"Plătită",cancelled:"Anulată"};
@@ -48,9 +49,11 @@ export function OrdersTab({embedded=false,pendingOnly=false,loadAccount=billingA
    const lines=orderLines(order.items_json),recurring=lines.length===1&&lines[0].type==='subscription'&&!!lines[0].period,mixed=lines.some(l=>l.type==='subscription')&&!recurring;
    const stripe=!!billing?.providers.stripe.enabled,revolut=!!billing?.providers.revolut.enabled&&(!recurring||!!billing.revolutPlans?.some(p=>p.sku===lines[0]?.sku&&p.period===lines[0]?.period));
    const scheduled=billing?.subscriptions.some(s=>s.order_id===order.id&&['active','trialing','past_due'].includes(s.status));
-   const canPay=!['paid','cancelled'].includes(order.status)&&!scheduled&&!order.requires_manual_quote&&!mixed&&order.total_cents>0;
+   const product=lines.find(line=>Object.values(plans).some(p=>p.sku===line.sku));
+   const canPay=!product&&!['paid','cancelled'].includes(order.status)&&!scheduled&&!order.requires_manual_quote&&!mixed&&order.total_cents>0;
    return <li key={order.id} className="min-w-0 p-3 sm:p-4">
     <div className="flex flex-wrap items-center justify-between gap-2 text-xs"><p className="text-slate-400">#{order.id.slice(0,8).toUpperCase()} · {new Date(order.created_at).toLocaleDateString('ro-RO')}</p><span className="text-violet-200">{scheduled?'Debitare configurată':labels[order.status]||'De verificat'}</span></div>
+    {product?.id&&/^[a-f0-9-]{36}$/.test(product.id)&&<a referrerPolicy="no-referrer" className="text-sm underline" href={productOrigin+"/report/"+product.id}>Webmetry · Deschide raportul</a>}
     {canPay&&<a className="text-sm text-violet-200 underline" href={"/checkout?order="+encodeURIComponent(order.id)}>Deschide comanda în checkout</a>}
     <ul className="mt-2 space-y-2">{(lines.length?lines:[{sku:'unknown',name:'Comandă AVYRON',quantity:1,lineTotalCents:order.total_cents}]).map((line,i)=><li key={`${line.sku}:${i}`} className="flex min-w-0 items-start gap-2"><Package className="mt-0.5 size-4 shrink-0 text-violet-300" aria-hidden/><div className="min-w-0 flex-1"><h3 className="break-words text-sm font-medium">{line.name}{line.quantity>1?` × ${line.quantity}`:''}</h3><p className="mt-0.5 text-xs text-slate-400">{line.period?(line.period==='annual'?'Abonament anual':'Abonament lunar'):'Plată unică'}</p></div><span className="shrink-0 text-sm text-slate-200">{lineAmount(line)!==null?money(lineAmount(line)!,order.currency):'De confirmat'}</span></li>)}</ul>
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pt-3"><p className="text-sm font-semibold">{order.requires_manual_quote?'Preț de confirmat':`Total ${money(order.total_cents,order.currency)}`}</p><div className="flex flex-wrap gap-2">{canPay&&stripe&&<Button size="sm" disabled={!!busy} onClick={()=>void pay(order.id,'stripe',recurring)}><CreditCard className="mr-1.5 size-4"/>{busy===order.id?'Se deschide…':'Plătește cu cardul · Stripe'}</Button>}{canPay&&revolut&&<Button size="sm" variant="outline" disabled={!!busy} onClick={()=>void pay(order.id,'revolut',recurring)}>Revolut Pay</Button>}</div></div>

@@ -119,6 +119,12 @@ class CfAuth {
     this.emit();
   }
 
+  // Discard this tab's credentials without invalidating the host-only cookie.
+  forgetSession() {
+    this.clearSession();
+    this.sessionAbsentUntil = 0;
+  }
+
   private clearSession() {
     // Only notify listeners when an actual session existed. Without this
     // guard, a 401 for an anonymous visitor triggers emit() -> reload ->

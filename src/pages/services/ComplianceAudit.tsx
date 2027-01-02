@@ -28,7 +28,9 @@ import artMedium from "@/assets/audit-wave-1920.webp";
 import artLarge from "@/assets/audit-wave-3840.webp";
 import "./audit/compliance.css";
 
+import {origin as productOrigin} from "@/shared/webmetry";
 type AccountReport = {
+  webmetry?: boolean;
   preview: AuditPreview;
   report: AuditReport | null;
   orderId: string | null;
@@ -530,6 +532,7 @@ function ComplianceAudit() {
             )}
             {error && <p role="alert">{error}</p>}
           </section>
+          {own?.webmetry&&<a referrerPolicy="no-referrer" href={productOrigin+(ro?"":"/en")+"/legacy/"+encodeURIComponent(id)}>{ro?"Deschide originalul în Webmetry":"View original in Webmetry"}</a>}
           {view && (
             <AuditResults view={view} lang={lang} full={own?.report ?? null} />
           )}

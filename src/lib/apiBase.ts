@@ -4,10 +4,12 @@
 // - În preview Lovable folosim domeniul API first-party, protejat de Cloudflare.
 // Poate fi suprascris prin VITE_CF_API_BASE dacă schimbi domeniul.
 
+import {wm} from "../shared/webmetry";
 const FALLBACK = "https://api.avyron.ro";
 const ADMIN_HOST = (import.meta.env.VITE_ADMIN_HOSTNAME || "").trim().toLowerCase();
 
 export function apiBaseForHost(host: string, configured?: string, adminHost = ADMIN_HOST): string {
+  if(host.toLowerCase()===wm.host)return "";
   if (adminHost && host.toLowerCase() === adminHost) return "";
   if (configured) return configured.replace(/\/+$/, "");
   if (
@@ -34,6 +36,7 @@ export const apiUrl = (path: string) =>
 /** One host-only HttpOnly session cookie for the public website and account.
  * Never broaden the cookie to client subdomains or put refresh tokens in URLs. */
 export function authBaseForHost(host: string, configured?: string, adminHost = ADMIN_HOST): string {
+  if(host.toLowerCase()===wm.host)return wm.auth;
   if (adminHost && host.toLowerCase() === adminHost) return "";
   if (configured) return configured.replace(/\/+$/, "");
   return ["avyron.ro", "www.avyron.ro", "app.avyron.ro"].includes(host.toLowerCase())
