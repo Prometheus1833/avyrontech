@@ -21,7 +21,6 @@ export const EXAMPLE_SLUGS = [
 
 /** Standalone public routes that have no RO/EN pair. */
 export const STANDALONE_PUBLIC_ROUTES = [
-  "/surveys",
   "/gdpr",
   "/en/privacy",
   "/blog",

@@ -2,17 +2,14 @@ import { z } from "zod";
 
 export const loginSchema = z.object({
   identifier: z.string().trim().min(2, { message: "Introdu emailul, username-ul sau telefonul" }).max(255),
-  password: z.string().min(8, { message: "Minim 8 caractere" }).max(128),
+  password: z.string().min(8, { message: "Minim 8 caractere" }).max(1024),
 });
+
+const newPassword = z.string().min(15, { message: "Minim 15 caractere" }).max(1024);
 
 export const registerSchema = z.object({
   email: z.string().trim().email({ message: "Email invalid" }).max(255),
-  password: z
-    .string()
-    .min(8, { message: "Minim 8 caractere" })
-    .max(128)
-    .regex(/[A-Z]/, { message: "Cel puțin o literă mare" })
-    .regex(/[0-9]/, { message: "Cel puțin o cifră" }),
+  password: newPassword,
   displayName: z.string().trim().min(2, { message: "Minim 2 caractere" }).max(100),
   entityType: z.enum(["individual", "srl", "pfa", "ii", "startup", "public_institution", "avyron_partner", "other"]),
   organizationName: z.string().trim().max(160),
@@ -32,7 +29,7 @@ export const forgotSchema = z.object({
 
 export const resetSchema = z
   .object({
-    password: z.string().min(8).max(128).regex(/[A-Z]/).regex(/[0-9]/),
+    password: newPassword,
     confirm: z.string(),
   })
   .refine((d) => d.password === d.confirm, {

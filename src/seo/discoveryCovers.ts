@@ -11,6 +11,7 @@ function cover(path: string, lang: string, id: string, art: string, hue: number,
 }
 
 export const discoveryCovers = [
+  cover("/en/surveys", "en", "surveys", "qa", 255, "Project brief", "Questions for your digital project"),
   cover("/surveys", "ro", "surveys", "qa", 255, "Brief de proiect", "Întrebări adaptate proiectului tău"),
   ...PRODUCT_HUB_LOCALES.flatMap(({ path, code }) => [
     cover(path, code, "products-hub", "store", 267, productNames[code], "AVY Partner"),

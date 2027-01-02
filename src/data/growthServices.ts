@@ -36,8 +36,8 @@ export const GROWTH_SERVICES: Record<GrowthServiceKey, {
       ro: {
         name: "SEO & AI Performance and Visibility",
         eyebrow: "Căutare organică · vizibilitate AI · viteză",
-        title: "Fă-ți expertiza ușor de găsit, înțeles și ales.",
-        lead: "Construim o bază tehnică rapidă, conținut care răspunde intențiilor reale și o prezență digitală coerentă pentru căutarea clasică și experiențele AI.",
+        title: "Cum găsesc clienții serviciile tale?",
+        lead: "Audităm site-ul firmei tale și identificăm ce împiedică indexarea în Google. Primești o listă de priorități pentru paginile de servicii, răspunsurile utile în căutările AI și traseul până la cererea de ofertă.",
         metaTitle: "Servicii SEO, indexare Google și optimizare GEO/AEO | AVYRON",
         metaDescription: "Audit de indexare în Search Console, SEO local și optimizare GEO/AEO pentru întrebările clienților. Vezi ce verificăm și compară planurile.",
         promise: "Vizibilitatea începe cu o sursă clară și credibilă.",
@@ -85,8 +85,8 @@ export const GROWTH_SERVICES: Record<GrowthServiceKey, {
       en: {
         name: "SEO & AI Performance and Visibility",
         eyebrow: "Organic search · AI visibility · speed",
-        title: "Make your expertise easy to find, understand and choose.",
-        lead: "We build a fast technical foundation, content shaped around real intent and a coherent presence for traditional search and AI experiences.",
+        title: "Can customers find your services?",
+        lead: "We check what keeps your service pages out of Google and where visitors lose their way. Your audit prioritises technical fixes, answers buyers can verify in AI search and a clearer path to an enquiry.",
         metaTitle: "Technical SEO, Google Indexing & AI Visibility | AVYRON",
         metaDescription: "Technical SEO, AI visibility, Google indexing review and web performance. Free initial audit; monthly plans from 690 RON/month and one-time work from 550 RON.",
         promise: "Visibility begins with a clear, credible source.",
@@ -139,8 +139,8 @@ export const GROWTH_SERVICES: Record<GrowthServiceKey, {
       ro: {
         name: "Digital Marketing & Ads",
         eyebrow: "Strategie · campanii · conversii",
-        title: "Fiecare campanie trebuie să aibă o direcție.",
-        lead: "Conectăm oferta, mesajul, creativul, landing page-ul și măsurarea într-un sistem de campanii plătite pe care îl poți înțelege și îmbunătăți.",
+        title: "Ce aduce fiecare campanie?",
+        lead: "Pregătim campanii Google Ads și Meta Ads pentru firme care vor să măsoare cereri de ofertă, programări sau comenzi. Stabilim bugetul împreună și verificăm ce se întâmplă după clic, de la pagina de destinație până la conversie.",
         metaTitle: "Administrare Google Ads & Meta Ads | Digital Marketing AVYRON",
         metaDescription: "Administrare Google Ads și Meta Ads, măsurarea formularelor și a vânzărilor, plus optimizarea campaniilor. Bugetul de publicitate se stabilește separat.",
         promise: "Nu cumpărăm trafic. Construim un traseu spre acțiune.",
@@ -187,8 +187,8 @@ export const GROWTH_SERVICES: Record<GrowthServiceKey, {
       en: {
         name: "Digital Marketing & Ads",
         eyebrow: "Strategy · campaigns · conversions",
-        title: "Every campaign needs a direction.",
-        lead: "We connect the offer, message, creative, landing page and measurement into a paid campaign system you can understand and improve.",
+        title: "Which ads bring in enquiries?",
+        lead: "We plan Google Ads and Meta Ads campaigns around the enquiries, bookings or orders your business needs. We agree a budget, review the landing page and test conversion tracking before launch.",
         metaTitle: "Google Ads & Meta Ads Management | Digital Marketing AVYRON",
         metaDescription: "Compare monthly Digital Marketing & Ads plans for Google Ads and Meta Ads, from campaign setup to conversion tracking and optimization. Media spend is separate.",
         promise: "We build a path to action, not just traffic.",

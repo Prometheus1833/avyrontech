@@ -162,3 +162,14 @@ it.each(["avyrontech-preview.avyrontech.workers.dev", "abc-avyrontech-preview.av
   expect(response.headers.get("Referrer-Policy")).toBe("no-referrer");
   expect(await response.text()).toContain("AVYRON");
 });
+
+it("requires explicit verified-subdomain rollout for apex HSTS", () => {
+  const header = (host: string, mode?: string) => applicationHostResponse(
+    new Request("https://" + host + "/"),
+    new Response("html", { headers: { "content-type": "text/html" } }),
+    { SECURITY_HSTS_MODE: mode },
+  ).headers.get("strict-transport-security");
+  expect(header("avyron.ro")).toBe("max-age=31536000");
+  expect(header("avyron.ro", "subdomains")).toBe("max-age=31536000; includeSubDomains");
+  expect(header("app.avyron.ro", "subdomains")).toBe("max-age=31536000");
+});

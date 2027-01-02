@@ -83,7 +83,7 @@ seedRouter.post("/api/admin/import-users", async (c) => {
       // Promovare controlată: rolurile cerute + parolă nouă pentru conturile existente.
       await c.env.DB.batch([
         c.env.DB.prepare("UPDATE users SET password_hash = ?, email_verified = 1, must_change_password = ?, updated_at = ? WHERE id = ?")
-          .bind(await hashPassword(item.temporaryPassword), mustChange, timestamp, id),
+          .bind(await hashPassword(item.temporaryPassword, c.env.SECURITY_SCRYPT_PROFILE), mustChange, timestamp, id),
         c.env.DB.prepare("UPDATE sessions SET revoked_at=?,revoked_reason='account_import_reset' WHERE user_id=? AND revoked_at IS NULL").bind(timestamp, id),
         ...roles.map((role) => c.env.DB.prepare("INSERT OR IGNORE INTO user_roles (user_id,role) VALUES (?,?)").bind(id, role)),
         c.env.DB.prepare("INSERT INTO audit_log (user_id,action,meta_json,created_at) VALUES (?,?,?,?)")
@@ -92,7 +92,7 @@ seedRouter.post("/api/admin/import-users", async (c) => {
     } else if (!existing) {
       await c.env.DB.batch([
         c.env.DB.prepare("INSERT INTO users (id,email,password_hash,display_name,email_verified,must_change_password,created_at,updated_at) VALUES (?,?,?,?,1,?,?,?)")
-          .bind(id, email, await hashPassword(item.temporaryPassword), String(item.displayName || "").slice(0, 100) || null, mustChange, timestamp, timestamp),
+          .bind(id, email, await hashPassword(item.temporaryPassword, c.env.SECURITY_SCRYPT_PROFILE), String(item.displayName || "").slice(0, 100) || null, mustChange, timestamp, timestamp),
         c.env.DB.prepare("INSERT INTO profiles (id,display_name,entity_type,company_name,pseudonym,staff_role,language,theme,updated_at) VALUES (?,?,?,?,?,?, 'ro','system',?)")
           .bind(id, String(item.displayName || "").slice(0, 100) || null, entityType, String(profile.companyName || "").slice(0, 160) || null, String(profile.pseudonym || "").slice(0, 80) || null, profile.staffRole || null, timestamp),
         ...roles.map((role) => c.env.DB.prepare("INSERT INTO user_roles (user_id,role) VALUES (?,?)").bind(id, role)),

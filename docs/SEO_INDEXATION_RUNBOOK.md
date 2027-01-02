@@ -11,6 +11,67 @@ Acest document separă semnalele tehnice observabile de decizia de indexare a Go
 - `https://avyron.ro/llms.txt` este o listă orientativă generată din sitemap și HTML. Nu este un mecanism de indexare Google sau o garanție de apariție în răspunsuri AI.
 - Google Search Console pentru proprietatea `avyron.ro` arată starea raportată de Google. Rapoartele pot avea întârziere; inspecția URL separă varianta live de ultima versiune cunoscută de Google.
 
+## Verificarea din 1 ianuarie 2027
+
+Pe versiunea publică de după #272, toate cele 141 de pagini din sitemapul principal au răspuns direct cu 200, canonical propriu, titlu, descriere, H1 și date structurate lizibile în HTML. Distribuția era de 67 pagini RO, 64 EN și câte două DE, FR, HU, IT și PL. Diferența RO/EN vine din două studii de caz și pagina de brief. Folosește `hreflang` numai pentru echivalente publicate. Cele patru articole suplimentare din OS se adaugă la cele 137 de adrese ale buildului static. Numărul se poate schimba odată cu publicarea.
+
+Înaintea modificărilor, nouă pagini aveau o singură sursă de linkuri din sitemap. Verifică după publicare legăturile din materiale publicitare spre colantări, din manager de fluxuri spre teste profesionale, din cadouri digitale spre pagini comemorative, din aplicații spre ghidul QA în ambele limbi și din ofertele RO spre `/surveys#alege`. Pe articole verifică dacă utilizatorul poate ajunge la serviciu și la formular inclusiv fără JavaScript. Nu include linkurile cu `?request=` în sitemap.
+
+1. Rulează `npm run build:pages`. Citește `discovery` din `dist/seo-audit.json`. O pagină fără cale de la homepage constituie o eroare. Mai puțin de două surse canonice distincte este un motiv de analiză editorială. Măsura este internă și nu indică un prag impus de Google.
+2. După publicarea aprobată rulează `npm run seo:audit:live -- --require-growth-routes --require-product-routes --require-gsc-fixes --require-editorial-discovery --require-service-enquiries`. Verifică separat răspunsurile pentru sitemap, robots, articolele din OS și corespondența cu llms.txt. Pentru [lastmod](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) păstrează data unei modificări relevante. Nu actualiza automat toate datele la build.
+3. În GSC verifică data ultimei citiri a sitemapului principal înainte de a compara totalurile. Subdomeniul Surveys apare în rapoarte istorice. Înainte de retragerea sitemapului vechi verifică proprietatea, dependențele și migrarea linkurilor de reluare. O eventuală redirecționare publică se limitează la echivalente confirmate și necesită aprobare de infrastructură.
+4. La 7, 28 și 90 de zile compară separat acoperirea sitemapului, interogările de serviciu fără brand, clicurile și cererile confirmate în CRM pe limbă și pagină. Folosește intervale comparabile și agregate fără date personale. Menține separat raportul AI din Search Console. Pentru paginile descoperite dar încă neindexate inspectează întâi serviciile, studiile și ghidurile cu dovezi originale. Verifică accesul, canonicalul ales și conținutul înainte de a solicita recrawl.
+
+### Verificare din 2 ianuarie 2027
+
+Proprietatea Google pentru domeniu arăta 53 de adrese indexate și 87 descoperite fără indexare în filtrul de sitemap, cu date din 28 decembrie. Lista celor 87 include 39 RO, 44 EN, 2 IT și 2 PL. Cele două sitemapuri afișau succes la citiri din 28 și 26 decembrie. Aceste citiri preced mutarea Surveys pe domeniul principal. Nu atribui starea „indexată” prin scădere paginilor rămase în sitemapul de azi.
+
+| Grup cu descoperire fără indexare | Intervenție și verificare |
+|---|---|
+| 30 pagini de detaliu AVY Studio | Link direct între homepage-uri și căi prin catalog în HTML. Verifică separat cele 16 EN și 14 RO, inclusiv ce poate fi creat și ce necesită ofertă. |
+| 21 unelte | Cele 11 unelte în ambele limbi au exemple practice, limite și legături spre servicii. Calculatorul de cost RO lipsește din lista celor 87. |
+| 16 articole | Verifică separat destinațiile provenite din OS. Urmărește ghidul QA și traseul de la articol la serviciu și cerere. |
+| 20 alte destinații | Prioritate pentru magazine, aplicații și QA. Compară vizibilitatea paginilor de servicii cu cea a editorului și ghidului de produse. Verifică huburile IT și PL separat. |
+
+Bing raporta preluarea cu succes a 141 de destinații pe 31 decembrie. Scanarea din 28 decembrie păstra 140 de erori. Nu relansa aceeași scanare în buclă. Raportul AI Performance pentru 2 octombrie – 1 ianuarie arăta 57 de citări. În eșantionul de interogări era vizibil numai termenul de brand. Nu extrapola acest eșantion la alte sisteme AI.
+
+**Execuție imediată și control la lansare**
+
+- Din homepage verifică în HTML legătura spre cealaltă limbă, serviciul de logo și articolul de testare. Auditul semnalează `deep_page` la peste trei pași și `weak_links` sub două surse distincte. Citește separat raportul static și cel cu articolele din OS.
+- Pe `/surveys?service=ecommerce#brief-details` selecția trebuie să fie magazinul. O campanie validată de API are prioritate. Varianta `/en/surveys` trimite numai un identificator fix către formularul englezesc. Câmpul editabil conține trei întrebări. Nu include răspunsuri, parametri sau sesiuni private în sitemap, date structurate, rapoarte publice ori notificări.
+- În [Google URL Inspection](https://support.google.com/webmasters/answer/9012289) compară canonicalul, ultima accesare și rezultatul indexării pentru magazine RO/EN, aplicații EN, QA EN și briefuri după ce versiunea aprobată este servită. [Recitirea](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl) este o cerere de procesare. Nu retransmite zilnic aceleași URL-uri și nu folosi API-ul de indexare pentru servicii.
+- [IndexNow](https://www.indexnow.org/documentation) are un prag de verificare explicit. Înainte de lansare rulează o singură dată `npm run seo:indexnow -- --baseline` în worktree-ul responsabil de lansare. Păstrează local `.security-private/indexnow.json`. Fișierul conține numai URL-uri publice și amprente. După lansare rulează `npm run seo:indexnow`. Verifică lista și identificatorul `review`. Numai după aprobarea trimiterii și validarea fișierului oficial de proprietate pe apex furnizează `INDEXNOW_KEY` prin mediu și rulează `npm run seo:indexnow -- --submit <review>`. La rezultat incert verifică mai întâi Bing. HTTP 202 înseamnă validare în curs. Păstrează aceeași stare între rulări.
+- La schimbări de domeniu, erori HTTP, redirecturi, pagini necanonice sau dispariții din sitemap, oprește notificările și verifică manual. Numai retragerile deja cunoscute cu 404 sau 410 pot intra în lista de eliminări. O rută eliminată și din registru necesită revizuire separată. Rulează `node --test scripts/indexnow.test.mjs` pentru gardurile de trimitere.
+
+### Măsurare locală, 2 ianuarie 2027
+
+Mediana LCP în milisecunde din trei încărcări Chromium per rută și lățime, comparată cu `798094ee`. HTML și resurse din buildul local, fără servicii externe, mișcare redusă, observație până la 2,4 secunde după DOMContentLoaded. Nu este o simulare de rețea mobilă. Încărcarea CPU a variat între serii. Nu extrapola la vizitatori reali.
+
+| Rută | 390 px, înainte → după | 1440 px, înainte → după |
+|---|---:|---:|
+| `/` | 192 → 276 | 476 → 500 |
+| `/en` | 208 → 220 | 416 → 360 |
+| `/servicii` | 280 → 308 | 284 → 320 |
+| `/surveys` | 224 → 192 | 236 → 252 |
+| `/blog` | 224 → 240 | 248 → 260 |
+| `/unelte/generator-cod-qr` | 148 → 152 | 152 → 172 |
+
+Mediana CLS a rămas zero în toate perechile. Pe homepage resursele JS măsurate au crescut de la 732392 la 738707 octeți. Verifică izolarea datelor de brief și a textelor de editor înainte de extinderea catalogului. Pentru concluzii despre utilizatori compară separat p75 mobil și desktop în datele de teren disponibile.
+
+### Trasee de verificat în preview și după lansare
+
+| Destinații | Surse canonice publice înainte → preview | Ce trebuie să poată face vizitatorul |
+| --- | --- | --- |
+| [Brief RO](https://avyron.ro/surveys) | 1 → 6 | Alege serviciul, începe brieful sau revine la contact. |
+| [Brief EN](https://avyron.ro/en/surveys) | pagină nouă → 6 | Duce întrebările despre serviciu în formularul de ofertă. |
+| [Colantări RO](https://avyron.ro/colantari-auto-design) · [EN](https://avyron.ro/en/studio/brand/vehicle-and-fleet-branding) | 1 → 3 fiecare | Continuă din oferta de materiale publicitare. |
+| [Pagini comemorative RO](https://avyron.ro/pagini-comemorative) · [EN](https://avyron.ro/en/studio/memories/memorial-pages) | 1 → 3 fiecare | Descoperă alternativa din categoria de amintiri digitale. |
+| [Teste profesionale RO](https://avyron.ro/teste-profesionale) · [EN](https://avyron.ro/en/studio/business/professional-assessments) | 1 → 3 fiecare | Continuă din pagina despre gestionarea fluxurilor. |
+| [Ghid QA RO](https://avyron.ro/blog/qa-website-browsere-dispozitive-2026) · [EN](https://avyron.ro/en/blog/cross-browser-website-testing-devices-2026) | 1 → 3 fiecare | Ajunge din QA și din aplicații, apoi poate cere testarea unui flux. |
+| [Studiu magazin](https://avyron.ro/blog/cutiuta-magica-magazin-online-experienta-cadouri) · [Studiu B2B](https://avyron.ro/blog/benvora-masaj-la-birou-website-prezentare-b2b) | Verificare de conversie | Ajunge la serviciu și la cererea de ofertă specifică proiectului. |
+
+În preview s-a folosit routerul Pages local cu cele patru articole publicate. Din cele 142 de adrese ale sitemapului, 33 sunt la un pas de homepage, 76 la doi și 32 la trei. Homepage-ul însuși este punctul de pornire. Cele 138 de pagini statice au trecut auditul de descoperire. Cele 199 de adrese statice cu noindex includ trei demonstrații excluse din cercetarea de cuvinte-cheie. Comparația privește HTML-ul inițial. După o schimbare în OS verifică din nou sursele, deoarece legăturile din articole și numărul de adrese se pot modifica.
+
 ## Ce trebuie indexat
 
 Paginile de servicii, articolele, huburile publice și paginile strategice din registrul Produse au conținut și intenții distincte și intră în sitemap. Paginile utilitare ale catalogului au `noindex, follow`: rămân accesibile utilizatorilor și crawlerelor, dar nu concurează cu huburile prin rezultate aproape duplicate. Paginile de autentificare, administrare, erori și sistem au `noindex` la nivel HTTP. URL-urile vechi din registrul de redirecturi sunt configurate cu `301` spre canonicalul actual.
@@ -160,14 +221,14 @@ npm run seo:audit:live -- --require-growth-routes --require-product-routes --req
 
 Arhiva privată a auditului conține inventarul pe URL și reconcilierea cu rapoartele Google. Datele de cont și inspecțiile individuale se consultă în proprietatea de domeniu. Ghidurile oficiale susțin conținutul verificabil și ușor de găsit și folosirea unei date editoriale pentru modificările semnificative. [Google Search Central, funcțiile AI](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) · [Google Search Central, sitemapuri](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) · [Bing Webmaster, vizibilitatea în răspunsuri AI](https://blogs.bing.com/webmaster/2026/2/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview)
 
-## Expresii de căutare și măsurare pe limbă, 25 decembrie 2026
+## Expresii de căutare și măsurare pe limbă, 1 ianuarie 2027
 
-[Harta editorială a celor 140 de pagini canonice](seo/search-intent.csv) atribuie fiecărui URL o expresie principală și o căutare mai specifică, formulate în limba paginii. Sunt ipoteze editoriale. Volumul de căutare, poziția și conversiile se validează separat în rapoartele proprietății. La publicarea sau retragerea unei pagini, compară din nou coloana `path` cu elementele directe `url/loc` din sitemapul servit la edge, inclusiv articolele din AVYRON OS.
+[Harta editorială a celor 141 de pagini canonice](seo/search-intent.csv) atribuie fiecărui URL o expresie principală și o căutare mai specifică, formulate în limba paginii. Sunt ipoteze editoriale. Volumul de căutare, poziția și conversiile se validează separat în rapoartele proprietății. La publicarea sau retragerea unei pagini, compară din nou coloana `path` cu elementele directe `url/loc` din sitemapul servit la edge, inclusiv articolele din AVYRON OS.
 
 - **Homepage și servicii.** Homepage-ul prezintă agenția, hubul ajută vizitatorul să aleagă o categorie, iar pagina serviciului răspunde la întrebările despre colaborare. Căutările despre promovare plătită duc la Ads. Cele despre crawl, indexare și vizibilitate în căutare duc la SEO. Pe fiecare urmărește accesarea proiectului relevant și a acțiunii de contact.
 - **Portofoliu și studii de caz.** Portofoliul permite compararea lucrărilor. Studiile documentează separat un proiect nominalizat. Benvora și Cutiuța Magică au studii publicate în română. Legătura din engleză indică limba destinației. Adaugă un alternate EN numai după publicarea traducerii.
 - **Produse, Studio și unelte.** Catalogul de produse ajută la alegere, serviciul de logo răspunde unui brief, iar editorul și generatorul răspund unor sarcini practice. În DE, FR, HU, IT și PL sunt localizate huburile de produse și de unelte. Păstrează canonicalul propriu, alternativele reciproce și indicarea limbii editorului la trecerea din hub în editor.
-- **Contact și pagini utilitare.** CTA-urile și briefurile din Smart Surveys sunt destinații de conversie. Surveys are sitemap propriu și poate răspunde intenției „brief pentru proiect web”. Paginile private, filtrele, variantele UTM, paginile de stare și destinațiile cu noindex nu primesc expresii în sitemapul principal. Parametrii campaniei sunt păstrați la navigare, iar canonicalul indică URL-ul curat.
+- **Contact și pagini utilitare.** CTA-urile și briefurile din Smart Surveys sunt destinații de conversie. Perechea `/surveys` și `/en/surveys` răspunde intenției de pregătire a unui brief și apare în sitemapul principal al buildului. Include numai adresa de bază. Nu publica parametri de campanie sau linkuri de reluare. Paginile private, filtrele, variantele UTM, paginile de stare și destinațiile cu noindex nu primesc expresii în sitemapul principal. Parametrii campaniei sunt păstrați la navigare, iar canonicalul indică URL-ul curat.
 
 ### Verificări pentru unelte și servicii
 
@@ -185,6 +246,19 @@ Arhiva privată a auditului conține inventarul pe URL și reconcilierea cu rapo
 - Pe planul Free folosește auditul live de mai sus și inspecții individuale. La [`cf-mitigated: challenge`](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/) auditul se oprește ca incomplet. [Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/) nu permite excepții prin reguli WAF. Păstrează protecția și evită excepțiile după User-Agent sau rețea. Reia Site Scan cu un eșantion după remedierea accesului și extinde-l numai după succes.
 - Reluați PageSpeed Insights pentru aceeași adresă și același profil de dispozitiv. Notați mediana a trei teste de laborator separat de intervalul de colectare a datelor de teren.
 
+### Verificare publică gratuită pentru Bing și Google
+
+```bash
+npm run seo:audit:live -- --public-only --require-gsc-fixes
+```
+
+Modul public verifică secvențial sitemapul și HTML-ul inițial, fără urmărirea redirecturilor, acces la hostul aplicației sau verificarea API-ului de documente. Păstrați auditul complet pentru verificările de lansare. Pentru alerte istorice, comparați lista exportată din Site Scan cu sitemapul curent pe URL exact, inclusiv protocol și host. Verificați separat adresele retrase. Un rezultat local 200 nu închide o eroare raportată anterior de Microsoft. Dacă totalul Site Explorer diferă de rândurile verificabile, consemnați diferența separat.
+
+- Unelte mutate. Confirmați 301 într-un singur pas și prezența destinației canonice în sitemap. Păstrați biblioteca privată și excluderile intenționate în afara sitemapului.
+- [Căi de navigare](https://developers.google.com/search/docs/appearance/structured-data/breadcrumb). Pentru AVYRON, fiecare părinte din traseul unei pagini indexabile trebuie să fie o destinație publică indexabilă. Verificați pozițiile consecutive, numele și URL-ul final dacă este declarat. Pentru Logo Studio 3D traseul trece prin hubul de produse în limba paginii.
+- [Imagini decorative](https://www.w3.org/WAI/tutorials/images/decorative/). Păstrați `alt=""` pentru decor sau emblema alăturată denumirii. Verificați în context alternativele imaginilor informative. Limita editorială de 70 de caractere pentru titlu este convenția proiectului.
+- [Recenzii](https://developers.google.com/search/docs/appearance/structured-data/review-snippet). Verificați tipul și entitatea efectiv evaluate. Opriți publicarea recenziilor propriei organizații în JSON-LD. Absența unui raport dedicat în Search Console nu dovedește o eroare. Solicitați validarea unei remedieri doar după verificarea live și evitați cererile repetate pentru aceeași adresă.
+
 ### Actualizări Google și vizibilitate în răspunsurile AI
 
 Google a încheiat actualizarea de bază din decembrie pe 18 decembrie. A vizat toate limbile și a inclus îmbunătățiri pentru întrebări lungi și complexe. Actualizarea anti-spam din aceeași lună a fost separată. Actualizarea pentru ianuarie 2027 era doar anunțată la data acestei revizuiri. Pentru întrebările comerciale publică răspunsul în HTML, leagă-l de un exemplu verificabil și datează o modificare numai când conținutul s-a schimbat semnificativ. [Actualizarea de bază](https://status.search.google.com/incidents/AXrqxXXdtSjj3672ux7X) · [Actualizarea anti-spam](https://status.search.google.com/incidents/heo3hA3QQ3rnMjqxFW5z) · [Anunț pentru ianuarie](https://status.search.google.com/incidents/fU879N8NogSGvAqh2dqp)
@@ -192,6 +266,6 @@ Google a încheiat actualizarea de bază din decembrie pe 18 decembrie. A vizat 
 1. În Search Console, păstrează un reper înainte de lansare pentru Web și un reper separat pentru funcțiile AI. În fiecare raport separă URL-urile și limbile. Verifică prin filtru de pagină care interogări îi aparțin. O interogare la nivel de domeniu nu dovedește ce pagină a apărut. Folosește grupurile de interogări AI și cota de afișări când proprietatea le raportează. [Raportarea Google pentru AI](https://developers.google.com/search/blog/2026/12/search-generative-ai-insights)
 2. Pentru efectul unei actualizări Google, compară săptămâni întregi dinainte și de după rollout, lăsând cel puțin o săptămână după încheiere. Notează sărbătorile, numărul mic de afișări și orice lansare concomitentă. Pentru **efectul patchului**, începe comparația numai după publicare și recrawl pe URL. Urmărește afișări, clicuri, CTR și inițieri de contact, cu intervale și surse identice. [Îndrumări pentru core updates](https://developers.google.com/search/docs/appearance/core-updates)
 3. Inspectează separat fiecare URL prioritar. Înregistrează ultima accesare, canonicalul declarat, canonicalul ales de Google și verdictul de indexare. Un HTTP 200 sau preluarea cu succes a sitemapului confirmă accesibilitatea. Verdictul de indexare vine din URL Inspection.
-4. În Bing Webmaster Tools verifică proprietatea exactă, trimite sitemapul principal o singură dată și păstrează starea preluării. Rulează Site Scan pe domeniul public. Pentru fiecare avertisment verifică un URL afectat în HTML și clasifică rezultatul ca defect, excludere intenționată sau verificare în așteptare. După publicarea unui remediu, repetă scanarea pentru acel URL. Raportul AI Performance măsoară citările separat de clicuri. [Ghidul Google pentru AI](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) · [Bing AI Performance](https://blogs.bing.com/webmaster/2026/2/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview)
+4. În Bing Webmaster Tools verifică proprietatea exactă, trimite sitemapul principal o singură dată și păstrează starea preluării. Rulează Site Scan pe domeniul public. Pentru fiecare avertisment verifică individual URL-urile publice afectate în HTML și clasifică rezultatul ca defect, excludere intenționată sau verificare în așteptare. După publicarea unui remediu, repetă scanarea pentru acel URL. Raportul AI Performance măsoară citările separat de clicuri. [Ghidul Google pentru AI](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) · [Bing AI Performance](https://blogs.bing.com/webmaster/2026/2/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview)
 
 Fișierul public `llms.txt` preia titlul, descrierea și limba din paginile canonice. Pentru articolele publicate în AVYRON OS, routerul completează lista la edge. Verificarea de acceptanță compară legăturile cu sitemapul și verifică limba destinației. Indexarea și citările se măsoară în rapoartele motoarelor.

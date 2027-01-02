@@ -2,6 +2,8 @@
  * Read-only production crawlability check for every URL in the public sitemaps.
  * This validates served HTTP/HTML, not Google indexing or traffic.
  */
+import { checkSearchMarkup } from "./lib/search-markup.mjs";
+import { discoveryReport } from "./lib/seo-discovery.mjs";
 import { JSDOM } from "jsdom";
 import { PRODUSE_BASE, TOOL_BASE, produseIndexableRoutePairs } from "../src/features/produse/data/routes.ts";
 import { SERVICE_DECISION_GUIDES } from "../src/data/serviceDecisionGuides.ts";
@@ -34,8 +36,9 @@ const editorialPages = new Map(Object.entries(SERVICE_DECISION_GUIDES).flatMap((
     { guide: guide[lang], enquiry: serviceEnquiryHref(service, lang), updatedOn: guide.updatedOn },
   ]),
 ));
+const publicOnly = process.argv.includes("--public-only");
 const errors = [];
-const linkedArticles = new Set();
+const pageGraph = [];
 const requireEditorialDiscovery = process.argv.includes("--require-editorial-discovery");
 const htmlAlternates = new Map();
 const sitemapMetadata = new Map();
@@ -53,7 +56,7 @@ async function get(url) {
   const response = await fetch(url, {
     headers: { accept: "text/html, application/xml, text/plain" },
     signal: AbortSignal.timeout(15_000),
-    redirect: "follow",
+    redirect: publicOnly ? "manual" : "follow",
   });
   checkAccess(response, url);
   return { response, body: await response.text() };
@@ -68,8 +71,12 @@ function parseSitemap(xml, sitemapUrl, origin) {
   }
   const locations = [...document.querySelectorAll("url")].map((row) => {
     const location = row.querySelector("loc")?.textContent?.trim() || "";
+    const lastmod = row.querySelector("lastmod")?.textContent?.trim() || "";
+    if (lastmod && (!Number.isFinite(Date.parse(lastmod)) || Date.parse(lastmod) > Date.now())) {
+      errors.push(`${location}: invalid or future lastmod`);
+    }
     sitemapMetadata.set(location, {
-      lastmod: row.querySelector("lastmod")?.textContent?.trim() || "",
+      lastmod,
       alternates: new Map([...row.getElementsByTagNameNS("http://www.w3.org/1999/xhtml", "link")]
         .filter((link) => link.getAttribute("rel") === "alternate")
         .map((link) => [link.getAttribute("hreflang"), link.getAttribute("href")])),
@@ -112,6 +119,8 @@ async function checkPage(location) {
     const robots = document.querySelector('meta[name="robots"]')?.getAttribute("content") || "";
     if (canonical !== location) errors.push(`${location}: canonical is ${canonical || "missing"}`);
     if (/\bnoindex\b/i.test(robots)) errors.push(`${location}: HTML robots blocks indexing`);
+    const markup = checkSearchMarkup(document, canonical, url => sitemapMetadata.has(url));
+    for (const issue of markup.issues) errors.push(`${location}: ${issue}`);
     if (!document.title.trim()) errors.push(`${location}: missing title`);
     if (!document.querySelector('meta[name="description"]')?.getAttribute("content")?.trim()) {
       errors.push(`${location}: missing description`);
@@ -120,12 +129,13 @@ async function checkPage(location) {
       errors.push(`${location}: expected one H1`);
     }
     if (requireEditorialDiscovery && new URL(location).origin === sites[0].origin) {
-      for (const link of document.querySelectorAll("a[href]")) {
-        const target = new URL(link.getAttribute("href"), location);
-        if (target.origin !== sites[0].origin || !/^\/(?:en\/)?blog\/[^/]+$/.test(target.pathname)) continue;
-        const article = target.origin + target.pathname;
-        if (article !== location) linkedArticles.add(article);
-      }
+      const route = new URL(location).pathname;
+      const links = [...document.querySelectorAll("a[href]")].map(link => link.getAttribute("href"));
+      pageGraph.push({ route, links });
+      if (/^\/(?:en\/)?blog\/[^/]+$/.test(route) && !links.some(href => {
+        const url = new URL(href, location);
+        return url.origin === sites[0].origin && ["/", "/en"].includes(url.pathname) && url.hash === "#cta";
+      })) errors.push(`${location}: article has no HTML link to the contact form`);
     }
     const lang = document.documentElement.lang;
     const alternateLinks = [...document.querySelectorAll('link[rel="alternate"][hreflang]')];
@@ -173,7 +183,18 @@ for (const site of sites) {
     const robotsUrl = `${site.origin}/robots.txt`;
     const robots = await get(robotsUrl);
     if (robots.response.status !== 200) errors.push(`${robotsUrl}: HTTP ${robots.response.status}`);
-    if (!robots.body.includes(`Sitemap: ${sitemapUrl}`)) errors.push(`${robotsUrl}: missing sitemap declaration`);
+    const declarations = [...robots.body.matchAll(/^\s*Sitemap:\s*(\S+)\s*$/gim)];
+    if (declarations.length !== 1 || declarations[0][1] !== sitemapUrl) errors.push(`${robotsUrl}: expected only the canonical sitemap`);
+    if (requireEditorialDiscovery) {
+      const file = site.origin + "/llms.txt";
+      const result = await get(file);
+      if (result.response.status !== 200 || result.response.url !== file) errors.push(`${file}: not served directly`);
+      const listed = [...result.body.matchAll(/\]\((https:\/\/avyron\.ro\/[^)#]*)\)/g)].map(match => match[1]);
+      const unique = new Set(listed);
+      if (listed.length !== unique.size) errors.push(`${file}: duplicate entries`);
+      for (const url of sitemapUrls) if (!unique.has(url)) errors.push(`${file}: missing ${url}`);
+      for (const url of unique) if (!avyronSitemapUrls.has(url)) errors.push(`${file}: unexpected ${url}`);
+    }
   } catch (error) {
     errors.push(`${sitemapUrl}: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -191,7 +212,7 @@ if (requireServiceEnquiries) {
 
 // A public route reused on the application hostname must never become a
 // competing indexable copy. Check the served HTTP policy, not client JS.
-const appPaths = ["/en/library", "/auth", "/profil", "/produse"];
+const appPaths = publicOnly ? [] : ["/en/library", "/auth", "/profil", "/produse"];
 for (const path of appPaths) {
   const location = `https://app.avyron.ro${path}`;
   try {
@@ -202,21 +223,29 @@ for (const path of appPaths) {
     if (!/\bprivate\b/.test(cache) || !/\bno-store\b/.test(cache)) errors.push(`${location}: application HTML must be private, no-store`);
   } catch (error) { errors.push(`${location}: ${error instanceof Error ? error.message : String(error)}`); }
 }
-try {
-  const { response } = await get("https://api.avyron.ro/api/documents/context");
-  if (response.status !== 401) errors.push("Private document context must reject anonymous access with HTTP 401");
-  if (!/\bno-store\b/.test(response.headers.get("cache-control") || "")) errors.push("Private document context must not be cached");
-} catch (error) { errors.push(`Private document access check: ${error instanceof Error ? error.message : String(error)}`); }
+if (!publicOnly) {
+  try {
+    const { response } = await get("https://api.avyron.ro/api/documents/context");
+    if (response.status !== 401) errors.push("Private document context must reject anonymous access with HTTP 401");
+    if (!/\bno-store\b/.test(response.headers.get("cache-control") || "")) errors.push("Private document context must not be cached");
+  } catch (error) { errors.push(`Private document access check: ${error instanceof Error ? error.message : String(error)}`); }
+}
 
 // Historical Search Console errors sit outside the current sitemap.
 if (process.argv.includes("--require-gsc-fixes")) {
   const origin = sites[0].origin;
   for (const [path, destination] of [
+    ["/en/pricing", "/en/services"],
+    ["/produse/unelte/calculator-cost-proiect", "/unelte/calculator-cost-proiect"],
+    ["/produse/unelte/generator-cod-qr", "/unelte/generator-cod-qr"],
+    ["/en/products/tools/calculator-cost-proiect", "/en/tools/calculator-cost-proiect"],
+    ["/en/products/tools/calculator-tva", "/en/tools/calculator-tva"],
     ["/servicii/website-prezentare", "/servicii/website-prezentare-profesional"],
     ["/?q=%7Bsearch_term_string%7D", "/"],
     ["/en/products/tools/optimizator-imagini-webp", "/en/tools/optimizator-imagini-webp"],
     ["/en/products/tools/generator-json-ld", "/en/tools/generator-json-ld"],
   ]) {
+    if (!avyronSitemapUrls.has(origin + destination)) errors.push(path + ": destination missing from sitemap");
     try {
       const response = await fetch(origin + path, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(15000) });
       checkAccess(response, origin + path);
@@ -240,7 +269,8 @@ if (process.argv.includes("--require-gsc-fixes")) {
 
 // Keep the live check polite and bounded; the same sitemap URL is never fetched twice.
 const queue = [...new Set(urls)];
-await Promise.all(Array.from({ length: Math.min(4, queue.length) }, async () => {
+const concurrency = publicOnly ? 1 : 4;
+await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, async () => {
   while (queue.length) {
     const location = queue.shift();
     if (location) await checkPage(location);
@@ -254,17 +284,22 @@ for (const [location, { lang, alternates }] of htmlAlternates) {
   }
   for (const [language, destination] of alternates) {
     const target = htmlAlternates.get(destination);
-    if (language === "x-default" || !target || destination === location) continue;
+    if (!target) {
+      errors.push(`${location}: ${language} alternate is absent from the valid sitemap pages (${destination})`);
+      continue;
+    }
+    if (language === "x-default" || destination === location) continue;
     const reciprocal = target.alternates.get(lang);
     if (reciprocal !== location) errors.push(`${location}: ${language} hreflang ${destination} has no reciprocal ${lang} link`);
   }
 }
 
 if (requireEditorialDiscovery) {
-  for (const location of avyronSitemapUrls) {
-    if (/^\/(?:en\/)?blog\/[^/]+$/.test(new URL(location).pathname) && !linkedArticles.has(location)) {
-      errors.push(`${location}: no incoming HTML article link from another canonical sitemap page`);
-    }
+  const paths = [...avyronSitemapUrls].map(url => new URL(url).pathname);
+  const discovery = discoveryReport(pageGraph, paths, sites[0].origin);
+  for (const route of discovery.orphanPages) errors.push(`${route}: no HTML path from home via canonical pages`);
+  for (const { route, sources } of discovery.weakPages) {
+    console.warn(`${route}: only ${sources.length} distinct referring sitemap pages`);
   }
 }
 
@@ -272,5 +307,6 @@ if (errors.length) {
   console.error(`Live SEO audit failed (${errors.length}):\n${errors.map((error) => `- ${error}`).join("\n")}`);
   process.exitCode = 1;
 } else {
-  console.log(`Live SEO audit passed: ${urls.length} public sitemap URLs, 2 robots.txt files, ${appPaths.length} application-host exclusions and anonymous document isolation.`);
+  const scope = publicOnly ? "public checks only" : `${appPaths.length} application-host exclusions and anonymous document isolation`;
+  console.log(`Live SEO audit passed: ${urls.length} public sitemap URLs, ${sites.length} robots.txt, ${scope}.`);
 }

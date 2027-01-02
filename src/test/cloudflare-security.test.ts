@@ -5,10 +5,13 @@ import { hashPassword, verifyPassword } from "../../cloudflare/workers/api/src/s
 
 describe("Cloudflare password hashing", () => {
   it("uses a versioned memory-hard format and verifies round trips", async () => {
-    const hash = await hashPassword("parolă de test 123");
+    const legacy = await hashPassword("parolă de test 123");
+    expect(legacy.startsWith("scrypt$16384$8$1$")).toBe(true);
+    await expect(verifyPassword("parolă de test 123", legacy)).resolves.toBe(true);
+    const hash = await hashPassword("parolă de test 123", "p5");
 
     expect(hash.split("$")).toHaveLength(6);
-    expect(hash).toMatch(/^scrypt\$16384\$8\$1\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/);
+    expect(hash).toMatch(/^scrypt\$16384\$8\$5\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/);
     await expect(verifyPassword("parolă de test 123", hash)).resolves.toBe(true);
     await expect(verifyPassword("altă parolă", hash)).resolves.toBe(false);
   });

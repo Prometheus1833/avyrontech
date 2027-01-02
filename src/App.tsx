@@ -73,7 +73,7 @@ const SurveyInterview = lazyWithRetry(() => import("./pages/surveys/Interview.ts
 const DeferredNewsletterPrompt = () => {
   const { pathname } = useLocation();
   const [ready, setReady] = useState(false);
-  const excluded = pathname === "/surveys" || pathname.startsWith("/s/") || /^\/(auth|autentificare|staff|admin|profil|checkout|cos|intern|finance|gdpr|en\/privacy|termeni|en\/terms|politica-cookies|en\/cookie-policy|unsubscribe|403|500|offline|mentenanta|exemple|examples|demo)(\/|$)/.test(pathname);
+  const excluded = /^\/(?:en\/)?surveys\/?$/.test(pathname) || pathname.startsWith("/s/") || /^\/(auth|autentificare|staff|admin|profil|checkout|cos|intern|finance|gdpr|en\/privacy|termeni|en\/terms|politica-cookies|en\/cookie-policy|unsubscribe|403|500|offline|mentenanta|exemple|examples|demo)(\/|$)/.test(pathname);
   useEffect(() => {
     setReady(false);
     if (excluded) return;
@@ -93,7 +93,7 @@ const AvyLauncher = () => {
   const bottomDock = websiteDock || toolsDock || ["/parteneri", "/en/partners", "/portofoliu", "/en/portfolio", "/configurator", "/en/configurator"].includes(currentPath);
   const [ready, setReady] = useState(false);
   const [openOnLoad, setOpenOnLoad] = useState(false);
-  const excluded = pathname === "/surveys" || pathname.startsWith("/s/") || /^\/(auth|autentificare|staff|admin|profil|checkout|cos|intern|finance|exemple|examples|demo|forgot-password|reset-password|403|500|offline|mentenanta|unsubscribe)/.test(pathname);
+  const excluded = /^\/(?:en\/)?surveys\/?$/.test(pathname) || pathname.startsWith("/s/") || /^\/(auth|autentificare|staff|admin|profil|checkout|cos|intern|finance|exemple|examples|demo|forgot-password|reset-password|403|500|offline|mentenanta|unsubscribe)/.test(pathname);
   useEffect(() => {
     if (excluded) return;
     const timer = window.setTimeout(() => setReady(true), 1800);
@@ -224,6 +224,7 @@ const App = ({
               <Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/surveys" element={<SurveyLanding />} />
+                <Route path="/en/surveys" element={<SurveyLanding />} />
                 <Route path="/s/:token" element={<SurveyInterview />} />
                 <Route path="/en" element={<Index />} />
                 <Route path="/gdpr" element={<Gdpr />} />

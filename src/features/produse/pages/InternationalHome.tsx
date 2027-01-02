@@ -93,7 +93,7 @@ export default function InternationalHome({ lang }: { lang: InternationalProduct
         <div className="mx-auto mt-3 flex max-w-7xl items-center gap-2 px-3 sm:px-5">
           <div className="pa-glass flex min-w-0 flex-1 items-center gap-2 rounded-full p-2 pl-3 shadow-2xl">
             <Link to="/" className="flex shrink-0 items-center gap-2" aria-label={copy.backHome}>
-              <img src={logo} alt="" width={24} height={24} className="size-6 rounded-md object-cover" />
+              <img src={logo} alt="" aria-hidden="true" width={24} height={24} className="size-6 rounded-md object-cover" />
               <span className="hidden text-sm font-extrabold tracking-[0.18em] sm:inline">AVYRON</span>
             </Link>
             <span className="hidden h-5 w-px bg-foreground/10 sm:block" aria-hidden />

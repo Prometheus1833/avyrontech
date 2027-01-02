@@ -1,4 +1,4 @@
-import { SERVICE_ROUTES } from "@/data/serviceRoutes";
+import { articleAuthor, articleNextStep } from "@/shared/articleNextStep";
 import { blogPageTitle } from "../shared/blogTitle";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -27,48 +27,6 @@ import PageBackLink from "@/components/site/PageBackLink";
 import { trackFunnel } from "@/lib/siteAnalytics";
 
 const SITE_URL = "https://avyron.ro";
-const ARTICLE_SERVICES: Partial<Record<string, Record<BlogLanguage, { href: string; label: string }>>> = {
-  "php2shell-vulnerabilitati-php-octombrie-2026": {
-    ro: { href: "/mentenanta-si-colaborari", label: "Suport și mentenanță pentru site" },
-    en: { href: "/en/maintenance-and-partnerships", label: "Website support and maintenance" },
-  },
-  "site-pensiune-rezervari-directe-2026": {
-    ro: { href: SERVICE_ROUTES.website.ro, label: "Site de prezentare pentru pensiune" },
-    en: { href: SERVICE_ROUTES.website.en, label: "Plan a guesthouse website" },
-  },
-  "de-ce-alegi-avyron-studio-prezenta-digitala": {
-    ro: { href: SERVICE_ROUTES.apps.ro, label: "Discută cerințele aplicației" },
-    en: { href: SERVICE_ROUTES.apps.en, label: "Scope a custom application" },
-  },
-  "website-profesionist-identitate-digitala-2026": {
-    ro: { href: SERVICE_ROUTES.socialIdentity.ro, label: "Identitate vizuală pentru profiluri sociale" },
-    en: { href: SERVICE_ROUTES.socialIdentity.en, label: "Social media identity design" },
-  },
-  "ai-act-reguli-transparenta-2-august-2026": {
-    ro: { href: SERVICE_ROUTES.automationAi.ro, label: "Automatizări și asistenți AI" },
-    en: { href: SERVICE_ROUTES.automationAi.en, label: "AI assistants and workflow automation" },
-  },
-  "variante-produs-magazin-online-ux-seo": {
-    ro: { href: "/servicii/magazin-online", label: "Dezvoltare magazin online" },
-    en: { href: "/en/services/online-store", label: "Online store development" },
-  },
-  "importanta-website-afacere-2026": {
-    ro: { href: "/servicii/website-prezentare-profesional", label: "Website de prezentare pentru afacerea ta" },
-    en: { href: "/en/services/professional-presentation-website", label: "A professional website for your business" },
-  },
-  "seo-2026-google-ai-search": {
-    ro: { href: "/servicii/seo-ai-visibility-performance", label: "Servicii SEO și vizibilitate în căutările AI" },
-    en: { href: "/en/services/seo-ai-visibility-performance", label: "SEO and visibility in AI search" },
-  },
-  "meta-conturi-platite-facebook-instagram-2026": {
-    ro: { href: "/servicii/digital-marketing-ads", label: "Campanii de marketing digital și reclame" },
-    en: { href: "/en/services/digital-marketing-ads", label: "Digital marketing and advertising campaigns" },
-  },
-  "securitate-internet-greseli-afaceri-mici": {
-    ro: { href: "/mentenanta-si-colaborari", label: "Mentenanță și suport pentru website" },
-    en: { href: "/en/maintenance-and-partnerships", label: "Website maintenance and support" },
-  },
-};
 const toTime = (value: string | number | null | undefined) => !value ? 0 : typeof value === "number" ? value : new Date(value).getTime();
 const formatDate = (value: string | number | null | undefined, lang: BlogLanguage) => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "ro-RO", { day: "numeric", month: "long", year: "numeric" }).format(new Date(toTime(value) || Date.now()));
 const readingTime = (text: string) => Math.max(1, Math.ceil(text.trim().split(/\s+/).length / 210));
@@ -214,7 +172,7 @@ const Blog = () => {
         tags: article?.tags,
       });
       setJsonLd("organization", organizationLd); setJsonLd("breadcrumb", breadcrumbLd([{ name: language === "en" ? "Home" : "Acasă", path: language === "en" ? "/en" : "/" }, { name: "Blog", path: basePath }, ...(article ? [{ name: article.title, path }] : [])]));
-      if (article) setJsonLd("blogposting", { "@type": "BlogPosting", "@id": `${SITE_URL}${path}#article`, headline: article.title, description: article.excerpt, image: [absoluteUrl(article.cover_image_url)], datePublished: new Date(toTime(article.published_at)).toISOString(), dateModified: new Date(toTime(article.updated_at)).toISOString(), inLanguage: language === "en" ? "en" : "ro-RO", articleSection: categoryLabel(article.category, language), keywords: article.tags.join(", "), wordCount: article.content.trim().split(/\s+/).length, isAccessibleForFree: true, author: { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: article.author_name || "Echipa Avyron" }, publisher: { "@id": `${SITE_URL}/#organization` }, mainEntityOfPage: { "@type": "WebPage", "@id": `${SITE_URL}${path}` } });
+      if (article) setJsonLd("blogposting", { "@type": "BlogPosting", "@id": `${SITE_URL}${path}#article`, headline: article.title, description: article.excerpt, image: [absoluteUrl(article.cover_image_url)], datePublished: new Date(toTime(article.published_at)).toISOString(), dateModified: new Date(toTime(article.updated_at)).toISOString(), inLanguage: language === "en" ? "en" : "ro-RO", articleSection: categoryLabel(article.category, language), keywords: article.tags.join(", "), wordCount: article.content.trim().split(/\s+/).length, isAccessibleForFree: true, author: articleAuthor(article.author_name), publisher: { "@id": `${SITE_URL}/#organization` }, mainEntityOfPage: { "@type": "WebPage", "@id": `${SITE_URL}${path}` } });
       if (!article && !slug) setJsonLd("blog", { "@type": "Blog", "@id": `${SITE_URL}${basePath}#blog`, name: "Avyron Insights", description, url: `${SITE_URL}${basePath}`, inLanguage: language, publisher: { "@id": `${SITE_URL}/#organization` } });
     });
   }, [current, language, loaded, slug]);
@@ -224,7 +182,7 @@ const Blog = () => {
   if (slug && current) {
     const basePath = language === "en" ? "/en/blog" : "/blog";
     const related = posts.filter((post) => post.slug !== current.slug && (post.category === current.category || post.tags.some((tag) => current.tags.includes(tag)))).slice(0, 3);
-    const relatedService = ARTICLE_SERVICES[current.slug]?.[language];
+    const { relatedService, enquiry } = articleNextStep(current.slug, language);
     return <main className="min-h-screen overflow-x-hidden bg-background"><Nav /><article className="mx-auto max-w-6xl px-4 pb-20 pt-28 md:pt-36"><div className="flex justify-end"><PageBackLink to={basePath} label={language === "en" ? "Back" : "Înapoi"} title={language === "en" ? "All insights" : "Toate articolele"} /></div>
       <header className="mx-auto mt-8 max-w-5xl text-center"><Badge variant="secondary" className="rounded-full text-brand">{categoryLabel(current.category, language)}</Badge><h1 className="mt-4 text-balance font-display text-4xl font-bold leading-[1.08] tracking-tight md:text-5xl">{current.title}</h1><p className="mx-auto mt-5 max-w-3xl text-base leading-relaxed text-muted-foreground md:text-lg">{current.excerpt}</p><div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-muted-foreground"><span className="inline-flex items-center gap-1.5"><UserRound className="size-4" />{current.author_name || "Echipa Avyron"}</span><span className="inline-flex items-center gap-1.5"><Calendar className="size-4" />{formatDate(current.published_at, language)}</span><span className="inline-flex items-center gap-1.5"><Clock className="size-4" />{readingTime(current.content)} {language === "en" ? "min read" : "min de citit"}</span></div><div className="mt-5 flex justify-center"><ShareButtons post={current} language={language} compact /></div></header>
       <figure className="mt-8 overflow-hidden rounded-[2rem] border border-border/70 bg-muted shadow-elev"><BlogCover src={current.cover_image_url} alt={current.cover_image_alt || current.title} width={1200} height={630} className="aspect-[40/21] w-full object-cover" /></figure>
@@ -236,7 +194,7 @@ const Blog = () => {
         </Link>
       </div>}
       {related.length > 0 && <section className="mx-auto mt-16 max-w-5xl"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-brand">Avyron Insights</p><h2 className="mt-2 font-serif text-3xl font-semibold">{language === "en" ? "Related guides" : "Ghiduri conexe"}</h2></div><div className="mt-6 grid gap-5 md:grid-cols-3">{related.map((post) => <ArticleCard key={post.id} post={post} language={language} />)}</div></section>}
-      <section className="mx-auto mt-16 max-w-5xl overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand/20 via-brand-2/10 to-brand-3/20 p-8 text-center md:p-12"><BookOpen className="mx-auto size-7 text-brand" /><h2 className="mt-4 font-display text-3xl font-bold md:text-4xl">{language === "en" ? "Turn useful information into a digital system" : "Transformă informația utilă într-un sistem digital"}</h2><p className="mx-auto mt-4 max-w-2xl text-muted-foreground">{language === "en" ? "Avyron combines strategy, design, development, SEO and Cloudflare infrastructure." : "Avyron combină strategie, design, dezvoltare, SEO și infrastructură Cloudflare."}</p><Button asChild className="mt-7 rounded-full"><Link to={language === "en" ? "/en/services" : "/servicii"}>{language === "en" ? "Explore services" : "Vezi serviciile"}<ArrowRight className="ml-2 size-4" /></Link></Button></section>
+      <section className="mx-auto mt-16 max-w-5xl overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand/20 via-brand-2/10 to-brand-3/20 p-8 text-center md:p-12"><BookOpen className="mx-auto size-7 text-brand" /><h2 className="mt-4 font-display text-3xl font-bold md:text-4xl">{enquiry.title}</h2><p className="mx-auto mt-4 max-w-2xl text-muted-foreground">{enquiry.detail}</p><Button asChild className="mt-7 rounded-full"><Link to={enquiry.href}>{language === "en" ? "Discuss your project" : "Discută cu echipa"}<ArrowRight className="ml-2 size-4" /></Link></Button></section>
     </article><Footer /></main>;
   }
 

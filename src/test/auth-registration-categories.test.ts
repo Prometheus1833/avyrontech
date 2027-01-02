@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { registerSchema } from "@/lib/validators/auth";
 import { authValidationMessage } from "@/pages/authCopy";
 
-const base = { email: "ana@example.com", password: "SecurePass123!", displayName: "Ana Popescu", organizationName: "", taxId: "" };
+const base = { email: "ana@example.com", password: "SecurePass123!xyz", displayName: "Ana Popescu", organizationName: "", taxId: "" };
 
 describe("registration account categories", () => {
   it("keeps individual sign-up minimal", () => {

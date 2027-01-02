@@ -3,6 +3,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
 import sharp from "sharp";
+import { checkSearchMarkup } from "./lib/search-markup.mjs";
 import { discoveryReport } from "./lib/seo-discovery.mjs";
 import { produseIndexableRoutePairs, TOOL_BASE, TOOL_SLUGS } from "../src/features/produse/data/routes.ts";
 import { INTERNATIONAL_PRODUCT_HUB_ROUTES } from "../src/features/produse/data/productLocales.ts";
@@ -14,6 +15,7 @@ const dist = existsSync(join(root, "dist/client/index.html")) ? join(root, "dist
 const origin = "https://avyron.ro";
 const { PRERENDER_ROUTES, isNoindexPath, DELEGATED_PUBLIC_ROUTES } = await loadPublicRouteRegistry();
 const expectedRoutes = new Set(PRERENDER_ROUTES);
+const publicUrls = new Set(PRERENDER_ROUTES.filter(route => !isNoindexPath(route)).map(route => origin + route));
 const delegatedCanonicals = new Map(Object.entries(DELEGATED_PUBLIC_ROUTES).map(([route, canonical]) =>
   [route, { canonical, sitemap: `${route.slice(1)}-sitemap.xml` }],
 ));
@@ -73,8 +75,10 @@ for (const file of htmlFiles(dist)) {
     Date.parse(document.querySelector(`meta[property="article:${key}_time"]`)?.getAttribute("content") || ""),
   ]));
   const h1 = document.querySelectorAll("h1").length;
-  const jsonLd = [...document.querySelectorAll('script[type="application/ld+json"]')];
-  const schemaTypes = new Set();
+  const { types: schemaTypes, issues } = checkSearchMarkup(document, canonical, url => publicUrls.has(url));
+  for (const issue of issues) {
+    if (!noindex || issue === "invalid JSON-LD") failures.push(`${route}: ${issue}`);
+  }
   for (const image of document.querySelectorAll("img")) {
     const src = image.getAttribute("src") || "";
     if (src.startsWith("/") && !src.startsWith("/api/")) {
@@ -127,17 +131,6 @@ for (const file of htmlFiles(dist)) {
   if (noindex && alternates.length) failures.push(`${route}: noindex page must not publish hreflang alternatives`);
   if (noindex && /^(?:\/produse|\/en\/products)\//.test(route) && !/(?:^|[\s,])follow(?:$|[\s,])/i.test(robots)) {
     failures.push(`${route}: public product utility page must remain noindex, follow`);
-  }
-  for (const script of jsonLd) {
-    try {
-      const data = JSON.parse(script.textContent || "");
-      for (const node of data["@graph"] || [data]) {
-        const types = Array.isArray(node["@type"]) ? node["@type"] : [node["@type"]];
-        types.filter(Boolean).forEach((type) => schemaTypes.add(type));
-      }
-    } catch {
-      failures.push(`${route}: invalid JSON-LD`);
-    }
   }
   const isServicePage = /^\/(?:servicii|en\/services)\//.test(route);
   const isStudioApp = /\/(?:creeaza|create)$/.test(route);
@@ -243,11 +236,7 @@ for (const route of sitemapRoutes) {
 if (sitemapRoutes.length !== sitemapSet.size) failures.push("sitemap contains duplicate URLs");
 
 for (const entry of sitemapEntries) {
-  // Smart Surveys is available only in Romanian.
-  const languages = entry.route === "/surveys" ? ["ro", "x-default"] : ["ro", "en", "x-default"];
-  if (entry.route === "/surveys" && entry.links.some(link => !languages.includes(link.language) || link.href !== entry.loc)) {
-    failures.push("Surveys must only announce the Romanian page as its own default");
-  }
+  const languages = ["ro", "en", "x-default"];
   for (const language of languages) {
     if (!entry.links.some(link => link.language === language)) failures.push(`${entry.route}: missing ${language} search alternate`);
   }
@@ -392,6 +381,12 @@ for (const route of sitemapSet) {
   if (!llmsRoutes.includes(route)) failures.push(`llms.txt is missing sitemap page ${route}`);
 }
 const discovery = discoveryReport(pages, [...sitemapSet]);
+for (const { route, depth } of discovery.deepPages) {
+  recommendations.push({ route, code: "deep_page", recommendation: "Pagina este la " + depth + " linkuri de pagina principală. Verifică traseul în limba paginii." });
+}
+for (const { route, sources } of discovery.weakPages) {
+  recommendations.push({ route, code: "weak_links", recommendation: `Doar ${sources.length} pagini canonice distincte trimit aici. Verifică legăturile contextuale.` });
+}
 for (const route of discovery.orphanPages) failures.push(`${route}: sitemap page has no HTML link path from the homepage`);
 if (failures.length) {
   throw new Error(`SEO audit failed (${failures.length}):\n${failures.map((item) => `- ${item}`).join("\n")}`);

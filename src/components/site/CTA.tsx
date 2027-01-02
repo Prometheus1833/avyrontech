@@ -13,6 +13,7 @@ import Turnstile from "@/components/site/Turnstile";
 import { TURNSTILE_SITE_KEY } from "@/config/turnstile";
 import { isSavedContact, publicFormRequest } from "@/lib/publicFormRequest";
 import { trackFunnel } from "@/lib/siteAnalytics";
+import { briefPrompt } from "@/shared/briefTopics";
 import { getServiceEnquiry } from "@/shared/serviceEnquiries";
 
 const MAX_FILES = 5;
@@ -46,6 +47,7 @@ const CTA = () => {
     email: z.string().trim().email(t.cta.errEmail).max(120),
   });
 
+  const brief = new URLSearchParams(location.search).get("brief");
   const emptyData = {
     name: "",
     business: "",
@@ -53,7 +55,7 @@ const CTA = () => {
       ? lang === "ro"
         ? "Doresc un audit pentru website-ul sau produsul meu digital."
         : "I would like an audit for my website or digital product."
-      : "",
+      : lang === "en" && !request ? briefPrompt(brief) : "",
     website: "",
     phone: "",
     email: "",

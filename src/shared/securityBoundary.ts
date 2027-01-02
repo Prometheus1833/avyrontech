@@ -7,6 +7,7 @@ export interface SecurityBoundaryEnv {
   SECURITY_SERVICE_BINDINGS?: string;
   SECURITY_BREAK_GLASS?: string;
   SECURITY_CSP_MODE?: string;
+  SECURITY_HSTS_MODE?: string;
 }
 export type BoundaryMode = "off" | "observe" | "enforce";
 export function boundaryPolicy(env: SecurityBoundaryEnv) {

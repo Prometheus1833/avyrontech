@@ -117,8 +117,8 @@ const GrowthServicePage = ({ kind }: { kind: GrowthServiceKey }) => {
         <section className="growth-hero" aria-labelledby="growth-title">
           <div className="growth-hero-copy">
             <p className="growth-eyebrow"><span className="growth-pulse" />{c.eyebrow}</p>
-            <p className="growth-serial">AVYRON / {(kind === "seo-ai" ? serviceInlineCopy.text_2fed2bacce05.ro : serviceInlineCopy.text_2fed2bacce05.en)} / 2026</p>
-            <h1 id="growth-title"><span>{c.name}</span>{c.title}</h1>
+            <p className="growth-serial">AVYRON / {(kind === "seo-ai" ? serviceInlineCopy.text_2fed2bacce05.ro : serviceInlineCopy.text_2fed2bacce05.en)}</p>
+            <h1 id="growth-title"><span>{c.name}</span>{" "}{c.title}</h1>
             <p className="growth-lead">{c.lead}</p>
             <div className="growth-hero-actions">
               <Link className="growth-button growth-button--primary" to={enquiryHref} onClick={() => trackEvent("contact_click", { method: "contact_form", location: "growth_hero", product: kind })}>{c.ctaButton}<ArrowRight size={17} aria-hidden /></Link>

@@ -1,3 +1,5 @@
+import { SERVICE_ROUTES } from "@/data/serviceRoutes";
+import { qaGuide } from "@/shared/articleNextStep";
 import { useId, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import "./website-chooser.css";
@@ -299,6 +301,10 @@ const AgencyServices = () => {
               >
                 {content.serviceDetails}<span aria-hidden>↗</span>
               </Link>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 text-xs font-medium">
+              <Link className="inline-flex min-h-9 items-center underline underline-offset-4" to={SERVICE_ROUTES.logo3d[lang]}>{lang === "ro" ? "Design de logo 3D" : "3D logo design"}</Link>
+              <Link className="inline-flex min-h-9 items-center underline underline-offset-4" to={qaGuide[lang]}>{lang === "ro" ? "Cum testăm un site" : "How we test a website"}</Link>
             </div>
           </div>
         </div>

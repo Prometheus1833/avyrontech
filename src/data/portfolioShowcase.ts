@@ -13,6 +13,7 @@ export type PortfolioProject = {
   delivered: PortfolioCopy[];
   note?: PortfolioCopy;
   caseStudyRo?: string;
+  journey?: PortfolioCopy;
 };
 const copy = (ro: string, en: string): PortfolioCopy => ({ ro, en });
 export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
@@ -76,6 +77,10 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
   },
   {
     id: "masajlabirou",
+    journey: copy(
+      "Un responsabil HR poate compara o zi de wellbeing, un program recurent și un eveniment intern. Calendarul îl ajută să propună o dată pentru echipă. Data se confirmă după discuția cu furnizorul.",
+      "An HR manager can compare a one-day wellbeing event, recurring office visits and an internal event. The calendar lets them suggest a date with their quote request. The provider confirms availability separately.",
+    ),
     caseStudyRo: "/blog/benvora-masaj-la-birou-website-prezentare-b2b",
     sector: "wellness",
     name: "Masaj la Birou",
@@ -93,6 +98,10 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
   },
   {
     id: "cutiutamagica",
+    journey: copy(
+      "Când alegi o cutiuță muzicală pentru cadou, contează și melodia, și ilustrația. Din catalog poți compara modelele, verifica detaliile mecanismului și consulta informațiile de livrare înainte de a comanda.",
+      "A gift buyer may start with a favourite melody or illustration. The catalogue helps them compare music boxes, check how the mechanism works and review delivery information before placing an order.",
+    ),
     caseStudyRo: "/blog/cutiuta-magica-magazin-online-experienta-cadouri",
     sector: "marketing",
     name: "Cutiuța Magică",

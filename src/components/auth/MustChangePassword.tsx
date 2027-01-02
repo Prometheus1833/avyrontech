@@ -24,7 +24,7 @@ export const MustChangePassword = () => {
     event.preventDefault();
     if (pending.current) return;
     setError("");
-    if (newPassword.length < 10) return setError("Parola nouă trebuie să aibă minimum 10 caractere.");
+    if (newPassword.length < 15) return setError("Parola nouă trebuie să aibă minimum 15 caractere.");
     if (newPassword === currentPassword) return setError("Alege o parolă diferită de cea temporară.");
     if (newPassword !== confirm) return setError("Parolele noi nu coincid.");
     pending.current = true;

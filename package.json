@@ -29,6 +29,7 @@
     "previews:produse": "node scripts/generate-produse-previews.mjs",
     "og:produse": "node scripts/generate-produse-og.mjs",
     "seo:audit": "node scripts/audit-seo.mjs",
+    "seo:indexnow": "node scripts/indexnow.mjs",
     "seo:audit:live": "node scripts/audit-live-seo.mjs",
     "validate:cloudflare": "npm run build:pages && npm run build:worker && npm run build:api && npm run build:email",
     "deploy": "npm run deploy:api",
@@ -168,8 +169,8 @@
     "sharp": "0.35.5",
     "postcss-selector-parser": "6.1.6",
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.10"
+      "minimatch": "11.0.33"
     },
-    "ws": "8.23.1"
+    "ws": "8.23.4"
   }
 }

@@ -11,6 +11,7 @@ import { produseRoutePairs } from "../features/produse/data/routes";
  */
 export const ROUTE_ALTERNATES: Array<{ ro: string; en: string }> = [
   { ro: "/", en: "/en" },
+  { ro: "/surveys", en: "/en/surveys" },
   STUDIO_PATH,
   ...studioDetailPaths,
   { ro: "/servicii/audit-website", en: "/en/services/website-audit" },

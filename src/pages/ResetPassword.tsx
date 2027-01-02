@@ -15,7 +15,7 @@ import { PasswordInput } from "@/components/auth/PasswordInput";
 type Input = z.infer<typeof resetSchema>;
 
 const ResetPassword = () => {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const token = params.get("token") ?? "";
@@ -44,7 +44,9 @@ const ResetPassword = () => {
       toast.success(t.auth.passwordUpdated);
       navigate("/auth", { replace: true });
     } catch (error: unknown) {
-      toast.error(error instanceof Error ? error.message : "Parola nu a putut fi actualizată");
+      toast.error(error instanceof Error && error.message === "weak_password"
+        ? lang === "ro" ? "Alege o parolă neuzuală de minimum 15 caractere." : "Choose a unique passphrase of at least 15 characters."
+        : error instanceof Error ? error.message : t.auth.updatePassword);
     } finally {
       setSubmitting(false);
     }
@@ -64,7 +66,7 @@ const ResetPassword = () => {
             <Label htmlFor="rp-pass">{t.auth.newPassword}</Label>
             <PasswordInput id="rp-pass" autoComplete="new-password" {...form.register("password")} />
             {form.formState.errors.password && (
-              <p className="text-xs text-destructive">Min 8, 1 majusculă, 1 cifră</p>
+              <p className="text-xs text-destructive">{lang === "ro" ? "Alege o frază unică de 15–1024 caractere." : "Choose a unique passphrase of 15–1024 characters."}</p>
             )}
           </div>
           <div className="space-y-1.5">

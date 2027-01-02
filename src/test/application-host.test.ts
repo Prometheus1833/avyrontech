@@ -37,3 +37,14 @@ describe("application hostname SEO boundary", () => {
     expect(await response.text()).toContain("<body>Shell</body>");
   });
 });
+
+it.each(["/auth", "/reset-password?token=sample", "/profil", "/s/private", "/biblioteca", "/en/library"])(
+  "protects private HTML at the public origin %s",
+  path => {
+    const response = applicationHostResponse(new Request("https://avyron.ro" + path),
+      new Response("private", { headers: { "Content-Type": "text/html", "Cache-Control": "public" } }));
+    expect(response.headers.get("Referrer-Policy")).toBe("no-referrer");
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(response.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+  },
+);
