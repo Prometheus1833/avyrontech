@@ -68,6 +68,8 @@ export type Policy = Record<(typeof switches)[number], boolean> & {
   sample: number;
   parallel: number;
   disabled: string[];
+  stopped?: string[];
+  unavailablePlans?: Plan[];
   rules: Record<string, { severity: number; ro: string; en: string }>;
   copy: Record<string, Copy>;
 };
@@ -105,6 +107,12 @@ export type Field = {
   inp?: number;
   cls?: number;
 };
+export type Traffic = {
+  from: string;
+  to: string;
+  clicks: number;
+  impressions: number;
+};
 export type Page = {
   url: string;
   final?: string;
@@ -116,6 +124,18 @@ export type Page = {
   canonical?: string;
   robots?: string;
   alternates?: string[];
+  depth?: number;
+  incoming?: number;
+  sitemap?: "listed" | "unseen" | "unknown";
+  bytes?: number;
+  rendered?: { initial: number; after: number };
+  search?: {
+    google?: { verdict: string; lastCrawlTime?: string };
+    analytics?: Traffic;
+    bing?: Traffic;
+  };
+  thirdParties?: number;
+  entities?: string[];
   og?: string;
   kind?: Goal;
   deep: boolean;
@@ -150,6 +170,11 @@ export type Status = {
   stage: number;
   reason?: string;
   report?: DocumentView;
+  payment?: {
+    id: string;
+    sku: string;
+    state: "pending" | "confirmed" | "refunded" | "expired";
+  } | null;
   brand?: string;
   previous?: string;
   project?: string;
@@ -171,13 +196,27 @@ export type Account = {
     state: string;
     project: string | null;
     alert: string | null;
+    version: number;
+    revision: number;
+    url: string;
+  }[];
+  connections?: {
+    project: string;
+    origin: string;
+    provider: string;
+    expires: number;
   }[];
   projects: { id: string; name: string }[];
 };
 export type Offer = Pick<
   Policy,
   "revision" | "monthly" | "copy" | "sample" | (typeof switches)[number]
-> & { maxPages: number; local: boolean };
+> & {
+  archive?: boolean;
+  maxPages: number;
+  local: boolean;
+  unavailablePlans?: Plan[];
+};
 export function csv(rows: string[][]) {
   return (
     "\uFEFF" +
@@ -227,6 +266,8 @@ export function compare(
     return [
       {
         ...check,
+        before: x?.evidence,
+        after: y?.evidence,
         change: !comparable
           ? "unverified"
           : x.state === "pass"

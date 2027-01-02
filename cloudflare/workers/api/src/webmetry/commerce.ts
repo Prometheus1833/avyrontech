@@ -169,9 +169,32 @@ export async function order(
     (plan === "report" && (await unlocked(db, owner, run)))
   )
     return null;
-  const logical = await sha256(
-    JSON.stringify([owner, plan === "report" ? run : "pro", doc.version]),
-  );
+  // Reopen only when the previous charge is conclusively refunded and no subscription can still renew.
+  const prior = await db
+    .prepare(
+      `SELECT w.order_id,w.logical_key,r.refunded_at,EXISTS(SELECT 1 FROM billing_subscriptions b WHERE b.order_id=w.order_id AND b.status NOT IN ('cancelled','expired')) renewing
+ FROM webmetry_orders w LEFT JOIN checkout_receipts r ON r.order_id=w.order_id
+ WHERE w.owner=? AND ((?='report' AND w.run=? AND w.sku=?) OR (?<>'report' AND w.sku<>?)) ORDER BY w.created DESC,w.rowid DESC LIMIT 1`,
+    )
+    .bind(owner, plan, run, plans.report.sku, plan, plans.report.sku)
+    .first<{
+      order_id: string;
+      logical_key: string;
+      refunded_at: number | null;
+      renewing: number;
+    }>();
+  if (prior?.refunded_at && prior.renewing) return null;
+  const logical =
+    prior && !prior.refunded_at
+      ? prior.logical_key
+      : await sha256(
+          JSON.stringify([
+            owner,
+            plan === "report" ? run : "pro",
+            doc.version,
+            ...(prior?.refunded_at ? [prior.order_id] : []),
+          ]),
+        );
   const id = crypto.randomUUID(),
     now = Date.now();
   const line = {
@@ -386,4 +409,99 @@ export async function applyAnnualInvoice(
       )
       .first())
   );
+}
+
+export async function reviewCharge(
+  db: D1Database,
+  event: {
+    id: string;
+    type: string;
+    data: { object: Record<string, unknown> };
+  },
+) {
+  const charge = event.data.object,
+    refund = event.type === "charge.refunded";
+  const amount = refund ? charge.amount_refunded : charge.amount;
+  if (
+    typeof charge.payment_intent !== "string" ||
+    !charge.payment_intent.startsWith("pi_") ||
+    charge.currency !== "ron" ||
+    typeof amount !== "number" ||
+    !Number.isSafeInteger(amount) ||
+    amount <= 0
+  )
+    return;
+  const order = await db
+    .prepare(
+      "SELECT o.id,o.total_cents FROM billing_order_fulfillments f JOIN commerce_orders o ON o.id=f.order_id WHERE f.provider='stripe' AND f.provider_reference=? AND o.currency='RON' AND json_extract(o.items_json,'$[0].sku') IN (?,?,?)",
+    )
+    .bind(charge.payment_intent, ...Object.values(plans).map((x) => x.sku))
+    .first<{ id: string; total_cents: number }>();
+  if (!order || amount > order.total_cents) return;
+  const status = refund
+    ? charge.refunded === true && amount === order.total_cents
+      ? "full"
+      : "partial"
+    : z
+        .enum([
+          "won",
+          "lost",
+          "needs_response",
+          "under_review",
+          "warning_closed",
+          "warning_under_review",
+          "warning_needs_response",
+        ])
+        .catch("under_review")
+        .parse(charge.status);
+  await db
+    .prepare(
+      "INSERT OR IGNORE INTO webmetry_reviews(event,order_id,kind,amount,status,created) VALUES(?,?,?,?,?,?)",
+    )
+    .bind(
+      event.id,
+      order.id,
+      refund ? "refund" : "dispute",
+      amount,
+      status,
+      Date.now(),
+    )
+    .run();
+  return true;
+}
+
+export async function reconcilePeriods(
+  db: D1Database,
+  list: (subscription: string) => Promise<unknown[]>,
+) {
+  const rows = await db
+    .prepare(
+      `SELECT b.order_id,b.user_id,b.provider_subscription_id AS sub,o.items_json
+ FROM billing_subscriptions b JOIN webmetry_orders w ON w.order_id=b.order_id AND b.user_id=w.owner AND w.sku=b.sku
+ JOIN commerce_orders o ON o.id=w.order_id JOIN checkout_receipts r ON r.order_id=o.id AND r.refunded_at IS NULL
+ WHERE b.provider='stripe' AND b.sku=? AND o.status='paid'
+ AND NOT EXISTS(SELECT 1 FROM webmetry_periods p WHERE p.subscription=b.provider_subscription_id AND p.end>?)
+ ORDER BY b.updated_at LIMIT 5`,
+    )
+    .bind(plans.annual.sku, Date.now())
+    .all<{
+      order_id: string;
+      user_id: string;
+      sub: string;
+      items_json: string;
+    }>();
+  let restored = 0;
+  for (const row of rows.results) {
+    const invoices = await list(row.sub);
+    for (const raw of invoices.slice(0, 5)) {
+      const evidence = annualInvoice(raw, row.sub, row);
+      if (
+        evidence &&
+        evidence.end > Date.now() &&
+        (await applyAnnualInvoice(db, evidence))
+      )
+        restored++;
+    }
+  }
+  return restored;
 }

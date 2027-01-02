@@ -43,6 +43,39 @@ it("11/17/19 • Worker entrypoint requires the native live session, admin role 
       CORS_ORIGINS: "https://avyron.ro",
     });
     const token = await signSessionJwt({ sub: "alice", sid: "s" }, env);
+    const queue = async (body: object) => {
+      let ack = 0,
+        retry = 0;
+      const jobs: Promise<unknown>[] = [];
+      worker.queue!(
+        {
+          messages: [
+            {
+              body,
+              id: "id",
+              attempts: 1,
+              ack: () => ack++,
+              retry: () => retry++,
+            },
+          ],
+        } as unknown as MessageBatch,
+        env,
+        {
+          waitUntil: (p: Promise<unknown>) => jobs.push(p),
+        } as unknown as ExecutionContext,
+      );
+      await Promise.all(jobs);
+      return [ack, retry];
+    };
+    const job = {
+      kind: "webmetry_drain",
+      version: 1,
+      requestedAt: Date.now(),
+      id: "job_" + crypto.randomUUID().replaceAll("-", ""),
+    };
+    expect(await queue(job)).toEqual([1, 0]);
+    expect(await queue(job)).toEqual([1, 0]);
+    expect(await queue({ ...job, extra: "unexpected" })).toEqual([0, 1]);
     const request = async (url: string, auth = true) =>
       worker.fetch(
         new Request(url, {

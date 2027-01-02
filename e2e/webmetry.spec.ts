@@ -111,6 +111,16 @@ test.describe("Webmetry • isolated", () => {
     await page.getByPlaceholder("/product").fill("/product");
     await page.locator(".entry button").click();
     await expect(page.locator(".result")).toContainText("200");
+    const recovery = await page.evaluate(() => ({
+      storage: Object.entries(sessionStorage).filter(([k]) =>
+        k.startsWith("wm."),
+      ),
+      visible: document.cookie,
+    }));
+    expect(recovery.visible).not.toContain("wm_test_scan_");
+    expect(recovery.storage).toHaveLength(1);
+    expect(recovery.storage[0][1]).toMatch(/^\d{13}$/);
+    await page.reload();
     await page.locator(".result").getByText("Cont test").click();
     await page.getByText("Raport complet · 25 lei", { exact: true }).click();
     await page.getByText("Simulează plata").click();
@@ -245,6 +255,17 @@ test.describe("Webmetry • isolated", () => {
     await expect(page.getByText(/Simulare locală/i)).toBeVisible();
     await page.fill("#url", "service.example.org");
     await page.locator(".entry button").click();
+    await expect(page.locator(".result")).toContainText("200");
+    const recovery = await page.evaluate(() => ({
+      storage: Object.entries(sessionStorage).filter(([k]) =>
+        k.startsWith("wm."),
+      ),
+      visible: document.cookie,
+    }));
+    expect(recovery.visible).not.toContain("wm_test_scan_");
+    expect(recovery.storage).toHaveLength(1);
+    expect(recovery.storage[0][1]).toMatch(/^\d{13}$/);
+    await page.reload();
     await page.locator(".result").getByText("Cont test").click();
     await page
       .getByText("Abonament anual · 99 lei/an", { exact: true })
@@ -256,15 +277,16 @@ test.describe("Webmetry • isolated", () => {
     await page.getByRole("button", { name: /Deblochează/ }).click();
     await page.getByText("Raport pentru client", { exact: true }).click();
     await page.getByLabel("Numele clientului").fill("Studio Test");
+    await page.getByText("Salvează identitatea").click();
+    await expect(
+      page.getByText("Identitate salvată pentru acest raport."),
+    ).toBeVisible();
     await page.getByText(/Creează link privat/).click();
     const invite = page
       .locator("p")
       .filter({ hasText: "Trimite codul separat" });
     await expect(invite).toBeVisible();
-    const [href, code] = (await invite.innerText())
-      .split("\n")
-      .at(-1)!
-      .split(" · ");
+    const [href, code] = await invite.locator("code").allTextContents();
     expect(href).not.toContain(code);
     const recipient = await browser.newPage({
       viewport: { width: 1366, height: 850 },
@@ -306,7 +328,7 @@ test.describe("Webmetry • isolated", () => {
       const body = readFileSync((await (await download).path())!, "utf8");
       expect(body).toContain("service.example.org");
       expect(body).toContain("Simulare locală");
-      expect(body).not.toMatch(/AVYRON|Webmetry|shop.example.org/i);
+      expect(body).not.toMatch(/AVYRON|Webmetry|shop\.example\.org/i);
       await page.getByText("Revocă linkurile").click();
       await expect(invite).toHaveCount(0);
       await recipient.reload();

@@ -420,6 +420,16 @@ it("13 • verified property, sample capped at 25, one-use code, revocation and 
     1,
   );
   await s.request(account + "/unlock", { id: second });
+  const pages = (await read(second)).report!.pages;
+  expect(pages.find((p) => p.url === base + "/unlinked")).toMatchObject({
+    sitemap: "listed",
+    incoming: 0,
+  });
+  expect(pages.find((p) => p.url === base + "/product")).toMatchObject({
+    depth: 1,
+    entities: ["Product"],
+    rendered: { after: 120 },
+  });
   const create = async () => {
     const { grant, code } = (await (
       await s.request(account + "/share", { id: second, brand: "Studio Test" })
@@ -713,4 +723,321 @@ it("08/09 • invalid initial or renewal invoice cannot grant service or create 
   expect(count("webmetry_periods")).toBe(1);
   expect(count("commerce_orders")).toBe(1);
   expect(await pro(s.DB, "alice")).toEqual(original);
+});
+
+it("Cost Guard • cached metrics are private, fresh on retest, and unknown attempts cannot replay", async () => {
+  const lab = vi.spyOn(s.probe, "lab");
+  const { id } = await run();
+  expect(lab).toHaveBeenCalledTimes(2);
+  await run();
+  expect(lab).toHaveBeenCalledTimes(2);
+  expect(
+    sql
+      .prepare(
+        "SELECT count(*) n FROM webmetry_measurements WHERE state='cached'",
+      )
+      .get()?.n,
+  ).toBe(3);
+  s.as("bob");
+  await run();
+  expect(lab).toHaveBeenCalledTimes(4);
+  s.as("alice");
+  await buy(id);
+  const retest = await s.request(account + "/retest", { id, rule: "lcp" });
+  expect(retest.status).toBe(201);
+  await s.tick();
+  expect(lab).toHaveBeenCalledTimes(6);
+  const row = sql
+    .prepare("SELECT id FROM webmetry_runs WHERE previous=?")
+    .get(id)!;
+  sql
+    .prepare(
+      "UPDATE webmetry_runs SET state='running',due=0,stage=2,data=? WHERE id=?",
+    )
+    .run(
+      JSON.stringify({
+        pages: [{ url: base + "/product", deep: true, status: 200 }],
+        checks: [],
+      }),
+      row.id,
+    );
+  sql
+    .prepare(
+      "UPDATE webmetry_measurements SET state='reserved',result=NULL,created=0 WHERE run=? AND provider='lab'",
+    )
+    .run(row.id);
+  await s.tick();
+  expect(lab).toHaveBeenCalledTimes(6);
+  expect(
+    sql
+      .prepare(
+        "SELECT count(*) n FROM webmetry_measurements WHERE state='review'",
+      )
+      .get()?.n,
+  ).toBe(2);
+});
+it("external binding • no unbudgeted optional measurement, no unverified peer", async () => {
+  const { isolatedTransport } =
+    await import("../../cloudflare/workers/api/src/webmetry/gateway");
+  expect(isolatedTransport(s.env)).toBeUndefined();
+  const calls: string[] = [];
+  Object.assign(s.env, {
+    WEBMETRY_UI: "true",
+    WEBMETRY_EGRESS_VERSION: "pinned-v1",
+    WEBMETRY_EGRESS: {
+      fetch: async (url: string, init: RequestInit) => {
+        calls.push(url);
+        expect(init.credentials).toBe("omit");
+        if (url.endsWith("/resolve")) return Response.json(["93.184.216.34"]);
+        return new Response("No", {
+          headers: { "x-webmetry-peer": "127.0.0.1" },
+        });
+      },
+    },
+  });
+  const probe = isolatedTransport(s.env)!;
+  await expect(
+    reader(probe, base + "/", AbortSignal.timeout(3000), 4).read(base + "/"),
+  ).rejects.toThrow("peer");
+  expect(calls).toEqual([
+    "https://webmetry.internal/v1/resolve",
+    "https://webmetry.internal/v1/read",
+  ]);
+  delete s.probe.simulated;
+  const lab = vi.spyOn(s.probe, "lab");
+  const { id } = await run();
+  expect(lab).not.toHaveBeenCalled();
+  expect((await read(id)).state).toBe("partial");
+  expect(
+    sql
+      .prepare(
+        "SELECT count(*) n FROM webmetry_measurements WHERE state='blocked'",
+      )
+      .get()?.n,
+  ).toBe(5);
+});
+it("Checkout • native fields, private payment status, independent disputes and re-purchase after full refund", async () => {
+  const { id } = await run();
+  const { orderId } = (await (
+    await s.request(account + "/order", {
+      id,
+      plan: "report",
+      revision: 1,
+      lang: "en",
+      consent: false,
+    })
+  ).json()) as { orderId: string };
+  expect(s.checkout.get(orderId)).toMatchObject({
+    locale: "en",
+    mode: "payment",
+    success_url: origin + "/en/report/" + id + "?checkout=return",
+    cancel_url: origin + "/en/report/" + id + "?checkout=cancel",
+    "line_items[0][price_data][unit_amount]": 2500,
+  });
+  expect((await read(id)).payment?.state).toBe("confirmed");
+  const charge = {
+    payment_intent: "pi_" + orderId,
+    currency: "ron",
+    amount: 2500,
+    status: "under_review",
+  };
+  for (const key of ["same", "same"])
+    await s.event("charge.dispute.created", charge, key);
+  await s.event("charge.dispute.closed", { ...charge, status: "won" }, "won");
+  expect(count("webmetry_reviews")).toBe(2);
+  expect(await unlocked(s.DB, "alice", id)).toBe(true);
+  await s.event(
+    "charge.refunded",
+    { ...charge, refunded: true, amount_refunded: 2500 },
+    "ref",
+  );
+  expect((await read(id)).payment?.state).toBe("refunded");
+  expect((await buy(id)).ok).toBe(true);
+  expect(count("webmetry_orders")).toBe(2);
+  expect(await unlocked(s.DB, "alice", id)).toBe(true);
+});
+it("Annual reconciliation • repair missing paid period only against existing native receipt", async () => {
+  const { reconcilePeriods } =
+    await import("../../cloudflare/workers/api/src/webmetry/commerce");
+  const { id } = await run();
+  const { orderId } = (await (await buy(id, "annual")).json()) as {
+    orderId: string;
+  };
+  expect(s.checkout.get(orderId)).toMatchObject({
+    mode: "subscription",
+    "line_items[0][price_data][recurring][interval]": "year",
+  });
+  const paid = sql.prepare("SELECT * FROM webmetry_periods").get()!;
+  sql.exec("DELETE FROM webmetry_periods");
+  expect((await read(id)).payment?.state).toBe("pending");
+  const list = async (subscription: string) => [
+    {
+      id: paid.invoice,
+      status: "paid",
+      billing_reason: "subscription_create",
+      currency: "ron",
+      amount_paid: 9900,
+      parent: {
+        subscription_details: {
+          subscription,
+          metadata: {
+            order_id: orderId,
+            user_id: "alice",
+            sku: plans.annual.sku,
+          },
+        },
+      },
+      lines: {
+        has_more: false,
+        data: [
+          {
+            quantity: 1,
+            amount: 9900,
+            period: {
+              start: Number(paid.start) / 1000,
+              end: Number(paid.end) / 1000,
+            },
+            plan: { interval: "year", interval_count: 1 },
+          },
+        ],
+      },
+    },
+  ];
+  expect(await reconcilePeriods(s.DB, list)).toBe(1);
+  expect(await reconcilePeriods(s.DB, list)).toBe(0);
+  expect(count("billing_invoices")).toBe(1);
+  expect((await read(id)).payment?.state).toBe("confirmed");
+});
+
+it("Read-only archive • authenticated reports and exports survive UI rollback", async () => {
+  const assets = { fetch: async () => new Response("asset") };
+  const request = (path: string) =>
+    productResponse(
+      new Request(origin + path, { method: "POST", headers: { origin } }),
+      assets,
+      true,
+      true,
+      true,
+      true,
+    );
+  expect(await request(account + "/read")).toBeNull();
+  expect(await request(account + "/export")).toBeNull();
+  for (const path of [
+    account + "/scan",
+    account + "/unlock",
+    account + "/share",
+    account + "/order",
+    pub + "/scan",
+  ])
+    expect((await request(path))?.status).toBe(403);
+  expect(
+    (
+      await productResponse(
+        new Request(origin + "/en"),
+        assets,
+        true,
+        true,
+        true,
+        true,
+      )
+    )?.headers.get("location"),
+  ).toBe(origin + "/en/projects");
+  const report = await productResponse(
+    new Request(origin + "/report/" + crypto.randomUUID()),
+    assets,
+    true,
+    true,
+    true,
+    true,
+  );
+  expect(report?.status).toBe(200);
+  expect(report?.headers.get("x-robots-tag")).toContain("noindex");
+});
+it("Verified read connections • exact page, source periods, revocation, redaction and no cross-owner access", async () => {
+  const { searchRequest, searchResult } =
+    await import("../../cloudflare/workers/api/src/webmetry/providers");
+  const url = base + "/product";
+  const analytics = searchRequest("analytics", url, Date.now());
+  expect(
+    searchResult(analytics, {
+      rows: [{ keys: [base], clicks: 2, impressions: 25 }],
+    }),
+  ).toBeUndefined();
+  const google = searchResult(analytics, {
+    rows: [{ keys: [url], clicks: 2, impressions: 25 }],
+  });
+  const bing = searchResult(searchRequest("bing", url, Date.now()), {
+    d: [
+      {
+        Query: url,
+        Clicks: 9,
+        Impressions: 30,
+        Date: "/Date(" + (Date.now() - 604800000) + "+0000)/",
+      },
+    ],
+  });
+  expect(bing).toMatchObject({ clicks: 9, impressions: 30 });
+  const { id } = await run();
+  await buy(id, "lifetime");
+  for (const source of ["google", "bing"])
+    sql
+      .prepare(
+        "INSERT INTO webmetry_connections VALUES('alice','alice',?,?,?,?,NULL)",
+      )
+      .run(base, source, "synthetic_" + source, Date.now() + 86400000);
+  const search = vi.fn(async (source: string) =>
+    source === "analytics"
+      ? google
+      : source === "bing"
+        ? bing
+        : { verdict: "PASS" },
+  );
+  s.probe.search = search;
+  const scan = async () => {
+    const { id: runId } = (await (
+      await s.request(account + "/scan", { ...input(), project: "alice" })
+    ).json()) as { id: string };
+    await s.tick();
+    expect((await read(runId)).report?.pages[0].search).toBeUndefined();
+    await s.request(account + "/unlock", { id: runId });
+    return (await read(runId)).report?.pages[0].search;
+  };
+  expect(await scan()).toMatchObject({
+    analytics: google,
+    bing,
+    google: { verdict: "PASS" },
+  });
+  expect(search).toHaveBeenCalledTimes(3);
+  const body = { origin: base, project: "alice", provider: "google" };
+  s.as("bob");
+  expect((await s.request(account + "/disconnect", body)).status).toBe(400);
+  s.as("alice");
+  expect((await s.request(account + "/disconnect", body)).ok).toBe(true);
+  expect((await scan())?.analytics).toBeUndefined();
+  expect(search).toHaveBeenCalledTimes(3);
+});
+
+it("Cost Guard • enforce one free unit through the native atomic usage ledger", async () => {
+  sql.exec(`INSERT INTO ai_agents(id,slug,name,status,created_at,updated_at) VALUES('wm','webmetry','Synthetic','active',1,1);
+ INSERT INTO financial_vendors(id,name,category,status,created_at,updated_at) VALUES('webmetry-lab','Lab fixture','other','free',1,1);
+ INSERT INTO financial_agent_provider_policies(agent_slug,vendor_id,status,daily_budget_minor,monthly_budget_minor,max_request_cost_minor,created_at,updated_at) VALUES('webmetry','webmetry-lab','active',0,0,0,1,1);
+ INSERT INTO financial_provider_quotas(id,vendor_id,quota_type,quota_total,status,created_at,updated_at) VALUES('wm_test','webmetry-lab','requests',1,'active',1,1);`);
+  delete s.probe.simulated;
+  const lab = vi.spyOn(s.probe, "lab");
+  await run();
+  expect(lab).toHaveBeenCalledTimes(1);
+  expect(
+    sql
+      .prepare(
+        "SELECT quota_used FROM financial_provider_quotas WHERE id='wm_test'",
+      )
+      .get()?.quota_used,
+  ).toBe(1);
+  expect(
+    sql
+      .prepare(
+        "SELECT count(*) n FROM financial_usage_events WHERE vendor_id='webmetry-lab' AND decision='allowed'",
+      )
+      .get()?.n,
+  ).toBe(1);
 });

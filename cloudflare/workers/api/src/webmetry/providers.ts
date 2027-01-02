@@ -148,3 +148,125 @@ export const bingPortal = {
   aiPerformance: "portal-only",
   api: "unavailable",
 } as const;
+
+export type SearchSource = "inspection" | "analytics" | "bing";
+type Traffic = {
+  from: string;
+  to: string;
+  clicks: number;
+  impressions: number;
+};
+export type SearchResult =
+  { verdict: string; lastCrawlTime?: string } | Traffic;
+const count = z.number().int().nonnegative().safe();
+export function searchRequest(source: SearchSource, url: string, now: number) {
+  const siteUrl = new URL(normalize(url)).origin + "/";
+  const date = (days: number) =>
+    new Date(now - days * 86400000).toISOString().slice(0, 10);
+  const startDate = date(30),
+    endDate = date(3);
+  return {
+    source,
+    siteUrl,
+    url,
+    startDate,
+    endDate,
+    body:
+      source === "analytics"
+        ? {
+            startDate,
+            endDate,
+            dimensions: ["page"],
+            rowLimit: 1,
+            dimensionFilterGroups: [
+              {
+                filters: [
+                  { dimension: "page", operator: "equals", expression: url },
+                ],
+              },
+            ],
+          }
+        : source === "inspection"
+          ? { siteUrl, inspectionUrl: url }
+          : { siteUrl },
+  };
+}
+export function searchResult(
+  request: ReturnType<typeof searchRequest>,
+  raw: unknown,
+): SearchResult | undefined {
+  const { url, source, startDate: from, endDate: to } = request;
+  if (source === "inspection") {
+    const result = z
+      .object({
+        inspectionResult: z.object({
+          indexStatusResult: z.object({
+            verdict: z.enum([
+              "VERDICT_UNSPECIFIED",
+              "PASS",
+              "PARTIAL",
+              "FAIL",
+              "NEUTRAL",
+            ]),
+            lastCrawlTime: z.string().datetime({ offset: true }).optional(),
+          }),
+        }),
+      })
+      .safeParse(raw);
+    return result.success
+      ? result.data.inspectionResult.indexStatusResult
+      : undefined;
+  }
+  if (source === "analytics") {
+    const result = z
+      .object({
+        rows: z
+          .array(
+            z.object({
+              keys: z.tuple([z.literal(url)]),
+              clicks: count,
+              impressions: count,
+            }),
+          )
+          .length(1),
+      })
+      .safeParse(raw);
+    if (!result.success) return;
+    const { clicks, impressions } = result.data.rows[0];
+    return { from, to, clicks, impressions };
+  }
+  // GetPageStats is a list of top pages. Do not treat omission as zero.
+  const result = z
+    .object({
+      d: z
+        .array(
+          z.object({
+            Query: z.string(),
+            Clicks: count,
+            Impressions: count,
+            Date: z.string(),
+          }),
+        )
+        .max(5000),
+    })
+    .safeParse(raw);
+  if (!result.success) return;
+  const days = new Map<string, { clicks: number; impressions: number }>();
+  for (const row of result.data.d) {
+    if (row.Query !== url) continue;
+    const stamp = /^\/Date\((\d{13})([+-]\d{4})?\)\/$/.exec(row.Date);
+    if (!stamp) return;
+    const offset = Number(stamp[2] || 0);
+    const day = new Date(
+      Number(stamp[1]) +
+        (Math.trunc(offset / 100) * 60 + (offset % 100)) * 60000,
+    )
+      .toISOString()
+      .slice(0, 10);
+    if (day < from || day > to) continue;
+    if (days.has(day)) return;
+    days.set(day, { clicks: row.Clicks, impressions: row.Impressions });
+  }
+  const latest = [...days.keys()].sort().pop();
+  if (latest) return { from: latest, to: latest, ...days.get(latest)! };
+}

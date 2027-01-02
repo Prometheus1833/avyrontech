@@ -24,7 +24,7 @@ export function productOperation(path: string, method: string) {
     /^\/api\/public\/compliance\/v2\/(scan|progress|exchange|shared)$/.test(
       path,
     ) ||
-    /^\/api\/compliance\/account\/v2\/(scan|read|claim|order|unlock|export|share|revoke|monitor|retest|project)$/.test(
+    /^\/api\/compliance\/account\/v2\/(scan|read|claim|order|unlock|export|share|brand|disconnect|revoke|monitor|retest|project)$/.test(
       path,
     ) ||
     path === "/api/contact/demo"
@@ -65,6 +65,7 @@ export async function productResponse(
   enabled: boolean,
   api = false,
   index = false,
+  archive=false,
 ): Promise<Response | null> {
   const url = new URL(request.url),
     path = url.pathname,
@@ -81,6 +82,12 @@ export async function productResponse(
     return null;
   }
   if (!enabled || url.origin !== origin) return refused();
+  if(archive){
+    index=false
+    if(path==="/"||path==="/en")return new Response(null,{status:302,headers:{...privateHeaders,Location:origin+(path==="/"?"":"/en")+"/projects"}})
+    if(path.startsWith("/api/")&&!/\/(?:read|history|offer|claim|progress|export|revoke|disconnect)$/.test(path)&&!new RegExp("^/api/compliance/account/"+id+"$").test(path))return refused(403)
+    if(path.includes("/share/"))return refused()
+  }
   if (path.startsWith("/api/")) {
     if (
       !api ||

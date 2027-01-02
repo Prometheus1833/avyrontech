@@ -5,7 +5,10 @@ import type {
   AppBindings,
   Env,
 } from "../../../cloudflare/workers/api/src/types";
-import { billingRouter } from "../../../cloudflare/workers/api/src/billing";
+import {
+  billingRouter,
+  stripeCheckoutFields,
+} from "../../../cloudflare/workers/api/src/billing";
 
 import { router } from "../../../cloudflare/workers/api/src/webmetry/router";
 import { drain } from "../../../cloudflare/workers/api/src/webmetry/jobs";
@@ -13,6 +16,7 @@ import type { Probe } from "../../../cloudflare/workers/api/src/webmetry/probe";
 
 export function fixtureProbe(): Probe {
   return {
+    simulated: true,
     resolve: async (host) =>
       ["shop.example.org", "service.example.org"].includes(host)
         ? ["93.184.216.34"]
@@ -23,6 +27,22 @@ export function fixtureProbe(): Probe {
         return new Response("User-agent: *\nAllow: /", {
           headers: { "Content-Type": "text/plain" },
         });
+      if (url.pathname === "/sitemap.xml")
+        return new Response(
+          "<sitemapindex><sitemap><loc>" +
+            url.origin +
+            "/pages.xml</loc></sitemap></sitemapindex>",
+          { headers: { "Content-Type": "application/xml" } },
+        );
+      if (url.pathname === "/pages.xml")
+        return new Response(
+          "<urlset>" +
+            ["/", "/product", "/unlinked"]
+              .map((path) => "<url><loc>" + url.origin + path + "</loc></url>")
+              .join("") +
+            "</urlset>",
+          { headers: { "Content-Type": "application/xml" } },
+        );
       if (url.pathname === "/delivery")
         return new Response(null, { status: 404 });
       const shop = url.hostname === "shop.example.org";
@@ -42,6 +62,7 @@ export function fixtureProbe(): Probe {
         { headers: { "Content-Type": "text/html" } },
       );
     },
+    renderedTextLength: async () => 120,
     lab: async (_, device) => ({
       performance: 75,
       seo: 92,
@@ -156,12 +177,27 @@ export function sandbox(sql: DatabaseSync, automatic = true) {
       env,
     );
   }
+  const checkout = new Map<string, ReturnType<typeof stripeCheckoutFields>>();
   async function settle(id: string) {
     const row = sql
       .prepare("SELECT * FROM commerce_orders WHERE id=?")
       .get(id)!;
     const line = JSON.parse(String(row.items_json))[0];
-    const mode = line.period ? "subscription" : "payment",
+    const offer = sql
+      .prepare("SELECT run,lang FROM webmetry_orders WHERE order_id=?")
+      .get(id) as { run: string; lang: "ro" | "en" };
+    const fields = stripeCheckoutFields(
+      row as unknown as Parameters<typeof stripeCheckoutFields>[0],
+      [line],
+      "cus_fixture",
+      false,
+      "https://avyron.ro",
+      false,
+      undefined,
+      offer,
+    );
+    checkout.set(id, fields);
+    const mode = fields.mode,
       subscription = line.period ? "sub_" + id : undefined;
     const now = Date.now(),
       session = "cs_" + id;
@@ -169,7 +205,16 @@ export function sandbox(sql: DatabaseSync, automatic = true) {
       .prepare(
         "INSERT OR IGNORE INTO billing_checkout_sessions(id,user_id,order_id,provider,provider_session_id,mode,status,amount_minor,created_at,updated_at) VALUES(?,?,?,'stripe',?,?,'created',?,?,?)",
       )
-      .run(session, row.user_id, id, session, mode, row.total_cents, now, now);
+      .run(
+        session,
+        row.user_id,
+        id,
+        session,
+        String(mode),
+        row.total_cents,
+        now,
+        now,
+      );
     const r = await event(
       "checkout.session.completed",
       {
@@ -178,7 +223,7 @@ export function sandbox(sql: DatabaseSync, automatic = true) {
         client_reference_id: id,
         metadata: { order_id: id, user_id: row.user_id },
         currency: "ron",
-        amount_total: row.total_cents,
+        amount_total: fields["line_items[0][price_data][unit_amount]"],
         payment_status: "paid",
         payment_intent: "pi_" + id,
         subscription,
@@ -249,6 +294,7 @@ export function sandbox(sql: DatabaseSync, automatic = true) {
       env,
     );
   return {
+    checkout,
     request,
     app,
     env,

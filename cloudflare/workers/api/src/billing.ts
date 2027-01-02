@@ -1,4 +1,4 @@
-import { annualMarker, annualInvoice, applyAnnualInvoice } from "./webmetry/commerce";
+import { annualMarker, annualInvoice, applyAnnualInvoice, reviewCharge, reconcilePeriods } from "./webmetry/commerce";
 import { netopiaBuyer, netopiaConfigured, netopiaStatus, startNetopia, verifyNetopiaIpn, type NetopiaBuyer } from "./netopia";
 import { boundedBody,changeAudit,checkoutAccess,draftSchema,orderPipeline,readInvoiceDraft,readOperations,settingsSchema,stripeCheckoutOpen,version } from "./checkoutOperations";
 import type { InvoicePreview } from "../../../../src/shared/checkoutOperations";
@@ -124,9 +124,8 @@ async function ensureRevolutCustomer(env:Env,userId:string,email:string,name?:st
   return customer.id;
 }
 
-async function createStripeCheckout(env:Env,order:OrderRow,items:StoredItem[],email:string,save:boolean,appUrl:string,attemptKey:string,returnToCheckout=false){
-  const recurring=subscriptionItem(items);const customer=await ensureStripeCustomer(env,order.user_id,email);
-  const agreement=await recurringOrderContext(env,order.id);
+export function stripeCheckoutFields(order:OrderRow,items:StoredItem[],customer:string,save:boolean,appUrl:string,returnToCheckout:boolean,agreement?:Awaited<ReturnType<typeof recurringOrderContext>>,webmetry?:{run:string;lang:"en"|"ro"}){
+  const recurring=subscriptionItem(items);
   const fields:Record<string,string|number|boolean|undefined>={mode:recurring?"subscription":"payment",customer,client_reference_id:order.id,"payment_method_types[0]":"card",
     success_url:returnToCheckout ? `${appUrl}/checkout?order=${order.id}&plata=verificare` : `${appUrl}/profil?tab=payments&plata=verificare&order=${order.id}`,
     cancel_url:returnToCheckout ? `${appUrl}/checkout?order=${order.id}` : `${appUrl}/profil?tab=payments&plata=anulata&order=${order.id}`,
@@ -152,6 +151,20 @@ async function createStripeCheckout(env:Env,order:OrderRow,items:StoredItem[],em
     fields[`line_items[${index}][price_data][product_data][name]`]=item.name;
     if(recurring)fields[`line_items[${index}][price_data][recurring][interval]`]=recurring.period==="annual"?"year":"month";
   });
+  if(webmetry){
+    const base="https://webmetry.avyron.ro"+(webmetry.lang==="en"?"/en":"")+"/report/"+encodeURIComponent(webmetry.run);
+    fields.success_url=base+"?checkout=return";
+    fields.cancel_url=base+"?checkout=cancel";
+    fields.locale=webmetry.lang;
+    fields["metadata[sku]"]=items[0].sku;
+    if(!recurring)fields["payment_intent_data[metadata][checkout_order]"]=order.id;
+  }
+  return fields;
+}
+async function createStripeCheckout(env:Env,order:OrderRow,items:StoredItem[],email:string,save:boolean,appUrl:string,attemptKey:string,returnToCheckout=false){
+  const recurring=subscriptionItem(items);const customer=await ensureStripeCustomer(env,order.user_id,email);
+  const agreement=await recurringOrderContext(env,order.id);
+  const fields=stripeCheckoutFields(order,items,customer,save,appUrl,returnToCheckout,agreement);
   const response=await fetch("https://api.stripe.com/v1/checkout/sessions",{method:"POST",headers:stripeHeaders(env,`avyron-checkout-${attemptKey}`),body:stripeForm(fields)});
   if(!response.ok)throw new Error(`stripe_checkout_${response.status}`);const session=await response.json() as {id:string;url?:string};
   return {providerId:session.id,url:session.url??null,mode:recurring?"subscription" as const:"payment" as const};
@@ -854,6 +867,13 @@ billingRouter.post("/api/billing/webhooks/stripe",async(c)=>{
     await advanceNativePaidPeriod(c.env,subscriptionId,(invoice.lines?.data?.[0]?.period?.end||invoice.period_end||0)*1000||null);
     await setWebhookStatus(c.env,"stripe",event.id,"processed");return c.json({ok:true,renewal:true,...result});
   }
+  if(event.type==="charge.refunded"||["charge.dispute.created","charge.dispute.updated","charge.dispute.closed"].includes(event.type)){
+    const reviewed=await reviewCharge(c.env.DB,event);
+    if(reviewed && event.type!=="charge.refunded"){
+      await setWebhookStatus(c.env,"stripe",event.id,"processed");
+      return c.json({ok:true});
+    }
+  }
   if(event.type==="charge.refunded"){
     const charge=event.data.object as {refunded?:boolean;payment_intent?:string;amount_refunded?:number;currency?:string};
     if(charge.refunded && charge.payment_intent){
@@ -1306,6 +1326,14 @@ billingRouter.post("/api/billing/admin/invoices/:orderId/retry",async(c)=>{
 export async function runBillingReconciliation(env:Env){
   if(providerCapabilities(env).stripe.enabled){
     const identity=await checkStripeAccount(env);
+    if(identity.ok && env.APP_ENV==="preview" && env.WEBMETRY_STRIPE_TEST==="true" && /^sk_test_/.test(env.STRIPE_SECRET_KEY||"")){
+      await reconcilePeriods(env.DB,async sub=>{
+        const res=await fetch("https://api.stripe.com/v1/invoices?status=paid&limit=5&subscription="+encodeURIComponent(sub),{headers:stripeHeaders(env),signal:AbortSignal.timeout(6000),redirect:"error"});
+        if(!res.ok)return [];
+        const invoices=await res.json() as {data?:{livemode:boolean}[]};
+        return invoices.data?.filter(i=>i.livemode===false)??[];
+      }).catch(()=>console.error("webmetry_reconcile_deferred"));
+    }
     if(identity.ok) await reconcileNativeBilling(env,async(orderId,reference,subscriptionId)=>{
       const order=await getOrder(env.DB,orderId);if(!order)throw Error("recurring_order_missing");
       await recordPaidOrder(env,{provider:"stripe",providerReference:reference,order,subscriptionId});

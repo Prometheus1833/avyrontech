@@ -43,6 +43,23 @@ type Snapshot = {
     reason?: string;
   }[];
   sales: { sku: string; n: number; total: number }[];
+  renewals?: { n: number; total: number };
+  measures?: {
+    provider: string;
+    state: string;
+    n: number;
+    units: number;
+    estimate: number | null;
+    actual: number | null;
+    simulated: number;
+  }[];
+  reviews?: {
+    order_id: string;
+    kind: string;
+    status: string;
+    amount: number;
+    created: number;
+  }[];
   transport: boolean;
   configured: Record<string, boolean>;
 };
@@ -87,7 +104,9 @@ export function WebmetrySettings() {
       edit(x.config);
       explain("");
     } catch {
-      info("Webmetry indisponibil. Verifică migrarea 0138 și accesul MFA.");
+      info(
+        "Webmetry indisponibil. Verifică migrările 0138–0139 și accesul MFA.",
+      );
     }
   }
   useEffect(() => {
@@ -195,6 +214,15 @@ export function WebmetrySettings() {
             {data.sales
               .map((x) => x.sku + " × " + x.n + " · " + x.total / 100 + " RON")
               .join(", ") || "—"}
+          </p>
+          <p>
+            Reînnoiri anuale confirmate ·{" "}
+            {data.renewals
+              ? data.renewals.n +
+                " × total " +
+                data.renewals.total / 100 +
+                " RON"
+              : "—"}
           </p>
           <p>Costuri necunoscute · abandonul se verifică în Pipeline.</p>
         </>
@@ -334,14 +362,61 @@ export function WebmetrySettings() {
           <p>Rezumat gratuit · 0 RON</p>
           {(Object.keys(plans) as Plan[]).map((p) => (
             <p key={p}>
-              {plans[p].sku} · {price(p, "ro")} ·{" "}
+              <label>
+                <input
+                  type="checkbox"
+                  checked={!draft.unavailablePlans?.includes(p)}
+                  onChange={(e) =>
+                    edit({
+                      ...draft,
+                      unavailablePlans: e.target.checked
+                        ? (draft.unavailablePlans || []).filter((x) => x !== p)
+                        : [...(draft.unavailablePlans || []), p],
+                    })
+                  }
+                />{" "}
+                Oferă în simulare
+              </label>{" "}
+              · {plans[p].sku} · {price(p, "ro")} ·{" "}
               {p === "report" ? "Un document" : "Pro"} · cod fiscal nevalidat
             </p>
           ))}
           <a className="underline" href="/finance?view=subscriptions">
             Abonamente și reconciliere
           </a>
+          {data.reviews?.map((row, i) => (
+            <p key={i}>
+              {stamp(row.created)} · {row.order_id} · {row.kind} · {row.status}{" "}
+              · {row.amount / 100} lei
+            </p>
+          ))}
         </>
+      )}
+      {tab === 4 && (
+        <fieldset>
+          <legend>
+            Surse permise în pipeline, dacă există autorizare și buget
+          </legend>
+          {["lab", "field", "render", "inspection", "analytics", "bing"].map(
+            (p) => (
+              <label key={p} className="block">
+                <input
+                  type="checkbox"
+                  checked={!draft.stopped?.includes(p)}
+                  onChange={(e) =>
+                    edit({
+                      ...draft,
+                      stopped: e.target.checked
+                        ? (draft.stopped || []).filter((x) => x !== p)
+                        : [...(draft.stopped || []), p],
+                    })
+                  }
+                />{" "}
+                {p}
+              </label>
+            ),
+          )}
+        </fieldset>
       )}
       {tab === 4 &&
         [
@@ -367,6 +442,18 @@ export function WebmetrySettings() {
         ))}
       {tab === 5 && (
         <>
+          <p>Măsurători în ultimele 24 de ore</p>
+          {data.measures?.map((row, i) => (
+            <p key={i}>
+              {row.provider} · {row.simulated ? "simulare" : "transport extern"}{" "}
+              · {row.state} × {row.n} · {row.units} unități rezervate · estimare{" "}
+              {row.estimate == null
+                ? "necunoscută"
+                : row.estimate / 100 + " lei"}{" "}
+              · cost{" "}
+              {row.actual == null ? "necunoscut" : row.actual / 100 + " lei"}
+            </p>
+          ))}
           <p>
             Apeluri în jurnal {log.reduce((n, x) => n + x.calls, 0)} · cost
             necunoscut · 8 încercări/oră pe sursă, 8 scanări/oră pe destinație.

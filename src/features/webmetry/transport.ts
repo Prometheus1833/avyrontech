@@ -27,7 +27,7 @@ export const publicCall = async <T>(
   if (!loopback() && location.hostname !== wm.host) throw Error("offline");
   const res = await fetch(path, {
     ...init,
-    credentials: loopback() ? "same-origin" : "omit",
+    credentials: "same-origin",
   });
   const result = (await res.json()) as T & { error?: { code?: string } };
   if (!res.ok) throw Error(result?.error?.code || "offline");
@@ -35,30 +35,35 @@ export const publicCall = async <T>(
 };
 export const own = <T>(path: string, data?: unknown) =>
   publicCall<T>(path, data, true);
-const memory = new Map<string, string>();
+// The tab remembers only a deadline. Recovery requires the matching host-only
+// HttpOnly cookie. When storage is denied the proof lives in this page only.
+type TabProof = { until: number; value?: string };
+const memory = new Map<string, TabProof>();
 export function save(id: string, value?: string) {
-  const k = "wm." + id;
-  if (value) memory.set(k, value);
+  const k = "wm.v2." + id,
+    until = Date.now() + 86400000;
+  if (value) memory.set(k, { value, until });
   else memory.delete(k);
   try {
-    if (value)
-      sessionStorage.setItem(
-        k,
-        JSON.stringify({ value, until: Date.now() + 86400000 }),
-      );
+    sessionStorage.removeItem("wm." + id);
+    if (value) sessionStorage.setItem(k, String(until));
     else sessionStorage.removeItem(k);
   } catch {
-    /* memory fallback */
+    /* Memory-only fallback */
   }
 }
-export function read(id: string): string | undefined {
+export function read(id: string): TabProof | undefined {
+  const k = "wm.v2." + id,
+    item = memory.get(k);
+  if (item && item.until > Date.now()) return item;
+  memory.delete(k);
   try {
-    const r = JSON.parse(sessionStorage.getItem("wm." + id) || "null");
-    if (r && r.until > Date.now()) return r.value;
+    const until = Number(sessionStorage.getItem(k));
+    if (Number.isFinite(until) && until > Date.now()) return { until };
+    sessionStorage.removeItem(k);
   } catch {
-    /* storage disabled */
+    /* Storage denied */
   }
-  return memory.get("wm." + id);
 }
 export function secret() {
   return Array.from(crypto.getRandomValues(new Uint8Array(32)), (n) =>

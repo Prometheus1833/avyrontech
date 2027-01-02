@@ -51,6 +51,88 @@ export const rules: Record<string, ReturnType<typeof rule>> = {
     "Check the address and restore the correct page with status 200.",
     "HTTP",
   ),
+  sitemap: rule(
+    "seo",
+    1,
+    "Descoperire prin sitemap",
+    "Sitemap discovery",
+    "Compară sitemapul cu paginile canonice publicate. Eșantionul poate fi incomplet.",
+    "Compare the sitemap with published canonical URLs. The sample may be incomplete.",
+    "XML",
+  ),
+  incoming: rule(
+    "seo",
+    2,
+    "Legături primite în eșantion",
+    "Incoming links in the sample",
+    "Caută o cale de la pagina de pornire. Absența unei legături aici nu dovedește o pagină orfană.",
+    "Check for a path from home. A missing link here does not prove a page is orphaned.",
+  ),
+  pagination: rule(
+    "seo",
+    1,
+    "Navigare între pagini",
+    "Pagination",
+    "Verifică linkurile către paginile vecine și canonical pentru fiecare adresă.",
+    "Check links to adjacent pages and each page’s canonical.",
+  ),
+  metadata: rule(
+    "seo",
+    1,
+    "Descriere și distribuire",
+    "Description and sharing",
+    "Verifică dacă descrierea și datele Open Graph prezintă conținutul real.",
+    "Check that the description and Open Graph data reflect the actual content.",
+  ),
+  semantic: rule(
+    "seo",
+    1,
+    "Structura și ancorele paginii",
+    "Page structure and anchors",
+    "Citește titlurile în ordine și verifică numele accesibile ale linkurilor în context.",
+    "Review heading order and the accessible names of links in context.",
+  ),
+  vocabulary: rule(
+    "seo",
+    2,
+    "Entități din JSON-LD",
+    "JSON-LD entities",
+    "Verifică tipurile și proprietățile Schema.org. Testează separat cerințele Google pentru fiecare rezultat.",
+    "Validate Schema.org types and properties. Test Google eligibility separately for each result.",
+  ),
+  rendering: rule(
+    "seo",
+    2,
+    "Conținut inițial și randat",
+    "Initial and rendered content",
+    "Compară textul principal cu și fără JavaScript. Verifică dacă oferta rămâne accesibilă.",
+    "Compare the main copy with and without JavaScript. Check whether the offer remains accessible.",
+    "DOM",
+  ),
+  answer: rule(
+    "ai",
+    1,
+    "Întrebări, răspunsuri și surse",
+    "Questions, answers and sources",
+    "Oferă un răspuns direct și trimite cititorul la o sursă verificabilă. Citările AI se verifică separat.",
+    "Give a direct answer and cite a verifiable source. Check AI citations separately.",
+  ),
+  commerce: rule(
+    "shop",
+    2,
+    "Preț, stoc și livrare",
+    "Price, stock and delivery",
+    "Compară prețul și disponibilitatea vizibile cu Offer pentru aceeași variantă. Verifică livrarea înainte de coș.",
+    "Compare price and stock with Offer for the same variant. Check shipping information before cart.",
+  ),
+  dependency: rule(
+    "quality",
+    1,
+    "Volum HTML și surse externe",
+    "HTML size and external dependencies",
+    "Măsoară impactul resurselor terțe înainte de eliminarea lor. Verifică transferul în browser.",
+    "Measure third-party impact before removing resources. Check actual transfer in the browser.",
+  ),
   title: rule(
     "seo",
     2,
@@ -261,7 +343,12 @@ export function interpret(
 export function preview(doc: DocumentView): DocumentView {
   const groups = rank(doc.checks, doc.overrides);
   const checks = groups
-    .filter((x, i) => i < 3 || rules[x[0].rule].severity === 4)
+    .filter(
+      (x, i) =>
+        i < 3 ||
+        (doc.overrides?.[x[0].rule]?.severity ?? rules[x[0].rule].severity) ===
+          4,
+    )
     .map(([x]) => ({ ...x, target: undefined }));
   if (!checks.length) {
     const one = doc.checks.find((c) => c.state === "pass");

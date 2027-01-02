@@ -9,20 +9,33 @@ import { hasDueSurveyAi, shouldQueueSurveyDelivery } from "./surveys/deliverySch
 import { runLeadFollowUpScheduler } from "./leadFollowUps";
 import { drainSkillRuns } from "./skillRuntime";
 
+import { drain, isolatedTransport } from "./webmetry/jobs";
+
 export type AsyncJob = {
+  version?: 1;
   id: string;
-  kind: "operation_drain" | "social_drain" | "billing_reconcile" | "exchange_rate_refresh" | "survey_delivery" | "survey_ai" | "survey_cleanup" | "skills_drain" | "lead_follow_up_drain" | "future_lead_reminders";
+  kind: "webmetry_drain" | "operation_drain" | "social_drain" | "billing_reconcile" | "exchange_rate_refresh" | "survey_delivery" | "survey_ai" | "survey_cleanup" | "skills_drain" | "lead_follow_up_drain" | "future_lead_reminders";
   requestedAt: number;
 };
 
 const validJob = (value: unknown): value is AsyncJob => {
   if (!value || typeof value !== "object") return false;
   const job = value as Partial<AsyncJob>;
+  if (job.kind === "webmetry_drain") {
+    return job.version === 1 && typeof job.id === "string" && /^job_[a-f0-9]{32}$/.test(job.id)
+      && Number.isSafeInteger(job.requestedAt) && Math.abs(Date.now()-job.requestedAt!) < 86400000
+      && Object.keys(job).length === 4;
+  }
   return typeof job.id === "string" && job.id.length >= 12 && typeof job.requestedAt === "number"
     && ["operation_drain", "social_drain", "billing_reconcile", "exchange_rate_refresh", "survey_delivery", "survey_ai", "survey_cleanup", "skills_drain", "lead_follow_up_drain", "future_lead_reminders"].includes(String(job.kind));
 };
 
 async function execute(job: AsyncJob, env: Env) {
+  if (job.kind === "webmetry_drain") {
+    const probe = isolatedTransport(env);
+    if (probe) await drain(env.DB, probe);
+    return;
+  }
   if (job.kind === "future_lead_reminders") return runFutureLeadReminders(env);
   if (job.kind === "lead_follow_up_drain") return runLeadFollowUpScheduler(env);
   if (job.kind === "skills_drain") return drainSkillRuns(env);
@@ -61,7 +74,7 @@ export async function consumeAsyncJobs(batch: MessageBatch<unknown>, env: Env) {
 export async function enqueueAsyncJobs(env: Env, kinds: AsyncJob["kind"][]) {
   const requestedAt = Date.now();
   await env.ASYNC_JOBS.sendBatch(kinds.map((kind) => ({
-    body: { id: `job_${crypto.randomUUID().replace(/-/g, "")}`, kind, requestedAt } satisfies AsyncJob,
+    body: { id: `job_${crypto.randomUUID().replace(/-/g, "")}`, kind, requestedAt, ...(kind === "webmetry_drain" ? {version: 1 as const} : {}) } satisfies AsyncJob,
     contentType: "json" as const,
   })));
 }

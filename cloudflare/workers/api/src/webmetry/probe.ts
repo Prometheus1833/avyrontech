@@ -4,6 +4,13 @@ import type { Lab, Field } from "../../../../../src/shared/webmetry";
 // Never implement this with fetch(target) after a separate DNS lookup. The approved
 // transport must connect to exactly the selected address, validating TLS for url.host.
 export interface Probe {
+  simulated?: true;
+  search?(
+    source: import("./providers").SearchSource,
+    url: string,
+    handle: string,
+    signal: AbortSignal,
+  ): Promise<import("./providers").SearchResult | undefined>;
   resolve(host: string, signal: AbortSignal): Promise<string[]>;
   connect(
     url: string,
@@ -15,6 +22,10 @@ export interface Probe {
       headers: Record<string, string>;
     },
   ): Promise<Response>;
+  renderedTextLength?(
+    url: string,
+    signal: AbortSignal,
+  ): Promise<number | undefined>;
   lab?(
     url: string,
     device: "mobile" | "desktop",
@@ -133,6 +144,19 @@ export function reader(
   }
   let robots: string | undefined;
   return {
+    maps: () =>
+      (robots || "")
+        .split(/\r?\n/)
+        .flatMap((line) => {
+          const value = /^sitemap:\s*(\S+)/i.exec(line.trim())?.[1];
+          if (!value) return [];
+          try {
+            return [normalize(value, first)];
+          } catch {
+            return [];
+          }
+        })
+        .slice(0, 3),
     calls: () => Math.min(limit, limit - remaining),
     async read(input: string, xml = false) {
       if (robots === undefined) {

@@ -65,7 +65,15 @@ createServer(async (req, res) => {
         url.href,
         {
           method: req.method,
-          headers: { "Content-Type": req.headers["content-type"] || "" },
+          headers: {
+            "Content-Type": req.headers["content-type"] || "",
+            cookie: (req.headers.cookie || "")
+              .split(/;\s*/)
+              .filter((x) =>
+                /^wm_test_(scan|share)_[a-f0-9-]{36}=[a-f0-9]{64}$/.test(x),
+              )
+              .join("; "),
+          },
           body: body || undefined,
         },
         env,

@@ -81,7 +81,8 @@ const app = new Hono<AppBindings>();
 // fall through to the production API, D1, KV or private assets.
 app.use("*", async (c, next) => {
   const active=c.env.WEBMETRY_UI==="true"&&c.env.APP_ENV==="production";
-  const product=await productResponse(c.req.raw,c.env.ASSETS,active,true,c.env.WEBMETRY_INDEX==="true");
+  const archive=c.env.WEBMETRY_UI==="read-only"&&c.env.APP_ENV==="production";
+  const product=await productResponse(c.req.raw,c.env.ASSETS,active||archive,true,active&&c.env.WEBMETRY_INDEX==="true",archive);
   if(product)return product;
   const target=legacyTarget(new URL(c.req.url),active&&c.env.WEBMETRY_REDIRECT==="true");
   if(target&&["GET","HEAD"].includes(c.req.method))return c.redirect(target,301);
@@ -1891,7 +1892,9 @@ app.route("/", skillsRouter);
 app.use("/api/admin/service-pages/*", requireAuth);
 app.use("/api/compliance/account/*", requireAuth);
 app.use("/api/admin/compliance/*", requireAuth, requireSuperAdmin, requirePrivilegedMfa);
-app.route("/", webmetryRouter());
+app.route("/", webmetryRouter(undefined,c=>{
+  c.executionCtx.waitUntil(enqueueAsyncJobs(c.env,["webmetry_drain"]).catch(()=>console.error("webmetry_deferred")));
+}));
 app.route("/", complianceRouter);
 app.route("/", servicePagesRouter);
 app.use("/api/admin/example-carousels*", requireAuth);

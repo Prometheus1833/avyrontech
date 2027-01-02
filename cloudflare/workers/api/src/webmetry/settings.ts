@@ -40,6 +40,26 @@ admin.get("/state", async (c) => {
     history,
     log,
     sales,
+    renewals: await db
+      .prepare(
+        `SELECT count(*) n,coalesce(sum(o.total_cents),0) total FROM webmetry_periods p JOIN billing_subscriptions b ON b.provider='stripe' AND b.provider_subscription_id=p.subscription JOIN webmetry_orders w ON w.order_id=b.order_id JOIN commerce_orders o ON o.id=p.order_id JOIN checkout_receipts r ON r.order_id=o.id AND r.refunded_at IS NULL WHERE p.order_id<>w.order_id AND o.status='paid' AND o.currency='RON'`,
+      )
+      .first(),
+    measures: (
+      await db
+        .prepare(
+          "SELECT provider,simulated,state,count(*) n,sum(units) units,sum(estimate_minor) estimate,CASE WHEN count(actual_minor)=count(*) THEN sum(actual_minor) END actual FROM webmetry_measurements WHERE created>? GROUP BY provider,state,simulated",
+        )
+        .bind(Date.now() - 86400000)
+        .all()
+    ).results,
+    reviews: (
+      await db
+        .prepare(
+          "SELECT order_id,kind,amount,status,created FROM webmetry_reviews ORDER BY created DESC LIMIT 50",
+        )
+        .all()
+    ).results,
     transport: !!isolatedTransport(c.env),
     configured: {
       PSI: !!c.env.PAGESPEED_API_KEY,

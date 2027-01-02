@@ -1,4 +1,5 @@
 import { Hono, type Context } from "hono";
+import { getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import type { AppBindings } from "../types";
 import {
@@ -38,7 +39,39 @@ type Ctx = Context<AppBindings>;
 const day = 86400000;
 const receipt = z.string().regex(/^[0-9a-f]{64}$/);
 const key = z.object({ id: z.string().uuid() });
-const proof = key.extend({ receipt }).strict();
+const proof = key.extend({ receipt: receipt.optional() }).strict();
+function cookieName(id: string, grant: boolean, local: boolean) {
+  return (
+    (local ? "wm_test_" : "__Host-wm_") + (grant ? "share_" : "scan_") + id
+  );
+}
+function remember(
+  c: Ctx,
+  id: string,
+  value: string,
+  grant: boolean,
+  local: boolean,
+) {
+  setCookie(c, cookieName(id, grant, local), value, {
+    secure: !local,
+    httpOnly: true,
+    sameSite: "Strict",
+    path: "/",
+    maxAge: value ? 86400 : 0,
+  });
+}
+function recover(
+  c: Ctx,
+  id: string,
+  value: string | undefined,
+  grant: boolean,
+  local: boolean,
+) {
+  const result = receipt.safeParse(
+    value ?? getCookie(c, cookieName(id, grant, local)),
+  );
+  return result.success ? result.data : undefined;
+}
 const scan = z
   .object({
     urls: z.array(z.string().max(1024)).min(1).max(3),
@@ -92,6 +125,12 @@ async function view(db: D1Database, r: Run, owner?: string): Promise<Status> {
     };
   if (owner)
     Object.assign(s, {
+      payment: await db
+        .prepare(
+          `SELECT w.sku,w.order_id AS id,CASE WHEN cr.refunded_at IS NOT NULL THEN 'refunded' WHEN o.status='paid' AND cr.order_id IS NOT NULL AND (w.sku!='webmetry-annual-v1' OR EXISTS(SELECT 1 FROM webmetry_periods p WHERE p.order_id=w.order_id)) THEN 'confirmed' WHEN EXISTS(SELECT 1 FROM billing_checkout_sessions b WHERE b.order_id=o.id AND b.status IN ('expired','failed')) AND NOT EXISTS(SELECT 1 FROM billing_checkout_sessions b WHERE b.order_id=o.id AND b.status IN ('created','pending','paid')) THEN 'expired' ELSE 'pending' END AS state FROM webmetry_orders w JOIN commerce_orders o ON o.id=w.order_id LEFT JOIN checkout_receipts cr ON cr.order_id=w.order_id WHERE w.owner=? AND w.run=? ORDER BY w.created DESC,w.rowid DESC LIMIT 1`,
+        )
+        .bind(owner, r.id)
+        .first(),
       project: r.project,
       brand: r.brand,
       monitor_at: r.monitor_at,
@@ -108,7 +147,10 @@ export type LocalAdapters = {
   wake: () => void;
   settle: (id: string) => Promise<void>;
 };
-export function router(local?: LocalAdapters) {
+export function router(
+  local?: LocalAdapters,
+  wake?: (c: Context<AppBindings>) => void,
+) {
   const app = new Hono<AppBindings>();
   for (const prefix of [pub, account, "/api/admin/compliance/webmetry"]) {
     app.use(prefix + "/*", async (c, next) => {
@@ -174,8 +216,20 @@ export function router(local?: LocalAdapters) {
       integrations,
       engine,
       maxPages: settings?.max_pages || 1,
+      ...(c.env.WEBMETRY_UI === "read-only"
+        ? {
+            archive: true,
+            sharing: false,
+            monitoring: false,
+            pro: false,
+            extended: false,
+            anonymous: false,
+            integrations: false,
+          }
+        : {}),
+      unavailablePlans: cfg.unavailablePlans,
       local: !!local,
-      sales: !!local && cfg.sales && !!settings?.price,
+      sales: !!local && cfg.sales && settings?.price === 19900,
     } satisfies Offer);
   });
   const start = async (c: Ctx, owner: string | null) => {
@@ -237,7 +291,9 @@ export function router(local?: LocalAdapters) {
       project,
     );
     if (!id) return limited(c);
-    local?.wake();
+    if (!owner) remember(c, id, d.receipt, false, !!local);
+    if (local) local.wake();
+    else wake?.(c);
     return c.json({ id }, 201);
   };
   app.post(pub + "/scan", (c) => start(c, null));
@@ -245,10 +301,18 @@ export function router(local?: LocalAdapters) {
   app.post(pub + "/progress", async (c) => {
     const parsed = proof.safeParse(await body(c));
     if (!parsed.success) return c.json(fail("invalid"), 400);
+    const credential = recover(
+      c,
+      parsed.data.id,
+      parsed.data.receipt,
+      false,
+      !!local,
+    );
+    if (!credential) return c.json(fail("expired"), 404);
     const row = await c.env.DB.prepare(
       "SELECT * FROM webmetry_runs WHERE id=? AND receipt_hash=? AND owner IS NULL AND created>?",
     )
-      .bind(parsed.data.id, await sha256(parsed.data.receipt), Date.now() - day)
+      .bind(parsed.data.id, await sha256(credential), Date.now() - day)
       .first<Run>();
     return row
       ? c.json(await view(c.env.DB, row))
@@ -257,6 +321,14 @@ export function router(local?: LocalAdapters) {
   app.post(account + "/claim", async (c) => {
     const parsed = proof.safeParse(await body(c));
     if (!parsed.success) return c.json(fail("invalid"), 400);
+    const credential = recover(
+      c,
+      parsed.data.id,
+      parsed.data.receipt,
+      false,
+      !!local,
+    );
+    if (!credential) return c.json(fail("expired"), 404);
     const owner = c.get("userId");
     const row = await c.env.DB.prepare(
       "UPDATE webmetry_runs SET owner=? WHERE id=? AND receipt_hash=? AND created>? AND (owner IS NULL OR owner=?) RETURNING id",
@@ -264,11 +336,12 @@ export function router(local?: LocalAdapters) {
       .bind(
         owner,
         parsed.data.id,
-        await sha256(parsed.data.receipt),
+        await sha256(credential),
         Date.now() - day,
         owner,
       )
       .first();
+    if (row) remember(c, parsed.data.id, "", false, !!local);
     return row ? c.json(row) : c.json(fail("expired"), 404);
   });
   app.get(account + "/history", async (c) => {
@@ -289,7 +362,7 @@ export function router(local?: LocalAdapters) {
     const reports = (
       await db
         .prepare(
-          "SELECT id,state,created,project,alert FROM webmetry_runs WHERE owner=? AND (project IS NULL OR project IN (SELECT value FROM json_each(?))) ORDER BY created DESC LIMIT 100",
+          "SELECT id,state,created,project,alert,version,revision,json_extract(plan,'$.urls[0]') AS url FROM webmetry_runs WHERE owner=? AND (project IS NULL OR project IN (SELECT value FROM json_each(?))) ORDER BY created DESC LIMIT 100",
         )
         .bind(owner, JSON.stringify(projects.map((p) => p.id)))
         .all()
@@ -302,6 +375,14 @@ export function router(local?: LocalAdapters) {
       .first<{ n: number }>();
     return c.json({
       owner,
+      connections: (
+        await db
+          .prepare(
+            "SELECT project,origin,provider,expires FROM webmetry_connections WHERE owner=? AND revoked IS NULL AND expires>? AND project IN (SELECT value FROM json_each(?))",
+          )
+          .bind(owner, Date.now(), JSON.stringify(projects.map((p) => p.id)))
+          .all()
+      ).results,
       reports,
       projects,
       used: used?.n,
@@ -318,6 +399,31 @@ export function router(local?: LocalAdapters) {
       action = c.req.param("action"),
       input = await body(c),
       cfg = await policy(db);
+    if (action === "disconnect") {
+      const choice = z
+        .object({
+          project: z.string().min(1).max(128),
+          origin: z.string().max(512),
+          provider: z.enum(["google", "bing"]),
+        })
+        .strict()
+        .safeParse(input);
+      if (!choice.success || !(await allowed(db, owner, choice.data.project)))
+        return c.json(fail("invalid"), 400);
+      await db
+        .prepare(
+          "UPDATE webmetry_connections SET revoked=? WHERE owner=? AND project=? AND origin=? AND provider=? AND revoked IS NULL",
+        )
+        .bind(
+          Date.now(),
+          owner,
+          choice.data.project,
+          choice.data.origin,
+          choice.data.provider,
+        )
+        .run();
+      return c.json({ ok: true });
+    }
     const request = key.safeParse(input);
     if (!request.success) return c.json(fail("invalid"), 400);
     const { id } = request.data;
@@ -366,10 +472,13 @@ export function router(local?: LocalAdapters) {
         !parsed.success ||
         !local ||
         !cfg.sales ||
+        cfg.unavailablePlans?.includes(parsed.data.plan) ||
         cfg.revision !== parsed.data.revision ||
         (parsed.data.plan !== "report" && !cfg.pro) ||
         !(await db
-          .prepare("SELECT 1 FROM compliance_settings WHERE price>0")
+          .prepare(
+            "SELECT 1 FROM compliance_settings WHERE id=1 AND price=19900",
+          )
           .first())
       )
         return c.json(fail("offer"), 409);
@@ -395,7 +504,8 @@ export function router(local?: LocalAdapters) {
       const probe = local?.probe || isolatedTransport(c.env);
       const next = probe && (await retry(db, cfg, r, rule.data.rule, probe));
       if (!next) return limited(c);
-      local?.wake();
+      if (local) local.wake();
+      else wake?.(c);
       return c.json({ id: next }, 201);
     }
     if (!(await pro(db, owner))) return c.json(fail("pro"), 403);
@@ -444,7 +554,7 @@ export function router(local?: LocalAdapters) {
         if (changed) return c.json({ ok: true });
       }
     }
-    if (action === "share" && cfg.sharing) {
+    if (action === "brand" || (action === "share" && cfg.sharing)) {
       const brand = key
         .extend({
           brand: z
@@ -457,6 +567,13 @@ export function router(local?: LocalAdapters) {
         .strict()
         .safeParse(input);
       if (!brand.success) return c.json(fail("brand"), 400);
+      if (action === "brand") {
+        await db
+          .prepare("UPDATE webmetry_runs SET brand=? WHERE id=? AND owner=?")
+          .bind(brand.data.brand, id, owner)
+          .run();
+        return c.json({ ok: true });
+      }
       const code = randomHex(),
         grant = crypto.randomUUID(),
         expires = Date.now() + day;
@@ -497,21 +614,30 @@ export function router(local?: LocalAdapters) {
         Date.now(),
       )
       .first();
+    if (row) remember(c, schema.data.id, session, true, !!local);
     return row ? c.json({ session }) : c.json(fail("expired"), 404);
   });
   app.post(pub + "/shared", async (c) => {
     const input = key
-        .extend({ session: receipt })
+        .extend({ session: receipt.optional() })
         .strict()
         .safeParse(await body(c)),
       db = c.env.DB;
     if (!input.success || !(await policy(db)).sharing)
       return c.json(fail("expired"), 404);
+    const credential = recover(
+      c,
+      input.data.id,
+      input.data.session,
+      true,
+      !!local,
+    );
+    if (!credential) return c.json(fail("expired"), 404);
     const r = await db
       .prepare(
         "SELECT r.*,g.brand AS client FROM webmetry_runs r JOIN webmetry_grants g ON g.run=r.id WHERE g.id=? AND g.session_hash=? AND g.revoked IS NULL AND g.expires>?",
       )
-      .bind(input.data.id, await sha256(input.data.session), Date.now())
+      .bind(input.data.id, await sha256(credential), Date.now())
       .first<Run & { client: string }>();
     if (
       !r?.owner ||
@@ -520,7 +646,10 @@ export function router(local?: LocalAdapters) {
       !(await unlocked(db, r.owner, r.id))
     )
       return c.json(fail("expired"), 404);
-    return c.json({ report: JSON.parse(r.data).report, brand: r.client });
+    const report = JSON.parse(r.data)
+      .report as import("../../../../../src/shared/webmetry").DocumentView;
+    for (const page of report.pages) delete page.search;
+    return c.json({ report, brand: r.client });
   });
   return app;
 }

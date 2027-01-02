@@ -207,6 +207,14 @@ export function Explain({
 export function Report({ doc, lang, t, client }: { client?: string } & Props) {
   const [device, setDevice] = useState<"mobile" | "desktop">("mobile"),
     [filter, setFilter] = useState("");
+  const stats = (x?: import("@/shared/webmetry").Traffic) =>
+    x
+      ? [
+          x.from === x.to ? x.from : x.from + " → " + x.to,
+          x.clicks + t(" clicuri", " clicks"),
+          x.impressions + t(" afișări", " impressions"),
+        ].join(" · ")
+      : "—";
   const top = rank(doc.checks, doc.overrides);
   const locale = lang === "ro" ? 0 : 1;
   const dirs = [
@@ -389,11 +397,63 @@ export function Report({ doc, lang, t, client }: { client?: string } & Props) {
                   </p>
                 </>
               )}
+              {doc.full && (
+                <>
+                  <p>
+                    Sitemap ·{" "}
+                    {p.sitemap === "listed"
+                      ? t("prezent", "listed")
+                      : p.sitemap === "unseen"
+                        ? t("neobservat", "not observed")
+                        : "—"}{" "}
+                    · {t("Adâncime", "Depth")} {p.depth ?? "—"} ·{" "}
+                    {t(
+                      "Legături primite în eșantion",
+                      "Inbound links in sample",
+                    )}{" "}
+                    {p.incoming ?? "—"}
+                  </p>
+                  <p>
+                    HTML · {p.bytes ?? "—"} B ·{" "}
+                    {t("Surse terțe", "Third parties")} {p.thirdParties ?? "—"}{" "}
+                    · JSON-LD {p.entities?.join(", ") || "—"}
+                  </p>
+                  {p.rendered && (
+                    <p>
+                      {t(
+                        "Caractere de text, sursă și randare",
+                        "Text characters, source and rendered",
+                      )}{" "}
+                      · {p.rendered.initial} → {p.rendered.after}
+                    </p>
+                  )}
+                </>
+              )}
+              <div className="sources">
+                <p>
+                  <strong>{t("Acum", "Current scan")}</strong>
+                  <br />
+                  HTTP {p.status ?? "—"} ·{" "}
+                  {new Date(doc.at).toLocaleDateString(lang)}
+                </p>
+                <p>
+                  <strong>Google</strong>
+                  <br />
+                  {p.search?.google?.verdict || "—"}{" "}
+                  {p.search?.google?.lastCrawlTime}
+                  <br />
+                  {stats(p.search?.analytics)}
+                </p>
+                <p>
+                  <strong>Bing</strong>
+                  <br />
+                  {stats(p.search?.bing)}
+                </p>
+              </div>
               <p>
-                Google · Bing —{" "}
                 {t(
-                  "Proprietăți neconectate. Indexarea și citările se verifică separat.",
-                  "Properties disconnected. Check indexing and citations separately.",
+                  "Liniuța indică date indisponibile sau surse neconectate. Istoricul nu confirmă indexarea curentă sau citările AI.",
+                  "A dash means missing data or disconnected sources. History cannot confirm current indexing or AI citations.",
                 )}
               </p>
               {!client && (
@@ -411,6 +471,80 @@ export function Report({ doc, lang, t, client }: { client?: string } & Props) {
       {doc.full && (
         <>
           <h2>{t("Lista de lucrări și verificări", "Worklist and checks")}</h2>
+          <details>
+            <summary>
+              WCAG 2.2 A / AA · {t("parcurs manual", "manual checks")}
+            </summary>
+            <ol>
+              {[
+                t(
+                  "2.1.1 • Parcurge traseul fără mouse. Testează meniurile și închiderea dialogurilor.",
+                  "2.1.1 • Complete the journey without a mouse. Check menus and dialog dismissal.",
+                ),
+                t(
+                  "2.4.3 / 2.4.7 / 2.4.11 • Urmărește ordinea, vizibilitatea și acoperirea focusului.",
+                  "2.4.3 / 2.4.7 / 2.4.11 • Check focus order, visibility and obstruction.",
+                ),
+                t(
+                  "1.4.10 • La 320 px verifică accesul la conținut și acțiuni fără derulare laterală.",
+                  "1.4.10 • At 320 px check content and controls without horizontal scrolling.",
+                ),
+                t(
+                  "3.3.1 / 4.1.3 • Cu cititor de ecran verifică erorile și anunțarea stării în mediul de test.",
+                  "3.3.1 / 4.1.3 • In staging, verify error identification and status announcements with a screen reader.",
+                ),
+              ].map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ol>
+          </details>
+          <details>
+            <summary>
+              ISO/IEC 25010:2023 · {t("hartă orientativă", "quality map")}
+            </summary>
+            <ul>
+              {[
+                t(
+                  "Adecvare funcțională • traseu și răspunsuri HTTP. Verifică cerințele interne.",
+                  "Functional suitability • journey and HTTP responses. Verify internal requirements.",
+                ),
+                t(
+                  "Eficiența performanței • PSI și CrUX când sunt disponibile.",
+                  "Performance efficiency • PSI and CrUX when available.",
+                ),
+                t(
+                  "Compatibilitate • dependențe HTML. Testează interoperabilitatea intern.",
+                  "Compatibility • HTML dependencies. Test interoperability internally.",
+                ),
+                t(
+                  "Capacitate de interacțiune • etichete și teste WCAG manuale.",
+                  "Interaction capability • labels and manual WCAG checks.",
+                ),
+                t(
+                  "Fiabilitate • erori observate. Disponibilitatea cere monitorizare.",
+                  "Reliability • observed errors. Uptime needs monitoring.",
+                ),
+                t(
+                  "Securitate • antete publice. Accesul intern cere audit separat.",
+                  "Security • public headers. Internal access needs a separate audit.",
+                ),
+                t(
+                  "Mentenabilitate • necesită cod, teste și istoric.",
+                  "Maintainability • needs source, tests and history.",
+                ),
+                t(
+                  "Flexibilitate • necesită scenarii de scalare și adaptare.",
+                  "Flexibility • needs scaling and adaptation scenarios.",
+                ),
+                t(
+                  "Siguranță • necesită analiza riscurilor în utilizare.",
+                  "Safety • requires a risk assessment in context.",
+                ),
+              ].map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          </details>
           {top.slice(3).map((group) => (
             <Evidence
               key={group[0].rule}

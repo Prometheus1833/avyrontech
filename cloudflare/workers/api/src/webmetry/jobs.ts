@@ -12,7 +12,7 @@ import { allowed, property, pro, unlocked, month } from "./commerce";
 import { discover, measure } from "./engine";
 import { type Probe, resolve } from "./probe";
 import { sha256, randomHex } from "../security";
-import type { Env } from "../types";
+import { guarded } from "./gateway";
 
 const phrase = z.string().trim().min(5).max(250);
 const copy = z.object({ ro: phrase, en: phrase }).strict();
@@ -29,6 +29,16 @@ export const schema = z
     monthly: z.number().int().min(1).max(4),
     sample: z.number().int().min(3).max(25),
     parallel: z.number().int().min(1).max(3),
+    stopped: z
+      .array(
+        z.enum(["lab", "field", "render", "inspection", "analytics", "bing"]),
+      )
+      .max(6)
+      .optional(),
+    unavailablePlans: z
+      .array(z.enum(["report", "annual", "lifetime"]))
+      .max(3)
+      .optional(),
     disabled: z
       .array(
         z
@@ -61,6 +71,7 @@ export async function policy(
   return { ...schema.parse(JSON.parse(row.config)), revision: row.revision };
 }
 export type Run = {
+  lease: string | null;
   id: string;
   owner: string | null;
   project: string | null;
@@ -170,6 +181,7 @@ export async function retry(
     !Object.hasOwn(rules, rule) ||
     (plan.extended &&
       (!cfg.extended ||
+        !cfg.pro ||
         !(await property(db, run.owner, run.project, plan.urls[0]))))
   )
     return null;
@@ -242,6 +254,7 @@ export async function step(db: D1Database, probe: Probe, id: string) {
     if (
       plan.extended &&
       (!cfg.extended ||
+        !cfg.pro ||
         !row.owner ||
         !(await pro(db, row.owner)) ||
         !(await property(db, row.owner, row.project, plan.urls[0])))
@@ -262,24 +275,47 @@ export async function step(db: D1Database, probe: Probe, id: string) {
           .first()))
     )
       throw Error("access");
+    const metered = guarded(db, row, probe, [
+      ...(cfg.stopped || []),
+      ...(version.stopped || []),
+      // A focused retest only invokes providers that can supply this rule.
+      ...(row.scope
+        ? ["lab", "render", "field", "analytics", "inspection", "bing"].filter(
+            (key) =>
+              key !==
+              (row.scope === "vitals"
+                ? "field"
+                : row.scope === "rendering"
+                  ? "render"
+                  : ["lcp", "contrast"].includes(row.scope!)
+                    ? "lab"
+                    : null),
+          )
+        : []),
+    ]);
     if (stage === 1) {
       const res = await discover(
         plan,
-        { ...version, sample: Math.min(version.sample, cfg.sample) },
-        probe,
+        {
+          ...version,
+          integrations: cfg.integrations && version.integrations,
+          sample: Math.min(version.sample, cfg.sample),
+        },
+        metered.probe,
         signal,
       );
       data.pages = res.pages;
       data.checks = res.checks;
-      calls = res.calls;
+      calls = res.calls + metered.calls();
     } else if (stage === 2) {
       if (cfg.integrations && version.integrations)
-        calls = await measure(
+        await measure(
           { pages: data.pages!, checks: data.checks! },
           plan,
-          probe,
+          metered.probe,
           signal,
         );
+      calls = metered.calls();
     } else if (stage === 3) {
       data.report = interpret(
         data.pages!,
@@ -292,7 +328,15 @@ export async function step(db: D1Database, probe: Probe, id: string) {
       delete data.checks;
     } else if (stage === 4) {
       const report = data.report!;
-      state = report.pages.some((p) => p.reason || (p.deep && !p.lab?.mobile))
+      state = report.pages.some(
+        (p) =>
+          p.reason ||
+          (p.deep &&
+            (!row.scope || ["contrast", "lcp"].includes(row.scope)) &&
+            !p.lab?.mobile) ||
+          (p.deep && row.scope === "vitals" && !p.field?.mobile) ||
+          (p.deep && row.scope === "rendering" && !p.rendered),
+      )
         ? "partial"
         : "ready";
       if (state === "partial") reason = "coverage";
@@ -364,6 +408,18 @@ export async function drain(db: D1Database, probe: Probe) {
     )
     .bind(now)
     .run();
+  await db.batch([
+    db
+      .prepare(
+        "UPDATE webmetry_measurements SET state='review' WHERE state='reserved' AND created<?",
+      )
+      .bind(now - 60000),
+    db
+      .prepare(
+        "UPDATE webmetry_measurements SET result=NULL WHERE result IS NOT NULL AND expires<=?",
+      )
+      .bind(now),
+  ]);
   const due = await db
     .prepare(
       "SELECT id FROM webmetry_runs WHERE state IN ('queued','running') AND due<=? ORDER BY due LIMIT 2",
@@ -406,7 +462,4 @@ export async function drain(db: D1Database, probe: Probe) {
     }
   }
 }
-export function isolatedTransport(_env: Env): Probe | undefined {
-  // No approved connection-pinning binding in either Wrangler environment.
-  return undefined;
-}
+export { isolatedTransport } from "./gateway";

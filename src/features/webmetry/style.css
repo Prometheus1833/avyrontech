@@ -725,3 +725,6 @@ dialog .primary {
     content-visibility: visible !important;
   }
 }
+.sources { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:1rem;overflow-wrap:anywhere }
+.sources p{border-inline-start:2px solid currentColor;padding-inline-start:.85rem}
+.controls code {overflow-wrap:anywhere;user-select:all}
