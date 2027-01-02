@@ -70,7 +70,7 @@ export function CustomerCatalogTab({
           : item.type === "product" && item.productSlug === entry.key,
       )
     )
-      return toast.info("Elementul este deja în coș.");
+      return toast.info("Elementul este deja în coș.", { position: "top-center" });
     if (cart.items.length >= 20)
       return toast.error("Coșul poate conține cel mult 20 de elemente.");
     adding.current.add(key);
