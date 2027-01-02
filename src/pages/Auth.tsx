@@ -267,7 +267,8 @@ const Auth = ({ staffPage = false }: { staffPage?: boolean }) => {
       if (result.verification_email_sent) toast.success(copy.verifyToast);
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "";
-      setRegisterIssue(message === "email_taken" ? copy.emailTaken
+      setRegisterIssue(message === "weak_password" ? copy.passwordHint
+        : message === "email_taken" ? copy.emailTaken
         : message === "verification_delivery_unavailable" ? copy.verifyUnavailable
         : message === "organization_name_required" ? copy.organizationRequired
         : message === "invalid_tax_id" ? copy.taxInvalid

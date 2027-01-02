@@ -1,5 +1,15 @@
 # AVYRON — audit de securitate, calitate și conformitate
 
+## Actualizare de implementare din 2 ianuarie 2027
+
+Constatările anterioare descriu versiunile auditate la datele respective. Matricea marchează remedierea în cod separat de activările externe.
+
+- AQ-07. Parolele noi de utilizator au minimum 15 caractere și o limită de 1024. Înregistrarea, resetarea și schimbarea folosesc același validator pe Worker. Lista locală de 49.233 de intrări din `@zxcvbn-ts/language-common` se aplică fără transmiterea parolelor. Regulile de compoziție au fost eliminate la înregistrare și resetare. Acoperirea parolelor compromise recent rămâne neverificată. Parolele temporare administrative au propriul flux.
+- AQ-10. Sesiunile native cer `aud=avyron-session` și identificatori nenuli inclusiv cu cheia precedentă. Un token vechi fără audiență poate necesita refresh prin cookie. Verifică și un browser cu sesiune existentă după lansare. Nu schimba cheile în aceeași operațiune.
+- AQ-14. Cititorul acceptă numai profilurile scrypt cu N=16384, r=8, p=1 sau 5 și formatul PBKDF2 istoric limitat. Workerul de test folosește `SECURITY_SCRYPT_PROFILE=p5`. Înainte de activarea separată verifică CPU și concurența la conectare, resetare și import, plus citirea noului format pe versiunea de revenire. Până atunci scrierea implicită rămâne la p=1. Nu rescrie parole în masă.
+- Antete. `SECURITY_HSTS_MODE=subdomains` este opțional numai pe apex. Verifică certificatele și redirecționările tuturor subdomeniilor înainte de aprobare. Păstrează raportarea CSP până la verificarea formularelor, Turnstile, editorului și conținutului 3D în modul strict. Niciuna dintre aceste activări nu face parte din configurarea implicită.
+
+
 Data verificării: 9 noiembrie 2026. Domeniu: `Prometheus1833/avyrontech`, aplicația publică, AVYRON OS, portalul clientului și serviciile native Cloudflare. Audit tehnic, nu certificare sau opinie juridică de conformitate.
 
 ## 1. Versiuni, autorizație și interpretarea rezultatelor

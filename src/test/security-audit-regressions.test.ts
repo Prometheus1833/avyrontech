@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { pbkdf2Sync, scryptSync } from "node:crypto";
+import { validNewPassword } from "../../cloudflare/workers/api/src/passwordPolicy";
 import { verifyPassword } from "../../cloudflare/workers/api/src/security";
+
+it("checks new passwords locally and allows lowercase passphrases", () => {
+  for (const weak of ["123456789987654321", "123456789012", "abc", " ".repeat(24), "x".repeat(12), "ab".repeat(513), ["a long passphrase"]]) {
+    expect(validNewPassword(weak)).toBe(false);
+  }
+  expect(validNewPassword("fag deasupra satului din vale")).toBe(true);
+});
 
 const salt = Buffer.alloc(16, 7);
 const stored = (digest: string, saltValue = salt.toString("base64")) =>

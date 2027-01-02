@@ -193,7 +193,7 @@ it("does not authenticate expired or disabled users and clears both cookie names
 it("supports a bounded authentication key rotation without changing newsletter/link signing keys", async () => {
   const oldKey = "synthetic-old-session-secret-000000000";
   const newKey = "synthetic-new-session-secret-000000000";
-  const token = await signJwt({ sub: "user-a", sid: "session-a" }, oldKey);
+  const token = await signJwt({ sub: "user-a", sid: "session-a", aud: "avyron-session" }, oldKey);
   const timestamp = Date.now();
   const configured = {
     ...env,
@@ -233,6 +233,10 @@ it("rejects malformed and expired signed JWTs and an invalid configured signing 
       env.JWT_SECRET,
     ),
   ).toBeNull();
+  for (const aud of [undefined, "newsletter"]) {
+    const invalid = await signJwt({ sub: "user-a", sid: "session-a", aud }, env.SESSION_JWT_SECRET ?? env.JWT_SECRET);
+    expect(await verifySessionJwt(invalid, env)).toBeNull();
+  }
   const token = await signSessionJwt({ sub: "user-a", sid: "session-a" }, env);
   expect(await verifySessionJwt(token + ".extra", env)).toBeNull();
   expect(

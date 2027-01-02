@@ -11,6 +11,7 @@ type OptionalIntegrations = {
   STUDIO_SIGNING_JWK?: string;
   /** Optional authentication-only key ring; never rotates newsletter/link keys implicitly. */
   SESSION_JWT_SECRET?: string;
+  SECURITY_SCRYPT_PROFILE?: string;
   SESSION_JWT_PREVIOUS_SECRET?: string;
   SESSION_JWT_ROTATED_AT?: string;
   SESSION_JWT_PREVIOUS_VALID_UNTIL?: string;

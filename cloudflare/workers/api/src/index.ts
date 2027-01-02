@@ -3,6 +3,7 @@ import { complianceRouter } from "./complianceAudit";
 import {nativeBillingDue} from "./billingRecurring";
 import { securityReportsRouter } from "./securityReports";
 import { studioDiscovery, issueStudioToken } from "./studioIdentity";
+import { validNewPassword } from "./passwordPolicy";
 import { signSessionJwt, verifySessionJwt } from "./sessionJwt";
 import { websiteSubscriptionsRouter } from "./websiteSubscriptions";
 import { notificationsRouter } from "./notifications";
@@ -462,7 +463,7 @@ app.get("/api/public/exchange-rate", async (c) => {
 app.post("/api/auth/signup", async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const email = String(body.email || "").trim().toLowerCase();
-  const password = String(body.password || "");
+  const password = body.password;
   const displayName = body.displayName ? String(body.displayName).trim().slice(0, 100) : null;
   const turnstileToken = String(body.turnstileToken || "").slice(0, 4000);
   const entityType = ["individual", "srl", "pfa", "ii", "startup", "public_institution", "avyron_partner", "other"].includes(String(body.entityType))
@@ -484,7 +485,7 @@ app.post("/api/auth/signup", async (c) => {
     if (!captcha.ok) return c.json({ error: { code: "captcha_failed", message: "Verificarea anti-spam a eșuat" } }, 403);
   }
   if (!/^\S+@\S+\.\S+$/.test(email)) return c.json({ error: { code: "invalid_email" } }, 400);
-  if (password.length < 8) return c.json({ error: { code: "weak_password", message: "Min 8 chars" } }, 400);
+  if (!validNewPassword(password)) return c.json({ error: { code: "weak_password", message: "Alege o parolă neuzuală de minimum 15 caractere." } }, 400);
   if (entityType !== "individual" && organizationName.length < 2) return c.json({ error: { code: "organization_name_required" } }, 400);
   if (["srl", "pfa", "ii"].includes(entityType) && !/^(RO)?[0-9]{2,10}$/i.test(taxId)) return c.json({ error: { code: "invalid_tax_id" } }, 400);
 
@@ -492,7 +493,7 @@ app.post("/api/auth/signup", async (c) => {
   if (exists) return c.json({ error: { code: "email_taken" } }, 409);
 
   const id = uuid();
-  const hash = await hashPassword(password);
+  const hash = await hashPassword(password, c.env.SECURITY_SCRYPT_PROFILE);
   const t = now();
   await c.env.DB.batch([
     c.env.DB.prepare("INSERT INTO users (id,email,password_hash,display_name,email_verified,created_at,updated_at) VALUES (?,?,?,?,0,?,?)")
@@ -573,7 +574,7 @@ app.post("/api/auth/login", async (c) => {
   ).bind(identifier, ...(match ? match.numbers : [identifier]))
     .first<{ id: string; password_hash: string; disabled_at: number | null; email_verified: number; must_change_password: number }>();
   if (!row) {
-    await hashPassword(password); // Keep missing-user timing close to a real password check.
+    await hashPassword(password, c.env.SECURITY_SCRYPT_PROFILE); // Keep missing-user timing close to a real password check.
     await recordSecurityEvent(c, null, "auth.login", "denied", "warning", { reason: "invalid_credentials" });
     return c.json({ error: { code: "invalid_credentials" } }, 401);
   }
@@ -1027,11 +1028,12 @@ app.post("/api/auth/forgot", async (c) => {
 
 app.post("/api/auth/reset", async (c) => {
   const { token, password } = (await c.req.json().catch(() => ({}))) as { token?: string; password?: string };
-  if (!token || !password || password.length < 8) return c.json({ error: { code: "invalid_input" } }, 400);
+  if (!token) return c.json({ error: { code: "invalid_input" } }, 400);
+  if (!validNewPassword(password)) return c.json({ error: { code: "weak_password", message: "Alege o parolă neuzuală de minimum 15 caractere." } }, 400);
   const tokenHash = await sha256(token);
   const row = await c.env.DB.prepare("SELECT token,user_id,expires_at,used_at FROM password_resets WHERE token IN (?, ?) LIMIT 1").bind(tokenHash, token).first<{ token: string; user_id: string; expires_at: number; used_at: number | null }>();
   if (!row || row.used_at || row.expires_at < now()) return c.json({ error: { code: "invalid_token" } }, 400);
-  const hash = await hashPassword(password);
+  const hash = await hashPassword(password, c.env.SECURITY_SCRYPT_PROFILE);
   const t = now();
   await c.env.DB.batch([
     c.env.DB.prepare("UPDATE users SET password_hash = ?, must_change_password = 0, updated_at = ? WHERE id = ?").bind(hash, t, row.user_id),
@@ -1045,8 +1047,6 @@ app.post("/api/auth/reset", async (c) => {
   return c.json({ ok: true });
 });
 
-const validNewPassword = (value: unknown): value is string =>
-  typeof value === "string" && value.length >= 10 && value.length <= 1024;
 const passwordChangeKey = (c: Context<AppBindings>, newPassword: string) =>
   sha256(JSON.stringify(["avyron-password-change", c.env.JWT_SECRET, c.get("sessionId"), newPassword]));
 const passwordChangeRate = (c: Context<AppBindings>) =>
@@ -1076,7 +1076,7 @@ app.post("/api/auth/change-password/verify", requireAuth, async (c) => {
 app.post("/api/auth/change-password", requireAuth, async (c) => {
   const { currentPassword, newPassword, proof } = (await c.req.json().catch(() => null) ?? {}) as Record<string, unknown>;
   if (!validNewPassword(newPassword))
-    return c.json({ error: { code: "invalid_input", message: "Parola nouă trebuie să aibă minimum 10 caractere" } }, 400);
+    return c.json({ error: { code: "invalid_input", message: "Alege o parolă neuzuală de minimum 15 caractere." } }, 400);
   const userId = c.get("userId");
   const row = await c.env.DB.prepare("SELECT password_hash FROM users WHERE id = ? AND disabled_at IS NULL").bind(userId).first<{ password_hash: string }>();
   if (!row) return c.json({ error: { code: "session_revoked", message: "Autentifică-te din nou." } }, 401);
@@ -1094,7 +1094,7 @@ app.post("/api/auth/change-password", requireAuth, async (c) => {
       return c.json({ error: { code: "invalid_password", message: "Parola curentă nu este corectă." } }, 403);
   }
   const timestamp = now();
-  const newHash = await hashPassword(newPassword);
+  const newHash = await hashPassword(newPassword, c.env.SECURITY_SCRYPT_PROFILE);
   const [updated] = await c.env.DB.batch([
     c.env.DB.prepare(
       "UPDATE users SET password_hash=?,must_change_password=0,updated_at=? WHERE id=? AND password_hash=? AND disabled_at IS NULL AND EXISTS(SELECT 1 FROM sessions WHERE id=? AND user_id=? AND revoked_at IS NULL AND expires_at>?)",
@@ -1468,7 +1468,7 @@ app.post("/api/admin/agent-operators/codex/synchronize", requireAuth, requireSup
         `INSERT INTO users
           (id,email,username,password_hash,display_name,email_verified,must_change_password,created_at,updated_at)
          VALUES (?,?,?,?,?,1,1,?,?)`,
-      ).bind(userId, CODEX_OPERATOR_EMAIL, CODEX_OPERATOR_USERNAME, await hashPassword(temporaryPassword), "Codex Agent", timestamp, timestamp),
+      ).bind(userId, CODEX_OPERATOR_EMAIL, CODEX_OPERATOR_USERNAME, await hashPassword(temporaryPassword, c.env.SECURITY_SCRYPT_PROFILE), "Codex Agent", timestamp, timestamp),
       c.env.DB.prepare(
         `INSERT INTO profiles (id,display_name,entity_type,language,theme,staff_role,updated_at)
          VALUES (?,?,'individual','ro','system',NULL,?)`,
@@ -1520,7 +1520,7 @@ app.post("/api/admin/agent-operators/codex/synchronize", requireAuth, requireSup
   if (temporaryPassword) {
     statements.splice(1, 0,
       c.env.DB.prepare("UPDATE users SET password_hash=?,must_change_password=1,updated_at=? WHERE id=?")
-        .bind(await hashPassword(temporaryPassword), timestamp, account.id),
+        .bind(await hashPassword(temporaryPassword, c.env.SECURITY_SCRYPT_PROFILE), timestamp, account.id),
       c.env.DB.prepare("UPDATE sessions SET revoked_at=?,revoked_reason='agent_operator_resync' WHERE user_id=? AND revoked_at IS NULL")
         .bind(timestamp, account.id),
     );
@@ -1571,7 +1571,7 @@ app.post("/api/admin/users/:userId/temporary-password", requireAuth, requireSupe
   const timestamp = now();
   await c.env.DB.batch([
     c.env.DB.prepare("UPDATE users SET password_hash=?,must_change_password=1,updated_at=? WHERE id=?")
-      .bind(await hashPassword(temporaryPassword), timestamp, targetUserId),
+      .bind(await hashPassword(temporaryPassword, c.env.SECURITY_SCRYPT_PROFILE), timestamp, targetUserId),
     c.env.DB.prepare("UPDATE sessions SET revoked_at=?,revoked_reason='admin_password_reset' WHERE user_id=? AND revoked_at IS NULL")
       .bind(timestamp, targetUserId),
     c.env.DB.prepare(

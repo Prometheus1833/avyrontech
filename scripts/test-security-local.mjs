@@ -64,6 +64,7 @@ const config = {
     ...preview.vars,
     APP_ENV: "production",
     JWT_SECRET: jwtKey,
+    SECURITY_SCRYPT_PROFILE: "p5",
     STUDIO_SIGNING_JWK: JSON.stringify(generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" })),
     MFA_ENCRYPTION_KEY: "synthetic-native-vault-key-for-local-security-only",
     SEED_TOKEN: seed,
@@ -89,7 +90,8 @@ function run(args) {
       env: childEnv,
       encoding: "utf8",
       stdio: ["ignore", log, log],
-      timeout: 180000,
+      // Applying the entire migration history can exceed three minutes on a busy runner.
+      timeout: args.includes("migrations") ? 600_000 : 180_000,
     },
   );
 }
@@ -112,7 +114,7 @@ function tokenFor(sub, sid, exp = Math.floor(Date.now() / 1000) + 900) {
   const enc = (value) =>
     Buffer.from(JSON.stringify(value)).toString("base64url");
   const a = enc({ alg: "HS256", typ: "JWT" }),
-    b = enc({ sub, sid, iat: Math.floor(Date.now() / 1000) - 1, exp });
+    b = enc({ sub, sid, aud: "avyron-session", iat: Math.floor(Date.now() / 1000) - 1, exp });
   return (
     a +
     "." +

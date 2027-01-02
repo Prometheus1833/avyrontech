@@ -832,7 +832,7 @@ test.describe("forms and authentication", () => {
     await expect(taxId).toHaveValue("RO12345678");
     await page.locator("#rg-email").fill("ana@example.com");
     const password = page.locator("#rg-pass");
-    await password.fill("SecurePass123!");
+    await password.fill("SecurePass123!xyz");
     await expect(taxId).toHaveValue("RO12345678");
     await password.press("Enter");
     await expect.poll(() => submitted?.entityType).toBe("srl");
@@ -1199,7 +1199,7 @@ test.describe("forms and authentication", () => {
     await page.getByRole("tab", { name: /înregistr|register/i }).click();
     await page.locator("#rg-name").fill("Test Avyron");
     await page.locator("#rg-email").fill("test@example.com");
-    await page.locator("#rg-pass").fill("SecurePass123!");
+    await page.locator("#rg-pass").fill("SecurePass123!xyz");
     await page.getByRole("button", { name: /înregistr|register/i }).click();
     await expect(page.getByRole("status")).toContainText(/verifică emailul|confirmare/i);
   });
@@ -1227,7 +1227,7 @@ test.describe("forms and authentication", () => {
     await page.getByRole("tab", { name: /înregistr|register/i }).click();
     await page.locator("#rg-name").fill("Test Avyron");
     await page.locator("#rg-email").fill("test@example.com");
-    await page.locator("#rg-pass").fill("SecurePass123!");
+    await page.locator("#rg-pass").fill("SecurePass123!xyz");
     await page.getByRole("button", { name: /înregistr|register/i }).click();
     await expect(page.getByText("Nu putem trimite acum emailul de confirmare. Contul nu a fost creat; încearcă din nou mai târziu.")).toBeVisible();
   });

@@ -3,7 +3,7 @@ import { pbkdf2Sync, scryptSync, timingSafeEqual as nodeTimingSafeEqual } from "
 const LEGACY_MAX_ITERATIONS = 100_000;
 const SCRYPT_N = 16_384;
 const SCRYPT_R = 8;
-const SCRYPT_P = 1;
+const SCRYPT_P = 5;
 const SCRYPT_MAX_MEMORY = 64 * 1024 * 1024;
 const encoder = new TextEncoder();
 
@@ -33,15 +33,17 @@ export async function sha256(value: string): Promise<string> {
   return base64Url(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
 }
 
-export async function hashPassword(password: string): Promise<string> {
+export async function hashPassword(password: string, profile?: string): Promise<string> {
+  // Enable writes only once every active and rollback Worker reads both formats.
+  const parallelism = profile === "p5" ? SCRYPT_P : 1;
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const hash = scryptSync(password, salt, 32, {
     N: SCRYPT_N,
     r: SCRYPT_R,
-    p: SCRYPT_P,
+    p: parallelism,
     maxmem: SCRYPT_MAX_MEMORY,
   });
-  return `scrypt$${SCRYPT_N}$${SCRYPT_R}$${SCRYPT_P}$${base64(salt)}$${base64(hash)}`;
+  return `scrypt$${SCRYPT_N}$${SCRYPT_R}$${parallelism}$${base64(salt)}$${base64(hash)}`;
 }
 
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
@@ -53,7 +55,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
     const N = Number(nValue);
     const r = Number(rValue);
     const p = Number(pValue);
-    if (parts.length !== 6 || N !== SCRYPT_N || r !== SCRYPT_R || p !== SCRYPT_P || !saltValue || !expectedValue) return false;
+    if (parts.length !== 6 || N !== SCRYPT_N || r !== SCRYPT_R || (p !== 1 && p !== SCRYPT_P) || !saltValue || !expectedValue) return false;
     try {
       const salt = decodeBase64(saltValue);
       const expected = decodeBase64(expectedValue);
