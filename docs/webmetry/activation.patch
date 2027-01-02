@@ -1,0 +1,12 @@
+--- a/wrangler.jsonc
++++ b/wrangler.jsonc
+@@ -16,2 +16,3 @@
+   "routes": [
++    { "pattern": "webmetry.avyron.ro", "custom_domain": true },
+     { "pattern": "avyron.ro", "custom_domain": true },
+@@ -117,2 +118,5 @@
+     "APP_ENV": "production",
++    "WEBMETRY_UI": "false",
++    "WEBMETRY_INDEX": "false",
++    "WEBMETRY_REDIRECT": "false",
+     "ADMIN_MFA_POLICY": "disabled",

@@ -11,9 +11,10 @@
     "postinstall": "npm run install:api",
     "install:api": "npm ci --prefix cloudflare/workers/api --legacy-peer-deps --no-audit --no-fund",
     "dev": "vite",
-    "build": "npm run service-content:snapshot && npm run og:produse && npm run previews:produse && npm run og:services && vite build && node scripts/prerender.mjs && node scripts/generate-sitemap.mjs && node scripts/generate-llms.mjs && npm run seo:audit",
+    "webmetry:preview": "node scripts/build-webmetry.mjs && node scripts/webmetry-preview.mjs",
+    "build": "npm run service-content:snapshot && npm run og:produse && npm run previews:produse && npm run og:services && vite build && node scripts/prerender.mjs && node scripts/generate-sitemap.mjs && node scripts/generate-llms.mjs && npm run seo:audit && node scripts/build-webmetry.mjs",
     "build:pages": "npm run build && node scripts/build-pages-worker.mjs",
-    "build:worker": "npm run service-content:snapshot && npm run previews:produse && npm run og:services && WRANGLER_LOG_PATH=/tmp/avyron-wrangler-build.log AVYRON_WORKER=1 vite build && AVYRON_WORKER=1 node scripts/prerender.mjs && node scripts/generate-sitemap.mjs && node scripts/generate-llms.mjs && npm run seo:audit",
+    "build:worker": "npm run service-content:snapshot && npm run previews:produse && npm run og:services && WRANGLER_LOG_PATH=/tmp/avyron-wrangler-build.log AVYRON_WORKER=1 vite build && AVYRON_WORKER=1 node scripts/prerender.mjs && node scripts/generate-sitemap.mjs && node scripts/generate-llms.mjs && npm run seo:audit && node scripts/build-webmetry.mjs",
     "build:dev": "vite build --mode development",
     "typecheck": "npm run typecheck:app && npm run typecheck:worker",
     "typecheck:app": "tsc -p tsconfig.app.json --noEmit",
@@ -46,7 +47,8 @@
     "service-content:snapshot": "node scripts/snapshot-service-content.mjs",
     "og:services": "node scripts/generate-service-og.mjs",
     "test:security:local": "node scripts/test-security-local.mjs",
-    "test:providers:runtime": "node scripts/test-provider-http-runtime.mjs",
+    "test:providers:runtime": "node scripts/test-provider-http-runtime.mjs && npm run test:webmetry:runtime",
+    "test:webmetry:runtime": "node scripts/test-webmetry-runtime.mjs",
     "audit:security": "node scripts/audit-security-quality.mjs",
     "audit:a11y": "node scripts/audit-public-accessibility.mjs",
     "test:security:browser-cookie": "node scripts/test-browser-cookie-wire.mjs"
@@ -148,12 +150,14 @@
     "@vitejs/plugin-react-swc": "^4.3.3",
     "autoprefixer": "^10.4.21",
     "axe-core": "^4.13.0",
+    "esbuild": "0.25.12",
     "eslint": "^9.32.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^15.15.0",
     "jsdom": "^27.4.0",
     "lovable-tagger": "^1.1.13",
+    "parse5": "8.1.1",
     "postcss": "^8.5.6",
     "sharp": "0.35.5",
     "tailwindcss": "^3.4.17",
@@ -168,8 +172,8 @@
     "sharp": "0.35.5",
     "postcss-selector-parser": "6.1.6",
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.10"
+      "minimatch": "11.0.33"
     },
-    "ws": "8.23.1"
+    "ws": "8.23.4"
   }
 }

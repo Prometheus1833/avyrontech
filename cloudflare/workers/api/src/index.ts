@@ -1,4 +1,10 @@
 import { socialPlanRates } from "./maintenance";
+import { readiness as webmetryReadiness } from "./webmetry/activation";
+import { drainNotices } from "./webmetry/outbox";
+import { createWebmetryCheckout } from "./billing";
+import {router as webmetryRouter} from "./webmetry/router";
+import {isolatedTransport,drain} from "./webmetry/jobs";
+import {productResponse,productMutation,webmetryAuth,legacyTarget} from "../../../../src/worker/webmetry";
 import { complianceRouter } from "./complianceAudit";
 import {nativeBillingDue} from "./billingRecurring";
 import { securityReportsRouter } from "./securityReports";
@@ -77,6 +83,12 @@ const app = new Hono<AppBindings>();
 // Hostname routing runs before API/auth middleware. Demo hosts therefore cannot
 // fall through to the production API, D1, KV or private assets.
 app.use("*", async (c, next) => {
+  const active=c.env.WEBMETRY_UI==="true"&&c.env.APP_ENV==="production";
+  const archive=c.env.WEBMETRY_UI==="read-only"&&c.env.APP_ENV==="production";
+  const product=await productResponse(c.req.raw,c.env.ASSETS,active||archive||(c.env.APP_ENV==="preview"&&webmetryReadiness(c.env).preview),true,active&&c.env.WEBMETRY_INDEX==="true",archive);
+  if(product)return product;
+  const target=legacyTarget(new URL(c.req.url),active&&c.env.WEBMETRY_REDIRECT==="true");
+  if(target&&["GET","HEAD"].includes(c.req.method))return c.redirect(target,301);
   const metadata = await studioDiscovery(c.req.raw, c.env);
   if (metadata) return metadata;
   const mapped = await handleMappedHostname(c.req.raw, c.env.ASSETS);
@@ -109,7 +121,7 @@ app.use("*", async (c, next) => {
   const unsafeMethod = !["GET", "HEAD", "OPTIONS"].includes(c.req.method);
 
   const privateDeliveryOrigin=c.req.path==="/api/public/digital/delivery" && origin==="https://api.avyron.ro";
-  if (unsafeMethod && ((origin && !privateDeliveryOrigin && !allowedOrigin(c.env, origin)) ||
+  if (unsafeMethod && ((origin && !privateDeliveryOrigin && !productMutation(c.req.raw) && !webmetryAuth(c.req.raw) && !allowedOrigin(c.env, origin)) ||
     (!origin && c.req.header("sec-fetch-site") === "cross-site" && c.req.header("cookie")))) {
     c.res = c.json({ error: { code: "forbidden_origin", message: "Originea nu este permisă", requestId } }, 403);
   } else {
@@ -145,6 +157,7 @@ const authUiBaseUrl = (c: Context<AppBindings>): string => {
 };
 
 app.use("*", async (c, next) => {
+  if(webmetryAuth(c.req.raw))return cors({origin:"https://webmetry.avyron.ro",credentials:true,allowMethods:["POST"],allowHeaders:[],maxAge:300})(c,next);
   return cors({
     origin: (origin) => allowedOrigin(c.env, origin),
     credentials: true,
@@ -826,7 +839,7 @@ app.delete("/api/auth/mfa/:id", requireAuth, async (c) => {
 
 app.post("/api/auth/logout", async (c) => {
   const origin = c.req.header("origin");
-  if (origin && !allowedOrigin(c.env, origin)) return c.json({ error: { code: "forbidden_origin" } }, 403);
+  if (origin && !webmetryAuth(c.req.raw) && !allowedOrigin(c.env, origin)) return c.json({ error: { code: "forbidden_origin" } }, 403);
   const sid = sessionCookie(c);
   if (sid) {
     const session = await findRefreshSession(c.env.DB, sid);
@@ -842,7 +855,7 @@ app.post("/api/auth/logout", async (c) => {
 
 app.post("/api/auth/refresh", async (c) => {
   const origin = c.req.header("origin");
-  if (origin && !allowedOrigin(c.env, origin)) return c.json({ error: { code: "forbidden_origin" } }, 403);
+  if (origin && !webmetryAuth(c.req.raw) && !allowedOrigin(c.env, origin)) return c.json({ error: { code: "forbidden_origin" } }, 403);
   const sid = sessionCookie(c);
   // Lipsa unei sesiuni este starea normală pentru vizitatorii publici. Un
   // răspuns gol reușit evită o eroare falsă în consolă, fără a emite token.
@@ -1882,6 +1895,9 @@ app.route("/", skillsRouter);
 app.use("/api/admin/service-pages/*", requireAuth);
 app.use("/api/compliance/account/*", requireAuth);
 app.use("/api/admin/compliance/*", requireAuth, requireSuperAdmin, requirePrivilegedMfa);
+app.route("/", webmetryRouter(undefined,c=>{
+  c.executionCtx.waitUntil(enqueueAsyncJobs(c.env,["webmetry_drain"]).catch(()=>console.error("webmetry_deferred")));
+},{checkout:createWebmetryCheckout,notify:c=>c.executionCtx.waitUntil(drainNotices(c.env,deliverMail).catch(()=>console.error("webmetry_mail_deferred")))}));
 app.route("/", complianceRouter);
 app.route("/", servicePagesRouter);
 app.use("/api/admin/example-carousels*", requireAuth);
@@ -1968,6 +1984,10 @@ app.route("/", produseAdminRouter);
 app.route("/", physicalRouter);
 app.route("/", productionPartner);
 app.route("/", productSalesRouter);
+app.use("/api/billing/webhooks/stripe",async(c,next)=>{
+  await next();
+  if(c.res.ok&&c.env.WEBMETRY_EMAIL_TEST==="true")c.executionCtx.waitUntil(drainNotices(c.env,deliverMail).catch(()=>console.error("webmetry_mail_deferred")));
+});
 app.route("/", billingRouter);
 app.route("/", websiteSubscriptionsRouter);
 // Importul administrativ are propria gardă constant-time X-Seed-Token.
@@ -2144,6 +2164,9 @@ export default {
       ctx.waitUntil((async()=>{if(await nativeBillingDue(env))await enqueueAsyncJobs(env,["billing_reconcile"]);})().catch(()=>console.error(JSON.stringify({event:"billing_schedule_unavailable",code:"reconciliation_unavailable"}))));
       ctx.waitUntil(maintainMalwareScans(env).catch(() => console.error(JSON.stringify({event:"antivirus_poll_failed",code:"maintenance_unavailable"}))));
       ctx.waitUntil(enqueueScheduledDrains(env));
+      ctx.waitUntil(drainNotices(env,deliverMail).catch(()=>console.error("webmetry_mail_deferred")));
+      const probe=isolatedTransport(env);
+      if(probe)ctx.waitUntil(drain(env.DB,probe).catch(()=>console.error("webmetry_deferred")));
       ctx.waitUntil((async()=>{
         const pending=await env.DB.prepare("SELECT 1 FROM avy_skill_runs WHERE status='queued' OR (status='preparing' AND started_at<?) LIMIT 1").bind(Date.now()-15*60_000).first();
         if(pending)await enqueueAsyncJobs(env,["skills_drain"]);
@@ -2168,7 +2191,8 @@ export default {
       env.DB.prepare("DELETE FROM studio_physical_rehearsals WHERE expires_at<=?").bind(Date.now()).run().catch(error=>{
         if (!/no such table: studio_physical_rehearsals/.test(String(error))) throw error;
       }),
-      env.DB.prepare("DELETE FROM compliance_reports WHERE owner IS NULL AND created_at<=?").bind(Date.now()-86400_000).run(),
+      env.DB.prepare("DELETE FROM webmetry_runs WHERE owner IS NULL AND created<=? AND (state!='running' OR due<=?) AND NOT EXISTS(SELECT 1 FROM webmetry_orders WHERE run=webmetry_runs.id)").bind(Date.now()-86400_000,Date.now()).run().catch(error=>{if(!/no such table: webmetry_/.test(String(error)))throw error;}),
+      env.DB.prepare("DELETE FROM compliance_reports WHERE owner IS NULL AND order_id IS NULL AND created_at<=?").bind(Date.now()-86400_000).run(),
       cleanupExpiredData(env),
       cleanupDocumentExports(env).catch(error=>{if(!/no such table: document_(files|shares)/.test(String(error)))throw error;}),
       runDueEngineDiscovery(env),

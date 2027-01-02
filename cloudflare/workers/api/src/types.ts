@@ -6,6 +6,19 @@ export type Role = "user" | "staff" | "admin";
 // Wrangler source of truth in worker-configuration.d.ts. Only truly optional
 // integrations are extended here.
 type OptionalIntegrations = {
+  WEBMETRY_STRIPE_TEST?:string;
+  WEBMETRY_EMAIL_TEST?:string;
+  WEBMETRY_TEST_RECIPIENT?:string;
+  WEBMETRY_GOOGLE_CLIENT_ID?:string;
+  WEBMETRY_GOOGLE_CLIENT_SECRET?:string;
+  WEBMETRY_BING_CLIENT_ID?:string;
+  WEBMETRY_BING_CLIENT_SECRET?:string;
+  WEBMETRY_SEARCH_TEST?:string;
+  WEBMETRY_EGRESS?:Fetcher;
+  WEBMETRY_EGRESS_VERSION?:string;
+  WEBMETRY_UI?: string;
+  WEBMETRY_INDEX?: string;
+  WEBMETRY_REDIRECT?: string;
   STUDIO_GELATO_CATALOG_KEY?: string;
   STUDIO_PRINTCOM_STAGING_KEY?: string;
   STUDIO_SIGNING_JWK?: string;

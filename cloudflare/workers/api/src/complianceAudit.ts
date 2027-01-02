@@ -279,6 +279,7 @@ complianceRouter.get("/api/compliance/account/:id", async (c) => {
   if (!row) return c.json(fail("not_found"), 404);
   const report = JSON.parse(row.report) as AuditReport;
   return c.json({
+    ...(c.env.WEBMETRY_UI==="true"&&c.env.APP_ENV==="production"?{webmetry:true}:{}),
     preview: previewReport(report),
     report: row.status === "paid" && row.settled ? report : null,
     orderId: row.order_id,

@@ -71,7 +71,7 @@ export function publicPage(input: string, base?: string) {
   );
   if (
     [...url.searchParams.keys()].some(
-      (key) => !/^utm_(source|medium|campaign|term|content|id)$/i.test(key),
+      (key) => !/^(?:utm_(source|medium|campaign|term|content|id)|fbclid)$/i.test(key),
     )
   )
     throw Error("invalid_url");

@@ -13,6 +13,7 @@ export async function checkStripeAccount(env: Env): Promise<StripeAccountCheck> 
   try {
     const response = await fetch("https://api.stripe.com/v1/account", {
       headers: { authorization: `Bearer ${key}` },
+      redirect: "manual",
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) return { ok: false, code: "stripe_api_unreachable" };

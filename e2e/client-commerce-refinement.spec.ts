@@ -235,8 +235,15 @@ for (const width of [320, 390, 1440])
     await expect(nav.getByRole("link", { name: "Unelte" })).toHaveAttribute("href", "https://avyron.ro/unelte");
     if (width >= 1024) await expect(header.getByRole("button", { name: "Coș, 1 produs în coș", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Adaugă în coș", exact: true }).first().click();
-    await expect(page.getByText("Elementul este deja în coș.", { exact: true })).toBeVisible();
-    await nav.getByRole("button", { name: "Deschide mai multe secțiuni" }).click();
+    const duplicate = page.getByText("Elementul este deja în coș.", { exact: true });
+    await expect(duplicate).toBeVisible();
+    const more = nav.getByRole("button", { name: "Deschide mai multe secțiuni" });
+    const notice = duplicate.locator("xpath=ancestor::li[@data-sonner-toast]");
+    await expect(notice).toHaveAttribute("data-mounted", "true");
+    const [bounds, control] = await Promise.all([notice.boundingBox(), more.boundingBox()]);
+    expect(bounds!.y + bounds!.height <= control!.y || bounds!.y >= control!.y + control!.height ||
+      bounds!.x + bounds!.width <= control!.x || bounds!.x >= control!.x + control!.width).toBe(true);
+    await more.click();
     const cart = page.getByRole("navigation", { name: "Secțiunile contului" }).getByRole("button", { name: /Coș.*1 produs în coș/ });
     await expect(cart).toBeVisible();
     await cart.click();

@@ -1,3 +1,4 @@
+import { productResponse } from "./webmetry";
 import { boundaryEntry } from "./adminBoundary";
 import type { SecurityBoundaryEnv } from "../shared/securityBoundary";
 import { rewriteExampleCarousels } from "./exampleCarousels";
@@ -18,6 +19,7 @@ interface Fetcher {
 }
 
 interface Env extends SecurityBoundaryEnv {
+  WEBMETRY_UI?:string;
   ASSETS: Fetcher;
   /** Service binding to the existing API Worker ("avyrontech"). */
   API?: Fetcher;
@@ -152,6 +154,8 @@ const site = {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    const product = await productResponse(request,env.ASSETS,env.WEBMETRY_UI==="true");
+    if(product)return product;
     const blocked = await boundaryEntry(request, env);
     if (blocked) return blocked;
     return applicationHostResponse(request, await site.fetch(request, env), env);
