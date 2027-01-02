@@ -18,6 +18,7 @@ import GetModal from "../components/GetModal";
 import { Pill, Reveal, Seam, Section, SectionHead } from "../components/Primitives";
 import { defaultValues, priceLabel, progressionNote } from "../lib/item";
 import { collectionPath, guidePath, homePath, itemPath, typePath } from "../lib/paths";
+import { isProduseIndexablePath } from "../data/routes";
 import { applySeo, breadcrumb, productLd, productOgImage } from "../lib/seo";
 import { hasSource } from "../lib/source";
 import { store } from "../lib/store";
@@ -39,6 +40,9 @@ export default function ItemPage({ item:sourceItem, lang }: { item: CatalogItem;
   const [getOpen, setGetOpen] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const type = TYPE_BY_ID.get(item.type)!;
+  const categoryPath = typePath(lang, item.type);
+  const includeCategory = !isProduseIndexablePath(itemPath(lang, item)) || isProduseIndexablePath(categoryPath);
+  const hubName = ro ? "Produse Avyron" : "Avyron Products";
   const price = priceLabel(item, lang);
   const note = progressionNote(item, lang);
   const editorial = Object.prototype.hasOwnProperty.call(PRODUCT_SEARCH_COPY, item.slug)
@@ -66,14 +70,14 @@ export default function ItemPage({ item:sourceItem, lang }: { item: CatalogItem;
         [
           "breadcrumb",
           breadcrumb(lang, [
-            { name: ro ? "Produse Avyron" : "Avyron Products", path: homePath(lang) },
-            { name: type.plural[lang], path: typePath(lang, item.type) },
+            { name: hubName, path: homePath(lang) },
+            ...(includeCategory ? [{ name: type.plural[lang], path: categoryPath }] : []),
             { name: item.name[lang], path: itemPath(lang, item) },
           ]),
         ],
       ],
     });
-  }, [editorial, item, lang, ro, type]);
+  }, [categoryPath, editorial, hubName, includeCategory, item, lang, ro, type]);
 
   // Colecțiile care conțin produsul: legături interne reale, nu „produse
   // similare” generate din categorie.
@@ -89,8 +93,8 @@ export default function ItemPage({ item:sourceItem, lang }: { item: CatalogItem;
       <Section id="produs" hue={item.hue}>
         <Reveal>
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <Link to={typePath(lang, item.type)} className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground">
-              <ArrowLeft className="size-3.5" aria-hidden /> {type.plural[lang]}
+            <Link to={includeCategory ? categoryPath : homePath(lang)} className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground">
+              <ArrowLeft className="size-3.5" aria-hidden /> {includeCategory ? type.plural[lang] : hubName}
             </Link>
             <span aria-hidden>·</span>
             <span>{CATEGORIES[item.category]?.[lang] ?? item.category}</span>

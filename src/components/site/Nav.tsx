@@ -161,7 +161,7 @@ const Nav = ({ links: customLinks, cta: customCta, homepage = false }: {
         <nav aria-label={isRo ? "Navigație principală" : "Main navigation"} className={`flex items-center justify-between gap-2 rounded-full border pl-3 pr-2 py-2 backdrop-blur-2xl transition-[background-color,border-color,box-shadow] duration-500 ${scrollLift > 2 ? "border-white/20 bg-background/[0.72] shadow-[0_18px_55px_-25px_rgba(15,23,42,0.65),inset_0_1px_0_rgba(255,255,255,0.18)]" : "glass border-white/10 shadow-soft"}`}>
           <div className={user ? "flex shrink-0 items-center gap-1 sm:gap-2" : "flex shrink-0 items-center gap-2 sm:gap-3"}>
             <a href={`${homePath}#hero`} aria-label={user ? "Avyron Web — Acasă" : "AVYRON"} className="flex items-center gap-2">
-              <img src={logo} alt="" width={22} height={22} className="size-[1.4rem] rounded-md object-cover" />
+              <img src={logo} alt="" aria-hidden="true" width={22} height={22} className="size-[1.4rem] rounded-md object-cover" />
               <span
                 className={`text-sm sm:text-base md:text-lg font-bold uppercase tracking-[0.18em] bg-gradient-to-r from-foreground to-brand bg-clip-text text-transparent ${user ? "!text-sm max-[359px]:!text-xs !normal-case !tracking-normal" : ""}`}
                 style={{ fontFamily: '"Times New Roman", Times, serif' }}

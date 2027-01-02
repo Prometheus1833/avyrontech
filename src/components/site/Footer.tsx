@@ -61,12 +61,12 @@ export default function Footer({ children, registrationLabel }: { children?: Rea
 
   return (
     <footer ref={footer} className="avy-footer">
-      <img className="avy-footer-background" src={planet} alt="" loading="lazy" decoding="async" width={1920} height={768} />
+      <img className="avy-footer-background" src={planet} alt="" aria-hidden="true" loading="lazy" decoding="async" width={1920} height={768} />
       <div className="avy-footer-shell">
         {children}
         <div className="avy-footer-primary" data-testid="footer-primary-row">
           <Link className="avy-footer-brand" to={en ? "/en" : "/"}>
-            <img src={logo} width={32} height={32} alt="" loading="lazy" decoding="async" />
+            <img src={logo} width={32} height={32} alt="" aria-hidden="true" loading="lazy" decoding="async" />
             <span><strong>AVYRON</strong><small>Innovate. <em>Develop.</em> Elevate.</small></span>
           </Link>
           <div data-testid="footer-contact-actions" className={`avy-footer-actions${cta ? " avy-footer-actions--context" : ""}`}>
@@ -121,6 +121,7 @@ export default function Footer({ children, registrationLabel }: { children?: Rea
           <span>{t.footer.built}</span>
           {alternate && (
             <Link to={alternate} lang={alternateLang} hrefLang={alternateLang}
+              aria-label={en ? "Română – Schimbă limba paginii" : "English – Switch page language"}
               className="inline-flex min-h-6 items-center text-xs underline underline-offset-4">
               {en ? "Română" : "English"}
             </Link>
