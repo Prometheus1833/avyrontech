@@ -97,6 +97,12 @@ function ProjectCard({
             </li>
           ))}
         </ul>
+        {project.journey && (
+          <div className="pf-project-note">
+            <h4>{ro ? "Cum ia clientul decizia" : "How the customer decides"}</h4>
+            <p>{project.journey[lang]}</p>
+          </div>
+        )}
         {project.note && (
           <p className="pf-project-note">
             <span>{ro ? "Stadiul proiectului" : "Project stage"}</span>

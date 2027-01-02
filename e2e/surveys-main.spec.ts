@@ -46,3 +46,27 @@ for (const width of [390, 1440]) {
     expect(submitted).toBe("ads");
   });
 }
+
+for (const width of [390, 1440]) {
+  test("English store brief reaches an editable quote without creating a survey at " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(() => localStorage.setItem("avyron-cookie-consent-v2", JSON.stringify({
+      necessary: true, analytics: false, marketing: false, savedAt: new Date().toISOString(), policyVersion: "2026-09-12",
+    })));
+    const writes: string[] = [];
+    await page.route("**/api/**", route => {
+      if (route.request().method() === "POST") writes.push(new URL(route.request().url()).pathname);
+      return route.fulfill({ json: { data: [] } });
+    });
+    await page.goto("/en/surveys?service=ecommerce&utm_source=fixture#brief-details");
+    await expect(page.locator("link[rel=canonical]")).toHaveAttribute("href", "https://avyron.ro/en/surveys");
+    await expect(page.locator("#brief-title")).toHaveText("Online store");
+    await expect(page.locator("#brief-details li")).toHaveCount(3);
+    await expect(page.locator(".survey-service")).toHaveCount(12);
+    await page.getByRole("link", { name: "Continue to the enquiry form" }).click();
+    await expect(page.locator("#description")).toHaveValue(/^Online store[\s\S]*stock levels/);
+    await expect(page.locator("link[rel=canonical]")).toHaveAttribute("href","https://avyron.ro/en");
+    expect(writes).not.toContain("/api/surveys/start");
+  });
+}

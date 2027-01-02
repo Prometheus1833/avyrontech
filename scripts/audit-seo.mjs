@@ -243,11 +243,7 @@ for (const route of sitemapRoutes) {
 if (sitemapRoutes.length !== sitemapSet.size) failures.push("sitemap contains duplicate URLs");
 
 for (const entry of sitemapEntries) {
-  // Smart Surveys is available only in Romanian.
-  const languages = entry.route === "/surveys" ? ["ro", "x-default"] : ["ro", "en", "x-default"];
-  if (entry.route === "/surveys" && entry.links.some(link => !languages.includes(link.language) || link.href !== entry.loc)) {
-    failures.push("Surveys must only announce the Romanian page as its own default");
-  }
+  const languages = ["ro", "en", "x-default"];
   for (const language of languages) {
     if (!entry.links.some(link => link.language === language)) failures.push(`${entry.route}: missing ${language} search alternate`);
   }
@@ -392,6 +388,9 @@ for (const route of sitemapSet) {
   if (!llmsRoutes.includes(route)) failures.push(`llms.txt is missing sitemap page ${route}`);
 }
 const discovery = discoveryReport(pages, [...sitemapSet]);
+for (const { route, depth } of discovery.deepPages) {
+  recommendations.push({ route, code: "deep_page", recommendation: "Pagina este la " + depth + " linkuri de pagina principală. Verifică traseul în limba paginii." });
+}
 for (const { route, sources } of discovery.weakPages) {
   recommendations.push({ route, code: "weak_links", recommendation: `Doar ${sources.length} pagini canonice distincte trimit aici. Verifică legăturile contextuale.` });
 }

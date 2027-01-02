@@ -1,5 +1,7 @@
 # Continuitatea proiectului AVYRON
 
+SEO • 02.01.2027. Lot local pentru #273, pe baza #272. Briefurile publice sunt la `/surveys` și `/en/surveys`. Formularul EN folosește întrebări predefinite, iar interviul privat cu salvare este în română. [Procedura de verificare](./SEO_INDEXATION_RUNBOOK.md) separă auditul în preview, citirile Google și Bing și verificarea diferențelor IndexNow. Schimbările de securitate și condițiile de activare sunt în [auditul ASVS](./audits/AVYRON_SECURITY_AUDIT.md). Nu presupune că ramura a fost publicată.
+
 SEO • 01.01.2027. După #272, `/surveys` este pagina publică RO din sitemapul principal. [Procedura de verificare](./SEO_INDEXATION_RUNBOOK.md) distinge paginile statice, articolele adăugate din OS și datele raportate de Google. Verificările locale ale noilor trasee către ofertă trebuie confirmate pe versiunea publicată înainte de orice intervenție în GSC.
 
 SEO • 27.12.2026. Baza [5de85b0f](https://github.com/Prometheus1833/avyrontech/commit/5de85b0f7933f71ccbe0c1f1a422ca7bd3e58dab) include PR #268 și #269, cu [CI din 25 decembrie](https://github.com/Prometheus1833/avyrontech/actions/runs/51745496961). La începutul lotului [#270](https://github.com/Prometheus1833/avyrontech/pull/270) era activă versiunea 334. Pentru starea curentă verificați [publicarea](DEPLOYMENT.md) și [auditul live](SEO_INDEXATION_RUNBOOK.md). Datele din conturile de căutare se păstrează în afara Git.

@@ -305,9 +305,9 @@ const Services = () => {
             {(ro ? serviceInlineCopy.text_e897d726029e.ro : serviceInlineCopy.text_e897d726029e.en)}
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            {ro && <a href="/surveys#alege" className="inline-flex items-center gap-2 rounded-full bg-violet-200 px-6 py-3 text-sm font-bold text-slate-950 hover:bg-violet-100">
-              Completează brieful <ArrowRight size={16} aria-hidden />
-            </a>}
+            <a href={ro ? "/surveys#alege" : "/en/surveys#alege"} className="inline-flex items-center gap-2 rounded-full bg-violet-200 px-6 py-3 text-sm font-bold text-slate-950 hover:bg-violet-100">
+              {ro ? "Completează brieful" : "Prepare your project brief"} <ArrowRight size={16} aria-hidden />
+            </a>
             <a
               href="https://wa.me/40734605055"
               onClick={() => trackEvent("contact_click", { method: "whatsapp", location: "pricing_footer" })}

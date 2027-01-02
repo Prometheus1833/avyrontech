@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ArrowRight, LogIn, Mail, MessageCircle, Phone } from "lucide-react";
-import { getLangFromPath } from "@/i18n/routes";
+import { getLangFromPath, ROUTE_ALTERNATES } from "@/i18n/routes";
 import { SERVICE_ROUTES } from "@/data/serviceRoutes";
 import { translations } from "@/i18n/translations";
 import { useAuth } from "@/hooks/useAuth";
@@ -29,6 +29,8 @@ export default function Footer({ children, registrationLabel }: { children?: Rea
   const en = lang === "en";
   const t = translations[lang];
   const path = pathname.replace(/\/+$/, "") || "/";
+  const alternateLang = en ? "ro" : "en";
+  const alternate = ROUTE_ALTERNATES.find(pair => pair[lang] === path)?.[alternateLang];
   const home = path === "/" || path === "/en";
   const services = path === SERVICE_ROUTES.home[lang];
   const websiteSubscription = path === SERVICE_ROUTES.websiteSubscription[lang];
@@ -117,6 +119,12 @@ export default function Footer({ children, registrationLabel }: { children?: Rea
         <div className="avy-footer-copyright">
           <span>{t.footer.copy.replace("{y}", String(new Date().getFullYear()))}</span>
           <span>{t.footer.built}</span>
+          {alternate && (
+            <Link to={alternate} lang={alternateLang} hrefLang={alternateLang}
+              className="inline-flex min-h-6 items-center text-xs underline underline-offset-4">
+              {en ? "Română" : "English"}
+            </Link>
+          )}
         </div>
       </div>
     </footer>

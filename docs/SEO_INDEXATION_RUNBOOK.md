@@ -22,18 +22,55 @@ Pe versiunea publică de după #272, toate cele 141 de pagini din sitemapul prin
 3. În GSC verifică data ultimei citiri a sitemapului principal înainte de a compara totalurile. Subdomeniul Surveys apare în rapoarte istorice. Înainte de retragerea sitemapului vechi verifică proprietatea, dependențele și migrarea linkurilor de reluare. O eventuală redirecționare publică se limitează la echivalente confirmate și necesită aprobare de infrastructură.
 4. La 7, 28 și 90 de zile compară separat acoperirea sitemapului, interogările de serviciu fără brand, clicurile și cererile confirmate în CRM pe limbă și pagină. Folosește intervale comparabile și agregate fără date personale. Menține separat raportul AI din Search Console. Pentru paginile descoperite dar încă neindexate inspectează întâi serviciile, studiile și ghidurile cu dovezi originale. Verifică accesul, canonicalul ales și conținutul înainte de a solicita recrawl.
 
+### Verificare din 2 ianuarie 2027
+
+Proprietatea Google pentru domeniu arăta 53 de adrese indexate și 87 descoperite fără indexare în filtrul de sitemap, cu date din 28 decembrie. Lista celor 87 include 39 RO, 44 EN, 2 IT și 2 PL. Cele două sitemapuri afișau succes la citiri din 28 și 26 decembrie. Aceste citiri preced mutarea Surveys pe domeniul principal. Nu atribui starea „indexată” prin scădere paginilor rămase în sitemapul de azi.
+
+| Grup cu descoperire fără indexare | Intervenție și verificare |
+|---|---|
+| 30 pagini de detaliu AVY Studio | Link direct între homepage-uri și căi prin catalog în HTML. Verifică separat cele 16 EN și 14 RO, inclusiv ce poate fi creat și ce necesită ofertă. |
+| 21 unelte | Cele 11 unelte în ambele limbi au exemple practice, limite și legături spre servicii. Calculatorul de cost RO lipsește din lista celor 87. |
+| 16 articole | Verifică separat destinațiile provenite din OS. Urmărește ghidul QA și traseul de la articol la serviciu și cerere. |
+| 20 alte destinații | Prioritate pentru magazine, aplicații și QA. Compară vizibilitatea paginilor de servicii cu cea a editorului și ghidului de produse. Verifică huburile IT și PL separat. |
+
+Bing raporta preluarea cu succes a 141 de destinații pe 31 decembrie. Scanarea din 28 decembrie păstra 140 de erori. Nu relansa aceeași scanare în buclă. Raportul AI Performance pentru 2 octombrie – 1 ianuarie arăta 57 de citări. În eșantionul de interogări era vizibil numai termenul de brand. Nu extrapola acest eșantion la alte sisteme AI.
+
+**Execuție imediată și control la lansare**
+
+- Din homepage verifică în HTML legătura spre cealaltă limbă, serviciul de logo și articolul de testare. Auditul semnalează `deep_page` la peste trei pași și `weak_links` sub două surse distincte. Citește separat raportul static și cel cu articolele din OS.
+- Pe `/surveys?service=ecommerce#brief-details` selecția trebuie să fie magazinul. O campanie validată de API are prioritate. Varianta `/en/surveys` trimite numai un identificator fix către formularul englezesc. Câmpul editabil conține trei întrebări. Nu include răspunsuri, parametri sau sesiuni private în sitemap, date structurate, rapoarte publice ori notificări.
+- În [Google URL Inspection](https://support.google.com/webmasters/answer/9012289) compară canonicalul, ultima accesare și rezultatul indexării pentru magazine RO/EN, aplicații EN, QA EN și briefuri după ce versiunea aprobată este servită. [Recitirea](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl) este o cerere de procesare. Nu retransmite zilnic aceleași URL-uri și nu folosi API-ul de indexare pentru servicii.
+- [IndexNow](https://www.indexnow.org/documentation) are un prag de verificare explicit. Înainte de lansare rulează o singură dată `npm run seo:indexnow -- --baseline` în worktree-ul responsabil de lansare. Păstrează local `.security-private/indexnow.json`. Fișierul conține numai URL-uri publice și amprente. După lansare rulează `npm run seo:indexnow`. Verifică lista și identificatorul `review`. Numai după aprobarea trimiterii și validarea fișierului oficial de proprietate pe apex furnizează `INDEXNOW_KEY` prin mediu și rulează `npm run seo:indexnow -- --submit <review>`. La rezultat incert verifică mai întâi Bing. HTTP 202 înseamnă validare în curs. Păstrează aceeași stare între rulări.
+- La schimbări de domeniu, erori HTTP, redirecturi, pagini necanonice sau dispariții din sitemap, oprește notificările și verifică manual. Numai retragerile deja cunoscute cu 404 sau 410 pot intra în lista de eliminări. O rută eliminată și din registru necesită revizuire separată. Rulează `node --test scripts/indexnow.test.mjs` pentru gardurile de trimitere.
+
+### Măsurare locală, 2 ianuarie 2027
+
+Mediana LCP în milisecunde din trei încărcări Chromium per rută și lățime, comparată cu `798094ee`. HTML și resurse din buildul local, fără servicii externe, mișcare redusă, observație până la 2,4 secunde după DOMContentLoaded. Nu este o simulare de rețea mobilă. Încărcarea CPU a variat între serii. Nu extrapola la vizitatori reali.
+
+| Rută | 390 px, înainte → după | 1440 px, înainte → după |
+|---|---:|---:|
+| `/` | 192 → 276 | 476 → 500 |
+| `/en` | 208 → 220 | 416 → 360 |
+| `/servicii` | 280 → 308 | 284 → 320 |
+| `/surveys` | 224 → 192 | 236 → 252 |
+| `/blog` | 224 → 240 | 248 → 260 |
+| `/unelte/generator-cod-qr` | 148 → 152 | 152 → 172 |
+
+Mediana CLS a rămas zero în toate perechile. Pe homepage resursele JS măsurate au crescut de la 732392 la 738707 octeți. Verifică izolarea datelor de brief și a textelor de editor înainte de extinderea catalogului. Pentru concluzii despre utilizatori compară separat p75 mobil și desktop în datele de teren disponibile.
+
 ### Trasee de verificat în preview și după lansare
 
 | Destinații | Surse canonice publice înainte → preview | Ce trebuie să poată face vizitatorul |
 | --- | --- | --- |
-| [Brief RO](https://avyron.ro/surveys) | 1 → 5 | Alege serviciul, începe brieful sau revine la contact. |
-| [Colantări RO](https://avyron.ro/colantari-auto-design) · [EN](https://avyron.ro/en/studio/brand/vehicle-and-fleet-branding) | 1 → 2 fiecare | Continuă din oferta de materiale publicitare. |
-| [Pagini comemorative RO](https://avyron.ro/pagini-comemorative) · [EN](https://avyron.ro/en/studio/memories/memorial-pages) | 1 → 2 fiecare | Descoperă alternativa din categoria de amintiri digitale. |
-| [Teste profesionale RO](https://avyron.ro/teste-profesionale) · [EN](https://avyron.ro/en/studio/business/professional-assessments) | 1 → 2 fiecare | Continuă din pagina despre gestionarea fluxurilor. |
-| [Ghid QA RO](https://avyron.ro/blog/qa-website-browsere-dispozitive-2026) · [EN](https://avyron.ro/en/blog/cross-browser-website-testing-devices-2026) | 1 → 2 fiecare | Ajunge din QA și din aplicații, apoi poate cere testarea unui flux. |
+| [Brief RO](https://avyron.ro/surveys) | 1 → 6 | Alege serviciul, începe brieful sau revine la contact. |
+| [Brief EN](https://avyron.ro/en/surveys) | pagină nouă → 6 | Duce întrebările despre serviciu în formularul de ofertă. |
+| [Colantări RO](https://avyron.ro/colantari-auto-design) · [EN](https://avyron.ro/en/studio/brand/vehicle-and-fleet-branding) | 1 → 3 fiecare | Continuă din oferta de materiale publicitare. |
+| [Pagini comemorative RO](https://avyron.ro/pagini-comemorative) · [EN](https://avyron.ro/en/studio/memories/memorial-pages) | 1 → 3 fiecare | Descoperă alternativa din categoria de amintiri digitale. |
+| [Teste profesionale RO](https://avyron.ro/teste-profesionale) · [EN](https://avyron.ro/en/studio/business/professional-assessments) | 1 → 3 fiecare | Continuă din pagina despre gestionarea fluxurilor. |
+| [Ghid QA RO](https://avyron.ro/blog/qa-website-browsere-dispozitive-2026) · [EN](https://avyron.ro/en/blog/cross-browser-website-testing-devices-2026) | 1 → 3 fiecare | Ajunge din QA și din aplicații, apoi poate cere testarea unui flux. |
 | [Studiu magazin](https://avyron.ro/blog/cutiuta-magica-magazin-online-experienta-cadouri) · [Studiu B2B](https://avyron.ro/blog/benvora-masaj-la-birou-website-prezentare-b2b) | Verificare de conversie | Ajunge la serviciu și la cererea de ofertă specifică proiectului. |
 
-În preview s-a folosit routerul Pages local cu cele patru articole publicate. Comparația privește HTML-ul inițial. După o schimbare în OS verifică din nou sursele, deoarece legăturile din articole și numărul de adrese se pot modifica.
+În preview s-a folosit routerul Pages local cu cele patru articole publicate. Din cele 142 de adrese ale sitemapului, 33 sunt la un pas de homepage, 76 la doi și 32 la trei. Homepage-ul însuși este punctul de pornire. Cele 138 de pagini statice au trecut auditul de descoperire. Cele 199 de adrese statice cu noindex includ trei demonstrații excluse din cercetarea de cuvinte-cheie. Comparația privește HTML-ul inițial. După o schimbare în OS verifică din nou sursele, deoarece legăturile din articole și numărul de adrese se pot modifica.
 
 ## Ce trebuie indexat
 
@@ -191,7 +228,7 @@ Arhiva privată a auditului conține inventarul pe URL și reconcilierea cu rapo
 - **Homepage și servicii.** Homepage-ul prezintă agenția, hubul ajută vizitatorul să aleagă o categorie, iar pagina serviciului răspunde la întrebările despre colaborare. Căutările despre promovare plătită duc la Ads. Cele despre crawl, indexare și vizibilitate în căutare duc la SEO. Pe fiecare urmărește accesarea proiectului relevant și a acțiunii de contact.
 - **Portofoliu și studii de caz.** Portofoliul permite compararea lucrărilor. Studiile documentează separat un proiect nominalizat. Benvora și Cutiuța Magică au studii publicate în română. Legătura din engleză indică limba destinației. Adaugă un alternate EN numai după publicarea traducerii.
 - **Produse, Studio și unelte.** Catalogul de produse ajută la alegere, serviciul de logo răspunde unui brief, iar editorul și generatorul răspund unor sarcini practice. În DE, FR, HU, IT și PL sunt localizate huburile de produse și de unelte. Păstrează canonicalul propriu, alternativele reciproce și indicarea limbii editorului la trecerea din hub în editor.
-- **Contact și pagini utilitare.** CTA-urile și briefurile din Smart Surveys sunt destinații de conversie. Pagina în română `/surveys` răspunde intenției „brief pentru proiect web” și apare în sitemapul principal. Include numai adresa de bază. Nu publica parametri de campanie sau linkuri de reluare. Paginile private, filtrele, variantele UTM, paginile de stare și destinațiile cu noindex nu primesc expresii în sitemapul principal. Parametrii campaniei sunt păstrați la navigare, iar canonicalul indică URL-ul curat.
+- **Contact și pagini utilitare.** CTA-urile și briefurile din Smart Surveys sunt destinații de conversie. Perechea `/surveys` și `/en/surveys` răspunde intenției de pregătire a unui brief și apare în sitemapul principal al buildului. Include numai adresa de bază. Nu publica parametri de campanie sau linkuri de reluare. Paginile private, filtrele, variantele UTM, paginile de stare și destinațiile cu noindex nu primesc expresii în sitemapul principal. Parametrii campaniei sunt păstrați la navigare, iar canonicalul indică URL-ul curat.
 
 ### Verificări pentru unelte și servicii
 

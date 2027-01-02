@@ -5,6 +5,7 @@ import { SERVICE_DECISION_GUIDES } from "@/data/serviceDecisionGuides";
 import type { ServiceEnquiryKey } from "@/shared/serviceEnquiries";
 
 export default function ServiceDecisionGuide({ service, lang }: { service: ServiceEnquiryKey; lang: "ro" | "en" }) {
+  const brief = { "premium-website": "website", "online-store": "ecommerce", "marketing-ads": "ads", apps: "application", "seo-ai": null }[service];
   const { title, steps, related, project, resource } = SERVICE_DECISION_GUIDES[service][lang];
 
   return (
@@ -42,10 +43,10 @@ export default function ServiceDecisionGuide({ service, lang }: { service: Servi
           </Link>
         </p>
       )}
-      {lang === "ro" && service !== "seo-ai" && (
+      {brief && (
         <p className="mt-2">
-          <a href="/surveys#alege" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4">
-            Alege serviciul și completează brieful de proiect<ArrowRight size={16} aria-hidden />
+          <a href={(lang === "ro" ? "" : "/en") + "/surveys?service=" + brief + "#brief-details"} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4">
+            {lang === "ro" ? "Completează brieful de proiect" : "Prepare your project brief"}<ArrowRight size={16} aria-hidden />
           </a>
         </p>
       )}

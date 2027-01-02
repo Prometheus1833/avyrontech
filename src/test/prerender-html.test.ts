@@ -98,17 +98,27 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
     }
   });
 
+  it("links both homepages without opening the language menu", () => {
+    for (const [path, destination, lang] of [["/", "/en", "en"], ["/en", "/", "ro"]]) {
+      const doc = new DOMParser().parseFromString(read(path), "text/html");
+      expect(doc.querySelector('footer a[hreflang="' + lang + '"][href="' + destination + '"]')).not.toBeNull();
+    }
+  });
+
   it("keeps editorial dates in the sitemap without stamping the release date on undated URLs", () => {
     const sitemap = new DOMParser().parseFromString(readFileSync(resolve(distDir, "sitemap.xml"), "utf8"), "application/xml");
     const rows = new Map([...sitemap.querySelectorAll("url")].map((url) => [url.querySelector("loc")?.textContent, url]));
     const article = BLOG_INDEX.find(({ slug }) => slug === "importanta-website-afacere-2026")!;
     expect(rows.get(`https://avyron.ro/blog/${article.slug}`)?.querySelector("lastmod")?.textContent)
       .toBe(new Date(article.updated_at).toISOString());
-    for (const path of ["/unelte/calculator-cost-proiect", "/en/tools/calculator-cost-proiect", "/produse/ghid", "/en/products/faq", ...Object.values(SERVICE_ROUTES.automationAi), "/meniu-digital"]) {
+    for (const path of ["/produse/ghid", "/en/products/faq", ...Object.values(SERVICE_ROUTES.automationAi), "/meniu-digital"]) {
       expect(rows.get(`https://avyron.ro${path}`)?.querySelector("lastmod")?.textContent).toBe("2026-12-27");
     }
-    expect(rows.get("https://avyron.ro/surveys")?.querySelector("lastmod")?.textContent).toBe("2026-12-30");
-    for (const path of ["/", "/unelte/generator-favicon", "/en/tools/generator-favicon", "/servicii", "/en/services"]) {
+    expect(rows.get("https://avyron.ro/surveys")?.querySelector("lastmod")?.textContent).toBe("2027-01-02");
+    for (const path of ["/unelte/calculator-cost-proiect", "/en/tools/calculator-cost-proiect", "/unelte/generator-favicon", "/en/tools/generator-favicon", "/portofoliu", "/en/portfolio", "/en/surveys"]) {
+      expect(rows.get("https://avyron.ro" + path)?.querySelector("lastmod")?.textContent).toBe("2027-01-02");
+    }
+    for (const path of ["/", "/servicii", "/en/services"]) {
       const row = rows.get(`https://avyron.ro${path}`);
       expect(row).toBeDefined();
       expect(row?.querySelector("lastmod")).toBeNull();
@@ -164,7 +174,8 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
         expect(section?.querySelector("h2")?.textContent, path).toBe(guide[lang].title);
         expect(section?.querySelector("a")?.getAttribute("href"), path).toBe(guide[lang].related.path);
         if (service !== "seo-ai") {
-          expect(Boolean(section?.querySelector('a[href="/surveys#alege"]')), path).toBe(lang === "ro");
+          const prefix = lang === "ro" ? "/surveys" : "/en/surveys";
+          expect(section?.querySelector('a[href^="' + prefix + '?service="][href$="#brief-details"]'), path).not.toBeNull();
         }
         if (service === "apps") {
           const qa = lang === "ro" ? "/blog/qa-website-browsere-dispozitive-2026" : "/en/blog/cross-browser-website-testing-devices-2026";
@@ -257,6 +268,7 @@ describe.skipIf(!hasBuild)("prerendered HTML", () => {
     ["/de/produkte", "de", "https://avyron.ro/de/produkte"],
     ["/fr/produits", "fr", "https://avyron.ro/fr/produits"],
     ["/pl/produkty", "pl", "https://avyron.ro/pl/produkty"],
+    ["/en/surveys", "en", "https://avyron.ro/en/surveys"],
     ["/surveys", "ro", "https://avyron.ro/surveys"],
   ];
 
